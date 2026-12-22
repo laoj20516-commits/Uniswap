@@ -1,4 +1,4 @@
-import { UNI_ADDRESSES } from '@uniswap/sdk-core'
+﻿import { UNI_ADDRESSES } from '@uniswap/sdk-core'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { parse } from 'qs'
 import {
@@ -9,7 +9,8 @@ import {
 } from 'state/swap/hooks'
 import { ETH_MAINNET, ETH_SEPOLIA } from 'test-utils/constants'
 import { mocked } from 'test-utils/mocked'
-import { renderHook, waitFor } from 'test-utils/render'
+import { waitFor } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { UNI, USDC_OPTIMISM, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { useUrlContext } from 'uniswap/src/contexts/UrlContext'
@@ -24,7 +25,9 @@ jest.mock('uniswap/src/features/gating/hooks', () => {
   }
 })
 
-jest.mock('uniswap/src/contexts/UniswapContext')
+jest.mock('uniswap/src/contexts/UniswapContext', () => ({
+  useUniswapContext: jest.fn(),
+}))
 
 jest.mock('uniswap/src/features/chains/hooks/useEnabledChains', () => ({
   ...jest.requireActual('uniswap/src/features/chains/hooks/useEnabledChains'),
@@ -229,6 +232,7 @@ describe('hooks', () => {
         navigateToSwapFlow: () => {},
         navigateToFiatOnRamp: () => {},
         navigateToTokenDetails: () => {},
+        navigateToPoolDetails: () => {},
         navigateToExternalProfile: () => {},
         navigateToNftCollection: () => {},
         navigateToSendFlow: () => {},
@@ -244,7 +248,7 @@ describe('hooks', () => {
     })
 
     describe('Disconnected wallet', () => {
-      test('optimism output UNI', () => {
+      test('optimism output UNI', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             outputCurrency: USDC_OPTIMISM.address,
@@ -257,7 +261,7 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         waitFor(() => {
           expect(initialInputCurrency).toEqual(undefined)
@@ -266,9 +270,10 @@ describe('hooks', () => {
         })
       })
 
-      test('optimism input ETH, output USDC', () => {
+      test('optimism input ETH, output USDC', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
+            inputCurrency: 'ETH',
             outputCurrency: USDC_OPTIMISM.address,
             chain: 'optimism',
           }),
@@ -279,7 +284,7 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         waitFor(() => {
           expect(initialInputCurrency?.isNative).toEqual(true)
@@ -288,7 +293,7 @@ describe('hooks', () => {
         })
       })
 
-      test('optimism input ETH, output USDC, input value, field output', () => {
+      test('optimism input ETH, output USDC, input value, field output', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             inputCurrency: 'ETH',
@@ -310,7 +315,7 @@ describe('hooks', () => {
               initialChainId,
             },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency?.isNative).toEqual(true)
         expect(initialOutputCurrency?.symbol).toEqual('USDC')
@@ -319,7 +324,7 @@ describe('hooks', () => {
         expect(initialChainId).toEqual(10)
       })
 
-      test('empty query should default to ETH mainnet', () => {
+      test('empty query should default to ETH mainnet', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             chain: 'mainnet',
@@ -331,7 +336,7 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         waitFor(() => {
           expect(initialInputCurrency?.isNative).toEqual(true)
@@ -373,7 +378,7 @@ describe('hooks', () => {
         }),
       }))
 
-      test('input mainnet ETH, testnet mode disabled', () => {
+      test('input mainnet ETH, testnet mode disabled', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             inputCurrency: 'ETH',
@@ -393,13 +398,13 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency).toEqual(ETH_MAINNET)
         expect(initialChainId).toEqual(UniverseChainId.Mainnet)
       })
 
-      test('input mainnet ETH, testnet mode enabled', () => {
+      test('input mainnet ETH, testnet mode enabled', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             inputCurrency: 'ETH',
@@ -419,14 +424,14 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency).toEqual(ETH_SEPOLIA)
         expect(initialOutputCurrency).not.toBeDefined()
         expect(initialChainId).toEqual(UniverseChainId.Sepolia)
       })
 
-      test('input sepolia ETH, testnet mode enabled', () => {
+      test('input sepolia ETH, testnet mode enabled', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             inputCurrency: 'ETH',
@@ -446,13 +451,13 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency).toEqual(ETH_SEPOLIA)
         expect(initialChainId).toEqual(UniverseChainId.Sepolia)
       })
 
-      test('optimism output USDC', () => {
+      test('optimism output USDC', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             outputCurrency: USDC_OPTIMISM.address,
@@ -465,14 +470,14 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency).toEqual(undefined)
         expect(initialOutputCurrency?.symbol).toEqual('USDC')
         expect(initialChainId).toEqual(10)
       })
 
-      test('mainnet', () => {
+      test('mainnet', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
             chain: 'mainnet',
@@ -484,14 +489,14 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency?.isNative).toEqual(true)
         expect(initialOutputCurrency).not.toBeDefined()
         expect(initialChainId).toEqual(1)
       })
 
-      test('optimism input ETH, output USDC', () => {
+      test('optimism input ETH, output USDC', async () => {
         // Mock the useParsedQueryString to return the query parameters we want
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
@@ -506,7 +511,7 @@ describe('hooks', () => {
           result: {
             current: { initialInputCurrency, initialOutputCurrency, initialChainId },
           },
-        } = renderHook(() => useInitialCurrencyState())
+        } = await renderHookAndFlush(() => useInitialCurrencyState())
 
         expect(initialInputCurrency?.isNative).toEqual(true)
         expect(initialOutputCurrency?.symbol).toEqual('USDC')
@@ -515,3 +520,4 @@ describe('hooks', () => {
     })
   })
 })
+

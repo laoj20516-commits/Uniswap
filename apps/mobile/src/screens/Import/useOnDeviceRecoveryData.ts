@@ -5,7 +5,8 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { usePortfolioValueModifiers } from 'uniswap/src/features/dataApi/balances'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 import { NUMBER_OF_WALLETS_TO_GENERATE } from 'wallet/src/features/onboarding/OnboardingContext'
 import {
   AddressWithBalanceAndName,
@@ -18,7 +19,7 @@ export interface RecoveryWalletInfo extends AddressWithBalanceAndName {
   derivationIndex: number
 }
 
-function useStoredAddressesForMnemonic(mnemonicId: string | undefined): {
+function useStoredAddressesForMnemonic(mnemonicId: Address | undefined): {
   addressesWithIndex: RecoveryWalletInfo[]
   loading: boolean
 } {
@@ -39,7 +40,7 @@ function useStoredAddressesForMnemonic(mnemonicId: string | undefined): {
           try {
             return Keyring.generateAndStorePrivateKey(mnemonicId, index)
           } catch (error) {
-            logger.error(`Failed to generate address for mnemonicId: ${mnemonicId}`, {
+            getLogger().error(`Failed to generate address for mnemonicId: ${mnemonicId}`, {
               tags: { file: 'useOnDeviceRecoveryData', function: 'getAddresses' },
             })
             return undefined
@@ -49,7 +50,7 @@ function useStoredAddressesForMnemonic(mnemonicId: string | undefined): {
 
       const filteredAddresses = possibleAddresses
         .map((address, index): RecoveryWalletInfo | undefined =>
-          address && storedAddresses.find((storedAddress) => areAddressesEqual(storedAddress, address))
+          address && storedAddresses.find((storedAddress) => areAddressesEqual(storedAddress as Address, address as Address))
             ? { address, derivationIndex: index }
             : undefined,
         )
@@ -74,7 +75,7 @@ function useStoredAddressesForMnemonic(mnemonicId: string | undefined): {
 // This needs to be separate from useImportableAccounts / useAddressesBalanceAndNames because
 // useStoredAddressesForMnemonic loads in addresses in a way that causes react to go into
 // a render loop if this is not performed in this way
-export function useOnDeviceRecoveryData(mnemonicId: string | undefined): {
+export function useOnDeviceRecoveryData(mnemonicId: Address | undefined): {
   recoveryWalletInfos: RecoveryWalletInfo[]
   significantRecoveryWalletInfos: RecoveryWalletInfo[]
   totalBalance: number | undefined
@@ -82,7 +83,10 @@ export function useOnDeviceRecoveryData(mnemonicId: string | undefined): {
 } {
   const { addressesWithIndex, loading: addressesLoading } = useStoredAddressesForMnemonic(mnemonicId)
   const addresses = useMemo(
-    () => addressesWithIndex.map((info): string => info.address).filter((a): a is string => typeof a === 'string'),
+    () =>
+      addressesWithIndex
+        .map((info): Address => info.address as Address)
+        .filter((address): address is Address => typeof address === 'string' && address.startsWith('0x')),
     [addressesWithIndex],
   )
 
@@ -123,11 +127,12 @@ export function useOnDeviceRecoveryData(mnemonicId: string | undefined): {
   const recoveryWalletInfos = useMemo((): RecoveryWalletInfo[] => {
     return addressesWithIndex.map((addressWithIndex, index): RecoveryWalletInfo => {
       const { address, derivationIndex } = addressWithIndex
+      const walletAddress = address as Address
       return {
-        address,
+        address: walletAddress,
         derivationIndex,
         balance: balances?.[index],
-        ensName: ensMap ? ensMap[address] : undefined,
+        ensName: ensMap ? ensMap[walletAddress] : undefined,
         unitag: unitagStates[derivationIndex]?.unitag?.username,
       }
     })

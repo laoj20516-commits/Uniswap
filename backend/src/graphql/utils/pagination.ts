@@ -363,8 +363,8 @@ export function limitQueryResultSize<T>(
 
   if (operation) {
     // Use dynamic import to avoid circular dependencies
-    import('../../utils/logger.js').then(({ default: logger }) => {
-      logger.warn(`${operation}: Query result size (${items.length}) exceeds maximum (${maxSize}), truncating`, {
+    import('../../utils/logger.js').then(({ getLogger }) => {
+      getLogger().warn(`${operation}: Query result size (${items.length}) exceeds maximum (${maxSize}), truncating`, {
         operation,
         resultSize: items.length,
         maxSize,

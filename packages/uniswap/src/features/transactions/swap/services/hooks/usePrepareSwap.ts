@@ -11,7 +11,7 @@ import {
 } from 'uniswap/src/features/transactions/swap/hooks/useSwapWarnings'
 import { createPrepareSwap } from 'uniswap/src/features/transactions/swap/services/prepareSwapService'
 import { WarningService } from 'uniswap/src/features/transactions/swap/services/warningService'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 
 const getIsViewOnlyWallet = (activeAccount?: AccountMeta): boolean => {
@@ -40,6 +40,7 @@ export function usePrepareSwap(ctx: { warningService: WarningService }): () => v
   const needsBridgingWarning = useNeedsBridgingWarning(derivedSwapInfo)
 
   const isViewOnlyWallet = getIsViewOnlyWallet(activeAccount)
+  const logger = getLogger()
 
   return useEvent(
     createPrepareSwap({

@@ -1,4 +1,4 @@
-import { logger } from './logger.js';
+import { getLogger } from './logger.js';
 import { AddressValidator, isNativeTokenAddress } from '../graphql/utils/validation.js';
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js';
 import type { Chain } from '../types/chain.js';
@@ -21,7 +21,7 @@ const DEFAULT_IPFS_GATEWAY = 'https://ipfs.io';
  */
 function getIpfsGatewayBaseUrl(): string {
   const url = (process.env.IPFS_GATEWAY_URL || '').trim();
-  if (!url) return DEFAULT_IPFS_GATEWAY;
+  if (!url) {return DEFAULT_IPFS_GATEWAY;}
   return url.replace(/\/+$/, '');
 }
 
@@ -39,14 +39,14 @@ export function ipfsToHttpUrl(ipfsUrl: string): string | null {
     const hash = match?.[3];
 
     if (!hash) {
-      logger.debug('ipfsToHttpUrl: Failed to extract hash from IPFS URL', { ipfsUrl });
+      getLogger().debug('ipfsToHttpUrl: Failed to extract hash from IPFS URL', { ipfsUrl });
       return null;
     }
 
     const base = getIpfsGatewayBaseUrl();
     return `${base}/ipfs/${hash}`;
   } catch (error) {
-    logger.debug('ipfsToHttpUrl: Failed to convert IPFS URL', {
+    getLogger().debug('ipfsToHttpUrl: Failed to convert IPFS URL', {
       ipfsUrl,
       error: error instanceof Error ? error.message : String(error),
     });
@@ -55,36 +55,17 @@ export function ipfsToHttpUrl(ipfsUrl: string): string | null {
 }
 
 /**
- * 将图片 URL 转换为代理 URL（解决 CORS 问题）
+ * 图片 URL 透传（不包装为 /api/image-proxy）。空串或未定义返回 null。
+ * `ipfs://` 经 {@link ipfsToHttpUrl} 转为可请求的 HTTP（网关来自 IPFS_GATEWAY_URL 或默认 ipfs.io）。
  */
 export function getProxiedImageUrl(originalUrl: Maybe<string>): Nullable<string> {
-  if (!originalUrl) {
+  if (originalUrl == null || originalUrl === '') {
     return null;
   }
-
-  if (originalUrl.includes('/api/image-proxy') || originalUrl.startsWith('/') || originalUrl.startsWith('data:')) {
-    return originalUrl;
-  }
-
-  let urlToProxy = originalUrl;
   if (originalUrl.startsWith('ipfs://')) {
-    const httpUrl = ipfsToHttpUrl(originalUrl);
-    if (httpUrl) {
-      urlToProxy = httpUrl;
-    } else {
-      return null;
-    }
+    return ipfsToHttpUrl(originalUrl);
   }
-
-  const encodedUrl = encodeURIComponent(urlToProxy);
-
-  if (process.env.NODE_ENV === 'production' && process.env.DOMAIN) {
-    const protocol = process.env.PROTOCOL || 'https';
-    const domain = process.env.DOMAIN.replace(/^https?:\/\//, '');
-    return `${protocol}://${domain}/api/image-proxy?url=${encodedUrl}`;
-  }
-
-  return `/api/image-proxy?url=${encodedUrl}`;
+  return originalUrl;
 }
 
 /**
@@ -120,7 +101,7 @@ export function extractOriginalImageUrl(url: Maybe<string>): Nullable<string> {
           return decodedUrl;
         }
       } catch (error) {
-        logger.debug('extractOriginalImageUrl: Failed to parse proxy URL', {
+        getLogger().debug('extractOriginalImageUrl: Failed to parse proxy URL', {
           url,
           error: error instanceof Error ? error.message : String(error),
         });
@@ -144,7 +125,7 @@ export function extractOriginalImageUrl(url: Maybe<string>): Nullable<string> {
         return decodedUrl;
       }
     } catch (error) {
-      logger.debug('extractOriginalImageUrl: Failed to parse relative proxy URL', {
+      getLogger().debug('extractOriginalImageUrl: Failed to parse relative proxy URL', {
         url,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -241,7 +222,7 @@ export async function getLocalTokenFromService(chainId: number, tokenAddress?: M
       (chain && isNativeTokenAddress(tokenAddress ?? undefined, chain));
     return chainOnly ? getLocalTokenFn(chain) : getLocalTokenFn(chain, tokenAddress ?? undefined);
   } catch (error) {
-    logger.debug('getTokenProject.getLocalTokenFromService: Failed to get from localDataService', {
+    getLogger().debug('getTokenProject.getLocalTokenFromService: Failed to get from localDataService', {
       error: error instanceof Error ? error.message : String(error)
     });
     return null;
@@ -303,7 +284,7 @@ function getNativeTokenLogo(chainId: number): { logo: Image | null; safetyLevel:
   if (!logoUrls || logoUrls.length === 0) {
     // ✅ 对于未定义的链，使用默认的 Ethereum logo（大多数 L2 链使用 ETH）
     // For undefined chains, use default Ethereum logo (most L2 chains use ETH)
-    logger.debug('getNativeTokenLogo: Chain ID not found, using default Ethereum logo', { chainId });
+    getLogger().debug('getNativeTokenLogo: Chain ID not found, using default Ethereum logo', { chainId });
     const defaultEthereumLogo = 'https://assets.coingecko.com/coins/images/279/large/ethereum.png'
     const proxiedUrl = getProxiedImageUrl(defaultEthereumLogo)
     const absoluteUrl = proxiedUrl ? (getAbsoluteLogoUrl(proxiedUrl) ?? proxiedUrl) : null
@@ -492,7 +473,7 @@ export async function getTokenProject(
     const defaultChainId = 1; // Ethereum
     const defaultChain = ChainEnum.Ethereum;
     const defaultAddress = address || getNativeAddress(defaultChain) || getNativeAddress(defaultChain);
-    logger.warn('getTokenProject: Invalid chainId', { chainId, address, usingDefault: { chainId: defaultChainId, address: defaultAddress } });
+    getLogger().warn('getTokenProject: Invalid chainId', { chainId, address, usingDefault: { chainId: defaultChainId, address: defaultAddress } });
     return buildTokenProject(
       defaultChainId,
       defaultAddress,
@@ -509,7 +490,7 @@ export async function getTokenProject(
     // so we should fallback to Ethereum as default
     const defaultChain = ChainEnum.Ethereum;
     const fallbackAddress = chain ? getNativeAddress(chain) : getNativeAddress(defaultChain);
-    logger.warn('getTokenProject: Invalid address', { chainId, address, usingFallback: fallbackAddress });
+    getLogger().warn('getTokenProject: Invalid address', { chainId, address, usingFallback: fallbackAddress });
     return buildTokenProject(
       chainId,
       fallbackAddress,
@@ -632,7 +613,7 @@ export async function getTokenProject(
  * When no actual image is found, return a placeholder URL with chain ID and address info
  * This allows the frontend to display a placeholder and identify missing images via URL parameters
  */
-function generatePlaceholderLogoUrl(chainId: number, address: string, chain: Chain | null): string | null {
+function generatePlaceholderLogoUrl(_chainId: number, address: string, _chain: Chain | null): string | null {
   if (!address) {
     return null
   }

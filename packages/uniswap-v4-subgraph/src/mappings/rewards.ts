@@ -94,7 +94,7 @@ export function createOrUpdateRewardsCampaign(
   campaign.save()
 
   // Update pool's active campaign
-  let pool = Pool.load(poolId)
+  const pool = Pool.load(poolId)
   if (pool != null) {
     // Only set as active if campaign is currently active
     if (campaign.status == 'ACTIVE') {
@@ -123,7 +123,7 @@ export function endRewardsCampaign(
   blockNumber: BigInt,
   timestamp: BigInt
 ): void {
-  let campaign = RewardsCampaign.load(campaignId)
+  const campaign = RewardsCampaign.load(campaignId)
   if (campaign == null) {
     log.warning('RewardsCampaign not found when ending: {}', [campaignId])
     return
@@ -135,7 +135,7 @@ export function endRewardsCampaign(
   campaign.save()
 
   // Clear pool's active campaign if this was the active one
-  let pool = Pool.load(campaign.pool)
+  const pool = Pool.load(campaign.pool)
   if (pool != null && pool.activeRewardsCampaign == campaignId) {
     pool.activeRewardsCampaign = null
     pool.save()
@@ -156,7 +156,7 @@ export function updateDistributedRewards(
   blockNumber: BigInt,
   timestamp: BigInt
 ): void {
-  let campaign = RewardsCampaign.load(campaignId)
+  const campaign = RewardsCampaign.load(campaignId)
   if (campaign == null) {
     log.warning('RewardsCampaign not found when updating distributed rewards: {}', [campaignId])
     return
@@ -184,7 +184,7 @@ export function pauseRewardsCampaign(
   blockNumber: BigInt,
   timestamp: BigInt
 ): void {
-  let campaign = RewardsCampaign.load(campaignId)
+  const campaign = RewardsCampaign.load(campaignId)
   if (campaign == null) {
     log.warning('RewardsCampaign not found when pausing: {}', [campaignId])
     return
@@ -208,7 +208,7 @@ export function cancelRewardsCampaign(
   blockNumber: BigInt,
   timestamp: BigInt
 ): void {
-  let campaign = RewardsCampaign.load(campaignId)
+  const campaign = RewardsCampaign.load(campaignId)
   if (campaign == null) {
     log.warning('RewardsCampaign not found when cancelling: {}', [campaignId])
     return
@@ -220,7 +220,7 @@ export function cancelRewardsCampaign(
   campaign.save()
 
   // Clear pool's active campaign if this was the active one
-  let pool = Pool.load(campaign.pool)
+  const pool = Pool.load(campaign.pool)
   if (pool != null && pool.activeRewardsCampaign == campaignId) {
     pool.activeRewardsCampaign = null
     pool.save()

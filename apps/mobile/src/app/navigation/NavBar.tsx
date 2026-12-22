@@ -17,9 +17,8 @@ import { useAppStackNavigation } from 'src/app/navigation/types'
 import { pulseAnimation } from 'src/components/buttons/utils'
 import { openModal } from 'src/features/modals/modalSlice'
 import { useHapticFeedback } from 'src/utils/haptics/useHapticFeedback'
-import { Flex, FlexProps, LinearGradient, Text, TouchableArea, useIsDarkMode, useSporeColors } from 'ui/src'
+import { Flex, FlexProps, FlexReanimated, LinearGradient, Text, TouchableArea, useIsDarkMode, useSporeColors } from 'ui/src'
 import { Search } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { borderRadii, fonts, opacify } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useHighestBalanceNativeCurrencyId } from 'uniswap/src/features/dataApi/balances'
@@ -77,7 +76,7 @@ export function NavBar(): JSX.Element {
     <>
       <Flex opacity={isDarkMode ? 1 : 0.3} overflow="hidden" pointerEvents="none" style={StyleSheet.absoluteFill}>
         <LinearGradient
-          colors={[opacify(50, colors.black.val), opacify(0, colors.black.val)]}
+          colors={[opacify(50, colors.black!.val), opacify(0, colors.black!.val)]}
           end={[0, 0.8]}
           height="100%"
           start={[0, 1]}
@@ -167,7 +166,7 @@ const SwapFAB = memo(function _SwapFAB({ activeScale = 0.96, onSwapLayout }: Swa
   return (
     <Flex centered height={SWAP_BUTTON_HEIGHT} pointerEvents="box-none" position="relative" onLayout={onSwapLayout}>
       <TapGestureHandler testID={ElementName.Swap} onGestureEvent={onGestureEvent}>
-        <AnimatedFlex
+        <FlexReanimated
           centered
           height="100%"
           pointerEvents="auto"
@@ -193,7 +192,7 @@ const SwapFAB = memo(function _SwapFAB({ activeScale = 0.96, onSwapLayout }: Swa
           <Text allowFontScaling={false} color="$white" numberOfLines={1} variant="buttonLabel1">
             {t('common.button.swap')}
           </Text>
-        </AnimatedFlex>
+        </FlexReanimated>
       </TapGestureHandler>
     </Flex>
   )
@@ -247,7 +246,7 @@ function ExploreTabBarButton({ activeScale = 0.98, onLayout, isNarrow }: Explore
         backgroundColor: '$surface1',
         style: {
           borderWidth: 1,
-          borderColor: colors.surface3.val,
+          borderColor: colors.surface3!.val,
         },
       }
 
@@ -267,7 +266,7 @@ function ExploreTabBarButton({ activeScale = 0.98, onLayout, isNarrow }: Explore
       dd-action-name={TestID.SearchTokensAndWallets}
     >
       <TapGestureHandler testID={TestID.SearchTokensAndWallets} onGestureEvent={onGestureEvent}>
-        <AnimatedFlex
+        <FlexReanimated
           borderRadius="$roundedFull"
           overflow="hidden"
           style={animatedStyle}
@@ -305,7 +304,7 @@ function ExploreTabBarButton({ activeScale = 0.98, onLayout, isNarrow }: Explore
               )}
             </Flex>
           </Wrapper>
-        </AnimatedFlex>
+        </FlexReanimated>
       </TapGestureHandler>
     </TouchableArea>
   )

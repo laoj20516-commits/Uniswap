@@ -1,4 +1,17 @@
-import { currentTimeInSeconds, inXMinutesUnix, isStale } from 'utilities/src/time/time'
+import { connectRpcLongTimeout, connectRpcShortTimeout } from 'utilities/src/time/connect-rpc-timeout-constants.js'
+import {
+  CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+  CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS,
+  currentTimeInSeconds,
+  inXMinutesUnix,
+  isStale,
+} from 'utilities/src/time/time'
+
+function expectPositiveIntegerMs(ms: unknown): asserts ms is number {
+  expect(typeof ms).toBe('number')
+  expect(Number.isInteger(ms)).toBe(true)
+  expect(ms).toBeGreaterThan(0)
+}
 
 jest.useFakeTimers()
 
@@ -44,6 +57,22 @@ describe('currentTimeInSeconds', () => {
     jest.setSystemTime(now) // Ensures that dayjs and Date.now() return the same value
 
     expect(currentTimeInSeconds()).toBe(Math.floor(now / 1000))
+  })
+})
+
+describe('CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS', () => {
+  it('JSON milliseconds is a positive integer and matches the export', () => {
+    const ms = connectRpcLongTimeout.milliseconds
+    expectPositiveIntegerMs(ms)
+    expect(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS).toBe(ms)
+  })
+})
+
+describe('CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS', () => {
+  it('JSON milliseconds is a positive integer and matches the export', () => {
+    const ms = connectRpcShortTimeout.milliseconds
+    expectPositiveIntegerMs(ms)
+    expect(CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS).toBe(ms)
   })
 })
 

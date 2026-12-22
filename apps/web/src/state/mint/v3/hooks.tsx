@@ -32,6 +32,7 @@ import {
   typeRightRangeInput,
   typeStartPriceInput,
 } from 'state/mint/v3/actions'
+import { alignHoppedTick } from 'state/mint/v3/rangeHopTick'
 import { tryParseTick } from 'state/mint/v3/utils'
 import { InterfaceState } from 'state/webReducer'
 import { getTickToPrice } from 'utils/getTickToPrice'
@@ -441,6 +442,7 @@ export function useV3DerivedMintInfo(
     currencyA?.isToken ? currencyA.address : undefined,
     currencyB?.isToken ? currencyB.address : undefined,
     account.chainId,
+    { inputCurrency: currencyA, outputCurrency: currencyB },
   )
 
   // create position entity based on users selection
@@ -600,7 +602,11 @@ export function useRangeHopCallbacks(
   const quoteToken = useMemo(() => quoteCurrency?.wrapped, [quoteCurrency])
 
   const tickToPrice = useCallback(
-    (tick: number) => {
+    (rawTick: number) => {
+      if (!Number.isFinite(rawTick) || !tickSpacing) {
+        return ''
+      }
+      const tick = alignHoppedTick(rawTick, tickSpacing)
       if ('feeAmount' in props) {
         if (!baseToken || !quoteToken) {
           return ''
@@ -617,48 +623,69 @@ export function useRangeHopCallbacks(
       const newPrice = tickToPriceV4(baseCurrency, quoteCurrency, tick)
       return newPrice.toSignificant(5, undefined, Rounding.ROUND_UP)
     },
-    [baseCurrency, baseToken, props, quoteCurrency, quoteToken],
+    [baseCurrency, baseToken, props, quoteCurrency, quoteToken, tickSpacing],
   )
 
   const getDecrementLower = useCallback(() => {
-    if (typeof tickLower === 'number' && feeAmount && tickSpacing) {
+    if (tickLower !== undefined && Number.isFinite(tickLower) && feeAmount && tickSpacing) {
       return tickToPrice(tickLower - tickSpacing)
     }
     // use pool current tick as starting tick if we have pool but no tick input
-    if (!(typeof tickLower === 'number') && feeAmount && pool && tickSpacing) {
+    if (
+      (tickLower === undefined || !Number.isFinite(tickLower)) &&
+      feeAmount &&
+      pool &&
+      tickSpacing &&
+      Number.isFinite(pool.tickCurrent)
+    ) {
       return tickToPrice(pool.tickCurrent - tickSpacing)
     }
     return ''
   }, [tickLower, feeAmount, tickSpacing, pool, tickToPrice])
 
   const getIncrementLower = useCallback(() => {
-    if (typeof tickLower === 'number' && feeAmount && tickSpacing) {
+    if (tickLower !== undefined && Number.isFinite(tickLower) && feeAmount && tickSpacing) {
       return tickToPrice(tickLower + tickSpacing)
     }
-    // use pool current tick as starting tick if we have pool but no tick input
-    if (!(typeof tickLower === 'number') && feeAmount && pool && tickSpacing) {
+    if (
+      (tickLower === undefined || !Number.isFinite(tickLower)) &&
+      feeAmount &&
+      pool &&
+      tickSpacing &&
+      Number.isFinite(pool.tickCurrent)
+    ) {
       return tickToPrice(pool.tickCurrent + tickSpacing)
     }
     return ''
   }, [tickLower, feeAmount, tickSpacing, pool, tickToPrice])
 
   const getDecrementUpper = useCallback(() => {
-    if (typeof tickUpper === 'number' && feeAmount && tickSpacing) {
+    if (tickUpper !== undefined && Number.isFinite(tickUpper) && feeAmount && tickSpacing) {
       return tickToPrice(tickUpper - tickSpacing)
     }
-    // use pool current tick as starting tick if we have pool but no tick input
-    if (!(typeof tickUpper === 'number') && feeAmount && pool && tickSpacing) {
+    if (
+      (tickUpper === undefined || !Number.isFinite(tickUpper)) &&
+      feeAmount &&
+      pool &&
+      tickSpacing &&
+      Number.isFinite(pool.tickCurrent)
+    ) {
       return tickToPrice(pool.tickCurrent - tickSpacing)
     }
     return ''
   }, [tickUpper, feeAmount, tickSpacing, pool, tickToPrice])
 
   const getIncrementUpper = useCallback(() => {
-    if (typeof tickUpper === 'number' && feeAmount && tickSpacing) {
+    if (tickUpper !== undefined && Number.isFinite(tickUpper) && feeAmount && tickSpacing) {
       return tickToPrice(tickUpper + tickSpacing)
     }
-    // use pool current tick as starting tick if we have pool but no tick input
-    if (!(typeof tickUpper === 'number') && feeAmount && pool && tickSpacing) {
+    if (
+      (tickUpper === undefined || !Number.isFinite(tickUpper)) &&
+      feeAmount &&
+      pool &&
+      tickSpacing &&
+      Number.isFinite(pool.tickCurrent)
+    ) {
       return tickToPrice(pool.tickCurrent + tickSpacing)
     }
     return ''

@@ -1,13 +1,27 @@
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import { providers } from 'ethers/lib/ethers'
-import { TransactionListQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Routing, TransactionFailureReason } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { GasFeeResult } from 'uniswap/src/features/gas/types'
+import {
+  FINAL_STATUSES,
+  NFTTradeType,
+  QueuedOrderStatus,
+  TransactionOriginType,
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetailsEnums'
+import type { FinalizedTransactionStatus, NFTSummaryInfo } from 'uniswap/src/features/transactions/types/transactionDetailsEnums'
 import { DappInfo, EthTransaction } from 'uniswap/src/types/walletConnect'
 import { Address } from 'viem'
+
+export type {
+  TransactionListQueryActivityItem,
+  TransactionListQueryResponse,
+} from 'uniswap/src/features/transactions/types/transactionDetailsGraphql'
 
 type Maybe<T> = T | null | undefined
 
@@ -20,22 +34,16 @@ export interface TransactionId {
   id: string
 }
 
-/** Type of one element from TransactionList.portfolios[0].assetActivities (what codegen returns; may be null/undefined). */
-export type TransactionListQueryActivityItem = NonNullable<
-  NonNullable<NonNullable<TransactionListQuery['portfolios']>[0]>['assetActivities']
->[number]
-
-/** Single asset activity, always defined. Use when a value is guaranteed (e.g. after filter). */
-export type TransactionListQueryResponse = NonNullable<TransactionListQueryActivityItem>
-
-/**
- * Marks if a transaction was initiated natively within app, or from external source.
- * External transactions are initiated from dapps, WC, uwulink, etc.
- */
-export enum TransactionOriginType  {
-  Internal = 'internal',
-  External = 'external',
-}
+export {
+  FINAL_STATUSES,
+  NFTTradeType,
+  QueuedOrderStatus,
+  TEMPORARY_TRANSACTION_STATUSES,
+  TransactionOriginType,
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetailsEnums'
+export type { FinalizedTransactionStatus, NFTSummaryInfo } from 'uniswap/src/features/transactions/types/transactionDetailsEnums'
 interface BaseTransactionDetails extends TransactionId {
   ownerAddress?: Address
   from: Address
@@ -108,45 +116,6 @@ export interface BridgeTransactionDetails extends BaseTransactionDetails {
 export type OnChainTransactionDetails = ClassicTransactionDetails | BridgeTransactionDetails
 export type TransactionDetails = UniswapXOrderDetails | OnChainTransactionDetails
 
-export enum TransactionStatus {
-  Canceled = 'cancelled',
-  Cancelling = 'cancelling',
-  FailedCancel = 'failedCancel',
-  Success = 'confirmed',
-  Failed = 'failed',
-  Pending = 'pending',
-  Replacing = 'replacing',
-  Expired = 'expired',
-  InsufficientFunds = 'insufficientFunds',
-  Unknown = 'unknown',
-  // May want more granular options here later like InMemPool
-}
-
-export enum QueuedOrderStatus {
-  Waiting = 'waiting',
-  ApprovalFailed = 'approvalFailed',
-  WrapFailed = 'wrapFailed',
-  AppClosed = 'appClosed',
-  Stale = 'stale',
-  SubmissionFailed = 'submissionFailed',
-  Submitted = 'submitted',
-}
-
-export const TEMPORARY_TRANSACTION_STATUSES = [
-  TransactionStatus.Pending,
-  TransactionStatus.Replacing,
-  TransactionStatus.Cancelling,
-]
-
-const FINAL_STATUSES = [
-  TransactionStatus.Success,
-  TransactionStatus.Failed,
-  TransactionStatus.Canceled,
-  TransactionStatus.FailedCancel,
-  TransactionStatus.Expired,
-] as const
-export type FinalizedTransactionStatus = (typeof FINAL_STATUSES)[number]
-
 export type FinalizedTransactionDetails = TransactionDetails &
   (
     | {
@@ -180,69 +149,6 @@ export interface TransactionReceipt {
   confirmations: number
   gasUsed: number
   effectiveGasPrice: number
-}
-
-export interface NFTSummaryInfo {
-  tokenId: string
-  name: string
-  collectionName: string
-  imageURL: string
-  address: string
-}
-
-export enum NFTTradeType {
-  BUY = 'buy',
-  SELL = 'sell',
-}
-
-/**
- * Be careful adding to this enum, always assign a unique value (typescript will not prevent duplicate values).
- * These values are persisted in state and if you change the value it will cause errors
- */
-export enum TransactionType {
-  // Token Specific
-  Approve = 'approve',
-  Permit2Approve = 'permit2-approve',
-  Bridge = 'bridge',
-  Swap = 'swap',
-  Wrap = 'wrap',
-
-  // NFT specific
-  NFTApprove = 'nft-approve',
-  NFTTrade = 'nft-trade',
-  NFTMint = 'nft-mint',
-
-  // All asset types
-  Send = 'send',
-  Receive = 'receive',
-
-  // Fiat onramp
-  FiatPurchaseDeprecated = 'fiat-purchase', // Deprecated, still here for use in migrations.
-  LocalOnRamp = 'local-onramp',
-  LocalOffRamp = 'local-offramp',
-  OnRampPurchase = 'onramp-purchase',
-  OnRampTransfer = 'onramp-transfer',
-  OffRampSale = 'offramp-sale',
-
-  // General
-  WCConfirm = 'wc-confirm',
-  Unknown = 'unknown',
-
-  // Send Calls
-  SendCalls = 'send-calls',
-
-  /**
-   * Web-only transaction types (APPROVAL, CLAIM, PERMIT, etc.) that don't need
-   * structured mapping for refetchGQLQueries. Pass through info directly.
-   * Use `webType` for display/UI logic.
-   */
-  WebOnly = 'web-only',
-
-  /**
-   * LP operations (CREATE_POSITION, INCREASE_LIQUIDITY, etc.) - used for balance updates.
-   * Same structure as Swap for getCurrenciesWithExpectedUpdates.
-   */
-  Liquidity = 'liquidity',
 }
 
 export interface BaseTransactionInfo {
@@ -476,6 +382,10 @@ export interface SendCallsTransactionInfo extends BaseTransactionInfo {
   encodedTransaction?: EthTransaction
   encodedRequestId?: string
   dappInfo?: DappInfoTransactionDetails
+  /** Non-atomic batch: one on-chain tx per entry, executed in order (`atomicRequired: false`). */
+  sequentialEthTransactions?: EthTransaction[]
+  /** One gas estimate per `sequentialEthTransactions` entry (same order). */
+  sequentialGasFees?: GasFeeResult[]
 }
 
 export type TransactionTypeInfo =
@@ -502,7 +412,7 @@ export type TransactionTypeInfo =
   | LocalOffRampTransactionInfo
   | SendCallsTransactionInfo
 
-  export function isConfirmedSwapTypeInfo(typeInfo: TransactionTypeInfo): typeInfo is ConfirmedSwapTransactionInfo {
+export function isConfirmedSwapTypeInfo(typeInfo: TransactionTypeInfo): typeInfo is ConfirmedSwapTransactionInfo {
   return Boolean(
     (typeInfo as ConfirmedSwapTransactionInfo).inputCurrencyAmountRaw &&
       (typeInfo as ConfirmedSwapTransactionInfo).outputCurrencyAmountRaw,

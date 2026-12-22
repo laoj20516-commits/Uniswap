@@ -1,23 +1,7 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toEqual: (expected: any) => void
-  toHaveProperty: (prop: string) => void
-  toContain: (item: any) => void
-  toHaveLength: (n: number) => void
-  toBeGreaterThanOrEqual: (n: number) => void
-  not: { toThrow: () => void }
-}
-declare const jest: { fn: () => any; mock: (moduleName: string, factory: () => any) => void; Mock: new (...args: any[]) => any }
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-
-jest.mock('./services/swappableTokensService.js', () => ({
-  getSwappableTokensService: jest.fn(),
-}))
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
@@ -26,10 +10,17 @@ import type { Express } from 'express'
 import { validateGetSwappableTokensResponse } from '../../utils/validateTradingApiResponse.js'
 import type { GetSwappableTokensResponse } from '../../types/tradingApi.js'
 import { SafetyLevel } from '../../types/tradingApi.js'
-import { getSwappableTokensService } from './services/swappableTokensService.js'
+
+jest.mock('./services/swappableTokensService.js', () => ({
+  getSwappableTokensService: jest.fn(),
+}))
+
+import * as swappableTokensService from './services/swappableTokensService.js'
 import tradingApiRouter from './index.js'
 
-const mockGetSwappableTokensService = getSwappableTokensService as jest.Mock
+const mockGetSwappableTokensService = swappableTokensService.getSwappableTokensService as jest.MockedFunction<
+  typeof swappableTokensService.getSwappableTokensService
+>
 
 function createTestApp(): Express {
   const app = express()
@@ -99,5 +90,36 @@ describe('GET /v1/swappable_tokens integration', () => {
     expect(body.tokens[0]).toHaveProperty('project')
 
     expect(() => validateGetSwappableTokensResponse(body)).not.toThrow()
+  })
+
+  it('maps token-not-found errors to 404 ResourceNotFound', async () => {
+    const missingToken = '0x1111111111111111111111111111111111111111'
+    mockGetSwappableTokensService.mockRejectedValue(new Error(`Token not found on-chain: ${missingToken}`))
+
+    const res = await request(app)
+      .get('/api/trading/v1/swappable_tokens')
+      .query({ tokenIn: missingToken, tokenInChainId: 1 })
+      .expect(404)
+
+    expect(res.body).toEqual({
+      errorCode: 'ResourceNotFound',
+      detail: `Token not found on-chain: ${missingToken}`,
+    })
+  })
+
+  it('maps invalid tokenInChainId errors to 400 RequestValidationError', async () => {
+    mockGetSwappableTokensService.mockRejectedValue(
+      new Error('Invalid tokenInChainId: 999999 (chain not found)')
+    )
+
+    const res = await request(app)
+      .get('/api/trading/v1/swappable_tokens')
+      .query({ tokenIn: NATIVE, tokenInChainId: 1 })
+      .expect(400)
+
+    expect(res.body).toEqual({
+      errorCode: 'RequestValidationError',
+      detail: 'Invalid tokenInChainId: 999999 (chain not found)',
+    })
   })
 })

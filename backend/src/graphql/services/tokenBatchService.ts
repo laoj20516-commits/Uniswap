@@ -25,7 +25,7 @@
  * @see {@link ../resolvers/QueryResolver.ts} token resolver
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { TokenStandard, GraphQLTypename } from '../../types/graphql.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 import { AddressValidator } from '../utils/validation.js'
@@ -105,7 +105,7 @@ export async function batchQueryTokens(
   } = options
 
   if (queries.length === 0) {
-    logger.debug('batchQueryTokens: Empty queries array', context)
+    getLogger().debug('batchQueryTokens: Empty queries array', context)
     return []
   }
 
@@ -137,7 +137,7 @@ export async function batchQueryTokens(
         address: validatedAddress,
       })
     } catch (error) {
-      logger.debug('batchQueryTokens: Validation error, skipping', {
+      getLogger().debug('batchQueryTokens: Validation error, skipping', {
         ...context,
         ...query.context,
         chain: query.chain,
@@ -149,7 +149,7 @@ export async function batchQueryTokens(
   }
 
   if (validatedQueries.length === 0) {
-    logger.debug('batchQueryTokens: No valid queries after validation', {
+    getLogger().debug('batchQueryTokens: No valid queries after validation', {
       ...context,
       inputCount: queries.length,
     })
@@ -182,7 +182,7 @@ export async function batchQueryTokens(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || uniqueQueries.length > 10) {
-    logger.debug('batchQueryTokens: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokens: Processing queries with batching and concurrency control', {
       ...context,
       totalQueries: uniqueQueries.length,
       batchSize,
@@ -211,7 +211,7 @@ export async function batchQueryTokens(
           } catch (error) {
             const tokenId = `${query.chain}:${query.address}`
             const errMsg = error instanceof Error ? error.message : String(error)
-            logger.debug(`batchQueryTokens: Failed to query token: ${tokenId}`, {
+            getLogger().debug(`batchQueryTokens: Failed to query token: ${tokenId}`, {
               ...context,
               ...query.context,
               chain: query.chain,
@@ -301,11 +301,20 @@ async function querySingleToken(
   // ✅ 透传实际请求参数：前端传什么就用什么查、用什么做缓存键。先解析为 Currency，再按 isNativeCurrency 精准分支。
   const currency = currencyFromChainAndAddress(chain, address ?? undefined)
   const isNativeToken = !address || (typeof address === 'string' && address.trim() === '') || (currency !== null && isNativeCurrency(currency))
-
-  const cacheKey = CacheKeys.token({ chain, address: address ?? undefined })
+  const normalizedAddressForCache = typeof address === 'string' ? address.trim() : ''
+  const shouldUseTokenEntityCache = normalizedAddressForCache.length > 0
+  const cacheKey = shouldUseTokenEntityCache ? CacheKeys.token({ chain, address: normalizedAddressForCache }) : null
+  if (!shouldUseTokenEntityCache && process.env.VERBOSE_LOGS === 'true') {
+    getLogger().debug('batchQueryTokens: skip Token entity cache for empty address', {
+      ...context,
+      chain,
+      address,
+      isNativeToken,
+    })
+  }
 
   // ✅ 检查缓存
-  if (enableCache && hasCached(cacheKey)) {
+  if (enableCache && cacheKey && hasCached(cacheKey)) {
     const cachedToken = getCached<ResolversParentTypes['Token'] | null>(cacheKey)
     if (cachedToken !== null && cachedToken !== undefined) {
       // ✅ 确保返回的 Token 始终包含 chain（与前端 TokenPromo 请求 token.chain 一致）
@@ -313,15 +322,26 @@ async function querySingleToken(
         cachedToken.chain
           ? cachedToken
           : ({ ...cachedToken, chain } as ResolversParentTypes['Token'])
-      logger.debug('batchQueryTokens: cache HIT', {
+      // 缓存条目可能早于 _localData 引入：每次命中时挂上当前本地行，供 Token.feeData 读 buy/sell bps（避免长期命中旧结构无 FOT）
+      let tokenOut = tokenWithChain
+      try {
+        const { getLocalTokenForLookup } = await import('./localDataService.js')
+        const freshLocal = getLocalTokenForLookup(chain, address ?? undefined)
+        if (freshLocal) {
+          tokenOut = { ...tokenWithChain, _localData: freshLocal } as ResolversParentTypes['Token']
+        }
+      } catch {
+        // 非关键：无本地行时仍返回缓存 Token
+      }
+      getLogger().debug('batchQueryTokens: cache HIT', {
         ...context,
         chain,
         address,
         cacheKey,
-        tokenId: tokenWithChain.id,
+        tokenId: tokenOut.id,
       })
       return {
-        token: tokenWithChain,
+        token: tokenOut,
         input: query,
         fromCache: true,
       }
@@ -329,7 +349,7 @@ async function querySingleToken(
       // ✅ 负缓存命中：之前查询过但没找到，现在重新尝试查找（可能数据源已更新）
       // 仅在详细日志模式下输出，减少日志噪音
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('batchQueryTokens: cache HIT (negative cache, retrying lookup)', {
+        getLogger().debug('batchQueryTokens: cache HIT (negative cache, retrying lookup)', {
           ...context,
           chain,
           address,
@@ -377,7 +397,7 @@ async function querySingleToken(
 
       // ✅ 输出详细调试信息（仅在详细日志模式或开发环境）
       if (process.env.VERBOSE_LOGS === 'true' || process.env.NODE_ENV === 'development') {
-        logger.debug('batchQueryTokens: No token data found in local data source', {
+        getLogger().debug('batchQueryTokens: No token data found in local data source', {
           ...context,
           chain,
           address,
@@ -397,8 +417,13 @@ async function querySingleToken(
           isNative: (() => { const c = currencyFromChainAndAddress(chain, address); return c !== null && isNativeCurrency(c); })(),
         })
       }
+      // ✅ 开发环境自动补齐：异步跑已有脚本 addTokenToLocalTokens（见 localDataBackfillOnMiss.ts）
+      if (!isNativeToken) {
+        const { scheduleLocalDataBackfillOnTokenMiss } = await import('../../services/localDataBackfillOnMiss.js')
+        scheduleLocalDataBackfillOnTokenMiss(chain, address)
+      }
       // ✅ 缓存 null 结果（负缓存，写前检查避免覆盖已有有效 token）
-      if (enableCache && !hasCached(cacheKey)) {
+      if (enableCache && cacheKey && !hasCached(cacheKey)) {
         setCached(cacheKey, null, cacheTTL)
       }
       return {
@@ -422,13 +447,13 @@ async function querySingleToken(
     const cleanedToken = cleanTokenData(localToken, chain, tokenRef)
 
     if (!cleanedToken) {
-      logger.debug('batchQueryTokens: Failed to clean token data', {
+      getLogger().debug('batchQueryTokens: Failed to clean token data', {
         ...context,
         chain,
         address,
         lowerAddress,
       })
-      if (enableCache && !hasCached(cacheKey)) {
+      if (enableCache && cacheKey && !hasCached(cacheKey)) {
         setCached(cacheKey, null, cacheTTL)
       }
       return {
@@ -472,7 +497,7 @@ async function querySingleToken(
     } as ResolversParentTypes['Token']
 
     // ✅ 缓存结果（写前检查，避免并发下重复写入/覆盖已有更完整的数据）
-    if (enableCache && !hasCached(cacheKey)) {
+    if (enableCache && cacheKey && !hasCached(cacheKey)) {
       setCached(cacheKey, token, cacheTTL)
     }
 
@@ -482,7 +507,7 @@ async function querySingleToken(
       fromCache: false,
     }
   } catch (error) {
-    logger.error('batchQueryTokens: Error fetching token data', {
+    getLogger().error('batchQueryTokens: Error fetching token data', {
       ...context,
       chain,
       address,

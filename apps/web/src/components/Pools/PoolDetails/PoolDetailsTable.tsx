@@ -3,7 +3,6 @@ import { parseRestPosition } from 'components/Liquidity/utils'
 import { PoolDetailsPositionsTable } from 'components/Pools/PoolDetails/PoolDetailsPositionsTable'
 import { PoolDetailsTransactionsTable } from 'components/Pools/PoolDetails/PoolDetailsTransactionsTable'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import styled from 'lib/styled-components'
 import { useMemo, useState } from 'react'
@@ -14,6 +13,7 @@ import {
   ProtocolVersion,
   Token,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { Flex } from 'ui/src'
 import { useGetPositionsQuery } from 'uniswap/src/data/rest/getPositions'
 
 enum PoolDetailsTableTabs {
@@ -42,7 +42,8 @@ export function PoolDetailsTableTab({
     PoolDetailsTableTabs.TRANSACTIONS,
   )
   const account = useAccount()
-  const { data } = useGetPositionsQuery({ address: account.address, poolId: poolAddress })
+  const shouldLoadPositions = Boolean(account.address) && activeTable === PoolDetailsTableTabs.POSITIONS
+  const { data } = useGetPositionsQuery({ address: account.address, poolId: poolAddress }, !shouldLoadPositions)
   const positions = useMemo(
     () =>
       data?.positions
@@ -52,24 +53,23 @@ export function PoolDetailsTableTab({
   )
   return (
     <Column gap="lg">
-      <Row gap="16px">
+      <Flex row alignItems="center" gap="$gap16">
         <TableHeader
           active={activeTable === PoolDetailsTableTabs.TRANSACTIONS}
           onClick={() => setActiveTable(PoolDetailsTableTabs.TRANSACTIONS)}
-          disabled={!positions?.length}
         >
           <Trans i18nKey="common.transactions" />
         </TableHeader>
-        {Boolean(positions?.length) && (
+        {Boolean(account.address) && (
           <TableHeader
             active={activeTable === PoolDetailsTableTabs.POSITIONS}
             onClick={() => setActiveTable(PoolDetailsTableTabs.POSITIONS)}
           >
             <Trans i18nKey="pool.positions" />
-            {` (${positions?.length})`}
+            {positions ? ` (${positions.length})` : ''}
           </TableHeader>
         )}
-      </Row>
+      </Flex>
       {activeTable === PoolDetailsTableTabs.TRANSACTIONS ? (
         <PoolDetailsTransactionsTable
           poolAddress={poolAddress}

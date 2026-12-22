@@ -1,0 +1,10 @@
+# Many hosted V2 subgraphs expose Token.priceUSD; the repo v2-tokens schema omits it.
+extend type Token {
+  priceUSD: BigDecimal!
+}
+
+# Hosted V2 pair day data often includes derived prices; v2-tokens schema omits them.
+extend type PairDayData {
+  token0Price: BigDecimal!
+  token1Price: BigDecimal!
+}

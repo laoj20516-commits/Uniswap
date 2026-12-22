@@ -45,7 +45,7 @@ function normalizeAddress(addr: string): string {
 }
 
 function isZeroAddress(addr: Maybe<string>): boolean {
-  if (!addr) return true
+  if (!addr) {return true}
   return normalizeAddress(addr) === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
 }
 
@@ -54,10 +54,10 @@ async function queryDelegationFromRegistry(
   walletAddress: string
 ): Promise<string | null> {
   const registryAddress = getDelegationRegistryAddress(chainId)
-  if (!registryAddress) return null
+  if (!registryAddress) {return null}
 
   const provider = getRpcProviderByChainId(chainId)
-  if (!provider) return null
+  if (!provider) {return null}
 
   try {
     const contract = new Contract(registryAddress, DELEGATION_REGISTRY_ABI, provider)

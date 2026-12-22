@@ -2,6 +2,8 @@ import { Currency } from '@uniswap/sdk-core'
 import { HardhatProvider } from 'cypress-hardhat/lib/browser/provider'
 import { Utils } from 'cypress-hardhat/lib/browser/utils'
 
+import type { EthereumProviderRequestArgs } from './ethereumProviderStub'
+
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Mocha {
@@ -65,10 +67,29 @@ export function revertHardhat(this: Mocha.Context) {
   })
 }
 
+/* eslint-disable import/no-unused-modules -- barrel re-exports for Cypress e2e helpers */
 /** Revert back to MAINNET. Used after each test which changes chains. */
 export function resetHardhatChain() {
-  cy.hardhat().then((hardhat) => {
-    // Intentionally not awaited for, to avoid stalling in case the method is stubbed.
-    hardhat.send('wallet_switchEthereumChain', [{ chainId: '0x1' }])
+  cy.window().then((win) => {
+    const req: EthereumProviderRequestArgs = {
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: '0x1' }],
+    }
+    // Use the injected EIP-1193 bridge so wagmi sees `chainChanged` (same as production / WEB-4923).
+    void win.ethereum.request(req)
   })
 }
+
+export {
+  CYPRESS_E2E_CHAIN_HEX,
+  switchChainProgrammatic,
+  switchEthereumChainProgrammatic,
+  type CypressE2EChainLabel,
+} from './chainSwitch'
+
+export {
+  stubEthereumRequest,
+  type EthereumProviderRequestArgs,
+  type EthereumRequestFn,
+  type EthereumRequestStubImplementation,
+} from './ethereumProviderStub'

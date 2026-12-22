@@ -1,25 +1,20 @@
 {
   "name": "@uniswap/v4-periphery",
-  "version": "1.0.3",
   "description": "🦄 Peripheral smart contracts for interacting with Uniswap v4",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Uniswap/v4-periphery.git"
-  },
-  "license": "MIT",
-  "bugs": {
-    "url": "https://uniswap.org/bug-bounty"
-  },
+  "version": "1.0.3",
+  "bugs": "https://uniswap.org/bug-bounty",
   "homepage": "https://github.com/Uniswap/v4-periphery#readme",
+  "keywords": [
+    "periphery",
+    "uniswap",
+    "v4"
+  ],
+  "license": "MIT",
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
-  "keywords": [
-    "uniswap",
-    "periphery",
-    "v4"
-  ],
+  "repository": "Uniswap/v4-periphery.git",
   "scripts": {
     "build": "node scripts/forge-build.js",
     "test": "node scripts/forge-test.js"

@@ -25,6 +25,11 @@ export interface TokenOption extends BaseOption {
   quantity: number | null // float representation of balance, returned by data-api
   balanceUSD: Maybe<number>
   isUnsupported?: boolean
+  /** Set when this row is built from a GraphQL `TokenBalance` (portfolio hooks); enables hide/show in context menu. */
+  id?: string
+  cacheId?: string
+  isHidden?: Maybe<boolean>
+  relativeChange24?: Maybe<number>
 }
 
 export interface PoolOption extends BaseOption {
@@ -36,6 +41,12 @@ export interface PoolOption extends BaseOption {
   protocolVersion: ProtocolVersion
   hookAddress?: string
   feeTier: number
+  token0Symbol?: string
+  token1Symbol?: string
+  tvlUSD?: number
+  volume24hUSD?: number
+  liquidityChange24hPercent?: number
+  apr24hPercent?: number
 }
 
 export type WalletOption = WalletByAddressOption | ENSAddressOption | UnitagOption
@@ -43,7 +54,10 @@ export type WalletOption = WalletByAddressOption | ENSAddressOption | UnitagOpti
 export interface WalletByAddressOption extends BaseOption {
   type: OnchainItemListOptionType.WalletByAddress
   address: Address
-  /** WEB-6283: When present, from batch ENS/unitag hydration (e.g. recent wallet search); avoids per-address lookup in UI. */
+  /**
+   * WEB-6283: Optional display hints so rows avoid extra per-address resolution.
+   * Filled from batch hydration when replaying search history (`walletSearchHistoryAdapter`) or from live search when a unitag maps to the pasted address.
+   */
   ensName?: string | null
   unitag?: string | null
 }

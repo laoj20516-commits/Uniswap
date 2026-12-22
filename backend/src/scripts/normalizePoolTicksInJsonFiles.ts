@@ -52,8 +52,8 @@ function discoverAllTargetFiles(
   const fromGlob = opts.includeLegacyPoolsFiles ? discoverPoolJsonFiles(webDir) : []
   const extras = discoverExtraPoolJsonFiles(webDir).filter((p) => {
     const base = path.basename(p)
-    if (base === 'localPools.json' && !opts.includeLocalPools) return false
-    if (base === 'unifiedDataSource.json' && !opts.includeUnified) return false
+    if (base === 'localPools.json' && !opts.includeLocalPools) {return false}
+    if (base === 'unifiedDataSource.json' && !opts.includeUnified) {return false}
     return true
   })
   return [...new Set([...fromGlob, ...extras])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))

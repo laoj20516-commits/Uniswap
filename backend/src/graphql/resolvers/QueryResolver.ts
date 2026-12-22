@@ -44,12 +44,13 @@
  * @see {@link ../services/localDataService.ts} For local data source access
  */
 
-import { createChainApolloClient, getChainApolloClientOptionsFromContext } from '../client.js'
+import { createChainApolloClient } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import { validateChainWithWarning, getChainId, isSolanaChain, isSupportedChainForLocalData } from '../services/chainService.js'
 import { normalizeFromContractInput } from '../services/contractService.js'
 import { getCurrentBlockNumber } from '../services/blockService.js'
 import { getNftRouteCalldataFromReservoir } from '../services/nftRouteService.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 // Cache utilities are now accessed via context.cacheDataSource
 import { prefetchTokensFromPools } from '../utils/prefetch.js'
 import {
@@ -206,7 +207,7 @@ import { generateTimestamp, getCurrentTimestamp, getCurrentUnixTimestamp } from 
  * @example
  * ```typescript
  * const context = createErrorContext('v3Pool', { chain, address }, requestId)
- * logger.debug('Operation started', context)
+ * getLogger().debug('Operation started', context)
  * ```q
  */
 function createErrorContext(operation: string, params: Record<string, unknown>, requestId?: string): Record<string, unknown> {
@@ -276,14 +277,20 @@ function logErrorWithContext(
   const errorStack = error instanceof Error ? error.stack : undefined
   const isValidationError = error instanceof AddressValidator.ValidationError
 
-  logger.error(`QueryResolver: ${operation} failed`, {
+  const payload = {
     ...context,
     requestId: context.requestId || '',
     error: errorMessage,
     errorType: error instanceof Error ? error.constructor.name : typeof error,
     validationError: isValidationError,
     stack: errorStack,
-  })
+  }
+  // 输入校验失败不应与运行时异常同级，避免池详情等场景误报「failed」
+  if (isValidationError) {
+    getLogger().debug(`QueryResolver: ${operation} validation failed`, payload)
+  } else {
+    getLogger().error(`QueryResolver: ${operation} failed`, payload)
+  }
 }
 
 /**
@@ -338,7 +345,7 @@ async function handleRequest<T>(
   const requestContext = createErrorContext(operation, args, requestId)
 
   // ✅ 记录请求开始
-  logger.debug(`QueryResolver: ${operation} request started`, {
+  getLogger().debug(`QueryResolver: ${operation} request started`, {
     ...requestContext,
     requestId,
   })
@@ -349,7 +356,7 @@ async function handleRequest<T>(
       const result = await handler(requestContext)
 
       // ✅ 记录请求成功
-      logger.debug(`QueryResolver: ${operation} request completed`, {
+      getLogger().debug(`QueryResolver: ${operation} request completed`, {
         ...requestContext,
         requestId,
         success: true,
@@ -359,7 +366,7 @@ async function handleRequest<T>(
     } catch (error) {
       // ✅ 处理 ValidationError（如果提供了自定义处理器）
       if (error instanceof AddressValidator.ValidationError && options?.handleValidationError) {
-        logger.debug(`QueryResolver: ${operation} validation error`, {
+        getLogger().debug(`QueryResolver: ${operation} validation error`, {
           ...requestContext,
           requestId,
           error: error.message,
@@ -376,7 +383,7 @@ async function handleRequest<T>(
 
       // ✅ 如果提供了默认值，返回默认值而不是抛出错误
       if (options?.defaultValue !== undefined) {
-        logger.debug(`QueryResolver: ${operation} returning default value on error`, {
+        getLogger().debug(`QueryResolver: ${operation} returning default value on error`, {
           ...requestContext,
           requestId,
           defaultValue: options.defaultValue,
@@ -420,13 +427,13 @@ async function measurePerformance<T>(
     const duration = Number(generateTimestamp('ms')) - startTime
 
     if (duration > 1000) {
-      logger.warn(`Slow operation detected: ${operation}`, {
+      getLogger().warn(`Slow operation detected: ${operation}`, {
         ...context,
         duration: `${duration}ms`,
         threshold: '1000ms',
       })
     } else {
-      logger.debug(`Operation completed: ${operation}`, {
+      getLogger().debug(`Operation completed: ${operation}`, {
         ...context,
         duration: `${duration}ms`,
       })
@@ -469,7 +476,7 @@ async function fetchV2Transactions(
   first: number,
   timestampCursor?: number,
   timestampMin?: number,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   // Priority: Try local data source first
   try {
@@ -477,7 +484,7 @@ async function fetchV2Transactions(
     const localTransactions = getLocalTransactionsByChainAndVersion(chain, 'V2')
 
     if (localTransactions.length > 0) {
-      logger.debug('fetchV2Transactions: Found local data, processing', {
+      getLogger().debug('fetchV2Transactions: Found local data, processing', {
         chain,
         localCount: localTransactions.length,
         requestedCount: first,
@@ -507,7 +514,7 @@ async function fetchV2Transactions(
 
       if (limitedTransactions.length >= first || limitedTransactions.length === filteredTransactions.length) {
         // If we have enough transactions or all available transactions, use local data
-        logger.debug('fetchV2Transactions: Using local data', {
+        getLogger().debug('fetchV2Transactions: Using local data', {
           chain,
           requestedCount: first,
           resultCount: limitedTransactions.length,
@@ -523,7 +530,7 @@ async function fetchV2Transactions(
         return cleanedTransactions as ResolversParentTypes['PoolTransaction'][]
       } else {
         // Local data is insufficient, will fallback to subgraph
-        logger.debug('fetchV2Transactions: Local data insufficient, falling back to subgraph', {
+        getLogger().debug('fetchV2Transactions: Local data insufficient, falling back to subgraph', {
           chain,
           requestedCount: first,
           localCount: limitedTransactions.length,
@@ -531,14 +538,14 @@ async function fetchV2Transactions(
         })
       }
     } else {
-      logger.debug('fetchV2Transactions: No local data available, fetching from subgraph', {
+      getLogger().debug('fetchV2Transactions: No local data available, fetching from subgraph', {
         chain,
         requestedCount: first,
       })
     }
   } catch (localError) {
     // If local data fetch fails, continue to subgraph fallback
-    logger.debug('fetchV2Transactions: Error loading local data, falling back to subgraph', {
+    getLogger().debug('fetchV2Transactions: Error loading local data, falling back to subgraph', {
       chain,
       error: localError instanceof Error ? localError.message : String(localError),
     })
@@ -603,7 +610,7 @@ async function fetchV2Transactions(
 
       if (isNetworkError) {
         // Log network errors at debug level with context
-        logger.debug(`fetchV2Transactions: Network error fetching ${queryType}`, {
+        getLogger().debug(`fetchV2Transactions: Network error fetching ${queryType}`, {
           chain,
           queryType,
           error: errorMessage,
@@ -616,7 +623,7 @@ async function fetchV2Transactions(
         })
       } else {
         // Log non-network errors (e.g., GraphQL errors, validation errors)
-        logger.debug(`fetchV2Transactions: Failed to fetch ${queryType}`, {
+        getLogger().debug(`fetchV2Transactions: Failed to fetch ${queryType}`, {
           chain,
           queryType,
           error: errorMessage,
@@ -694,7 +701,7 @@ async function fetchV3Transactions(
   chain: Chain,
   first: number,
   timestampCursor?: number,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V3, clientOptions)
   const fetchLimit = timestampCursor ? first * 3 : first
@@ -746,7 +753,7 @@ async function fetchV3Transactions(
       swaps = swapsResult.value.data?.swaps || []
       if (swapsResult.value.errors && swapsResult.value.errors.length > 0) {
         const errorMessages = swapsResult.value.errors.map((e) => e.message).join('; ')
-        logger.debug('fetchV3Transactions: GraphQL errors fetching swaps', {
+        getLogger().debug('fetchV3Transactions: GraphQL errors fetching swaps', {
           chain,
           queryType: 'swaps',
           errors: swapsResult.value.errors.map((e) => ({
@@ -759,7 +766,7 @@ async function fetchV3Transactions(
       }
     } else {
       const errorMessage = swapsResult.reason instanceof Error ? swapsResult.reason.message : String(swapsResult.reason)
-      logger.debug('fetchV3Transactions: Failed to fetch swaps', {
+      getLogger().debug('fetchV3Transactions: Failed to fetch swaps', {
         chain,
         queryType: 'swaps',
         error: errorMessage,
@@ -771,7 +778,7 @@ async function fetchV3Transactions(
       mints = mintsResult.value.data?.mints || []
       if (mintsResult.value.errors && mintsResult.value.errors.length > 0) {
         const errorMessages = mintsResult.value.errors.map((e) => e.message).join('; ')
-        logger.debug('fetchV3Transactions: GraphQL errors fetching mints', {
+        getLogger().debug('fetchV3Transactions: GraphQL errors fetching mints', {
           chain,
           queryType: 'mints',
           errors: mintsResult.value.errors.map((e) => ({
@@ -784,7 +791,7 @@ async function fetchV3Transactions(
       }
     } else {
       const errorMessage = mintsResult.reason instanceof Error ? mintsResult.reason.message : String(mintsResult.reason)
-      logger.debug('fetchV3Transactions: Failed to fetch mints', {
+      getLogger().debug('fetchV3Transactions: Failed to fetch mints', {
         chain,
         queryType: 'mints',
         error: errorMessage,
@@ -796,7 +803,7 @@ async function fetchV3Transactions(
       burns = burnsResult.value.data?.burns || []
       if (burnsResult.value.errors && burnsResult.value.errors.length > 0) {
         const errorMessages = burnsResult.value.errors.map((e) => e.message).join('; ')
-        logger.debug('fetchV3Transactions: GraphQL errors fetching burns', {
+        getLogger().debug('fetchV3Transactions: GraphQL errors fetching burns', {
           chain,
           queryType: 'burns',
           errors: burnsResult.value.errors.map((e) => ({
@@ -809,7 +816,7 @@ async function fetchV3Transactions(
       }
     } else {
       const errorMessage = burnsResult.reason instanceof Error ? burnsResult.reason.message : String(burnsResult.reason)
-      logger.debug('fetchV3Transactions: Failed to fetch burns', {
+      getLogger().debug('fetchV3Transactions: Failed to fetch burns', {
         chain,
         queryType: 'burns',
         error: errorMessage,
@@ -820,7 +827,7 @@ async function fetchV3Transactions(
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     const errorStack = error instanceof Error ? error.stack : undefined
-    logger.debug('fetchV3Transactions: Unexpected error', {
+    getLogger().debug('fetchV3Transactions: Unexpected error', {
       chain,
       error: errorMessage,
       stack: errorStack,
@@ -845,7 +852,7 @@ async function fetchV3Transactions(
   const allTransactions = [...transformedSwaps, ...transformedMints, ...transformedBurns]
 
   // Log fetch statistics
-  logger.debug('fetchV3Transactions: Fetched transactions from subgraph', {
+  getLogger().debug('fetchV3Transactions: Fetched transactions from subgraph', {
     chain,
     requestedLimit: fetchLimit,
     fetchedCount,
@@ -882,7 +889,7 @@ async function fetchV4Transactions(
   chain: Chain,
   first: number,
   timestampCursor?: number,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V4, clientOptions)
   const fetchLimit = timestampCursor ? first * 3 : first
@@ -930,7 +937,7 @@ async function fetchV4Transactions(
 
       if (isNetworkError) {
         // Log network errors at debug level with context
-        logger.debug(`fetchV4Transactions: Network error fetching ${queryType}`, {
+        getLogger().debug(`fetchV4Transactions: Network error fetching ${queryType}`, {
           chain,
           queryType,
           error: errorMessage,
@@ -943,7 +950,7 @@ async function fetchV4Transactions(
         })
       } else {
         // Log non-network errors (e.g., GraphQL errors, validation errors)
-        logger.debug(`fetchV4Transactions: Failed to fetch ${queryType}`, {
+        getLogger().debug(`fetchV4Transactions: Failed to fetch ${queryType}`, {
           chain,
           queryType,
           error: errorMessage,
@@ -1019,7 +1026,7 @@ async function fetchV3PoolFromLocal(
       return null
     }
 
-    logger.debug('v3Pool: Found in local data', { ...requestContext, poolId })
+    getLogger().debug('v3Pool: Found in local data', { ...requestContext, poolId })
 
     // Clean and validate pool data from local source
     const cleanedPool = cleanPoolData(localPool, chain)
@@ -1045,7 +1052,7 @@ async function fetchV3PoolFromLocal(
       totalValueLockedUSD: localPool.totalValueLockedUSD,
     } as ResolversParentTypes['V3Pool']
           } catch (error) {
-    logger.debug('v3Pool: Error loading local data', {
+    getLogger().debug('v3Pool: Error loading local data', {
       ...requestContext,
               error: error instanceof Error ? error.message : String(error),
             })
@@ -1066,10 +1073,10 @@ async function fetchV3PoolFromSubgraph(
   chain: Chain,
   poolId: string,
   requestContext: Record<string, unknown>,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<ResolversParentTypes['V3Pool'] | null> {
   try {
-    logger.debug('v3Pool: Fetching from subgraph', { ...requestContext, poolId })
+    getLogger().debug('v3Pool: Fetching from subgraph', { ...requestContext, poolId })
 
     const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V3, clientOptions)
             const result = await chainClient.query({
@@ -1079,14 +1086,14 @@ async function fetchV3PoolFromSubgraph(
             })
 
             if (!result.data?.pool) {
-      logger.warn('v3Pool not found in subgraph', { ...requestContext, poolId })
+      getLogger().warn('v3Pool not found in subgraph', { ...requestContext, poolId })
               return null
             }
 
     // Clean and validate pool data
     const cleanedPool = cleanPoolData(result.data.pool, chain)
     if (!cleanedPool) {
-      logger.warn('v3Pool data validation failed', { ...requestContext, poolId })
+      getLogger().warn('v3Pool data validation failed', { ...requestContext, poolId })
       return null
     }
 
@@ -1099,7 +1106,7 @@ async function fetchV3PoolFromSubgraph(
       chain,
     } as ResolversParentTypes['V3Pool']
   } catch (error) {
-    logger.debug('v3Pool: Subgraph query failed', {
+    getLogger().debug('v3Pool: Subgraph query failed', {
       ...requestContext,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -1131,7 +1138,7 @@ function prefetchPoolTokens(
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-    logger.debug('v3Pool prefetch failed (non-critical)', { ...requestContext, error })
+    getLogger().debug('v3Pool prefetch failed (non-critical)', { ...requestContext, error })
   })
 }
 
@@ -1207,8 +1214,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['V3Pool'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return null
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return null}
       const argsFromInfo = extractFieldArguments(info, 'v3Pool') ?? {}
       const params: QueryV3PoolArgs = { chain: (argsFromInfo.chain as Chain) ?? args.chain, address: (argsFromInfo.address as string) ?? args.address }
       const { chain, address } = params
@@ -1238,12 +1245,12 @@ export const QueryResolvers = {
           // Check cache first
           const cached = context.cacheDataSource.getCached<ResolversParentTypes['V3Pool'] | null>(cacheKey)
           if (cached) {
-            logger.debug('v3Pool cache HIT', { ...requestContext, cacheKey })
+            getLogger().debug('v3Pool cache HIT', { ...requestContext, cacheKey })
             prefetchPoolTokens(cached, requestContext)
             return cached
           }
 
-          logger.debug('v3Pool cache MISS, trying local data first', { ...requestContext, cacheKey })
+          getLogger().debug('v3Pool cache MISS, trying local data first', { ...requestContext, cacheKey })
 
           // Try local data first
           let poolData = await fetchV3PoolFromLocal(validatedChain, poolId, requestContext)
@@ -1263,7 +1270,7 @@ export const QueryResolvers = {
             }
           } catch (subgraphError) {
             // If subgraph fails, try local data as final fallback
-            logger.debug('v3Pool: Subgraph failed, trying local data as final fallback', {
+            getLogger().debug('v3Pool: Subgraph failed, trying local data as final fallback', {
               ...requestContext,
               error: subgraphError instanceof Error ? subgraphError.message : String(subgraphError),
             })
@@ -1348,7 +1355,7 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['V3Pool']>>(info, context.cacheDataSource, parent)
-      if (cached != null) return cached
+      if (cached != null) {return cached}
       const fieldCtx = getQueryResolverFieldContext(info, 'topV3Pools')
       if (fieldCtx.requestedChildFields.some((f) => f === 'pools')) {
         return []
@@ -1371,7 +1378,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (isSolanaChain(validatedChain)) {
-            logger.debug('topV3Pools: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('topV3Pools: Solana chain has no Uniswap pools', requestContext)
             const validatedFirst = AddressValidator.validatePagination(first, 1000, 'first')
             const validatedTvlCursor = AddressValidator.validateNumeric(tvlCursor, 'tvlCursor', 0, undefined, true)
             const cacheKey = context.cacheDataSource.CacheKeys.query({
@@ -1404,7 +1411,7 @@ export const QueryResolvers = {
           if (cached) {
             // If cached data is empty array, clear cache and re-query to check if local data is now available
             if (Array.isArray(cached) && cached.length === 0) {
-              logger.debug('topV3Pools cache HIT but empty, clearing cache and re-querying local data', {
+              getLogger().debug('topV3Pools cache HIT but empty, clearing cache and re-querying local data', {
                 ...requestContext,
                 cacheKey,
               })
@@ -1412,13 +1419,13 @@ export const QueryResolvers = {
               clearCacheKey(cacheKey)
               // Fall through to re-query local data
             } else {
-              logger.debug('topV3Pools cache HIT', { ...requestContext, cacheKey, count: cached.length })
+              getLogger().debug('topV3Pools cache HIT', { ...requestContext, cacheKey, count: cached.length })
               prefetchTokensFromPools(cached.map((item) => (item.pool || item) as LocalPoolDataSource).filter((p): p is LocalPoolDataSource => p !== undefined), {
                 prefetchProject: true,
                 prefetchMarket: true,
                 parallel: true,
               }).catch((error) => {
-                logger.debug('topV3Pools prefetch failed (non-critical)', { ...requestContext, error })
+                getLogger().debug('topV3Pools prefetch failed (non-critical)', { ...requestContext, error })
               })
 
               // ✅ Extract pool objects from cached array using extractV3PoolsFromArray
@@ -1427,7 +1434,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('topV3Pools cache MISS, trying local data first', {
+          getLogger().debug('topV3Pools cache MISS, trying local data first', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -1438,7 +1445,7 @@ export const QueryResolvers = {
           try {
             // Skip local data only for UNKNOWN_CHAIN and SOLANA（chainService 统一提供）
             if (!isSupportedChainForLocalData(validatedChain)) {
-              logger.debug('topV3Pools: Chain not supported for local data, returning empty array', {
+              getLogger().debug('topV3Pools: Chain not supported for local data, returning empty array', {
                 ...requestContext,
                 validatedChain,
                 note: 'Using local data source only, no subgraph fallback',
@@ -1460,7 +1467,7 @@ export const QueryResolvers = {
                 } : null,
                 allProtocolVersions: localPools.length > 0 ? [...new Set(localPools.map((p: LocalPoolDataSource) => String(p.protocolVersion || 'undefined')))] : [],
               }
-              logger.debug('topV3Pools: Local pools retrieved', localPoolsInfo)
+              getLogger().debug('topV3Pools: Local pools retrieved', localPoolsInfo)
 
               // Filter V3 pools (check protocolVersion or version field)
               const v3Pools = localPools.filter((pool: LocalPoolDataSource) => {
@@ -1470,7 +1477,7 @@ export const QueryResolvers = {
 
                 // Debug: Log first few pools that don't match V3
                 if (localPools.indexOf(pool) < 3 && !isV3) {
-                  logger.debug(`[topV3Pools] Pool not matching V3 filter:`, {
+                  getLogger().debug(`[topV3Pools] Pool not matching V3 filter:`, {
                     chain: pool.chain,
                     chainId: pool.chainId,
                     protocolVersion: pool.protocolVersion,
@@ -1503,7 +1510,7 @@ export const QueryResolvers = {
                   address: localPools[0].address,
                 } : null,
               }
-              logger.debug('topV3Pools: V3 pool filtering', v3FilteringInfo)
+              getLogger().debug('topV3Pools: V3 pool filtering', v3FilteringInfo)
 
               if (v3Pools.length > 0) {
                 // Sort by TVL (descending) - extract TVL value from various formats
@@ -1537,7 +1544,7 @@ export const QueryResolvers = {
                       if ('protocolVersion' in pool && 'chainId' in pool) {
                         const localPool = pool as LocalPoolDataSource
                         const cleaned = cleanPoolData(localPool, validatedChain)
-                        if (!cleaned) return null
+                        if (!cleaned) {return null}
                         return {
                           ...cleaned,
                           volume24h: localPool.volume24h,
@@ -1577,7 +1584,7 @@ export const QueryResolvers = {
                   })
                   if (filtered.length > 0) {
                     extractedPools = filtered
-                    logger.debug('topV3Pools: Using local data with token filter', {
+                    getLogger().debug('topV3Pools: Using local data with token filter', {
                       ...requestContext,
                       localPoolCount: extractedPools.length,
                       tokenFilter: validatedTokenFilter,
@@ -1611,7 +1618,7 @@ export const QueryResolvers = {
                   }))
                   context.cacheDataSource.setCached(cacheKey, poolsDataToCache, context.cacheDataSource.CACHE_TTL.POOL_LIST)
 
-                  logger.debug('topV3Pools: Using local data', {
+                  getLogger().debug('topV3Pools: Using local data', {
                     ...requestContext,
                     localPoolCount: pools.length,
                     requestedCount: validatedFirst,
@@ -1619,7 +1626,7 @@ export const QueryResolvers = {
                     hasTvlCursor: validatedTvlCursor !== null && validatedTvlCursor !== undefined,
                   })
                 } else {
-                  logger.debug('topV3Pools: Local V3 pools filtered to empty, returning empty array', {
+                  getLogger().debug('topV3Pools: Local V3 pools filtered to empty, returning empty array', {
                     ...requestContext,
                     originalV3PoolCount: v3Pools.length,
                     tokenFilter: validatedTokenFilter,
@@ -1629,7 +1636,7 @@ export const QueryResolvers = {
                 }
               } else {
                 // Log when no V3 pools found - this is important for debugging
-                logger.debug('topV3Pools: No local V3 pools found, returning empty array', {
+                getLogger().debug('topV3Pools: No local V3 pools found, returning empty array', {
                   ...requestContext,
                   totalLocalPools: localPools.length,
                   validatedChain,
@@ -1639,7 +1646,7 @@ export const QueryResolvers = {
               }
             }
           } catch (error) {
-            logger.debug('topV3Pools: Error loading local data, returning empty array', {
+            getLogger().debug('topV3Pools: Error loading local data, returning empty array', {
               ...requestContext,
               error: error instanceof Error ? error.message : String(error),
               note: 'Using local data source only, no subgraph fallback',
@@ -1651,7 +1658,7 @@ export const QueryResolvers = {
           // If no local data, return empty array
           if (pools.length === 0) {
             // Log when no data found - this is important for debugging
-            logger.debug('topV3Pools: No local data available, returning empty array', {
+            getLogger().debug('topV3Pools: No local data available, returning empty array', {
               ...requestContext,
               cacheKey,
               validatedFirst,
@@ -1659,7 +1666,7 @@ export const QueryResolvers = {
             })
           } else {
             // Log when using local data (even if less than requested)
-            logger.debug('topV3Pools: Using local data', {
+            getLogger().debug('topV3Pools: Using local data', {
               ...requestContext,
               localPoolCount: pools.length,
               requestedCount: validatedFirst,
@@ -1672,7 +1679,7 @@ export const QueryResolvers = {
 
           // Log cleaning results for debugging
           if (pools.length > 0 && cleanedPools.length === 0) {
-            logger.warn('topV3Pools: All pools filtered out by cleanPoolData', {
+            getLogger().warn('topV3Pools: All pools filtered out by cleanPoolData', {
               ...requestContext,
               originalPoolCount: pools.length,
               cleanedPoolCount: cleanedPools.length,
@@ -1692,7 +1699,7 @@ export const QueryResolvers = {
               const token1Id = pool?.token1?.address?.toLowerCase() || pool?.token1?.id?.toLowerCase() || ''
               return token0Id === validatedTokenFilter || token1Id === validatedTokenFilter
             })
-            logger.debug('topV3Pools filtered by token', {
+            getLogger().debug('topV3Pools filtered by token', {
               ...requestContext,
               beforeFilter: cleanedPools.length,
               afterFilter: filteredPools.length,
@@ -1732,7 +1739,7 @@ export const QueryResolvers = {
             const poolsDataToCache = poolData.map((pool) => ({ pool, chain: validatedChain }))
             context.cacheDataSource.setCached(cacheKey, poolsDataToCache, context.cacheDataSource.CACHE_TTL.POOL_LIST)
           } else {
-            logger.debug('topV3Pools: Not caching empty result, will re-query on next request', {
+            getLogger().debug('topV3Pools: Not caching empty result, will re-query on next request', {
               ...requestContext,
               cacheKey,
             })
@@ -1744,10 +1751,10 @@ export const QueryResolvers = {
             prefetchMarket: true,
             parallel: true,
           }).catch((error) => {
-            logger.debug('topV3Pools prefetch failed (non-critical)', { ...requestContext, error })
+            getLogger().debug('topV3Pools prefetch failed (non-critical)', { ...requestContext, error })
           })
 
-          logger.debug('topV3Pools query completed', {
+          getLogger().debug('topV3Pools query completed', {
             ...requestContext,
             resultCount: poolData.length,
             requestedCount: validatedFirst,
@@ -1842,7 +1849,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('v3PoolsForTokenPair: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('v3PoolsForTokenPair: Solana chain has no Uniswap pools', requestContext)
             // ✅ 缓存 Solana 的空结果
             const cacheKey = context.cacheDataSource.CacheKeys.query({
               field: 'v3PoolsForTokenPair',
@@ -1869,13 +1876,13 @@ export const QueryResolvers = {
           // Check cache first
           const cached = context.cacheDataSource.getCached<PoolDataArray | null>(cacheKey)
           if (cached) {
-            logger.debug('v3PoolsForTokenPair cache HIT', { ...requestContext, cacheKey, count: cached.length })
+            getLogger().debug('v3PoolsForTokenPair cache HIT', { ...requestContext, cacheKey, count: cached.length })
             prefetchTokensFromPools(cached.map((p) => p.pool).filter((p): p is V3Pool | V4Pool | LocalPoolDataSource => p !== undefined), {
               prefetchProject: true,
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-              logger.debug('v3PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
+              getLogger().debug('v3PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
             })
 
             // Extract pool objects from cached array
@@ -1883,7 +1890,7 @@ export const QueryResolvers = {
           }
 
           // 优先级 1: 从本地数据源获取（最快，最可靠）
-          logger.debug('v3PoolsForTokenPair cache MISS, trying local data source first (priority 1)', {
+          getLogger().debug('v3PoolsForTokenPair cache MISS, trying local data source first (priority 1)', {
             ...requestContext,
             cacheKey,
           })
@@ -1910,7 +1917,7 @@ export const QueryResolvers = {
                 chain: validatedChain,
               })) as Array<{ pool: LocalPoolDataSource; chain: Chain }>
 
-                logger.info('v3PoolsForTokenPair: Found pools in local data source (priority 1)', {
+                getLogger().info('v3PoolsForTokenPair: Found pools in local data source (priority 1)', {
                   ...requestContext,
                   cacheKey,
                   localPoolsCount: v3LocalPools.length,
@@ -1926,7 +1933,7 @@ export const QueryResolvers = {
                   prefetchMarket: true,
                   parallel: true,
                 }).catch((error) => {
-                  logger.debug('v3PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
+                  getLogger().debug('v3PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
                 })
 
                 // Extract pool objects from poolData array
@@ -1934,7 +1941,7 @@ export const QueryResolvers = {
               }
             }
           } catch (error) {
-            logger.debug('v3PoolsForTokenPair: Local data source failed or returned no pools, trying subgraph (priority 2)', {
+            getLogger().debug('v3PoolsForTokenPair: Local data source failed or returned no pools, trying subgraph (priority 2)', {
               ...requestContext,
               cacheKey,
               error: error instanceof Error ? error.message : String(error),
@@ -1943,7 +1950,7 @@ export const QueryResolvers = {
 
           // 优先级 2: 如果本地数据源返回空结果，尝试从子图获取（回退）
           if (poolData.length === 0) {
-            logger.debug('v3PoolsForTokenPair: Local data source returned no pools, trying subgraph as fallback (priority 2)', {
+            getLogger().debug('v3PoolsForTokenPair: Local data source returned no pools, trying subgraph as fallback (priority 2)', {
               ...requestContext,
               cacheKey,
             })
@@ -1980,10 +1987,10 @@ export const QueryResolvers = {
                 prefetchMarket: true,
                 parallel: true,
               }).catch((error) => {
-                logger.debug('v3PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
+                getLogger().debug('v3PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
               })
             } catch (subgraphError) {
-              logger.error('v3PoolsForTokenPair: Failed to fetch pools from subgraph', {
+              getLogger().error('v3PoolsForTokenPair: Failed to fetch pools from subgraph', {
                 ...requestContext,
                 cacheKey,
                 error: subgraphError instanceof Error ? subgraphError.message : String(subgraphError),
@@ -1993,7 +2000,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v3PoolsForTokenPair query completed', {
+          getLogger().debug('v3PoolsForTokenPair query completed', {
             ...requestContext,
             resultCount: poolData.length,
             source: poolData.length > 0 ? 'local' : 'subgraph',
@@ -2077,8 +2084,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['PoolTransaction']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v3Transactions') ?? {}
       const params = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -2106,7 +2113,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('v3Transactions: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('v3Transactions: Solana chain has no Uniswap pools', requestContext)
             // ✅ 缓存 Solana 的空结果（使用已验证的参数）
             const cacheKey = context.cacheDataSource.CacheKeys.query({
               field: 'v3Transactions',
@@ -2131,7 +2138,7 @@ export const QueryResolvers = {
               ),
               { ...requestContext, requestId, rateLimitRemaining: rateLimitResult.remaining, operation: 'v3Transactions' }
             )
-            logger.warn('v3Transactions rate limit exceeded', structuredError)
+            getLogger().warn('v3Transactions rate limit exceeded', structuredError)
             // Return empty array with graceful degradation instead of throwing
             return []
           }
@@ -2156,7 +2163,7 @@ export const QueryResolvers = {
             if (validatedCached.length > 0) {
               // If some transactions were invalid, log but don't fail the entire cache
               if (validatedCached.length < cachedResult.data.length) {
-                logger.debug('v3Transactions cache: filtered invalid transactions', {
+                getLogger().debug('v3Transactions cache: filtered invalid transactions', {
                   ...requestContext,
                   cacheKey,
                   originalCount: cachedResult.data.length,
@@ -2165,7 +2172,7 @@ export const QueryResolvers = {
                   tier: cachedResult.tier,
                 })
               }
-              logger.debug('v3Transactions cache HIT', {
+              getLogger().debug('v3Transactions cache HIT', {
                 ...requestContext,
                 cacheKey,
                 count: validatedCached.length,
@@ -2187,7 +2194,7 @@ export const QueryResolvers = {
               return validatedCached
             } else {
               // All cached data was invalid, clear cache and continue with fresh fetch
-              logger.debug('v3Transactions cached data invalid, clearing cache and fetching fresh', {
+              getLogger().debug('v3Transactions cached data invalid, clearing cache and fetching fresh', {
                 ...requestContext,
                 cacheKey,
                 originalCount: cachedResult.data.length,
@@ -2195,7 +2202,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v3Transactions cache MISS, trying local data source first', {
+          getLogger().debug('v3Transactions cache MISS, trying local data source first', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -2206,7 +2213,7 @@ export const QueryResolvers = {
           const localDataFileExists = isLocalDataAvailable()
           const localTransactions = getLocalTransactionsByChainAndVersion(validatedChain, 'V3')
 
-          logger.debug('v3Transactions: Checking local data', {
+          getLogger().debug('v3Transactions: Checking local data', {
             ...requestContext,
             localDataFileExists,
             localTransactionsCount: localTransactions.length,
@@ -2216,7 +2223,7 @@ export const QueryResolvers = {
           })
 
           if (localTransactions.length > 0) {
-            logger.debug('v3Transactions found in local data source', {
+            getLogger().debug('v3Transactions found in local data source', {
               ...requestContext,
               localCount: localTransactions.length,
             })
@@ -2244,9 +2251,9 @@ export const QueryResolvers = {
               )
 
               // Cache the result with tiered caching (only when no after cursor)
-              if (!after) setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
+              if (!after) {setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')}
 
-              logger.debug('v3Transactions query completed from local data', {
+              getLogger().debug('v3Transactions query completed from local data', {
                 ...requestContext,
                 requestedCount: validatedFirst,
                 resultCount: cleanedTransactions.length,
@@ -2256,7 +2263,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v3Transactions not found in local data, fetching from subgraph', {
+          getLogger().debug('v3Transactions not found in local data, fetching from subgraph', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -2279,7 +2286,7 @@ export const QueryResolvers = {
             },
             // Fallback: Try local data again (in case subgraph fails)
             async () => {
-              logger.debug('v3Transactions: Subgraph failed, trying local data as final fallback', {
+              getLogger().debug('v3Transactions: Subgraph failed, trying local data as final fallback', {
                 ...requestContext,
                 note: 'Subgraph network error occurred, attempting to use local data source',
               })
@@ -2290,7 +2297,7 @@ export const QueryResolvers = {
               // Check if local data file exists
               const localDataAvailable = isLocalDataAvailable()
               if (!localDataAvailable) {
-                logger.debug('v3Transactions: Local transactions file (localTransactions.json) not found', {
+                getLogger().debug('v3Transactions: Local transactions file (localTransactions.json) not found', {
                   ...requestContext,
                   note: 'Consider running generateHistoricalTVLData script to populate local data',
                   filePath: 'backend/src/web/localTransactions.json',
@@ -2299,7 +2306,7 @@ export const QueryResolvers = {
 
               const fallbackLocalTransactions = getLocalTransactionsFallback(validatedChain, 'V3')
 
-              logger.debug('v3Transactions: Fallback local data check result', {
+              getLogger().debug('v3Transactions: Fallback local data check result', {
                 ...requestContext,
                 localDataAvailable,
                 fallbackLocalTransactionsCount: fallbackLocalTransactions.length,
@@ -2332,9 +2339,9 @@ export const QueryResolvers = {
                   )
 
                   // Cache the result with tiered caching (only when no after cursor)
-                  if (!after) setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
+                  if (!after) {setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')}
 
-                  logger.debug('v3Transactions query completed from local data (fallback)', {
+                  getLogger().debug('v3Transactions query completed from local data (fallback)', {
                     ...requestContext,
                     requestedCount: validatedFirst,
                     resultCount: cleanedTransactions.length,
@@ -2346,7 +2353,7 @@ export const QueryResolvers = {
               }
 
               // If local data also fails, return empty array
-              logger.warn('v3Transactions: Both subgraph and local data failed, returning empty array', {
+              getLogger().warn('v3Transactions: Both subgraph and local data failed, returning empty array', {
                 ...requestContext,
                 note: 'No transactions available from either subgraph or local data source',
               })
@@ -2359,9 +2366,9 @@ export const QueryResolvers = {
           const sortedTransactions = filterSortAndTake(transactions, orderBy ?? 'TIMESTAMP', asc ?? false, after, validatedFirst)
 
           // Cache the result with tiered caching (only when no after cursor)
-          if (!after) setCachedWithTier(cacheKey, sortedTransactions, 'transactionData')
+          if (!after) {setCachedWithTier(cacheKey, sortedTransactions, 'transactionData')}
 
-          logger.debug('v3Transactions query completed', {
+          getLogger().debug('v3Transactions query completed', {
             ...requestContext,
             requestedCount: validatedFirst,
             resultCount: sortedTransactions.length,
@@ -2455,7 +2462,7 @@ export const QueryResolvers = {
         }
         return cached
       }
-      if (shouldShortCircuitQueryField(info)) return null
+      if (shouldShortCircuitQueryField(info)) {return null}
       const { chain, address } = params
 
       return handleRequest('token', { chain, address }, context, async (requestContext) => {
@@ -2471,7 +2478,7 @@ export const QueryResolvers = {
           const addrTrim = (address ?? '').trim()
           if (addrTrim !== '' && addrTrim !== '0x0' && addrTrim !== '0x0000000000000000000000000000000000000000' &&
               addrTrim !== 'NATIVE' && addrTrim !== 'native' && !/^0x[a-fA-F0-9]{40}$/.test(addrTrim)) {
-            logger.debug('token: Invalid address (not NATIVE and not 42-char hex), returning null', { ...requestContext, address: addrTrim })
+            getLogger().debug('token: Invalid address (not NATIVE and not 42-char hex), returning null', { ...requestContext, address: addrTrim })
             return null
           }
 
@@ -2492,13 +2499,13 @@ export const QueryResolvers = {
 
             // 在 context 的 tokens 数组中查找匹配的 token
             const matchedToken = context.unifiedDataSourceStructure.tokens.find((token) => {
-              if (!token || !token.address) return false
+              if (!token || !token.address) {return false}
               // chain 可为 chain 或 chainId；原生代币必须有 address（如 DEFAULT_NATIVE_ADDRESS）
               const tokenChainId =
                 typeof token.chain === 'string'
                   ? (getChainId((token.chain as string).toUpperCase() as Chain) ?? token.chainId ?? 0)
                   : (token.chainId ?? 0)
-              if (tokenChainId !== chainId) return false
+              if (tokenChainId !== chainId) {return false}
 
               // 检查 address 匹配（支持多种格式）
               const tokenAddress = token.address.toLowerCase()
@@ -2534,7 +2541,7 @@ export const QueryResolvers = {
                   context.cacheDataSource.setCached(tokenCacheKey, token, context.cacheDataSource.TTL_PRESETS.MEDIUM)
                 }
 
-                logger.debug('token: Using data from GraphQLContext.unifiedDataSourceStructure', {
+                getLogger().debug('token: Using data from GraphQLContext.unifiedDataSourceStructure', {
                   ...requestContext,
                   tokenId: token.id,
                   cacheKey: tokenCacheKey,
@@ -2580,7 +2587,7 @@ export const QueryResolvers = {
                 } as ResolversParentTypes['Token']
                 // ✅ 不覆盖缓存：Cache HIT 时仅返回规范化结果，避免覆盖已存在的完整数据（含 project/feeData/market 等）
                 if (missingChain || missingId || missingAddress) {
-                  logger.debug('token cache HIT (QueryResolver) - normalized missing fields (return only, no overwrite)', {
+                  getLogger().debug('token cache HIT (QueryResolver) - normalized missing fields (return only, no overwrite)', {
                     ...requestContext,
                     cacheKey,
                     tokenId: normalizedToken.id,
@@ -2591,7 +2598,7 @@ export const QueryResolvers = {
                 }
                 return normalizedToken
               }
-              logger.debug('token cache HIT (QueryResolver)', { ...requestContext, cacheKey, tokenId: cachedToken.id })
+              getLogger().debug('token cache HIT (QueryResolver)', { ...requestContext, cacheKey, tokenId: cachedToken.id })
               // ✅ 返回时原生代币 address 统一为 TokenStandard.Native
               if (isCachedNative) {
                 return { ...cachedToken, address: TokenStandard.Native } as ResolversParentTypes['Token']
@@ -2599,7 +2606,7 @@ export const QueryResolvers = {
               return cachedToken
             } else if (cachedToken === null) {
               // Negative cache hit - token not found
-              logger.debug('token cache HIT (negative cache)', { ...requestContext, cacheKey })
+              getLogger().debug('token cache HIT (negative cache)', { ...requestContext, cacheKey })
               return null
             }
           }
@@ -2640,7 +2647,7 @@ export const QueryResolvers = {
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-              logger.debug('token prefetch failed (non-critical)', { ...requestContext, error })
+              getLogger().debug('token prefetch failed (non-critical)', { ...requestContext, error })
             })
 
             // ✅ 确保 batchResult 包含 chain 字段
@@ -2652,7 +2659,7 @@ export const QueryResolvers = {
                   chain: validatedChain,
                 } as ResolversParentTypes['Token'])
 
-            logger.debug('token fetched via tokenBatchService', {
+            getLogger().debug('token fetched via tokenBatchService', {
               ...requestContext,
               tokenId: tokenWithChain.id,
               hasChain: !!tokenWithChain.chain,
@@ -2662,7 +2669,7 @@ export const QueryResolvers = {
 
           // ✅ Fallback: If tokenBatchService returned null, try pool data search (last resort)
           // This handles tokens that only exist in pools but not in token lists
-          logger.debug('token not found via tokenBatchService, trying pool data fallback', {
+          getLogger().debug('token not found via tokenBatchService, trying pool data fallback', {
             ...requestContext,
             originalAddress: address,
             isNativeToken,
@@ -2691,7 +2698,7 @@ export const QueryResolvers = {
           // ⚠️ 注意：Solana 地址保持原样，其他链使用小写
           const lowerAddress = AddressValidator.isSolana(validatedChain) ? normalizedAddress : normalizedAddress.toLowerCase()
 
-          logger.debug('pool data fallback: address normalization', {
+          getLogger().debug('pool data fallback: address normalization', {
             ...requestContext,
             originalAddress: address,
             normalizedAddress,
@@ -2711,7 +2718,7 @@ export const QueryResolvers = {
               // Helper function to check if pool token matches any address variant
               // ✅ Moved outside loop for better performance and reusability
               const matchesAddress = (poolToken: { address?: string; id?: string } | null): boolean => {
-                if (!poolToken) return false
+                if (!poolToken) {return false}
                 const poolTokenAddress = poolToken.address?.toLowerCase() || ''
                 const poolTokenId = poolToken.id?.toLowerCase() || ''
 
@@ -2770,7 +2777,7 @@ export const QueryResolvers = {
                   }
                   // ✅ Only log in verbose mode to reduce log noise (this is expected fallback behavior)
                   if (process.env.VERBOSE_LOGS === 'true') {
-                    logger.debug('pool data fallback: token found in token0', {
+                    getLogger().debug('pool data fallback: token found in token0', {
                       ...requestContext,
                       poolId: pool.poolId || pool.address,
                       token0Address: pool.token0.address,
@@ -2822,7 +2829,7 @@ export const QueryResolvers = {
                   }
                   // ✅ Only log in verbose mode to reduce log noise (this is expected fallback behavior)
                   if (process.env.VERBOSE_LOGS === 'true') {
-                    logger.debug('pool data fallback: token found in token1', {
+                    getLogger().debug('pool data fallback: token found in token1', {
                       ...requestContext,
                       poolId: pool.poolId || pool.address,
                       token1Address: pool.token1.address,
@@ -2838,7 +2845,7 @@ export const QueryResolvers = {
               if (!tokenFromPool) {
                 // ✅ Only log in verbose mode to reduce log noise (this is expected for tokens not in pools)
                 if (process.env.VERBOSE_LOGS === 'true') {
-                  logger.debug('pool data fallback: token not found in pools', {
+                  getLogger().debug('pool data fallback: token not found in pools', {
                     ...requestContext,
                     poolsChecked,
                     matchingPoolsFound,
@@ -2848,7 +2855,7 @@ export const QueryResolvers = {
                 }
               }
             } catch (poolError) {
-              logger.debug('token search in pool data failed', {
+              getLogger().debug('token search in pool data failed', {
                 ...requestContext,
                 error: poolError instanceof Error ? poolError.message : String(poolError),
               })
@@ -2857,7 +2864,7 @@ export const QueryResolvers = {
             if (tokenFromPool) {
                 // ✅ Only log in verbose mode to reduce log noise (this is expected fallback behavior)
                 if (process.env.VERBOSE_LOGS === 'true') {
-                  logger.debug('token found in pool data (fallback)', { ...requestContext, tokenSymbol: tokenFromPool.symbol })
+                  getLogger().debug('token found in pool data (fallback)', { ...requestContext, tokenSymbol: tokenFromPool.symbol })
                 }
 
                 // If symbol/name is "unknown", try to get real info from chain
@@ -2887,10 +2894,10 @@ export const QueryResolvers = {
                       if (!finalDecimals && chainInfo.decimals) {
                         finalDecimals = chainInfo.decimals
                       }
-                    logger.debug('token info updated from chain', { ...requestContext, symbol: finalSymbol, name: finalName })
+                    getLogger().debug('token info updated from chain', { ...requestContext, symbol: finalSymbol, name: finalName })
                     }
                   } catch (chainError) {
-                    logger.debug('failed to fetch token info from chain', {
+                    getLogger().debug('failed to fetch token info from chain', {
                     ...requestContext,
                       error: chainError instanceof Error ? chainError.message : String(chainError),
                     })
@@ -2951,10 +2958,10 @@ export const QueryResolvers = {
                 context.cacheDataSource.setCached(poolFallbackTokenCacheKey, token, context.cacheDataSource.TTL_PRESETS.MEDIUM)
               }
 
-                logger.debug('token cached from pool data fallback', { ...requestContext, cacheKey: poolFallbackTokenCacheKey, tokenSymbol: finalSymbol })
+                getLogger().debug('token cached from pool data fallback', { ...requestContext, cacheKey: poolFallbackTokenCacheKey, tokenSymbol: finalSymbol })
                 return token
                 }
-                logger.debug('token: Pool fallback had placeholder symbol (UNKNOWN/ETH2POS), returning null', { ...requestContext, symbol: symTrim })
+                getLogger().debug('token: Pool fallback had placeholder symbol (UNKNOWN/ETH2POS), returning null', { ...requestContext, symbol: symTrim })
               }
 
           // ✅ 如果 querySingleToken 和 pool data fallback 都失败，但 chain 和 address 有效
@@ -3006,7 +3013,7 @@ export const QueryResolvers = {
           }
 
           // ✅ 与 metaApi 一致：无真实数据时不返回 basic token，避免前端对无效/未知地址注入错误 meta（如 "Get UNKNOWN on Uniswap"）
-          logger.debug('token: No real token data (batch/pool fallback failed), returning null', {
+          getLogger().debug('token: No real token data (batch/pool fallback failed), returning null', {
             ...requestContext,
             tokenId: basicToken.id,
             cacheKey: basicTokenCacheKey,
@@ -3018,7 +3025,7 @@ export const QueryResolvers = {
           // ✅ 请求级别的错误处理：handleRequest 会统一处理错误
           // 对于 ValidationError，返回 null（符合 GraphQL schema）
           if (error instanceof AddressValidator.ValidationError) {
-            logger.debug('token: Validation error', { ...requestContext, error: error.message })
+            getLogger().debug('token: Validation error', { ...requestContext, error: error.message })
             return null
           }
           // 其他错误由 handleRequest 统一处理（会返回 defaultValue: null）
@@ -3028,7 +3035,7 @@ export const QueryResolvers = {
         defaultValue: null, // ✅ 在错误时返回 null（符合 GraphQL schema）
         handleValidationError: (error, requestContext) => {
           // ✅ ValidationError 已经在 catch 块中处理，这里作为额外保障
-          logger.debug('token: Validation error (from handleRequest)', { ...requestContext, error: error.message })
+          getLogger().debug('token: Validation error (from handleRequest)', { ...requestContext, error: error.message })
           return null
         },
       })
@@ -3088,8 +3095,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Token'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'tokens') ?? {}
       const params: QueryTokensArgs = { contracts: (argsFromInfo.contracts as ContractInput[] | undefined) ?? args.contracts }
       const { contracts } = params
@@ -3101,14 +3108,14 @@ export const QueryResolvers = {
           const validatedContracts = AddressValidator.validateContracts(contracts || [])
 
           if (validatedContracts.length === 0) {
-            logger.debug('tokens query: no valid contracts provided', requestContext)
+            getLogger().debug('tokens query: no valid contracts provided', requestContext)
             return []
           }
 
           // 统一用 contractService 规范化，得到校验后的 { chain, address }
           const normalizedShapes = validatedContracts.map((c) => normalizeFromContractInput(c))
 
-          logger.debug('tokens query: processing contracts', {
+          getLogger().debug('tokens query: processing contracts', {
             ...requestContext,
             validatedCount: validatedContracts.length,
             originalCount: contracts?.length || 0,
@@ -3120,12 +3127,27 @@ export const QueryResolvers = {
           // ✅ 检查缓存（整个查询结果的缓存）
           const cachedTokens = context.cacheDataSource.getCached<Array<ResolversParentTypes['Token'] | null>>(cacheKey)
           if (cachedTokens && Array.isArray(cachedTokens) && cachedTokens.length > 0) {
-            logger.debug('tokens query: cache HIT', {
+            getLogger().debug('tokens query: cache HIT', {
               ...requestContext,
               cacheKey,
               cachedCount: cachedTokens.length,
             })
-            return cachedTokens
+            // 整查询缓存可能早于 _localData；挂上当前本地行，保证 feeData 与 localTokens 一致（FOT bps 等）
+            const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+            const refreshed = cachedTokens.map((t) => {
+              if (!t?.chain) {return t}
+              const rawAddr = t.address
+              if (typeof rawAddr !== 'string' || rawAddr === '' || rawAddr === TokenStandard.Native) {
+                return t
+              }
+              try {
+                const fresh = getLocalTokenForLookup(t.chain as Chain, rawAddr)
+                return fresh ? ({ ...t, _localData: fresh } as ResolversParentTypes['Token']) : t
+              } catch {
+                return t
+              }
+            })
+            return refreshed
           }
 
           // ✅ 优先级 0: 从 GraphQLContext.unifiedDataSourceStructure 中获取数据
@@ -3169,12 +3191,12 @@ export const QueryResolvers = {
                 }
 
                 const matchedToken = context.unifiedDataSourceStructure.tokens.find((token) => {
-                  if (!token || !token.address) return false
+                  if (!token || !token.address) {return false}
                   const tokenChainId =
                     typeof token.chain === 'string'
                       ? (getChainId((token.chain as string).toUpperCase() as Chain) ?? token.chainId ?? 0)
                       : (token.chainId ?? 0)
-                  if (tokenChainId !== chainId) return false
+                  if (tokenChainId !== chainId) {return false}
 
                   const tokenAddress = token.address.toLowerCase()
                   const tokenId = token.id?.toLowerCase() || ''
@@ -3198,6 +3220,8 @@ export const QueryResolvers = {
                       symbol: cleanedToken.symbol || undefined,
                       name: cleanedToken.name || undefined,
                       decimals: cleanedToken.decimals || 18,
+                      // 与 tokenBatchService 一致：挂上完整本地行，供 Token.feeData 等通过 getLocalTokenFromContext 读取 buy/sell bps
+                      _localData: matchedToken,
                     } as ResolversParentTypes['Token']
 
                     const addressForTokenCache =
@@ -3221,7 +3245,7 @@ export const QueryResolvers = {
               // 缓存整个查询结果
               context.cacheDataSource.setCached(cacheKey, matchedTokens, context.cacheDataSource.getTTLByKey(cacheKey))
 
-              logger.debug('tokens query: returned tokens from GraphQLContext.unifiedDataSourceStructure', {
+              getLogger().debug('tokens query: returned tokens from GraphQLContext.unifiedDataSourceStructure', {
                 ...requestContext,
                 cacheKey,
                 requestedCount: validatedContracts.length,
@@ -3232,7 +3256,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('tokens query: cache MISS, fetching tokens from tokensService', {
+          getLogger().debug('tokens query: cache MISS, fetching tokens from tokensService', {
             ...requestContext,
             cacheKey,
           })
@@ -3251,7 +3275,7 @@ export const QueryResolvers = {
             context: requestContext,
           })
 
-          logger.debug('tokens query: tokensService queryTokens result returned successfully. Returning tokens to GraphQL resolver. Returning tokens to GraphQL resolver.', {
+          getLogger().debug('tokens query: tokensService queryTokens result returned successfully. Returning tokens to GraphQL resolver. Returning tokens to GraphQL resolver.', {
             ...requestContext,
             requestedCount: validatedContracts.length,
             resultCount: tokens.length,
@@ -3260,7 +3284,7 @@ export const QueryResolvers = {
           // ✅ 缓存整个查询结果（使用统一的缓存键）
           if (tokens.length > 0) {
             context.cacheDataSource.setCached(cacheKey, tokens, context.cacheDataSource.getTTLByKey(cacheKey))
-            logger.debug('tokens query: cached result', {
+            getLogger().debug('tokens query: cached result', {
               ...requestContext,
               cacheKey,
               tokenCount: tokens.length,
@@ -3280,7 +3304,7 @@ export const QueryResolvers = {
                 parallel: true,
               }
             ).catch((error) => {
-              logger.debug('tokens query: prefetchTokenData in background failed (non-critical). Continuing with query results. Continuing with query results.', { ...requestContext, error })
+              getLogger().debug('tokens query: prefetchTokenData in background failed (non-critical). Continuing with query results. Continuing with query results.', { ...requestContext, error })
             })
           }
 
@@ -3357,8 +3381,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Token'] | null>>(info, graphQLContext.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'topTokens') ?? {}
       const params: QueryTopTokensArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -3381,7 +3405,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('topTokens: Solana chain has no Uniswap tokens', requestContext)
+            getLogger().debug('topTokens: Solana chain has no Uniswap tokens', requestContext)
             // ✅ 缓存 Solana 的空结果
             const cacheKey = graphQLContext.cacheDataSource.CacheKeys.query({
               field: 'topTokens',
@@ -3405,11 +3429,11 @@ export const QueryResolvers = {
 
           const cached = graphQLContext.cacheDataSource.getCached<Array<ResolversParentTypes['Token']> | null>(cacheKey)
           if (cached) {
-            logger.debug('topTokens cache HIT', { ...requestContext, cacheKey, count: cached.length })
+            getLogger().debug('topTokens cache HIT', { ...requestContext, cacheKey, count: cached.length })
             return cached
           }
 
-          logger.debug('topTokens cache MISS, fetching from local data', { ...requestContext, cacheKey })
+          getLogger().debug('topTokens cache MISS, fetching from local data', { ...requestContext, cacheKey })
 
           // Get tokens from local pools (similar to warmupTopTokensCache)
           const { getLocalPoolsByChainId } = await import('../services/localDataService.js')
@@ -3437,7 +3461,7 @@ export const QueryResolvers = {
               allTokens = tokensFromPools
             }
           } catch (localError) {
-            logger.debug('topTokens: Failed to get tokens from local pools', {
+            getLogger().debug('topTokens: Failed to get tokens from local pools', {
               ...requestContext,
               error: localError instanceof Error ? localError.message : String(localError),
             })
@@ -3462,7 +3486,7 @@ export const QueryResolvers = {
 
             tokens = tokenData
               .map(({ token }) => {
-                if (!token || !token.id) return null
+                if (!token || !token.id) {return null}
                 // ✅ 只使用 Token schema 定义的字段
                 // 市场数据（totalValueLockedUSD, volumeUSD 等）应通过 Token.market resolver 访问
                 // 对于排序，我们需要通过 Token.market resolver 获取市场数据
@@ -3482,7 +3506,7 @@ export const QueryResolvers = {
                 return tokenWithMetrics
               })
               .filter((token): token is TokenWithMetrics => {
-                if (!token || !token.id || !token.chain) return false
+                if (!token || !token.id || !token.chain) {return false}
                 const addr = token.address
                 const chain = token.chain as Chain
                 return typeof addr === 'string' && addr.length > 0 && AddressValidator.isValid(addr, chain)
@@ -3527,7 +3551,7 @@ export const QueryResolvers = {
 
                 // Update tokens with market data for sorting
                 sortedTokens = tokens.map((token) => {
-                  if (!token || !token.id) return token
+                  if (!token || !token.id) {return token}
                   const marketData = marketDataMap.get(token.id)
                   if (marketData) {
                     return {
@@ -3541,7 +3565,7 @@ export const QueryResolvers = {
                 })
               }
             } catch (error) {
-              logger.warn('topTokens: Failed to batch query market data, using fallback sorting', {
+              getLogger().warn('topTokens: Failed to batch query market data, using fallback sorting', {
                 ...requestContext,
                 error: error instanceof Error ? error.message : String(error),
                 orderBy: validatedOrderBy,
@@ -3623,7 +3647,7 @@ export const QueryResolvers = {
               const baseToken: ResolversParentTypes['Token'] = {
                 __typename: GraphQLTypename.Token as const,
                 id: token.id,
-                chain: chain,
+                chain,
                 address: (token.address as string) || undefined,
                 symbol: (token.symbol as string) ?? undefined,
                 name: (token.name as string) ?? undefined,
@@ -3631,7 +3655,7 @@ export const QueryResolvers = {
                 standard: undefined, // Will be resolved by TokenResolver
               }
 
-              if (!address || typeof address !== 'string') return baseToken
+              if (!address || typeof address !== 'string') {return baseToken}
 
               // Enrich with feeData when available (avoids TokenResolver returning null for topTokens)
               const feeData = getLocalFeeData(chain, address)
@@ -3665,7 +3689,7 @@ export const QueryResolvers = {
           // ✅ 缓存结果 (Layer2 - 内存缓存)
           graphQLContext.cacheDataSource.setCached(cacheKey, validTokens, graphQLContext.cacheDataSource.CACHE_TTL.TOP_TOKENS)
 
-          logger.debug('topTokens query completed', {
+          getLogger().debug('topTokens query completed', {
             ...requestContext,
             totalTokens: tokens.length,
             requestedPage: validatedPage,
@@ -3699,10 +3723,10 @@ export const QueryResolvers = {
       if (cached != null) {
         const chain = AddressValidator.validateChainWithWarning(params.chain, 'v2Pair')
         const extracted = extractPoolFromWrapper(cached as PoolDataWrapper, chain, 'V2Pair')
-        if (extracted) return extracted
+        if (extracted) {return extracted}
         return cached as ResolversParentTypes['V2Pair']
       }
-      if (shouldShortCircuitQueryField(info)) return null
+      if (shouldShortCircuitQueryField(info)) {return null}
       const { chain, address } = params
       const requestContext = createErrorContext('v2Pair', { chain, address }, graphQLContext.requestId || `req_${getCurrentTimestamp()}`)
 
@@ -3731,13 +3755,13 @@ export const QueryResolvers = {
           // Check cache first
           const cached = graphQLContext.cacheDataSource.getCached<PoolDataWrapper | null>(cacheKey)
           if (cached) {
-            logger.debug('v2Pair cache HIT', { ...requestContext, cacheKey })
+            getLogger().debug('v2Pair cache HIT', { ...requestContext, cacheKey })
             prefetchTokensFromPools([cached.pair || cached], {
               prefetchProject: true,
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-              logger.debug('v2Pair prefetch failed (non-critical)', { ...requestContext, error })
+              getLogger().debug('v2Pair prefetch failed (non-critical)', { ...requestContext, error })
             })
 
             // Extract pair from cached wrapper
@@ -3748,7 +3772,7 @@ export const QueryResolvers = {
             return cached as ResolversParentTypes['V2Pair']
           }
 
-          logger.debug('v2Pair cache MISS, fetching from local data', { ...requestContext, cacheKey })
+          getLogger().debug('v2Pair cache MISS, fetching from local data', { ...requestContext, cacheKey })
 
           // ✅ 仅使用本地数据源，不使用 subgraph
           let pairData: { pair: LocalPoolDataSource; chain: Chain } | null = null
@@ -3760,7 +3784,7 @@ export const QueryResolvers = {
               // Check if it's a V2 pair
               const version = localPool.protocolVersion
               if (version === 'V2' || (typeof version === 'string' && version.toUpperCase() === 'V2')) {
-                logger.debug('v2Pair: Found in local data', { ...requestContext, pairId })
+                getLogger().debug('v2Pair: Found in local data', { ...requestContext, pairId })
                 // Clean and validate pair data from local source
                 const cleanedPair = cleanPoolData(localPool, validatedChain)
                 if (cleanedPair) {
@@ -3798,10 +3822,10 @@ export const QueryResolvers = {
                     prefetchMarket: true,
                     parallel: true,
                   }).catch((error) => {
-                    logger.debug('v2Pair prefetch failed (non-critical)', { ...requestContext, error })
+                    getLogger().debug('v2Pair prefetch failed (non-critical)', { ...requestContext, error })
                   })
 
-                  logger.debug('v2Pair query completed from local data', {
+                  getLogger().debug('v2Pair query completed from local data', {
                     ...requestContext,
                     pairId,
                     token0: cleanedPair.token0?.symbol,
@@ -3810,27 +3834,27 @@ export const QueryResolvers = {
 
                   return v2Pair
                 } else {
-                  logger.debug('v2Pair: Local pool data validation failed', { ...requestContext, pairId })
+                  getLogger().debug('v2Pair: Local pool data validation failed', { ...requestContext, pairId })
                 }
               } else {
-                logger.debug('v2Pair: Local pool is not V2 protocol', {
+                getLogger().debug('v2Pair: Local pool is not V2 protocol', {
                   ...requestContext,
                   pairId,
                   protocolVersion: version,
                 })
               }
             } else {
-              logger.debug('v2Pair: Not found in local data', { ...requestContext, pairId })
+              getLogger().debug('v2Pair: Not found in local data', { ...requestContext, pairId })
             }
           } catch (error) {
-            logger.debug('v2Pair: Error loading local data', {
+            getLogger().debug('v2Pair: Error loading local data', {
               ...requestContext,
               error: error instanceof Error ? error.message : String(error),
             })
           }
 
           // ✅ 如果本地数据找不到，直接返回 null（不再查询 subgraph）
-          logger.debug('v2Pair: Not found in local data source', { ...requestContext, pairId })
+          getLogger().debug('v2Pair: Not found in local data source', { ...requestContext, pairId })
           return null
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error)
@@ -3845,14 +3869,14 @@ export const QueryResolvers = {
                                  errorMessage.includes('GraphQL error')
 
           if (error instanceof AddressValidator.ValidationError) {
-            logger.debug('QueryResolver: v2Pair validation failed', {
+            getLogger().debug('QueryResolver: v2Pair validation failed', {
               ...requestContext,
               error: error.message,
             })
             return null
           } else if (isNetworkError) {
             // Network errors are expected fallback scenarios, log as debug
-            logger.debug('QueryResolver: v2Pair subgraph unavailable', {
+            getLogger().debug('QueryResolver: v2Pair subgraph unavailable', {
               ...requestContext,
               error: errorMessage,
               note: 'Subgraph network error occurred, local data fallback was attempted',
@@ -3860,7 +3884,7 @@ export const QueryResolvers = {
             return null
           } else {
             // Non-network errors are actual problems, log as warning
-            logger.warn('QueryResolver: v2Pair failed', {
+            getLogger().warn('QueryResolver: v2Pair failed', {
               ...requestContext,
               error: errorMessage,
               errorType: error instanceof Error ? error.constructor.name : typeof error,
@@ -3882,14 +3906,14 @@ export const QueryResolvers = {
                                errorMessage.includes('GraphQL error')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('QueryResolver: v2Pair validation failed (outer catch)', {
+          getLogger().debug('QueryResolver: v2Pair validation failed (outer catch)', {
             ...requestContext,
             requestId: requestContext.requestId || `req_${getCurrentTimestamp()}` as string,
             error: error.message,
           })
         } else if (isNetworkError) {
           // Network errors are expected fallback scenarios, log as debug
-          logger.debug('QueryResolver: v2Pair subgraph unavailable (outer catch)', {
+          getLogger().debug('QueryResolver: v2Pair subgraph unavailable (outer catch)', {
             ...requestContext,
             requestId: requestContext.requestId || `req_${getCurrentTimestamp()}` as string,
             error: errorMessage,
@@ -3897,7 +3921,7 @@ export const QueryResolvers = {
           })
         } else {
           // Non-network errors are actual problems, log as warning
-          logger.warn('QueryResolver: v2Pair failed (outer catch)', {
+          getLogger().warn('QueryResolver: v2Pair failed (outer catch)', {
             ...requestContext,
             requestId: requestContext.requestId || `req_${getCurrentTimestamp()}` as string,
             error: errorMessage,
@@ -3965,8 +3989,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['V2Pair']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
 
       // ✅ 显式用 extractFieldArguments(info) 取 args，与 resolveFieldCache 的 CacheKeys.query 一致
       const argsFromInfo = extractFieldArguments(info, 'topV2Pairs') ?? {}
@@ -3983,7 +4007,7 @@ export const QueryResolvers = {
           // Validate inputs (from params = info args + resolver args fallback)
           const validatedChain = AddressValidator.validateChainWithWarning(params.chain, 'topV2Pairs')
 
-          logger.info('topV2Pairs: Request received', {
+          getLogger().info('topV2Pairs: Request received', {
             ...requestContext,
             originalChain: params.chain,
             validatedChain,
@@ -4006,7 +4030,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('topV2Pairs: Solana chain has no Uniswap pairs', requestContext)
+            getLogger().debug('topV2Pairs: Solana chain has no Uniswap pairs', requestContext)
             const solanaFirst = AddressValidator.validatePagination(params.first, 1000, 'first')
             const solanaTvlCursor = AddressValidator.validateNumeric(params.tvlCursor, 'tvlCursor', 0, undefined, true)
             const solanaCacheKey = context.cacheDataSource.CacheKeys.query({
@@ -4025,7 +4049,7 @@ export const QueryResolvers = {
           if (cached) {
             // If cached data is empty array, clear cache and re-query to check if local data is now available
             if (Array.isArray(cached) && cached.length === 0) {
-              logger.debug('topV2Pairs cache HIT but empty, clearing cache and re-querying local data', {
+              getLogger().debug('topV2Pairs cache HIT but empty, clearing cache and re-querying local data', {
                 ...requestContext,
                 cacheKey,
               })
@@ -4033,14 +4057,14 @@ export const QueryResolvers = {
               clearCacheKey(cacheKey)
               // Fall through to re-query local data
             } else {
-              logger.debug('topV2Pairs cache HIT', { ...requestContext, cacheKey, count: cached.length })
+              getLogger().debug('topV2Pairs cache HIT', { ...requestContext, cacheKey, count: cached.length })
               // Prefetch token data in background
               prefetchTokensFromPools(cached.map((item) => (item.pair || item) as LocalPoolDataSource).filter((p): p is LocalPoolDataSource => p !== undefined), {
                 prefetchProject: true,
                 prefetchMarket: true,
                 parallel: true,
               }).catch((error) => {
-                logger.debug('topV2Pairs prefetch failed (non-critical)', { ...requestContext, error })
+                getLogger().debug('topV2Pairs prefetch failed (non-critical)', { ...requestContext, error })
               })
 
               // Extract pair objects from cached array
@@ -4048,7 +4072,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('topV2Pairs cache MISS, trying local data first', {
+          getLogger().debug('topV2Pairs cache MISS, trying local data first', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -4062,7 +4086,7 @@ export const QueryResolvers = {
 
             // Skip local data for UNKNOWN_CHAIN and SOLANA
             if (!isSupportedChainForLocalData(validatedChain)) {
-              logger.info('topV2Pairs: Chain not supported for local data, skipping local query', {
+              getLogger().info('topV2Pairs: Chain not supported for local data, skipping local query', {
                 ...requestContext,
                 validatedChain,
                 originalChain: params.chain,
@@ -4074,7 +4098,7 @@ export const QueryResolvers = {
               const localPools = getLocalPoolsByChainId(getChainId(validatedChain))
 
               // Always log this information to help debug
-              logger.info('topV2Pairs: Checking local data', {
+              getLogger().info('topV2Pairs: Checking local data', {
                 ...requestContext,
                 validatedChain,
                 allLocalPoolsCount: allLocalPools.length,
@@ -4119,10 +4143,10 @@ export const QueryResolvers = {
                   }
                 }),
               }
-              logger.info('topV2Pairs: Filtering V2 pairs from local pools', filterLogData)
+              getLogger().info('topV2Pairs: Filtering V2 pairs from local pools', filterLogData)
 
               if (v2Pairs.length > 0) {
-                logger.info('topV2Pairs: Using local data', {
+                getLogger().info('topV2Pairs: Using local data', {
                   ...requestContext,
                   localPairCount: v2Pairs.length,
                 })
@@ -4132,7 +4156,7 @@ export const QueryResolvers = {
                 const protocolVersions = localPools.map((p: LocalPoolDataSource) => String(p.protocolVersion)).filter(Boolean)
                 const uniqueVersions = [...new Set(protocolVersions)]
 
-                logger.info('topV2Pairs: No local V2 pairs found, returning empty array', {
+                getLogger().info('topV2Pairs: No local V2 pairs found, returning empty array', {
                   ...requestContext,
                   totalLocalPools: localPools.length,
                   validatedChain,
@@ -4154,7 +4178,7 @@ export const QueryResolvers = {
               }
             }
           } catch (error) {
-            logger.debug('topV2Pairs: Error loading local data, returning empty array', {
+            getLogger().debug('topV2Pairs: Error loading local data, returning empty array', {
               ...requestContext,
               error: error instanceof Error ? error.message : String(error),
               note: 'Using local data source only, no subgraph fallback',
@@ -4166,7 +4190,7 @@ export const QueryResolvers = {
           // If no local data, return empty array
           if (pairs.length === 0) {
             // Log when no data found - this is important for debugging
-            logger.debug('topV2Pairs: No local data available, returning empty array', {
+            getLogger().debug('topV2Pairs: No local data available, returning empty array', {
               ...requestContext,
               cacheKey,
               validatedFirst,
@@ -4174,7 +4198,7 @@ export const QueryResolvers = {
             })
           } else {
             // Log when using local data (even if less than requested)
-            logger.debug('topV2Pairs: Using local data', {
+            getLogger().debug('topV2Pairs: Using local data', {
               ...requestContext,
               localPairsCount: pairs.length,
               requestedCount: validatedFirst,
@@ -4226,7 +4250,7 @@ export const QueryResolvers = {
               const token1Id = (pair.token1 as { id?: string } | undefined)?.id?.toLowerCase() || ''
               return token0Id === tokenFilterLower || token1Id === tokenFilterLower
             })
-            logger.debug('topV2Pairs filtered by token', {
+            getLogger().debug('topV2Pairs filtered by token', {
               ...requestContext,
               tokenFilter: normalizedTokenFilter,
               beforeFilter: extractedPairs.length,
@@ -4264,7 +4288,7 @@ export const QueryResolvers = {
           if (pairsData.length > 0) {
             context.cacheDataSource.setCached(cacheKey, pairsData, context.cacheDataSource.CACHE_TTL.POOL_LIST)
           } else {
-            logger.debug('topV2Pairs: Not caching empty result, will re-query on next request', {
+            getLogger().debug('topV2Pairs: Not caching empty result, will re-query on next request', {
               ...requestContext,
               cacheKey,
             })
@@ -4350,8 +4374,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['PoolTransaction'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v2Transactions') ?? {}
       const params = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -4376,7 +4400,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('v2Transactions: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('v2Transactions: Solana chain has no Uniswap pools', requestContext)
             // ✅ 缓存 Solana 的空结果（使用已验证的参数）
             const cacheKey = context.cacheDataSource.CacheKeys.query({
               field: 'v2Transactions',
@@ -4400,7 +4424,7 @@ export const QueryResolvers = {
               ),
               { ...requestContext, requestId, rateLimitRemaining: rateLimitResult.remaining, operation: 'v2Transactions' }
             )
-            logger.warn('v2Transactions rate limit exceeded', structuredError)
+            getLogger().warn('v2Transactions rate limit exceeded', structuredError)
             // Return empty array with graceful degradation instead of throwing
             return []
           }
@@ -4424,7 +4448,7 @@ export const QueryResolvers = {
             if (validatedCached.length > 0) {
               // If some transactions were invalid, log but don't fail the entire cache
               if (validatedCached.length < cachedResult.data.length) {
-                logger.debug('v2Transactions cache: filtered invalid transactions', {
+                getLogger().debug('v2Transactions cache: filtered invalid transactions', {
                   ...requestContext,
                   cacheKey,
                   originalCount: cachedResult.data.length,
@@ -4433,7 +4457,7 @@ export const QueryResolvers = {
                   tier: cachedResult.tier,
                 })
               }
-              logger.debug('v2Transactions cache HIT', {
+              getLogger().debug('v2Transactions cache HIT', {
                 ...requestContext,
                 cacheKey,
                 count: validatedCached.length,
@@ -4456,7 +4480,7 @@ export const QueryResolvers = {
               return validatedCached
             } else {
               // All cached data was invalid, clear cache and continue with fresh fetch
-              logger.debug('v2Transactions cached data invalid, clearing cache and fetching fresh', {
+              getLogger().debug('v2Transactions cached data invalid, clearing cache and fetching fresh', {
                 ...requestContext,
                 cacheKey,
                 originalCount: cachedResult.data.length,
@@ -4464,7 +4488,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v2Transactions cache MISS, trying local data source first', {
+          getLogger().debug('v2Transactions cache MISS, trying local data source first', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -4475,7 +4499,7 @@ export const QueryResolvers = {
           const localTransactions = getLocalTransactionsByChainAndVersion(validatedChain, 'V2')
 
           if (localTransactions.length > 0) {
-            logger.debug('v2Transactions found in local data source', {
+            getLogger().debug('v2Transactions found in local data source', {
               ...requestContext,
               localCount: localTransactions.length,
             })
@@ -4506,7 +4530,7 @@ export const QueryResolvers = {
               // Cache the result
               setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
 
-              logger.debug('v2Transactions query completed from local data', {
+              getLogger().debug('v2Transactions query completed from local data', {
                 ...requestContext,
                 requestedCount: validatedFirst,
                 resultCount: cleanedTransactions.length,
@@ -4516,7 +4540,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v2Transactions not found in local data, fetching from subgraph', {
+          getLogger().debug('v2Transactions not found in local data, fetching from subgraph', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -4539,7 +4563,7 @@ export const QueryResolvers = {
             },
             // Fallback: Try local data again (in case subgraph fails)
             async () => {
-              logger.debug('v2Transactions: Subgraph failed, trying local data as final fallback', {
+              getLogger().debug('v2Transactions: Subgraph failed, trying local data as final fallback', {
                 ...requestContext,
                 note: 'Subgraph network error occurred, attempting to use local data source',
               })
@@ -4550,7 +4574,7 @@ export const QueryResolvers = {
               // Check if local data file exists
               const localDataAvailable = isLocalDataAvailable()
               if (!localDataAvailable) {
-                logger.debug('v2Transactions: Local transactions file (localTransactions.json) not found', {
+                getLogger().debug('v2Transactions: Local transactions file (localTransactions.json) not found', {
                   ...requestContext,
                   note: 'Consider running generateHistoricalTVLData script to populate local data',
                   filePath: 'backend/src/web/localTransactions.json',
@@ -4559,7 +4583,7 @@ export const QueryResolvers = {
 
               const fallbackLocalTransactions = getLocalTransactionsFallback(validatedChain, 'V2')
 
-              logger.debug('v2Transactions: Fallback local data check result', {
+              getLogger().debug('v2Transactions: Fallback local data check result', {
                 ...requestContext,
                 localDataAvailable,
                 fallbackLocalTransactionsCount: fallbackLocalTransactions.length,
@@ -4595,7 +4619,7 @@ export const QueryResolvers = {
                   // Cache the result
                   setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
 
-                  logger.debug('v2Transactions query completed from local data (fallback)', {
+                  getLogger().debug('v2Transactions query completed from local data (fallback)', {
                     ...requestContext,
                     requestedCount: validatedFirst,
                     resultCount: cleanedTransactions.length,
@@ -4607,7 +4631,7 @@ export const QueryResolvers = {
               }
 
               // If local data also fails, return empty array
-              logger.warn('v2Transactions: Both subgraph and local data failed, returning empty array', {
+              getLogger().warn('v2Transactions: Both subgraph and local data failed, returning empty array', {
                 ...requestContext,
                 note: 'No transactions available from either subgraph or local data source',
               })
@@ -4622,7 +4646,7 @@ export const QueryResolvers = {
           // Cache the result with tiered caching
           setCachedWithTier(cacheKey, sortedTransactions, 'transactionData')
 
-          logger.debug('v2Transactions query completed', {
+          getLogger().debug('v2Transactions query completed', {
             ...requestContext,
             requestedCount: validatedFirst,
             resultCount: sortedTransactions.length,
@@ -4663,7 +4687,7 @@ export const QueryResolvers = {
         }
         return cached as ResolversParentTypes['V4Pool'] | null
       }
-      if (shouldShortCircuitQueryField(info)) return null
+      if (shouldShortCircuitQueryField(info)) {return null}
       const { chain, poolId } = params
       const requestContext = createErrorContext('v4Pool', { chain, poolId }, context.requestId || (`req_${getCurrentTimestamp().toString()}`) as string)
 
@@ -4693,13 +4717,13 @@ export const QueryResolvers = {
           // Check cache first
           const cached = context.cacheDataSource.getCached<PoolDataWrapper | null>(cacheKey)
           if (cached) {
-            logger.debug('v4Pool cache HIT', { ...requestContext, cacheKey })
+            getLogger().debug('v4Pool cache HIT', { ...requestContext, cacheKey })
             prefetchTokensFromPools([cached.pool || cached], {
               prefetchProject: true,
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-              logger.debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
+              getLogger().debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
             })
 
             // Extract pool from cached wrapper
@@ -4709,7 +4733,7 @@ export const QueryResolvers = {
             return cached as ResolversParentTypes['V4Pool']
           }
 
-          logger.debug('v4Pool cache MISS, trying local data first', { ...requestContext, cacheKey })
+          getLogger().debug('v4Pool cache MISS, trying local data first', { ...requestContext, cacheKey })
 
           // Try local data first as fallback
           let poolData: PoolDataWithId | null = null
@@ -4726,7 +4750,7 @@ export const QueryResolvers = {
                 (typeof version === 'string' && version.toUpperCase() === 'V4') ||
                 hasPoolId
               ) {
-                logger.debug('v4Pool: Found in local data', { ...requestContext, poolId: poolIdLower })
+                getLogger().debug('v4Pool: Found in local data', { ...requestContext, poolId: poolIdLower })
                 // ✅ Use convertLocalPoolToV4Pool to convert LocalPoolDataSource to V4Pool format
                 // This ensures complete matching with frontend GraphQL schema
                 // Type assertion: We've already checked that this is a V4 pool
@@ -4734,12 +4758,12 @@ export const QueryResolvers = {
                   localPool as LocalPoolDataSource & { protocolVersion: 'V4'; poolId: string; chain: Chain }
                 )
                 if (!v4Pool) {
-                  logger.warn('v4Pool: Local data conversion failed', { ...requestContext, poolId: poolIdLower })
+                  getLogger().warn('v4Pool: Local data conversion failed', { ...requestContext, poolId: poolIdLower })
                   // Continue to try subgraph
                 } else {
                   // Additional validation: verify poolId matches
                   if (v4Pool.poolId && v4Pool.poolId.toLowerCase() !== poolIdLower) {
-                    logger.warn('v4Pool: Local data poolId mismatch', {
+                    getLogger().warn('v4Pool: Local data poolId mismatch', {
                       ...requestContext,
                       expectedPoolId: poolIdLower,
                       actualPoolId: v4Pool.poolId,
@@ -4777,10 +4801,10 @@ export const QueryResolvers = {
                       prefetchMarket: true,
                       parallel: true,
                     }).catch((error) => {
-                      logger.debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
+                      getLogger().debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
                     })
 
-                    logger.debug('v4Pool: Using local data (converted to V4Pool format)', {
+                    getLogger().debug('v4Pool: Using local data (converted to V4Pool format)', {
                       ...requestContext,
                       poolId: poolIdLower,
                       token0: v4Pool.token0?.symbol,
@@ -4796,14 +4820,14 @@ export const QueryResolvers = {
               }
             }
           } catch (error) {
-            logger.debug('v4Pool: Error loading local data, trying subgraph', {
+            getLogger().debug('v4Pool: Error loading local data, trying subgraph', {
               ...requestContext,
               error: error instanceof Error ? error.message : String(error),
             })
           }
 
           // If local data not found, try subgraph
-          logger.debug('v4Pool: Fetching from subgraph', { ...requestContext, cacheKey })
+          getLogger().debug('v4Pool: Fetching from subgraph', { ...requestContext, cacheKey })
 
           try {
             // Use chain-specific client for V4
@@ -4816,14 +4840,14 @@ export const QueryResolvers = {
             })
 
             if (!result.data?.pool) {
-              logger.warn('v4Pool not found in subgraph', { ...requestContext, poolId: poolIdLower })
+              getLogger().warn('v4Pool not found in subgraph', { ...requestContext, poolId: poolIdLower })
               return null
             }
 
             // Clean and validate pool data
             const cleanedPool = cleanPoolData(result.data.pool, validatedChain)
             if (!cleanedPool) {
-              logger.warn('v4Pool data validation failed', { ...requestContext, poolId: poolIdLower })
+              getLogger().warn('v4Pool data validation failed', { ...requestContext, poolId: poolIdLower })
               return null
             }
 
@@ -4851,10 +4875,10 @@ export const QueryResolvers = {
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-              logger.debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
+              getLogger().debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
             })
 
-            logger.debug('v4Pool query completed', {
+            getLogger().debug('v4Pool query completed', {
               ...requestContext,
               poolId: poolIdLower,
               token0: cleanedPool.token0?.symbol,
@@ -4866,7 +4890,7 @@ export const QueryResolvers = {
           } catch (subgraphError) {
             // If subgraph fails and we haven't tried local data yet, try it as final fallback
             if (!poolData) {
-              logger.debug('v4Pool: Subgraph failed, trying local data as final fallback', {
+              getLogger().debug('v4Pool: Subgraph failed, trying local data as final fallback', {
                 ...requestContext,
                 error: subgraphError instanceof Error ? subgraphError.message : String(subgraphError),
               })
@@ -4920,10 +4944,10 @@ export const QueryResolvers = {
                         prefetchMarket: true,
                         parallel: true,
                       }).catch((error) => {
-                        logger.debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
+                        getLogger().debug('v4Pool prefetch failed (non-critical)', { ...requestContext, error })
                       })
 
-                      logger.debug('v4Pool: Using local data as fallback (converted to V4Pool format)', {
+                      getLogger().debug('v4Pool: Using local data as fallback (converted to V4Pool format)', {
                         ...requestContext,
                         poolId: poolIdLower,
                         token0: v4Pool.token0?.symbol,
@@ -4937,7 +4961,7 @@ export const QueryResolvers = {
                   }
                 }
               } catch (localError) {
-                logger.debug('v4Pool: Local data fallback also failed', {
+                getLogger().debug('v4Pool: Local data fallback also failed', {
                   ...requestContext,
                   error: localError instanceof Error ? localError.message : String(localError),
                 })
@@ -5022,7 +5046,7 @@ export const QueryResolvers = {
         }
         return cached as Array<ResolversParentTypes['V4Pool']>
       }
-      if (shouldShortCircuitQueryField(info)) return []
+      if (shouldShortCircuitQueryField(info)) {return []}
       // ✅ 显式用 extractFieldArguments(info) 取 args，与 resolveFieldCache 的 CacheKeys.query 一致
       const argsFromInfo = extractFieldArguments(info, 'topV4Pools') ?? {}
       const params: QueryTopV4PoolsArgs = {
@@ -5038,7 +5062,7 @@ export const QueryResolvers = {
         try {
           const validatedChain = AddressValidator.validateChainWithWarning(chain, 'topV4Pools')
 
-          logger.info('topV4Pools: Request received', {
+          getLogger().info('topV4Pools: Request received', {
             ...requestContext,
             originalChain: chain,
             validatedChain,
@@ -5058,7 +5082,7 @@ export const QueryResolvers = {
           })
 
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('topV4Pools: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('topV4Pools: Solana chain has no Uniswap pools', requestContext)
             const solanaFirst = AddressValidator.validatePagination(first, 1000, 'first')
             const solanaTvlCursor = AddressValidator.validateNumeric(tvlCursor, 'tvlCursor', 0, undefined, true)
             const solanaCacheKey = context.cacheDataSource.CacheKeys.query({
@@ -5077,7 +5101,7 @@ export const QueryResolvers = {
           if (cached) {
             // If cached data is empty array, clear cache and re-query to check if local data is now available
             if (Array.isArray(cached) && cached.length === 0) {
-              logger.debug('topV4Pools cache HIT but empty, clearing cache and re-querying local data', {
+              getLogger().debug('topV4Pools cache HIT but empty, clearing cache and re-querying local data', {
                 ...requestContext,
                 cacheKey,
               })
@@ -5085,13 +5109,13 @@ export const QueryResolvers = {
               clearCacheKey(cacheKey)
               // Fall through to re-query local data
             } else {
-              logger.debug('topV4Pools cache HIT', { ...requestContext, cacheKey, count: cached.length })
+              getLogger().debug('topV4Pools cache HIT', { ...requestContext, cacheKey, count: cached.length })
               prefetchTokensFromPools(cached.map((item) => (item.pool || item) as LocalPoolDataSource).filter((p): p is LocalPoolDataSource => p !== undefined), {
                 prefetchProject: true,
                 prefetchMarket: true,
                 parallel: true,
               }).catch((error) => {
-                logger.debug('topV4Pools prefetch failed (non-critical)', { ...requestContext, error })
+                getLogger().debug('topV4Pools prefetch failed (non-critical)', { ...requestContext, error })
               })
 
               // ✅ Extract pool objects from cached array using extractV4PoolsFromArray
@@ -5100,7 +5124,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('topV4Pools cache MISS, trying local data first', {
+          getLogger().debug('topV4Pools cache MISS, trying local data first', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -5114,7 +5138,7 @@ export const QueryResolvers = {
 
             // Skip local data for UNKNOWN_CHAIN and SOLANA
             if (!isSupportedChainForLocalData(validatedChain)) {
-              logger.info('topV4Pools: Chain not supported for local data, skipping local query', {
+              getLogger().info('topV4Pools: Chain not supported for local data, skipping local query', {
                 ...requestContext,
                 validatedChain,
                 originalChain: chain,
@@ -5126,7 +5150,7 @@ export const QueryResolvers = {
               const localPools = getLocalPoolsByChainId(getChainId(validatedChain))
 
               // Always log this information to help debug
-              logger.info('topV4Pools: Checking local data', {
+              getLogger().info('topV4Pools: Checking local data', {
                 ...requestContext,
                 validatedChain,
                 allLocalPoolsCount: allLocalPools.length,
@@ -5149,7 +5173,7 @@ export const QueryResolvers = {
                 count: localPools.filter((p: LocalPoolDataSource) => String(p.protocolVersion) === String(v)).length,
               }))
 
-              logger.info('topV4Pools: Filtering V4 pools from local pools', {
+              getLogger().info('topV4Pools: Filtering V4 pools from local pools', {
                 ...requestContext,
                 validatedChain,
                 localPoolsCount: localPools.length,
@@ -5187,7 +5211,7 @@ export const QueryResolvers = {
                   }
                   return getTVL(b) - getTVL(a)
                 })
-                logger.info('topV4Pools: Using local data', {
+                getLogger().info('topV4Pools: Using local data', {
                   ...requestContext,
                   localPoolCount: sortedV4Pools.length,
                   sampleTVL: sortedV4Pools[0] ? {
@@ -5204,7 +5228,7 @@ export const QueryResolvers = {
                       p as LocalPoolDataSource & { protocolVersion: 'V4'; poolId: string; chain: Chain }
                     )
                     if (!v4Pool) {
-                      logger.warn('topV4Pools: Failed to convert pool to V4Pool format', {
+                      getLogger().warn('topV4Pools: Failed to convert pool to V4Pool format', {
                         ...requestContext,
                         poolId: p.id,
                         protocolVersion: p.protocolVersion,
@@ -5223,7 +5247,7 @@ export const QueryResolvers = {
                 const protocolVersions = localPools.map((p: LocalPoolDataSource) => String(p.protocolVersion)).filter(Boolean)
                 const uniqueVersions = [...new Set(protocolVersions)]
 
-                logger.info('topV4Pools: No local V4 pools found, returning empty array', {
+                getLogger().info('topV4Pools: No local V4 pools found, returning empty array', {
                   ...requestContext,
                   totalLocalPools: localPools.length,
                   validatedChain,
@@ -5245,7 +5269,7 @@ export const QueryResolvers = {
               }
             }
           } catch (error) {
-            logger.debug('topV4Pools: Error loading local data, returning empty array', {
+            getLogger().debug('topV4Pools: Error loading local data, returning empty array', {
               ...requestContext,
               error: error instanceof Error ? error.message : String(error),
               note: 'Using local data source only, no subgraph fallback',
@@ -5257,7 +5281,7 @@ export const QueryResolvers = {
           // If no local data, return empty array
           if (pools.length === 0) {
             // Log when no data found - this is important for debugging
-            logger.debug('topV4Pools: No local data available, returning empty array', {
+            getLogger().debug('topV4Pools: No local data available, returning empty array', {
               ...requestContext,
               cacheKey,
               validatedFirst,
@@ -5265,7 +5289,7 @@ export const QueryResolvers = {
             })
           } else {
             // Log when using local data (even if less than requested)
-            logger.debug('topV4Pools: Using local data', {
+            getLogger().debug('topV4Pools: Using local data', {
               ...requestContext,
               localPoolCount: pools.length,
               requestedCount: validatedFirst,
@@ -5320,7 +5344,7 @@ export const QueryResolvers = {
               const token1Id = (pool.token1 as { id?: string } | undefined)?.id?.toLowerCase() || ''
               return token0Id === tokenFilterLower || token1Id === tokenFilterLower
             })
-            logger.debug('topV4Pools filtered by token', {
+            getLogger().debug('topV4Pools filtered by token', {
               ...requestContext,
               tokenFilter,
               beforeFilter: extractedPools.length,
@@ -5358,7 +5382,7 @@ export const QueryResolvers = {
           if (poolsData.length > 0) {
             context.cacheDataSource.setCached(cacheKey, poolsData, context.cacheDataSource.CACHE_TTL.POOL_LIST)
           } else {
-            logger.debug('topV4Pools: Not caching empty result, will re-query on next request', {
+            getLogger().debug('topV4Pools: Not caching empty result, will re-query on next request', {
               ...requestContext,
               cacheKey,
             })
@@ -5374,10 +5398,10 @@ export const QueryResolvers = {
             prefetchMarket: true,
             parallel: true,
           }).catch((error) => {
-            logger.debug('topV4Pools prefetch failed (non-critical)', { ...requestContext, error })
+            getLogger().debug('topV4Pools prefetch failed (non-critical)', { ...requestContext, error })
           })
 
-          logger.debug('topV4Pools query completed', {
+          getLogger().debug('topV4Pools query completed', {
             ...requestContext,
             requestedCount: validatedFirst,
             resultCount: poolsData.length,
@@ -5454,7 +5478,7 @@ export const QueryResolvers = {
         }
         return cached as Array<ResolversParentTypes['V4Pool']>
       }
-      if (shouldShortCircuitQueryField(info)) return []
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v4PoolsForTokenPair') ?? {}
       const params: QueryV4PoolsForTokenPairArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -5497,13 +5521,13 @@ export const QueryResolvers = {
           // Check cache first
           const cached = context.cacheDataSource.getCached<PoolDataArray | null>(cacheKey)
           if (cached) {
-            logger.debug('v4PoolsForTokenPair cache HIT', { ...requestContext, cacheKey, count: cached.length })
+            getLogger().debug('v4PoolsForTokenPair cache HIT', { ...requestContext, cacheKey, count: cached.length })
             prefetchTokensFromPools(cached.map((item) => (item.pool || item) as LocalPoolDataSource).filter((p): p is LocalPoolDataSource => p !== undefined), {
               prefetchProject: true,
               prefetchMarket: true,
               parallel: true,
             }).catch((error) => {
-              logger.debug('v4PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
+              getLogger().debug('v4PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
             })
 
             // Extract pool objects from cached array
@@ -5511,7 +5535,7 @@ export const QueryResolvers = {
           }
 
           // 优先级 1: 从本地数据源获取（最快，最可靠）
-          logger.debug('v4PoolsForTokenPair cache MISS, trying local data source first (priority 1)', {
+          getLogger().debug('v4PoolsForTokenPair cache MISS, trying local data source first (priority 1)', {
             ...requestContext,
             cacheKey,
           })
@@ -5539,7 +5563,7 @@ export const QueryResolvers = {
                   chain: validatedChain,
                 }))
 
-                logger.info('v4PoolsForTokenPair: Found pools in local data source (priority 1)', {
+                getLogger().info('v4PoolsForTokenPair: Found pools in local data source (priority 1)', {
                   ...requestContext,
                   cacheKey,
                   localPoolsCount: v4LocalPools.length,
@@ -5555,7 +5579,7 @@ export const QueryResolvers = {
                   prefetchMarket: true,
                   parallel: true,
                 }).catch((error) => {
-                  logger.debug('v4PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
+                  getLogger().debug('v4PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
                 })
 
                 // ✅ Extract pool objects from poolsData array using extractV4PoolsFromArray
@@ -5564,7 +5588,7 @@ export const QueryResolvers = {
               }
             }
           } catch (error) {
-            logger.debug('v4PoolsForTokenPair: Local data source failed or returned no pools, trying subgraph (priority 2)', {
+            getLogger().debug('v4PoolsForTokenPair: Local data source failed or returned no pools, trying subgraph (priority 2)', {
               ...requestContext,
               cacheKey,
               error: error instanceof Error ? error.message : String(error),
@@ -5573,7 +5597,7 @@ export const QueryResolvers = {
 
           // 优先级 2: 如果本地数据源返回空结果，尝试从子图获取（回退）
           if (poolsData.length === 0) {
-            logger.debug('v4PoolsForTokenPair: Local data source returned no pools, trying subgraph as fallback (priority 2)', {
+            getLogger().debug('v4PoolsForTokenPair: Local data source returned no pools, trying subgraph as fallback (priority 2)', {
               ...requestContext,
               cacheKey,
             })
@@ -5612,10 +5636,10 @@ export const QueryResolvers = {
                   prefetchMarket: true,
                   parallel: true,
                 }).catch((error) => {
-                logger.debug('v4PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
+                getLogger().debug('v4PoolsForTokenPair prefetch failed (non-critical)', { ...requestContext, error })
               })
             } catch (subgraphError) {
-              logger.error('v4PoolsForTokenPair: Failed to fetch pools from subgraph', {
+              getLogger().error('v4PoolsForTokenPair: Failed to fetch pools from subgraph', {
                 ...requestContext,
                 cacheKey,
                 error: subgraphError instanceof Error ? subgraphError.message : String(subgraphError),
@@ -5625,7 +5649,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v4PoolsForTokenPair query completed', {
+          getLogger().debug('v4PoolsForTokenPair query completed', {
             ...requestContext,
             resultCount: poolsData.length,
             source: poolsData.length > 0 ? ((poolsData[0] as { _source?: string })?._source || 'unknown') : 'none',
@@ -5709,8 +5733,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['PoolTransaction']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v4Transactions') ?? {}
       const params = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -5733,7 +5757,7 @@ export const QueryResolvers = {
 
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(validatedChain)) {
-            logger.debug('v4Transactions: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('v4Transactions: Solana chain has no Uniswap pools', requestContext)
             // ✅ 缓存 Solana 的空结果（使用已验证的参数）
             const cacheKey = context.cacheDataSource.CacheKeys.query({
               field: 'v4Transactions',
@@ -5757,7 +5781,7 @@ export const QueryResolvers = {
               ),
               { ...requestContext, requestId: context.requestId || `req_${getCurrentTimestamp()}`, rateLimitRemaining: rateLimitResult.remaining, operation: 'v4Transactions' }
             )
-            logger.warn('v4Transactions rate limit exceeded', structuredError)
+            getLogger().warn('v4Transactions rate limit exceeded', structuredError)
             // Return empty array with graceful degradation instead of throwing
             return []
           }
@@ -5781,7 +5805,7 @@ export const QueryResolvers = {
             if (validatedCached.length > 0) {
               // If some transactions were invalid, log but don't fail the entire cache
               if (validatedCached.length < cachedResult.data.length) {
-                logger.debug('v4Transactions cache: filtered invalid transactions', {
+                getLogger().debug('v4Transactions cache: filtered invalid transactions', {
                   ...requestContext,
                   cacheKey,
                   originalCount: cachedResult.data.length,
@@ -5790,7 +5814,7 @@ export const QueryResolvers = {
                   tier: cachedResult.tier,
                 })
               }
-              logger.debug('v4Transactions cache HIT', {
+              getLogger().debug('v4Transactions cache HIT', {
                 ...requestContext,
                 cacheKey,
                 count: validatedCached.length,
@@ -5812,7 +5836,7 @@ export const QueryResolvers = {
               return validatedCached
             } else {
               // All cached data was invalid, clear cache and continue with fresh fetch
-              logger.debug('v4Transactions cached data invalid, clearing cache and fetching fresh', {
+              getLogger().debug('v4Transactions cached data invalid, clearing cache and fetching fresh', {
                 ...requestContext,
                 cacheKey,
                 originalCount: cachedResult.data.length,
@@ -5820,7 +5844,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v4Transactions cache MISS, trying local data source first', {
+          getLogger().debug('v4Transactions cache MISS, trying local data source first', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -5831,7 +5855,7 @@ export const QueryResolvers = {
           const localTransactions = getLocalTransactionsByChainAndVersion(validatedChain, 'V4')
 
           if (localTransactions.length > 0) {
-            logger.debug('v4Transactions found in local data source', {
+            getLogger().debug('v4Transactions found in local data source', {
               ...requestContext,
               localCount: localTransactions.length,
             })
@@ -5862,7 +5886,7 @@ export const QueryResolvers = {
               // Cache the result
               setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
 
-              logger.debug('v4Transactions query completed from local data', {
+              getLogger().debug('v4Transactions query completed from local data', {
                 ...requestContext,
                 requestedCount: validatedFirst,
                 resultCount: cleanedTransactions.length,
@@ -5872,7 +5896,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('v4Transactions not found in local data, fetching from subgraph', {
+          getLogger().debug('v4Transactions not found in local data, fetching from subgraph', {
             ...requestContext,
             cacheKey,
             validatedFirst,
@@ -5895,7 +5919,7 @@ export const QueryResolvers = {
             },
             // Fallback: Try local data again (in case subgraph fails)
             async () => {
-              logger.debug('v4Transactions: Subgraph failed, trying local data as final fallback', {
+              getLogger().debug('v4Transactions: Subgraph failed, trying local data as final fallback', {
                 ...requestContext,
                 note: 'Subgraph network error occurred, attempting to use local data source',
               })
@@ -5906,7 +5930,7 @@ export const QueryResolvers = {
               // Check if local data file exists
               const localDataAvailable = isLocalDataAvailable()
               if (!localDataAvailable) {
-                logger.debug('v4Transactions: Local transactions file (localTransactions.json) not found', {
+                getLogger().debug('v4Transactions: Local transactions file (localTransactions.json) not found', {
                   ...requestContext,
                   note: 'Consider running generateHistoricalTVLData script to populate local data',
                   filePath: 'backend/src/web/localTransactions.json',
@@ -5915,7 +5939,7 @@ export const QueryResolvers = {
 
               const fallbackLocalTransactions = getLocalTransactionsFallback(validatedChain, 'V4')
 
-              logger.debug('v4Transactions: Fallback local data check result', {
+              getLogger().debug('v4Transactions: Fallback local data check result', {
                 ...requestContext,
                 localDataAvailable,
                 fallbackLocalTransactionsCount: fallbackLocalTransactions.length,
@@ -5951,7 +5975,7 @@ export const QueryResolvers = {
                   // Cache the result
                   setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
 
-                  logger.debug('v4Transactions query completed from local data (fallback)', {
+                  getLogger().debug('v4Transactions query completed from local data (fallback)', {
                     ...requestContext,
                     requestedCount: validatedFirst,
                     resultCount: cleanedTransactions.length,
@@ -5963,7 +5987,7 @@ export const QueryResolvers = {
               }
 
               // If local data also fails, return empty array
-              logger.warn('v4Transactions: Both subgraph and local data failed, returning empty array', {
+              getLogger().warn('v4Transactions: Both subgraph and local data failed, returning empty array', {
                 ...requestContext,
                 note: 'No transactions available from either subgraph or local data source',
               })
@@ -5978,7 +6002,7 @@ export const QueryResolvers = {
           // Cache the result with tiered caching
           setCachedWithTier(cacheKey, sortedTransactions, 'transactionData')
 
-          logger.debug('v4Transactions query completed', {
+          getLogger().debug('v4Transactions query completed', {
             ...requestContext,
             requestedCount: validatedFirst,
             resultCount: sortedTransactions.length,
@@ -6018,15 +6042,15 @@ export const QueryResolvers = {
      * - Frontend polls every 30 seconds, so 2-minute cache reduces subgraph queries
      * - Error results cached for 30 seconds (context.cacheDataSource.CACHE_TTL.ERROR)
      *
-     * ## Solana Support
-     * For Solana chains, always returns true (Solana doesn't use Uniswap pools).
+     * ## Chains without V3 subgraph (Solana, UNKNOWN_CHAIN)
+     * Returns **null** — not applicable. Do not use `true` here (clients treat true as “subgraph stale”).
      *
      * @param _ - Query root (unused)
      * @param args - Query arguments
      * @param args.chain - The blockchain to check
      * @param context - Apollo Server context
      * @param info - GraphQL resolve info (optional)
-     * @returns Boolean indicating if subgraph is stale (true = stale, false = fresh)
+     * @returns true = stale, false = fresh, null = not applicable for this chain
      *
      * @example
      * ```graphql
@@ -6041,10 +6065,19 @@ export const QueryResolvers = {
       }
       const argsFromInfo = extractFieldArguments(info, 'isV3SubgraphStale') ?? {}
       const params: QueryIsV3SubgraphStaleArgs = { chain: (argsFromInfo.chain as Chain) ?? args.chain }
-      const cached = getCachedForResolvedField<boolean | null>(info, context.cacheDataSource, _)
-      if (cached !== null && cached !== undefined) return cached
-      if (shouldShortCircuitQueryField(info)) return true
       const { chain } = params
+
+      if (!AddressValidator.isChainApplicableForV3SubgraphStaleness(chain)) {
+        getLogger().debug('isV3SubgraphStale: chain has no Uniswap V3 subgraph semantics (returning null)', {
+          chain,
+          requestId: context.requestId,
+        })
+        return null
+      }
+
+      const cached = getCachedForResolvedField<boolean | null>(info, context.cacheDataSource, _)
+      if (cached !== null && cached !== undefined) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return true}
       const requestContext = createErrorContext('isV3SubgraphStale', { chain }, context.requestId || `req_${getCurrentTimestamp()}`)
 
       return measurePerformance('isV3SubgraphStale', async () => {
@@ -6056,19 +6089,11 @@ export const QueryResolvers = {
         // 前端每30秒轮询一次，使用短期缓存（2分钟）减少 subgraph 查询
         const cached = context.cacheDataSource.getCached<boolean>(cacheKey)
         if (cached !== null && cached !== undefined) {
-            logger.debug('isV3SubgraphStale cache HIT', { ...requestContext, chain, isStale: cached })
+            getLogger().debug('isV3SubgraphStale cache HIT', { ...requestContext, chain, isStale: cached })
           return cached
         }
 
-          logger.debug('isV3SubgraphStale cache MISS, checking subgraph', { ...requestContext, chain })
-
-        // Solana doesn't use Uniswap pools
-        if (AddressValidator.isSolana(chain)) {
-            logger.debug('isV3SubgraphStale: Solana chain has no Uniswap pools', { ...requestContext, chain })
-          // ✅ 缓存 Solana 的结果（始终为 true）
-            context.cacheDataSource.setCached(cacheKey, true, context.cacheDataSource.TTL_PRESETS.VERY_SHORT) // 5 分钟缓存（Solana 结果不会变化）
-          return true
-        }
+          getLogger().debug('isV3SubgraphStale cache MISS, checking subgraph', { ...requestContext, chain })
 
         // Get chain-specific Apollo Client using unified function
         const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V3, getChainApolloClientOptionsFromContext(context))
@@ -6082,7 +6107,7 @@ export const QueryResolvers = {
         const block = result.data?._meta?.block
         let isStale: boolean
         if (!block) {
-            logger.warn(`Subgraph staleness check failed for chain ${chain}: no block info`, { ...requestContext, chain })
+            getLogger().warn(`Subgraph staleness check failed for chain ${chain}: no block info`, { ...requestContext, chain })
           isStale = true // Consider stale if we can't get block info
         } else {
           const subgraphBlockNumber = parseInt(block.number?.toString() || '0', 10)
@@ -6098,13 +6123,13 @@ export const QueryResolvers = {
             const blockLag = chainBlockNumber - subgraphBlockNumber
             isStale = blockLag > SUBGRAPH_STALE_BLOCK_LAG
             if (isStale) {
-              logger.warn(`Subgraph for chain ${chain} is stale: chain block ${chainBlockNumber}, subgraph block ${subgraphBlockNumber}, lag ${blockLag}`, { ...requestContext, chain })
+              getLogger().warn(`Subgraph for chain ${chain} is stale: chain block ${chainBlockNumber}, subgraph block ${subgraphBlockNumber}, lag ${blockLag}`, { ...requestContext, chain })
             }
           } else {
             // 回退：无法取链上块时，用子图块时间戳超过 5 分钟视为 stale
             isStale = ageInSeconds > 300
             if (isStale) {
-              logger.warn(`Subgraph for chain ${chain} is stale: last block is ${ageInSeconds}s old (timestamp fallback)`, { ...requestContext, chain })
+              getLogger().warn(`Subgraph for chain ${chain} is stale: last block is ${ageInSeconds}s old (timestamp fallback)`, { ...requestContext, chain })
             }
           }
         }
@@ -6115,7 +6140,7 @@ export const QueryResolvers = {
 
         return isStale
       } catch (error) {
-          logger.error(`Error checking subgraph staleness for chain ${chain}:`, error, { ...requestContext, chain })
+          getLogger().error(`Error checking subgraph staleness for chain ${chain}:`, error, { ...requestContext, chain })
         // ✅ 缓存错误结果（短期缓存 30 秒，避免频繁错误查询）
         context.cacheDataSource.setCached(cacheKey, true, context.cacheDataSource.CACHE_TTL.ERROR) // 30 秒缓存错误结果
         return true // Assume stale on error
@@ -6179,8 +6204,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Portfolio'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'portfolios') ?? {}
       const params: QueryPortfoliosArgs = {
         ownerAddresses: (argsFromInfo.ownerAddresses as string[] | undefined) ?? args.ownerAddresses,
@@ -6234,15 +6259,15 @@ export const QueryResolvers = {
                 return {
                   id: `portfolio_${ownerAddress.toLowerCase()}_${chainId}`,
                   ownerAddress: ownerAddress.toLowerCase(),
-                  chain: chain,
-                  chainId: chainId,
+                  chain,
+                  chainId,
                   tokenBalances: [], // Empty array - PortfolioResolver.tokenBalances will fetch on-chain
                   __typename: GraphQLTypename.Portfolio as 'Portfolio',
                 } as LocalPortfolioDataSource
               })
             })
 
-            logger.debug('portfolios: Created empty portfolio objects for on-chain fallback', {
+            getLogger().debug('portfolios: Created empty portfolio objects for on-chain fallback', {
               ...requestContext,
               ownerAddressCount: ownerAddresses.length,
               chainCount: chainsToUse.length,
@@ -6263,7 +6288,7 @@ export const QueryResolvers = {
           // ✅ 缓存结果 (Layer2 - 内存缓存，使用 PORTFOLIOS TTL)
           context.cacheDataSource.setCached(cacheKey, result, context.cacheDataSource.CACHE_TTL.PORTFOLIOS)
 
-          logger.debug('portfolios: Fetched from local data and cached', {
+          getLogger().debug('portfolios: Fetched from local data and cached', {
             ...requestContext,
             cacheKey,
             count: result?.length ?? 0,
@@ -6304,7 +6329,7 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['Amount'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
+      if (cached != null) {return cached}
       const argsFromInfo = extractFieldArguments(info, 'convert') ?? {}
       const params: QueryConvertArgs = {
         fromAmount: (argsFromInfo.fromAmount as QueryConvertArgs['fromAmount']) ?? args.fromAmount,
@@ -6316,11 +6341,11 @@ export const QueryResolvers = {
       return measurePerformance('convert', async () => {
         try {
           if (!fromAmount || typeof fromAmount.value !== 'number' || !fromAmount.currency) {
-            logger.warn('convert: Invalid fromAmount input', { ...requestContext, fromAmount, toCurrency })
+            getLogger().warn('convert: Invalid fromAmount input', { ...requestContext, fromAmount, toCurrency })
             return null
           }
           if (isNaN(fromAmount.value) || !isFinite(fromAmount.value)) {
-            logger.warn('convert: Invalid fromAmount.value (NaN/Infinity)', { ...requestContext, fromAmount, toCurrency })
+            getLogger().warn('convert: Invalid fromAmount.value (NaN/Infinity)', { ...requestContext, fromAmount, toCurrency })
             return null
           }
 
@@ -6331,7 +6356,7 @@ export const QueryResolvers = {
             fromCurrency: Currency,
             fromValue: number
           ): ResolversParentTypes['Amount'] | null => {
-            if (isNaN(value) || !isFinite(value)) return null
+            if (isNaN(value) || !isFinite(value)) {return null}
             return {
               id: `convert_${fromCurrency}_${currency}_${fromValue}`,
               value,
@@ -6359,9 +6384,9 @@ export const QueryResolvers = {
               fromAmount: { currency: fromWith.currency, value: fromWith.value, chain: fromWith.chain ?? undefined, address: fromWith.address ?? undefined },
               toCurrency,
             })
-            if (result == null || !Number.isFinite(result.value)) throw new Error('PRICE_NOT_AVAILABLE')
+            if (result == null || !Number.isFinite(result.value)) {throw new Error('PRICE_NOT_AVAILABLE')}
             const out = createConvertAmount(result.value, result.currency, fromWith.currency, fromWith.value)
-            if (!out) throw new Error('PRICE_NOT_AVAILABLE')
+            if (!out) {throw new Error('PRICE_NOT_AVAILABLE')}
             return out
           }
 
@@ -6369,7 +6394,7 @@ export const QueryResolvers = {
             try {
               (fromWith as { chain: Chain }).chain = AddressValidator.validateChainWithWarning(fromWith.chain, 'convert') as Chain
             } catch {
-              logger.warn('convert: Invalid chain in fromAmount', { ...requestContext, chain: fromWith.chain })
+              getLogger().warn('convert: Invalid chain in fromAmount', { ...requestContext, chain: fromWith.chain })
               return null
             }
           }
@@ -6394,7 +6419,7 @@ export const QueryResolvers = {
               : AddressValidator.tokenEquals(fromChainId, fromAddrNorm, toChainId, toAddrNorm)
           if (sameCurrency) {
             const same = createConvertAmount(fromWith.value, toCurrency, fromWith.currency, fromWith.value)
-            if (same) return same
+            if (same) {return same}
           }
 
           // 与 schema / token.graphql、landing.graphql 查询一致：convert(fromAmount, toCurrency)；CacheKeys.query 内部 normalizeCurrencyForKey 统一货币键
@@ -6414,18 +6439,18 @@ export const QueryResolvers = {
           const rawAmount = fromWith.value
           const result = rawAmount * (fromDerivedETH / toDerivedETH)
           const convertedResult = createConvertAmount(result, toCurrency, fromWith.currency, fromWith.value)
-          if (!convertedResult) throw new Error('PRICE_NOT_AVAILABLE')
+          if (!convertedResult) {throw new Error('PRICE_NOT_AVAILABLE')}
 
           context.cacheDataSource.setCached(cacheKey, convertedResult, context.cacheDataSource.CACHE_TTL.CONVERT)
           return convertedResult
         } catch (error) {
           logErrorWithContext('convert', error, requestContext)
-          if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') throw error
+          if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') {throw error}
           return null
         }
       }, requestContext).catch((error: unknown) => {
         logErrorWithContext('convert', error, { ...requestContext, requestId: context.requestId || `req_${getCurrentTimestamp()}` as string })
-        if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') throw error
+        if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') {throw error}
         return null
       })
     },
@@ -6532,8 +6557,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['TimestampedAmount']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'historicalProtocolVolume') ?? {}
       const params: QueryHistoricalProtocolVolumeArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -6547,7 +6572,7 @@ export const QueryResolvers = {
         try {
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(chain)) {
-            logger.debug('historicalProtocolVolume: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('historicalProtocolVolume: Solana chain has no Uniswap pools', requestContext)
             // ✅ 缓存 Solana 的空结果
             const cacheKey = context.cacheDataSource.CacheKeys.query({
               field: 'historicalProtocolVolume',
@@ -6569,7 +6594,7 @@ export const QueryResolvers = {
 
           const cached = context.cacheDataSource.getCached<Array<ResolversParentTypes['TimestampedAmount']> | null>(cacheKey)
           if (cached) {
-            logger.debug('historicalProtocolVolume cache HIT', { ...requestContext, cacheKey, count: cached.length })
+            getLogger().debug('historicalProtocolVolume cache HIT', { ...requestContext, cacheKey, count: cached.length })
             return cached
           }
 
@@ -6660,7 +6685,7 @@ export const QueryResolvers = {
                     )
 
                   if (transformedResult.length > 0) {
-                    logger.debug('historicalProtocolVolume: Using data from GraphQLContext.unifiedDataSourceStructure', {
+                    getLogger().debug('historicalProtocolVolume: Using data from GraphQLContext.unifiedDataSourceStructure', {
                       ...requestContext,
                       chainId,
                       version,
@@ -6677,11 +6702,11 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('historicalProtocolVolume cache MISS, fetching volume data', { ...requestContext, cacheKey })
+          getLogger().debug('historicalProtocolVolume cache MISS, fetching volume data', { ...requestContext, cacheKey })
 
           // ✅ 验证参数
           if (!chain || !version || !duration) {
-            logger.warn('historicalProtocolVolume: Missing required parameters', context)
+            getLogger().warn('historicalProtocolVolume: Missing required parameters', context)
             return []
           }
 
@@ -6744,7 +6769,7 @@ export const QueryResolvers = {
                   filteredData.sort((a, b) => a.timestamp - b.timestamp)
                   volumeData = filteredData
 
-                  logger.debug('historicalProtocolVolume: Using data from local data source', {
+                  getLogger().debug('historicalProtocolVolume: Using data from local data source', {
                     ...requestContext,
                     chain,
                     version,
@@ -6755,7 +6780,7 @@ export const QueryResolvers = {
               }
             }
           } catch (localError) {
-            logger.debug('historicalProtocolVolume: Local data source fetch failed, will try service', {
+            getLogger().debug('historicalProtocolVolume: Local data source fetch failed, will try service', {
               ...requestContext,
               error: localError instanceof Error ? localError.message : String(localError),
             })
@@ -6773,7 +6798,7 @@ export const QueryResolvers = {
                 getChainApolloClientOptionsFromContext(context)
               )
             } catch (serviceError) {
-              logger.error('historicalProtocolVolume: Service error', {
+              getLogger().error('historicalProtocolVolume: Service error', {
                 ...requestContext,
                 error: serviceError instanceof Error ? serviceError.message : String(serviceError),
                 stack: serviceError instanceof Error ? serviceError.stack : undefined,
@@ -6785,7 +6810,7 @@ export const QueryResolvers = {
 
           // ✅ 验证返回数据
           if (!Array.isArray(volumeData)) {
-            logger.warn('historicalProtocolVolume: Service returned non-array data', {
+            getLogger().warn('historicalProtocolVolume: Service returned non-array data', {
               ...requestContext,
               dataType: typeof volumeData,
             })
@@ -6799,7 +6824,7 @@ export const QueryResolvers = {
               // 验证 value 不是 NaN/Infinity/负数
               const value = typeof item.value === 'number' ? item.value : parseFloat(String(item.value || 0))
               if (isNaN(value) || !isFinite(value) || value < 0) {
-                logger.warn('historicalProtocolVolume: Invalid value detected, filtering out', {
+                getLogger().warn('historicalProtocolVolume: Invalid value detected, filtering out', {
                   ...requestContext,
                   index,
                   timestamp: item.timestamp,
@@ -6811,7 +6836,7 @@ export const QueryResolvers = {
               // 验证 timestamp 是有效的整数
               const timestamp = typeof item.timestamp === 'number' ? Math.floor(item.timestamp) : parseInt(String(item.timestamp || 0), 10)
               if (isNaN(timestamp) || !isFinite(timestamp) || timestamp <= 0) {
-                logger.warn('historicalProtocolVolume: Invalid timestamp detected, filtering out', {
+                getLogger().warn('historicalProtocolVolume: Invalid timestamp detected, filtering out', {
                   ...requestContext,
                   index,
                   originalTimestamp: item.timestamp,
@@ -6921,8 +6946,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftCollectionConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftCollection']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftCollection']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftCollections') ?? {}
       const params: QueryNftCollectionsArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -6937,7 +6962,7 @@ export const QueryResolvers = {
         try {
           // Solana doesn't use Uniswap pools
           if (chain && AddressValidator.isSolana(chain)) {
-            logger.debug('nftCollections: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('nftCollections: Solana chain has no Uniswap pools', requestContext)
             const emptyResult = createEmptyConnection<ResolversParentTypes['NftCollection']>()
             // ✅ 缓存 Solana 的空结果（使用 NFT_COLLECTIONS TTL）
             const cacheKey = context.cacheDataSource.CacheKeys.query({ field: 'nftCollections', chain, filter, after, first })
@@ -6953,7 +6978,7 @@ export const QueryResolvers = {
               validatedChain = AddressValidator.validateChainWithWarning(chain, 'nftCollections')
             } catch (error) {
               // If validation fails, use Ethereum as default
-              logger.warn('nftCollections: Invalid chain, using Ethereum as default', {
+              getLogger().warn('nftCollections: Invalid chain, using Ethereum as default', {
                 ...requestContext,
                 invalidChain: chain,
                 error: error instanceof Error ? error.message : String(error),
@@ -6990,13 +7015,13 @@ export const QueryResolvers = {
 
           const cached = context.cacheDataSource.getCached<CachedNftCollectionConnection>(cacheKey)
           if (cached) {
-            logger.debug('nftCollections cache HIT', { ...requestContext, cacheKey, edgeCount: cached.edges.length })
+            getLogger().debug('nftCollections cache HIT', { ...requestContext, cacheKey, edgeCount: cached.edges.length })
             // ✅ 缓存格式已与 schema 完全一致，直接返回
             // 注意：缓存中的数据已经过 normalizePageInfoCursors 处理，cursor 为 undefined（不是 null）
             return cached
           }
 
-          logger.debug('nftCollections cache MISS, fetching from service', { ...requestContext, cacheKey })
+          getLogger().debug('nftCollections cache MISS, fetching from service', { ...requestContext, cacheKey })
 
           // Fetch NFT collections from service
           const { getNftCollections } = await import('../services/nftService.js')
@@ -7026,7 +7051,7 @@ export const QueryResolvers = {
           // ✅ 缓存格式与 schema 完全一致：NftCollectionConnection
           if (normalizedResult.edges.length > 0 || normalizedResult.pageInfo.hasNextPage === false) {
             context.cacheDataSource.setCached(cacheKey, normalizedResult, context.cacheDataSource.CACHE_TTL.NFT_COLLECTIONS)
-            logger.debug('nftCollections: Cached result', {
+            getLogger().debug('nftCollections: Cached result', {
               ...requestContext,
               cacheKey,
               edgeCount: normalizedResult.edges.length,
@@ -7034,7 +7059,7 @@ export const QueryResolvers = {
               ttl: context.cacheDataSource.CACHE_TTL.NFT_COLLECTIONS,
             })
           } else {
-            logger.debug('nftCollections: Not caching empty result (may have more pages)', {
+            getLogger().debug('nftCollections: Not caching empty result (may have more pages)', {
               ...requestContext,
               cacheKey,
             })
@@ -7101,8 +7126,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['TimestampedAmount']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'dailyProtocolTvl') ?? {}
       const params: QueryDailyProtocolTvlArgs = { chain: (argsFromInfo.chain as Chain) ?? args.chain, version: (argsFromInfo.version as ProtocolVersion) ?? args.version }
       const { chain, version } = params
@@ -7112,7 +7137,7 @@ export const QueryResolvers = {
         try {
           // Solana doesn't use Uniswap pools
           if (AddressValidator.isSolana(chain)) {
-            logger.debug('dailyProtocolTvl: Solana chain has no Uniswap pools', requestContext)
+            getLogger().debug('dailyProtocolTvl: Solana chain has no Uniswap pools', requestContext)
             // ✅ 缓存 Solana 的空结果
             const cacheKey = context.cacheDataSource.CacheKeys.query({ field: 'dailyProtocolTvl', chain, version })
             context.cacheDataSource.setCached(cacheKey, [], context.cacheDataSource.CACHE_TTL.SUBGRAPH_META)
@@ -7124,18 +7149,18 @@ export const QueryResolvers = {
 
           const cached = context.cacheDataSource.getCached<Array<ResolversParentTypes['TimestampedAmount']>>(cacheKey)
           if (cached) {
-            logger.debug('dailyProtocolTvl cache HIT', { ...requestContext, cacheKey, count: cached.length })
+            getLogger().debug('dailyProtocolTvl cache HIT', { ...requestContext, cacheKey, count: cached.length })
             return cached
           }
 
-          logger.debug('dailyProtocolTvl cache MISS, fetching TVL data', { ...requestContext, cacheKey })
+          getLogger().debug('dailyProtocolTvl cache MISS, fetching TVL data', { ...requestContext, cacheKey })
 
           const { getProtocolStats } = await import('../../services/protocolStatsService.js')
           const chainId = getChainId(chain)
 
           // ✅ 验证参数
           if (!chain || !version) {
-            logger.warn('dailyProtocolTvl: Missing required parameters', requestContext)
+            getLogger().warn('dailyProtocolTvl: Missing required parameters', requestContext)
             return []
           }
 
@@ -7154,7 +7179,7 @@ export const QueryResolvers = {
               enableDetailedLogging: process.env.VERBOSE_LOGS === 'true',
             })
           } catch (serviceError) {
-            logger.error('dailyProtocolTvl: Service error', {
+            getLogger().error('dailyProtocolTvl: Service error', {
               ...requestContext,
               error: serviceError instanceof Error ? serviceError.message : String(serviceError),
               stack: serviceError instanceof Error ? serviceError.stack : undefined,
@@ -7179,7 +7204,7 @@ export const QueryResolvers = {
               // 验证 value 不是 NaN/Infinity/负数
               const value = typeof item.value === 'number' ? item.value : parseFloat(String(item.value || 0))
               if (isNaN(value) || !isFinite(value) || value < 0) {
-                logger.warn('dailyProtocolTvl: Invalid value detected, filtering out', {
+                getLogger().warn('dailyProtocolTvl: Invalid value detected, filtering out', {
                   ...requestContext,
                   index,
                   timestamp: item.timestamp,
@@ -7191,7 +7216,7 @@ export const QueryResolvers = {
               // 验证 timestamp 是有效的整数
               const timestamp = typeof item.timestamp === 'number' ? Math.floor(item.timestamp) : parseInt(String(item.timestamp || 0), 10)
               if (isNaN(timestamp) || !isFinite(timestamp) || timestamp <= 0) {
-                logger.warn('dailyProtocolTvl: Invalid timestamp detected, filtering out', {
+                getLogger().warn('dailyProtocolTvl: Invalid timestamp detected, filtering out', {
                   ...requestContext,
                   index,
                   originalTimestamp: item.timestamp,
@@ -7289,8 +7314,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Token'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'searchTokens') ?? {}
       const params: QuerySearchTokensArgs = {
         searchQuery: (argsFromInfo.searchQuery as string) ?? args.searchQuery,
@@ -7307,7 +7332,7 @@ export const QueryResolvers = {
       return measurePerformance('searchTokens', async () => {
         try {
           if (!searchQuery || searchQuery.trim().length === 0) {
-            logger.debug('searchTokens: Empty search query', requestContext)
+            getLogger().debug('searchTokens: Empty search query', requestContext)
             return []
           }
 
@@ -7325,11 +7350,11 @@ export const QueryResolvers = {
 
           const cached = context.cacheDataSource.getCached<Array<ResolversParentTypes['Token']>>(cacheKey)
           if (cached) {
-            logger.debug('searchTokens cache HIT', { ...requestContext, cacheKey, count: cached.length })
+            getLogger().debug('searchTokens cache HIT', { ...requestContext, cacheKey, count: cached.length })
             return cached
           }
 
-          logger.debug('searchTokens cache MISS, searching tokens', { ...requestContext, cacheKey })
+          getLogger().debug('searchTokens cache MISS, searching tokens', { ...requestContext, cacheKey })
 
           const { getSearchTokens } = await import('../../services/searchTokensService.js')
 
@@ -7343,7 +7368,7 @@ export const QueryResolvers = {
               size: 50,
             })
           } catch (serviceError) {
-            logger.error('searchTokens: Service error', {
+            getLogger().error('searchTokens: Service error', {
               ...requestContext,
               error: serviceError instanceof Error ? serviceError.message : String(serviceError),
               stack: serviceError instanceof Error ? serviceError.stack : undefined,
@@ -7353,17 +7378,14 @@ export const QueryResolvers = {
           }
 
           if (!searchResponse || !searchResponse.tokens || searchResponse.tokens.length === 0) {
-            logger.debug('searchTokens: No tokens found', requestContext)
+            getLogger().debug('searchTokens: No tokens found', requestContext)
             // Cache empty result
             context.cacheDataSource.setCached(cacheKey, [], context.cacheDataSource.getTTLByKey(cacheKey))
             return []
           }
 
           // Transform SearchToken to GraphQL Token format
-          // Import ChainId enum and validation utilities for type-safe chainId conversion
           const { isValidChainId } = await import('../client.js')
-          const ChainIdModule = await import('@uniswap/sdk-core')
-          const ChainId = ChainIdModule.ChainId
 
           const tokens = await Promise.all(
             searchResponse.tokens.map(async (searchToken): Promise<ResolversParentTypes['Token'] | null> => {
@@ -7376,14 +7398,14 @@ export const QueryResolvers = {
                   : searchToken.chainId
 
                 // ✅ 使用 getBackendChainInfoFromChainId 来获取链信息并提取 Chain 枚举值
-                if (!isNaN(chainIdNum) && isValidChainId(chainIdNum as typeof ChainId[keyof typeof ChainId])) {
+                if (!isNaN(chainIdNum) && isValidChainId(chainIdNum)) {
                   try {
                     const { getBackendChainInfoFromChainId } = await import('../../types/chainInfo.types.js')
                     const chainInfo = getBackendChainInfoFromChainId(chainIdNum)
                     if (chainInfo && chainInfo.chain) {
                       chain = chainInfo.chain
                     } else {
-                      logger.debug('searchTokens: ChainId not found in chain info', {
+                      getLogger().debug('searchTokens: ChainId not found in chain info', {
                         ...requestContext,
                         chainId: chainIdNum,
                         tokenAddress: searchToken.address,
@@ -7391,7 +7413,7 @@ export const QueryResolvers = {
                       chain = ChainEnum.Ethereum
                     }
                   } catch (error) {
-                    logger.debug('searchTokens: Failed to get chain info from chainId', {
+                    getLogger().debug('searchTokens: Failed to get chain info from chainId', {
                       ...requestContext,
                       chainId: chainIdNum,
                       tokenAddress: searchToken.address,
@@ -7400,7 +7422,7 @@ export const QueryResolvers = {
                     chain = ChainEnum.Ethereum
                   }
                 } else {
-                  logger.debug('searchTokens: Invalid ChainId value', {
+                  getLogger().debug('searchTokens: Invalid ChainId value', {
                     ...requestContext,
                     chainId: chainIdNum,
                     tokenAddress: searchToken.address,
@@ -7411,7 +7433,7 @@ export const QueryResolvers = {
 
               // Filter out tokens where address format does not match chain (e.g. Solana chain with 0x address)
               if (!searchToken.address || !AddressValidator.isValid(searchToken.address, chain)) {
-                logger.debug('searchTokens: Skipping token with invalid chain+address', {
+                getLogger().debug('searchTokens: Skipping token with invalid chain+address', {
                   chain,
                   address: searchToken.address,
                   symbol: searchToken.symbol,
@@ -7512,8 +7534,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftCollectionConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftCollection']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftCollection']>()}
       const argsFromInfo = extractFieldArguments(info, 'topCollections') ?? {}
       const params: QueryTopCollectionsArgs = {
         chains: (argsFromInfo.chains as Chain[] | undefined) ?? args.chains,
@@ -7569,7 +7591,7 @@ export const QueryResolvers = {
           const allCollections: Array<ResolversParentTypes['NftCollection']> = aggregateChainResults(chainResults).flat()
 
           // Apply sorting based on orderBy
-          let sortedCollections = [...allCollections]
+          const sortedCollections = [...allCollections]
           if (orderBy === 'VOLUME') {
             // Sort by pre-computed totalVolumeValue field (added during conversion from data source)
             // Collections have totalVolumeValue field added by convertToNftCollection function
@@ -7589,7 +7611,7 @@ export const QueryResolvers = {
               return collection.totalVolumeValue !== undefined
             })
 
-            logger.debug('topCollections: Sorted by volume', {
+            getLogger().debug('topCollections: Sorted by volume', {
               ...requestContext,
               collectionCount: sortedCollections.length,
               sortedCount: collectionsWithVolume.length,
@@ -7691,8 +7713,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftAssetConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftAsset']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftAsset']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftAssets') ?? {}
       const params: QueryNftAssetsArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -7726,14 +7748,14 @@ export const QueryResolvers = {
 
           // Validate required parameters
           if (!address || address.trim().length === 0) {
-            logger.warn('nftAssets: Missing or empty collection address', requestContext)
+            getLogger().warn('nftAssets: Missing or empty collection address', requestContext)
             return createEmptyConnection<ResolversParentTypes['NftAsset']>()
           }
 
           // Validate address format (basic check)
           const normalizedAddress = address.toLowerCase().trim()
           if (normalizedAddress.length < 2) {
-            logger.warn('nftAssets: Invalid collection address format', { ...requestContext, address })
+            getLogger().warn('nftAssets: Invalid collection address format', { ...requestContext, address })
             return createEmptyConnection<ResolversParentTypes['NftAsset']>()
           }
 
@@ -7741,7 +7763,7 @@ export const QueryResolvers = {
           if (filter) {
             const filterValidation = validateNftFilter(filter, 'assets')
             if (!filterValidation.isValid) {
-              logger.warn('nftAssets: Invalid filter', { ...requestContext, error: filterValidation.error })
+              getLogger().warn('nftAssets: Invalid filter', { ...requestContext, error: filterValidation.error })
               return createEmptyConnection<ResolversParentTypes['NftAsset']>()
             }
           }
@@ -7772,12 +7794,12 @@ export const QueryResolvers = {
           }>(cacheKey)
 
           if (cached) {
-            logger.debug('nftAssets cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
+            getLogger().debug('nftAssets cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
             // Convert null cursors to undefined to match Maybe<string> type
             return cached as ResolversParentTypes['NftAssetConnection']
           }
 
-          logger.debug('nftAssets cache MISS, fetching NFT assets', { ...requestContext, cacheKey })
+          getLogger().debug('nftAssets cache MISS, fetching NFT assets', { ...requestContext, cacheKey })
 
           // Fetch NFTs from local data source and create index for performance
           let allNfts: NFTAssetDataSourceStructure[] = []
@@ -7788,7 +7810,7 @@ export const QueryResolvers = {
             // Limit result size to prevent memory issues
             allNfts = limitQueryResultSize(allNfts, 10000, 'nftAssets')
           } catch (error) {
-            logger.error('nftAssets: Error fetching NFTs from local data source', {
+            getLogger().error('nftAssets: Error fetching NFTs from local data source', {
               ...requestContext,
               error: error instanceof Error ? error.message : String(error),
             })
@@ -7797,10 +7819,10 @@ export const QueryResolvers = {
 
           // Use index for faster collection lookup
           const nftIndex: NftIndex = createNftIndex(allNfts)
-          let collectionNfts = getNftsByCollection(nftIndex, normalizedAddress)
+          const collectionNfts = getNftsByCollection(nftIndex, normalizedAddress)
 
           if (collectionNfts.length === 0) {
-            logger.debug('nftAssets: No NFTs found for collection', { ...requestContext, address: normalizedAddress })
+            getLogger().debug('nftAssets: No NFTs found for collection', { ...requestContext, address: normalizedAddress })
           }
 
           // Apply filters using centralized filter function
@@ -7985,8 +8007,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftBalanceConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftBalance']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftBalance']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftBalances') ?? {}
       const params: QueryNftBalancesArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8015,14 +8037,14 @@ export const QueryResolvers = {
         try {
           // Validate required parameters
           if (!ownerAddress || ownerAddress.trim().length === 0) {
-            logger.warn('nftBalances: Missing or empty owner address', requestContext)
+            getLogger().warn('nftBalances: Missing or empty owner address', requestContext)
             return createEmptyConnection<ResolversParentTypes['NftBalance']>()
           }
 
           // Validate address format (basic check)
           const normalizedOwnerAddress = ownerAddress.toLowerCase().trim()
           if (normalizedOwnerAddress.length < 2) {
-            logger.warn('nftBalances: Invalid owner address format', { ...requestContext, ownerAddress })
+            getLogger().warn('nftBalances: Invalid owner address format', { ...requestContext, ownerAddress })
             return createEmptyConnection<ResolversParentTypes['NftBalance']>()
           }
 
@@ -8030,7 +8052,7 @@ export const QueryResolvers = {
           if (filter) {
             const filterValidation = validateNftFilter(filter, 'balances')
             if (!filterValidation.isValid) {
-              logger.warn('nftBalances: Invalid filter', { ...requestContext, error: filterValidation.error })
+              getLogger().warn('nftBalances: Invalid filter', { ...requestContext, error: filterValidation.error })
               return createEmptyConnection<ResolversParentTypes['NftBalance']>()
             }
           }
@@ -8066,7 +8088,7 @@ export const QueryResolvers = {
           }>(cacheKey)
 
           if (cached) {
-            logger.debug('nftBalances cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
+            getLogger().debug('nftBalances cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
             // Convert null cursors to undefined to match Maybe<string> type
             return {
               ...cached,
@@ -8074,7 +8096,7 @@ export const QueryResolvers = {
             } as ResolversParentTypes['NftBalanceConnection']
           }
 
-          logger.debug('nftBalances cache MISS, fetching NFT balances', { ...requestContext, cacheKey })
+          getLogger().debug('nftBalances cache MISS, fetching NFT balances', { ...requestContext, cacheKey })
 
           // Fetch NFTs from all relevant chains using concurrent queries
           const { getLocalNftsByChain } = await import('../services/localDataService.js')
@@ -8092,7 +8114,7 @@ export const QueryResolvers = {
               const ownerNfts = getNftsByOwner(nftIndex, normalizedOwnerAddress)
 
               if (ownerNfts.length > 0) {
-                logger.debug('nftBalances: Found NFTs for owner', {
+                getLogger().debug('nftBalances: Found NFTs for owner', {
                   ...requestContext,
                   chain: queryChain,
                   ownerAddress: normalizedOwnerAddress,
@@ -8118,14 +8140,14 @@ export const QueryResolvers = {
               // Ignore error
             }
 
-            logger.debug('nftBalances: No NFTs found for owner', {
+            getLogger().debug('nftBalances: No NFTs found for owner', {
               ...requestContext,
               ownerAddress: normalizedOwnerAddress,
               chainsQueried: chainsToQuery,
               totalNftsAvailable,
             })
           } else {
-            logger.debug('nftBalances: Found NFTs for owner', {
+            getLogger().debug('nftBalances: Found NFTs for owner', {
               ...requestContext,
               ownerAddress: normalizedOwnerAddress,
               totalCount: allNfts.length,
@@ -8151,7 +8173,7 @@ export const QueryResolvers = {
                 tokenId: tokenId || '',
                 name: nft.name || undefined,
                 imageUrl: nft.imageUrl || (typeof nft.image === 'object' && nft.image !== null && 'url' in nft.image ? nft.image.url : undefined) || (typeof nft.image === 'string' ? nft.image : undefined) || undefined,
-                ownerAddress: ownerAddress,
+                ownerAddress,
                 collection: nft.collection
                   ? {
                       id: nft.collection.id || `${nft.chain || ChainEnum.Ethereum}:${collectionAddress}`,
@@ -8285,8 +8307,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftRouteResponse'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return null
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return null}
       const argsFromInfo = extractFieldArguments(info, 'nftRoute') ?? {}
       const params: QueryNftRouteArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8306,7 +8328,7 @@ export const QueryResolvers = {
       return measurePerformance('nftRoute', async () => {
         try {
           if (!senderAddress) {
-            logger.debug('nftRoute: Missing sender address', requestContext)
+            getLogger().debug('nftRoute: Missing sender address', requestContext)
             return null
           }
 
@@ -8324,15 +8346,15 @@ export const QueryResolvers = {
 
           const cached = context.cacheDataSource.getCached<ResolversParentTypes['NftRouteResponse']>(cacheKey)
           if (cached) {
-            logger.debug('nftRoute cache HIT', { ...requestContext, cacheKey })
+            getLogger().debug('nftRoute cache HIT', { ...requestContext, cacheKey })
             return cached
           }
 
-          logger.debug('nftRoute cache MISS, generating NFT route', { ...requestContext, cacheKey })
+          getLogger().debug('nftRoute cache MISS, generating NFT route', { ...requestContext, cacheKey })
 
           // Validate inputs
           if (!nftTrades || nftTrades.length === 0) {
-            logger.warn('nftRoute: No NFT trades provided', requestContext)
+            getLogger().warn('nftRoute: No NFT trades provided', requestContext)
             return null
           }
 
@@ -8501,8 +8523,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftActivityConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftActivity']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftActivity']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftActivity') ?? {}
       const params: QueryNftActivityArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8547,7 +8569,7 @@ export const QueryResolvers = {
           }>(cacheKey)
 
           if (cached) {
-            logger.debug('nftActivity cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
+            getLogger().debug('nftActivity cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
             // Convert null cursors to undefined to match Maybe<string> type
             return {
               ...cached,
@@ -8555,7 +8577,7 @@ export const QueryResolvers = {
             }
           }
 
-          logger.debug('nftActivity cache MISS, fetching NFT activity', { ...requestContext, cacheKey })
+          getLogger().debug('nftActivity cache MISS, fetching NFT activity', { ...requestContext, cacheKey })
 
           // Fetch NFTs from local data source
           const { getLocalNftsByChain } = await import('../services/localDataService.js')
@@ -8711,8 +8733,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftCollectionBalanceConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftCollectionBalance']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftCollectionBalance']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftCollectionBalances') ?? {}
       const params: QueryNftCollectionBalancesArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8736,7 +8758,7 @@ export const QueryResolvers = {
       return measurePerformance('nftCollectionBalances', async () => {
         try {
           if (!ownerAddress) {
-            logger.debug('nftCollectionBalances: Missing owner address', requestContext)
+            getLogger().debug('nftCollectionBalances: Missing owner address', requestContext)
             return createEmptyConnection<ResolversParentTypes['NftCollectionBalance']>()
           }
 
@@ -8766,7 +8788,7 @@ export const QueryResolvers = {
           }>(cacheKey)
 
           if (cached) {
-            logger.debug('nftCollectionBalances cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
+            getLogger().debug('nftCollectionBalances cache HIT', { ...requestContext, cacheKey, count: cached.edges.length })
             return {
               ...cached,
               pageInfo: {
@@ -8777,7 +8799,7 @@ export const QueryResolvers = {
             } as ResolversParentTypes['NftCollectionBalanceConnection']
           }
 
-          logger.debug('nftCollectionBalances cache MISS, fetching collection balances', { ...requestContext, cacheKey })
+          getLogger().debug('nftCollectionBalances cache MISS, fetching collection balances', { ...requestContext, cacheKey })
 
           // Fetch NFTs from local data source and create index for performance
           const { getLocalNftsByChain } = await import('../services/localDataService.js')
@@ -8931,8 +8953,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['TransactionNotification'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return null
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return null}
       const argsFromInfo = extractFieldArguments(info, 'transactionNotification') ?? {}
       const params: QueryTransactionNotificationArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -8952,7 +8974,7 @@ export const QueryResolvers = {
       return measurePerformance('transactionNotification', async () => {
         try {
           if (!transactionHash) {
-            logger.debug('transactionNotification: Missing transaction hash', requestContext)
+            getLogger().debug('transactionNotification: Missing transaction hash', requestContext)
             return null
           }
 
@@ -8974,14 +8996,14 @@ export const QueryResolvers = {
             push: Array<ResolversParentTypes['PushNotification']>
           }>(cacheKey)
           if (cached) {
-            logger.debug('transactionNotification cache HIT', { ...requestContext, cacheKey })
+            getLogger().debug('transactionNotification cache HIT', { ...requestContext, cacheKey })
             return {
               ...cached,
               push: cached.push as Array<ResolversParentTypes['PushNotification']>,
             } as ResolversParentTypes['TransactionNotification']
           }
 
-          logger.debug('transactionNotification cache MISS, fetching transaction notification', { ...requestContext, cacheKey })
+          getLogger().debug('transactionNotification cache MISS, fetching transaction notification', { ...requestContext, cacheKey })
 
           // Try to fetch transaction from local data source
           const { getLocalTransactionsByChain } = await import('../services/localDataService.js')
@@ -8998,7 +9020,7 @@ export const QueryResolvers = {
             if (normalizedAddress) {
               const txAccount = (transaction.account ?? transaction.sender ?? transaction.from ?? '').toString().toLowerCase()
               if (txAccount && txAccount !== normalizedAddress) {
-                logger.debug('transactionNotification: transaction does not involve address', { ...requestContext, address: normalizedAddress, txAccount })
+                getLogger().debug('transactionNotification: transaction does not involve address', { ...requestContext, address: normalizedAddress, txAccount })
                 return null
               }
             }
@@ -9007,7 +9029,7 @@ export const QueryResolvers = {
             if (isBridging === true) {
               const { isTransactionBridgingRelevant } = await import('../../services/bridgeNotificationService.js')
               if (!(await isTransactionBridgingRelevant(validatedChain, transaction))) {
-                logger.debug('transactionNotification: isBridging true but tx not bridging-relevant', requestContext)
+                getLogger().debug('transactionNotification: isBridging true but tx not bridging-relevant', requestContext)
                 return null
               }
             }
@@ -9033,7 +9055,7 @@ export const QueryResolvers = {
 
           // Not in local data: when isBridging true we cannot verify bridging, return null; otherwise basic notification
           if (isBridging === true) {
-            logger.debug('transactionNotification: isBridging true but tx not in local data', requestContext)
+            getLogger().debug('transactionNotification: isBridging true but tx not in local data', requestContext)
             return null
           }
 
@@ -9066,7 +9088,7 @@ export const QueryResolvers = {
     /** 子图数据合并返回：volumeMainnetSubgraphData + crvusdMainnetSubgraphData（统一数据源） */
     subgraphDataSources: (_: unknown, __: unknown, context: GraphQLContext): Record<string, unknown> | null => {
       const u = context.unifiedDataSourceStructure
-      if (!u?.volumeMainnetSubgraphData && !u?.crvusdMainnetSubgraphData) return null
+      if (!u?.volumeMainnetSubgraphData && !u?.crvusdMainnetSubgraphData) {return null}
       return {
         volumeMainnetSubgraphData: u.volumeMainnetSubgraphData ?? null,
         crvusdMainnetSubgraphData: u.crvusdMainnetSubgraphData ?? null,

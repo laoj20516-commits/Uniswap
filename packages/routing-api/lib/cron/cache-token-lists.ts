@@ -3,6 +3,7 @@ import { S3 } from 'aws-sdk'
 import axios from 'axios'
 import { default as bunyan, default as Logger } from 'bunyan'
 
+/** 与 apps/web/src/constants/lists.ts 中 `TOKEN_LIST_CRON_SOURCE_URLS` 保持一致 */
 const TOKEN_LISTS = [
   'https://raw.githubusercontent.com/The-Blockchain-Association/sec-notice-list/master/ba-sec-list.json',
   'https://tokens.coingecko.com/uniswap/all.json',

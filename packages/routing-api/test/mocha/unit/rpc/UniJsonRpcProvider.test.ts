@@ -9,7 +9,7 @@ import {
   UniJsonRpcProviderConfig,
 } from '../../../../lib/rpc/config'
 import { SingleJsonRpcProvider } from '../../../../lib/rpc/SingleJsonRpcProvider'
-import { default as bunyan } from 'bunyan'
+import { createRpcMochaBunyanLogger } from '../../rpcBunyanTestLogger'
 import { ProviderHealthiness } from '../../../../lib/rpc/ProviderHealthState'
 import { JsonRpcResponse } from 'hardhat/types'
 import { EthFeeHistory } from '../../../../lib/util/eth_feeHistory'
@@ -35,11 +35,7 @@ const SINGLE_PROVIDER_TEST_CONFIG: SingleJsonRpcProviderConfig = {
   LATENCY_EVALUATION_WAIT_PERIOD_IN_S: 15,
 }
 
-const log = bunyan.createLogger({
-  name: 'SingleJsonRpcProviderTest',
-  serializers: bunyan.stdSerializers,
-  level: bunyan.DEBUG,
-})
+const log = createRpcMochaBunyanLogger('SingleJsonRpcProviderTest')
 
 const createNewSingleJsonRpcProviders = () => [
   new SingleJsonRpcProvider(

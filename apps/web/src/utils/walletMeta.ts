@@ -6,6 +6,8 @@ import type {
 } from '@ethersproject/providers'
 import type WalletConnectProvider from '@walletconnect/ethereum-provider'
 
+import { getInjectedWalletBranding } from 'utils/injectedWalletBranding'
+
 function isWeb3Provider(provider: JsonRpcProvider | FallbackProvider): provider is Web3Provider {
   return 'provider' in provider
 }
@@ -27,12 +29,13 @@ export enum WalletType {
  * v2: @see https://docs.walletconnect.com/2.0/specs/clients/core/pairing/data-structures#metadata
  *
  * For Injected wallets, the name is derived from the `is*` properties on the provider (eg `isCoinbaseWallet`).
+ * Known wallets also get description, url, and icons aligned with WalletConnect peer metadata.
  */
 export interface WalletMeta {
   type: WalletType
   /**
    * The agent string of the wallet, for use with analytics/debugging.
-   * Denotes the wallet's provenance - analagous to a User String - including all `is*` properties and the type.
+   * Denotes the wallet's provenance - analogous to a User String - including all `is*` properties and the type.
    *
    * Some injected wallets are used different ways (eg with/without spoofing MetaMask).
    * The agent will capture these differences, while the name will not.
@@ -53,10 +56,14 @@ export interface WalletMeta {
 
 function getWalletConnectMeta(provider: WalletConnectProvider): WalletMeta {
   const metadata = provider.session?.peer.metadata
+  const displayName = metadata?.name?.trim()
   return {
     type: WalletType.WALLET_CONNECT,
-    agent: metadata ? `${metadata.name} (WalletConnect)` : '(WalletConnect)',
-    ...metadata,
+    agent: displayName ? `${displayName} (WalletConnect)` : '(WalletConnect)',
+    name: metadata?.name,
+    description: metadata?.description,
+    url: metadata?.url,
+    icons: metadata?.icons,
   }
 }
 
@@ -80,11 +87,14 @@ function getInjectedMeta(provider: ExternalProvider & Record<string, unknown>): 
     names.push('qrUrl')
   }
 
+  const primaryName = names[0]
+  const branding = getInjectedWalletBranding(primaryName)
+
   return {
     type: WalletType.INJECTED,
     agent: [...names, '(Injected)'].join(' '),
-    name: names[0],
-    // TODO(WEB-2914): Populate description, url, and icons for known wallets.
+    name: primaryName,
+    ...branding,
   }
 }
 

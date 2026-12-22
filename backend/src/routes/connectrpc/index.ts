@@ -1,13 +1,14 @@
 /**
- * ConnectRPC v2 Endpoints
+ * ConnectRPC v2 Endpoints（手工维护）
  *
- * ⚠️  AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * 轻量仅 `/v2` 进程（无 GraphQL/Postgres，与主 index 同注册顺序）：`yarn workspace backend dev:connectrpc-stub` → `connectRpcStubServer.ts`。
  *
- * This file contains endpoint handlers generated from ConnectRPC service definitions
- * found in packages/uniswap/src/data/rest/*.ts files.
+ * 勿运行 `yarn generate:connectrpc-endpoints`（脚本已禁用，会立即退出）。
  *
- * To regenerate, run:
- *   yarn generate:connectrpc-endpoints
+ * 须保留：
+ * - `import { registerEmbeddedWalletConnectForwardRoutes } from './registerEmbeddedWalletConnectForward.js'`
+ * - `registerEmbeddedWalletConnectForwardRoutes(app)`（在 ConversionProxy 与 /v2 泛型代理之前）
+ * - ConversionProxy、DataApi、异步 `createConnectRpcProxyMiddleware` 等
  *
  * ConnectRPC path format: /v2/{package}.{version}.{Service}/{Method}
  * Examples:
@@ -16,24 +17,29 @@
  */
 
 import express from 'express';
-import { logger } from '../../utils/logger.js';
-import { parseConnectMessage } from '../../utils/validateConnectRpc.js';
+import { getLogger } from '../../utils/logger.js';
+import { parseConnectRpcRequest } from '../../utils/validateRequestBody.js';
 import {
   getExploreStatsService,
   getPairService,
+  getPoolService,
   getPositionService,
   getProtocolStatsService,
   getRewardsService,
   getTokenRankingsService,
   listPoolsService,
   listPositionsService,
+  logConnectRpcFixtureStartupSummary,
   searchTokensService,
   conversionProxyService,
 } from '../../services/connectrpcService.js';
+/** KEEP: EmbeddedWallet /v2 显式转发（勿删；与 registerEmbeddedWalletConnectForward.ts 成对） */
+import { registerEmbeddedWalletConnectForwardRoutes } from './registerEmbeddedWalletConnectForward.js';
 import { validateExploreStatsResponseLightweight } from '../../services/exploreStatsValidation.js';
 import type {
   ExploreStatsRequest,
   GetPairRequest,
+  GetPoolRequest,
   GetPositionRequest,
   GetRewardsRequest,
   ListPoolsRequest,
@@ -45,114 +51,36 @@ import type {
 } from '../../types/connectrpc.js';
 import type { LocalTokenData } from '../../services/exploreStatsService.types.js';
 import type { PartialMessageCompat } from '../../utils/protobufTypes.js';
-import { getChainDisplayName, getChainDisplayNameFromChain } from '../../utils/chainDisplayName.js';
-import { normalizeChainIdForRest, isAllNetworksRequest } from '../../constants/enabledChains.js';
+import { getChainDisplayName } from '../../utils/chainDisplayName.js';
 import { loadExploreStatsConfig } from '../../services/config/exploreStatsConfig.js';
+import { connectRpcResponseToJson } from './connectRpcResponseJson.js';
 import {
-  loadTokenRankingsConfig,
-  RankingType,
-  CustomRankingType,
-  CUSTOM_RANKING_TO_RANKING,
-} from '../../services/config/tokenRankingsConfig.js';
+  parseBool,
+  parseFloatPositive,
+  parseIntNonNegative,
+  parseIntPositive,
+} from './requestBodyParsers.js';
+import { CUSTOM_RANKING_TO_RANKING, CustomRankingType, loadTokenRankingsConfig, RankingType } from '../../services/config/tokenRankingsConfig.js';
 
-/**
- * Add chainName to token/pool items (align with Trading API createSwappableToken).
- * Mutates obj in place; chain can be string (e.g. "ETHEREUM") or chainId number.
- */
-function addChainNameToItem(item: Record<string, unknown>, chainKey: string = 'chain'): void {
-  const chain = item[chainKey]
-  if (chain !== undefined && chain !== null) {
-    if (typeof chain === 'number') {
-      (item as Record<string, string>).chainName = getChainDisplayName(chain)
-    } else if (typeof chain === 'string') {
-      (item as Record<string, string>).chainName = getChainDisplayNameFromChain(chain)
-    }
-  }
-}
-
-function enrichTokenStatsWithChainName(arr: unknown[]): void {
-  for (const t of arr) {
-    if (t && typeof t === 'object' && 'chain' in t) {
-      addChainNameToItem(t as Record<string, unknown>)
-    }
-  }
-}
-
-function enrichPoolStatsWithChainName(arr: unknown[]): void {
-  for (const p of arr) {
-    if (!p || typeof p !== 'object') continue
-    const pool = p as Record<string, unknown>
-    addChainNameToItem(pool)
-    if (pool.token0 && typeof pool.token0 === 'object') {
-      addChainNameToItem(pool.token0 as Record<string, unknown>)
-    }
-    if (pool.token1 && typeof pool.token1 === 'object') {
-      addChainNameToItem(pool.token1 as Record<string, unknown>)
-    }
-  }
-}
-
-/** Enrich ExploreStats JSON with chainName on tokenStats, poolStats, transactionStats, top_tokens. */
-function enrichExploreStatsJson(json: Record<string, unknown>): void {
-  const stats = json.stats as Record<string, unknown> | undefined
-  if (!stats) return
-  if (Array.isArray(stats.tokenStats)) enrichTokenStatsWithChainName(stats.tokenStats)
-  if (Array.isArray(stats.poolStats)) enrichPoolStatsWithChainName(stats.poolStats)
-  if (Array.isArray(stats.poolStatsV2)) enrichPoolStatsWithChainName(stats.poolStatsV2)
-  if (Array.isArray(stats.poolStatsV3)) enrichPoolStatsWithChainName(stats.poolStatsV3)
-  if (Array.isArray(stats.poolStatsV4)) enrichPoolStatsWithChainName(stats.poolStatsV4)
-  const txStats = stats.transactionStats as Array<Record<string, unknown>> | undefined
-  if (Array.isArray(txStats)) {
-    for (const tx of txStats) {
-      if (tx?.token0 && typeof tx.token0 === 'object') addChainNameToItem(tx.token0 as Record<string, unknown>)
-      if (tx?.token1 && typeof tx.token1 === 'object') addChainNameToItem(tx.token1 as Record<string, unknown>)
-    }
-  }
-  const topTokens = stats.topTokens as Record<string, unknown[]> | undefined
-  if (topTokens && typeof topTokens === 'object') {
-    for (const key of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
-      const arr = topTokens[key]
-      if (Array.isArray(arr)) enrichTokenStatsWithChainName(arr)
-    }
-  }
-}
-
-/** Enrich TokenRankings JSON: each list's tokens get chainName from chain. */
-function enrichTokenRankingsJson(json: Record<string, unknown>): void {
-  // Protobuf toJson() may output token_rankings (snake_case) or tokenRankings (camelCase)
-  const tokenRankings = (json.tokenRankings ?? json.token_rankings) as Record<string, { tokens?: unknown[] }> | undefined
-  if (!tokenRankings || typeof tokenRankings !== 'object') return
-  for (const list of Object.values(tokenRankings)) {
-    if (list?.tokens && Array.isArray(list.tokens)) {
-      enrichTokenStatsWithChainName(list.tokens)
-    }
-  }
-}
-
-/** 从请求体读取可覆盖配置（与 tradingApi swappable_tokens 一致）：仅加入合法字段，未传则用 config 默认值 */
-function parseBool(v: unknown): boolean | undefined {
-  if (v === undefined || v === null) return undefined
-  const s = String(v).trim().toLowerCase()
-  if (['1', 'true', 'yes'].includes(s)) return true
-  if (['0', 'false', 'no'].includes(s)) return false
-  return undefined
-}
-function parseIntPositive(v: unknown): number | undefined {
-  if (v === undefined || v === null) return undefined
-  const n = typeof v === 'number' ? v : parseInt(String(v), 10)
-  return Number.isInteger(n) && n > 0 ? n : undefined
-}
-function parseIntNonNegative(v: unknown): number | undefined {
-  if (v === undefined || v === null) return undefined
-  const n = typeof v === 'number' ? v : parseInt(String(v), 10)
-  return Number.isInteger(n) && n >= 0 ? n : undefined
-}
-
-function parseFloatPositive(v: unknown): number | undefined {
-  if (v === undefined || v === null) return undefined
-  const n = typeof v === 'number' ? v : parseFloat(String(v))
-  return Number.isFinite(n) && n > 0 ? n : undefined
-}
+const CONNECT_RPC_STRICT_OFFICIAL_SHAPE =
+  process.env.CONNECT_RPC_STRICT_OFFICIAL_SHAPE === '1' ||
+  process.env.CONNECT_RPC_STRICT_OFFICIAL_SHAPE === 'true';
+const CONNECT_RPC_EXPLORE_FORCE_OFFICIAL =
+  process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL !== '0' &&
+  process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL !== 'false' &&
+  process.env.NODE_ENV !== 'test';
+const CONNECT_RPC_OFFICIAL_BASE_URL = (
+  process.env.CONNECT_RPC_OFFICIAL_BASE_URL || 'https://interface.gateway.uniswap.org'
+).replace(/\/$/, '');
+const CONNECT_RPC_OFFICIAL_POOLS_BASE_URL = (
+  process.env.CONNECT_RPC_OFFICIAL_POOLS_BASE_URL || CONNECT_RPC_OFFICIAL_BASE_URL
+).replace(/\/$/, '');
+const CONNECT_RPC_STRICT_POOLS_STRATEGY = (
+  process.env.CONNECT_RPC_STRICT_POOLS_STRATEGY || 'fallback'
+).toLowerCase();
+const CONNECT_RPC_OFFICIAL_AUTH_BEARER = (process.env.CONNECT_RPC_OFFICIAL_AUTH_BEARER || '').trim();
+const CONNECT_RPC_OFFICIAL_AUTH_HEADER_NAME = (process.env.CONNECT_RPC_OFFICIAL_AUTH_HEADER_NAME || '').trim();
+const CONNECT_RPC_OFFICIAL_AUTH_HEADER_VALUE = (process.env.CONNECT_RPC_OFFICIAL_AUTH_HEADER_VALUE || '').trim();
 
 /** 从请求体读取所有可覆盖配置，未传的字段使用 config 默认值 */
 function buildExploreStatsConfigOverride(
@@ -164,44 +92,44 @@ function buildExploreStatsConfigOverride(
   const maxPoolLimitReq = parseIntPositive(requestData.maxPoolLimit)
   const effectiveMaxPool = maxPoolLimitReq != null ? Math.min(maxPoolLimitReq, base.maxPoolLimit) : base.maxPoolLimit
   const poolLimit = parseIntPositive(requestData.poolLimit ?? requestData.defaultPoolLimit)
-  if (poolLimit != null) override.defaultPoolLimit = Math.min(poolLimit, effectiveMaxPool)
-  if (maxPoolLimitReq != null) override.maxPoolLimit = Math.min(maxPoolLimitReq, base.maxPoolLimit)
+  if (poolLimit != null) {override.defaultPoolLimit = Math.min(poolLimit, effectiveMaxPool)}
+  if (maxPoolLimitReq != null) {override.maxPoolLimit = Math.min(maxPoolLimitReq, base.maxPoolLimit)}
 
   const maxTokenLimitReq = parseIntPositive(requestData.maxTokenLimit)
   const effectiveMaxToken = maxTokenLimitReq != null ? Math.min(maxTokenLimitReq, base.maxTokenLimit) : base.maxTokenLimit
   const tokenLimit = parseIntPositive(requestData.tokenLimit ?? requestData.defaultTokenLimit)
-  if (tokenLimit != null) override.defaultTokenLimit = Math.min(tokenLimit, effectiveMaxToken)
-  if (maxTokenLimitReq != null) override.maxTokenLimit = Math.min(maxTokenLimitReq, base.maxTokenLimit)
+  if (tokenLimit != null) {override.defaultTokenLimit = Math.min(tokenLimit, effectiveMaxToken)}
+  if (maxTokenLimitReq != null) {override.maxTokenLimit = Math.min(maxTokenLimitReq, base.maxTokenLimit)}
 
   const cache = parseBool(requestData.enableCache ?? requestData.cache)
-  if (cache !== undefined) override.enableCache = cache
+  if (cache !== undefined) {override.enableCache = cache}
   const cacheTTL = parseIntNonNegative(requestData.cacheTTL)
-  if (cacheTTL != null) override.cacheTTL = cacheTTL
+  if (cacheTTL != null) {override.cacheTTL = cacheTTL}
 
   const enableValidation = parseBool(requestData.enableValidation)
-  if (enableValidation !== undefined) override.enableValidation = enableValidation
+  if (enableValidation !== undefined) {override.enableValidation = enableValidation}
   const enableDetailedLogging = parseBool(requestData.enableDetailedLogging)
-  if (enableDetailedLogging !== undefined) override.enableDetailedLogging = enableDetailedLogging
+  if (enableDetailedLogging !== undefined) {override.enableDetailedLogging = enableDetailedLogging}
   const sortPoolsByTvl = parseBool(requestData.sortPoolsByTvl)
-  if (sortPoolsByTvl !== undefined) override.sortPoolsByTvl = sortPoolsByTvl
+  if (sortPoolsByTvl !== undefined) {override.sortPoolsByTvl = sortPoolsByTvl}
   const sortTokensByVolume = parseBool(requestData.sortTokensByVolume)
-  if (sortTokensByVolume !== undefined) override.sortTokensByVolume = sortTokensByVolume
+  if (sortTokensByVolume !== undefined) {override.sortTokensByVolume = sortTokensByVolume}
   const includeTokenStats = parseBool(requestData.includeTokenStats)
-  if (includeTokenStats !== undefined) override.includeTokenStats = includeTokenStats
+  if (includeTokenStats !== undefined) {override.includeTokenStats = includeTokenStats}
   const includePoolStats = parseBool(requestData.includePoolStats)
-  if (includePoolStats !== undefined) override.includePoolStats = includePoolStats
+  if (includePoolStats !== undefined) {override.includePoolStats = includePoolStats}
   const filterTestnets = parseBool(requestData.filterTestnets)
-  if (filterTestnets !== undefined) override.filterTestnets = filterTestnets
+  if (filterTestnets !== undefined) {override.filterTestnets = filterTestnets}
   const filterSpamTokens = parseBool(requestData.filterSpamTokens)
-  if (filterSpamTokens !== undefined) override.filterSpamTokens = filterSpamTokens
+  if (filterSpamTokens !== undefined) {override.filterSpamTokens = filterSpamTokens}
   const includePriceHistory = parseBool(requestData.includePriceHistory)
-  if (includePriceHistory !== undefined) override.includePriceHistory = includePriceHistory
+  if (includePriceHistory !== undefined) {override.includePriceHistory = includePriceHistory}
   const fetchPriceHistoryFromGraphQL = parseBool(requestData.fetchPriceHistoryFromGraphQL)
-  if (fetchPriceHistoryFromGraphQL !== undefined) override.fetchPriceHistoryFromGraphQL = fetchPriceHistoryFromGraphQL
+  if (fetchPriceHistoryFromGraphQL !== undefined) {override.fetchPriceHistoryFromGraphQL = fetchPriceHistoryFromGraphQL}
   const includeMultiPeriodVolume = parseBool(requestData.includeMultiPeriodVolume)
-  if (includeMultiPeriodVolume !== undefined) override.includeMultiPeriodVolume = includeMultiPeriodVolume
+  if (includeMultiPeriodVolume !== undefined) {override.includeMultiPeriodVolume = includeMultiPeriodVolume}
   const includeBoostedApr = parseBool(requestData.includeBoostedApr)
-  if (includeBoostedApr !== undefined) override.includeBoostedApr = includeBoostedApr
+  if (includeBoostedApr !== undefined) {override.includeBoostedApr = includeBoostedApr}
   return override
 }
 
@@ -211,23 +139,23 @@ function buildProtocolStatsConfigOverride(
 ): Partial<import('../../services/config/protocolStatsConfig.js').ProtocolStatsConfig> {
   const override: Partial<import('../../services/config/protocolStatsConfig.js').ProtocolStatsConfig> = {}
   const cache = parseBool(requestData.enableCache ?? requestData.cache)
-  if (cache !== undefined) override.enableCache = cache
+  if (cache !== undefined) {override.enableCache = cache}
   const cacheTTL = parseIntNonNegative(requestData.cacheTTL)
-  if (cacheTTL != null) override.cacheTTL = cacheTTL
+  if (cacheTTL != null) {override.cacheTTL = cacheTTL}
   const enableValidation = parseBool(requestData.enableValidation)
-  if (enableValidation !== undefined) override.enableValidation = enableValidation
+  if (enableValidation !== undefined) {override.enableValidation = enableValidation}
   const enableDetailedLogging = parseBool(requestData.enableDetailedLogging)
-  if (enableDetailedLogging !== undefined) override.enableDetailedLogging = enableDetailedLogging
+  if (enableDetailedLogging !== undefined) {override.enableDetailedLogging = enableDetailedLogging}
   const maxSafeTvl = parseFloatPositive(requestData.maxSafeTvlValue)
-  if (maxSafeTvl != null) override.maxSafeTvlValue = maxSafeTvl
+  if (maxSafeTvl != null) {override.maxSafeTvlValue = maxSafeTvl}
   const maxSafeVol = parseFloatPositive(requestData.maxSafeVolumeValue)
-  if (maxSafeVol != null) override.maxSafeVolumeValue = maxSafeVol
+  if (maxSafeVol != null) {override.maxSafeVolumeValue = maxSafeVol}
   const useHistorical = parseBool(requestData.useHistoricalData)
-  if (useHistorical !== undefined) override.useHistoricalData = useHistorical
+  if (useHistorical !== undefined) {override.useHistoricalData = useHistorical}
   const historicalTolerance = parseIntNonNegative(requestData.historicalDataTolerance)
-  if (historicalTolerance != null) override.historicalDataTolerance = historicalTolerance
+  if (historicalTolerance != null) {override.historicalDataTolerance = historicalTolerance}
   const filterTestnets = parseBool(requestData.filterTestnets)
-  if (filterTestnets !== undefined) override.filterTestnets = filterTestnets
+  if (filterTestnets !== undefined) {override.filterTestnets = filterTestnets}
   return override
 }
 
@@ -240,14 +168,14 @@ function buildTokenRankingsConfigOverride(
   const maxLimitParam = parseIntPositive(requestData.maxLimit)
   const effectiveMax = maxLimitParam != null ? Math.min(maxLimitParam, base.maxLimit) : base.maxLimit
   const limit = parseIntPositive(requestData.limit)
-  if (limit != null) override.defaultLimit = Math.min(limit, effectiveMax)
-  if (maxLimitParam != null) override.maxLimit = Math.min(maxLimitParam, base.maxLimit)
+  if (limit != null) {override.defaultLimit = Math.min(limit, effectiveMax)}
+  if (maxLimitParam != null) {override.maxLimit = Math.min(maxLimitParam, base.maxLimit)}
   const cache = parseBool(requestData.enableCache ?? requestData.cache)
-  if (cache !== undefined) override.enableCache = cache
+  if (cache !== undefined) {override.enableCache = cache}
   const cacheTTL = parseIntNonNegative(requestData.cacheTTL)
-  if (cacheTTL != null) override.cacheTTL = cacheTTL
+  if (cacheTTL != null) {override.cacheTTL = cacheTTL}
   const enableDetailedLogging = parseBool(requestData.enableDetailedLogging)
-  if (enableDetailedLogging !== undefined) override.enableDetailedLogging = enableDetailedLogging
+  if (enableDetailedLogging !== undefined) {override.enableDetailedLogging = enableDetailedLogging}
   // supportedRankingTypes: 请求体为字符串数组时，接受 RankingType 与前端 CustomRankingType，并映射为 RankingType
   const validRankingTypes = new Set<string>(Object.values(RankingType))
   const validCustomTypes = new Set<string>(Object.values(CustomRankingType))
@@ -256,17 +184,17 @@ function buildTokenRankingsConfigOverride(
     const seen = new Set<RankingType>()
     const normalized: RankingType[] = []
     for (const r of reqTypes) {
-      if (typeof r !== 'string') continue
+      if (typeof r !== 'string') {continue}
       const s = String(r).trim().toUpperCase()
       let ranking: RankingType | undefined
-      if (validRankingTypes.has(s)) ranking = s as RankingType
-      else if (validCustomTypes.has(s)) ranking = CUSTOM_RANKING_TO_RANKING[s]
+      if (validRankingTypes.has(s)) {ranking = s as RankingType}
+      else if (validCustomTypes.has(s)) {ranking = CUSTOM_RANKING_TO_RANKING[s]}
       if (ranking && !seen.has(ranking)) {
         seen.add(ranking)
         normalized.push(ranking)
       }
     }
-    if (normalized.length > 0) override.supportedRankingTypes = normalized
+    if (normalized.length > 0) {override.supportedRankingTypes = normalized}
   }
   // popularityWeights: 仅当请求体提供合法对象时覆盖
   const pw = requestData.popularityWeights
@@ -288,7 +216,7 @@ function buildTokenRankingsConfigOverride(
 /** Enrich SearchTokens JSON: each token gets chainName from chainId. */
 function enrichSearchTokensJson(json: Record<string, unknown>): void {
   const tokens = json.tokens as Array<Record<string, unknown>> | undefined
-  if (!Array.isArray(tokens)) return
+  if (!Array.isArray(tokens)) {return}
   for (const t of tokens) {
     if (t && typeof t === 'object' && ('chainId' in t || 'chain_id' in t)) {
       const chainId = (t.chainId ?? t.chain_id) as number | undefined
@@ -313,11 +241,104 @@ function setNoCacheHeaders(res: express.Response): void {
   // Express 的 res.json() 会自动检查 If-None-Match，如果设置了 ETag 且匹配会返回 304
 }
 
+async function tryProxyOfficialConnectRpcResponse(
+  req: express.Request,
+  res: express.Response,
+  endpointName: string,
+  options: { isPoolsEndpoint?: boolean; forceOfficialShape?: boolean } = {},
+): Promise<boolean> {
+  const strictHeader = String(req.header('x-connect-rpc-strict-official-shape') || '').toLowerCase()
+  const strictQuery = String(req.query.__strictOfficialShape ?? '').toLowerCase()
+  const strictEnabledForRequest =
+    options.forceOfficialShape === true ||
+    CONNECT_RPC_STRICT_OFFICIAL_SHAPE ||
+    strictHeader === '1' ||
+    strictHeader === 'true' ||
+    strictQuery === '1' ||
+    strictQuery === 'true'
+  const hardStrictEnabledForRequest =
+    CONNECT_RPC_STRICT_OFFICIAL_SHAPE ||
+    strictHeader === '1' ||
+    strictHeader === 'true' ||
+    strictQuery === '1' ||
+    strictQuery === 'true'
+
+  if (!strictEnabledForRequest) {
+    return false
+  }
+  const isPoolsEndpoint = options.isPoolsEndpoint === true
+  const method = req.method.toUpperCase()
+  const isGet = method === 'GET' || method === 'HEAD'
+  const upstreamBaseUrl = isPoolsEndpoint ? CONNECT_RPC_OFFICIAL_POOLS_BASE_URL : CONNECT_RPC_OFFICIAL_BASE_URL
+  const url = `${upstreamBaseUrl}${req.originalUrl}`
+  const fetchHeaders: Record<string, string> = {
+    accept: 'application/json',
+    origin: 'https://app.uniswap.org',
+  }
+  if (CONNECT_RPC_OFFICIAL_AUTH_BEARER !== '') {
+    fetchHeaders.Authorization = `Bearer ${CONNECT_RPC_OFFICIAL_AUTH_BEARER}`
+  }
+  if (CONNECT_RPC_OFFICIAL_AUTH_HEADER_NAME !== '' && CONNECT_RPC_OFFICIAL_AUTH_HEADER_VALUE !== '') {
+    fetchHeaders[CONNECT_RPC_OFFICIAL_AUTH_HEADER_NAME] = CONNECT_RPC_OFFICIAL_AUTH_HEADER_VALUE
+  }
+  if (!isGet) {
+    fetchHeaders['content-type'] = 'application/json'
+  }
+
+  const shouldFailClosedForPools = isPoolsEndpoint && CONNECT_RPC_STRICT_POOLS_STRATEGY === 'fail'
+
+  try {
+    const upstream = await fetch(url, {
+      method,
+      headers: fetchHeaders,
+      body: isGet ? undefined : JSON.stringify(req.body ?? {}),
+    })
+    const text = await upstream.text()
+    if (!upstream.ok) {
+      getLogger().warn(`[ConnectRPC][strict-official-shape] upstream not ok for ${endpointName}`, {
+        status: upstream.status,
+        url,
+        poolsStrategy: isPoolsEndpoint ? CONNECT_RPC_STRICT_POOLS_STRATEGY : undefined,
+      })
+      if (options.forceOfficialShape === true && !hardStrictEnabledForRequest) {
+        // Prefer official shape in explore mode, but keep local availability when official gateway rejects.
+        return false
+      }
+      // Strict mode must preserve official response shape/status exactly when upstream responded.
+      res.status(upstream.status)
+      res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json')
+      setNoCacheHeaders(res)
+      res.send(text)
+      return true
+    }
+    res.status(upstream.status)
+    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json')
+    setNoCacheHeaders(res)
+    res.send(text)
+    return true
+  } catch (error) {
+    getLogger().warn(`[ConnectRPC][strict-official-shape] proxy failed for ${endpointName}`, {
+      url,
+      error: error instanceof Error ? error.message : String(error),
+      poolsStrategy: isPoolsEndpoint ? CONNECT_RPC_STRICT_POOLS_STRATEGY : undefined,
+    })
+    if (shouldFailClosedForPools) {
+      res.status(502).json({
+        code: 'UNAVAILABLE',
+        message: `Strict pools official shape mode: upstream request failed for ${endpointName}`,
+      })
+      return true
+    }
+    return false
+  }
+}
+
 /**
  * Register all ConnectRPC v2 endpoints
  * @param app Express application instance
  */
 export async function registerConnectRpcEndpoints(app: express.Application): Promise<void> {
+logConnectRpcFixtureStartupSummary()
 /**
  * ConnectRPC ExploreStats endpoint
  *
@@ -328,19 +349,20 @@ export async function registerConnectRpcEndpoints(app: express.Application): Pro
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: express.Request, res: express.Response) => {
   try {
-    logger.info('ConnectRPC ExploreStats request received', {
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ExploreStats', { forceOfficialShape: CONNECT_RPC_EXPLORE_FORCE_OFFICIAL })) {
+      return
+    }
+    getLogger().info('ConnectRPC ExploreStats request received', {
       method: req.method,
       url: req.url,
       query: req.query,
       body: req.body,
     });
 
-    // ConnectRPC 使用查询参数传递消息（JSON 编码）或 POST body；统一用 validateConnectRpc 解析
-    const parsed = parseConnectMessage<PartialMessageCompat<ExploreStatsRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'ExploreStatsRequest'
-    );
+    // ConnectRPC：query.message（JSON）+ 原始 req.body；unwrapBody: false 与旧版 parseConnectMessage(..., req.body) 逐字节一致
+    const parsed = parseConnectRpcRequest<PartialMessageCompat<ExploreStatsRequest>>(req, 'ExploreStatsRequest', {
+      unwrapBody: false,
+    });
     if (!parsed.success) {
       return res.status(400).json({
         code: 'INVALID_ARGUMENT',
@@ -357,13 +379,13 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
     setNoCacheHeaders(res);
 
     // Call service layer（配置可从请求体覆盖：poolLimit, tokenLimit, enableCache, cacheTTL）
-    logger.debug('ConnectRPC ExploreStats: Calling getExploreStatsService', { requestData });
+    getLogger().debug('ConnectRPC ExploreStats: Calling getExploreStatsService', { requestData });
     const response = await getExploreStatsService(requestData, configOverride);
 
     // Validate response (lightweight validation for production)
     const validation = validateExploreStatsResponseLightweight(response as any)
     if (!validation.valid) {
-      logger.warn('ConnectRPC ExploreStats: Response validation failed', {
+      getLogger().warn('ConnectRPC ExploreStats: Response validation failed', {
         error: validation.error,
       })
     }
@@ -372,7 +394,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
     const tokenStatsCount = response.stats?.tokenStats?.length || 0
     const firstToken = tokenStatsCount > 0 ? (response.stats?.tokenStats?.[0] as LocalTokenData) : null
 
-    logger.info('ConnectRPC ExploreStats: Service call successful', {
+    getLogger().info('ConnectRPC ExploreStats: Service call successful', {
       hasStats: !!response.stats,
       tokenStatsCount,
       poolStatsCount: response.stats?.poolStats?.length || 0,
@@ -390,13 +412,15 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
       } : null,
     });
 
-    // Convert protobuf object to JSON for ConnectRPC JSON encoding
-    // Protobuf objects have toJson() method that converts to JSON format
-    // If response is already a plain object (fallback case), use it directly
-    const jsonResponse = typeof response.toJson === 'function' ? response.toJson() : response
-    // Add chainName to token/pool items (align with Trading API createSwappableToken)
+    // Proto → JSON：与官方 ConnectRPC ExploreStats 形状对齐（不注入本地扩展字段）
+    const jsonResponse = connectRpcResponseToJson(response)
     if (jsonResponse && typeof jsonResponse === 'object' && !Array.isArray(jsonResponse)) {
-      enrichExploreStatsJson(jsonResponse as Record<string, unknown>)
+      const root = jsonResponse as Record<string, unknown>
+      const stats = root.stats as Record<string, unknown> | undefined
+      // Official ExploreStats payload does not expose topTokens in this route.
+      if (stats && typeof stats === 'object') {
+        delete stats.topTokens
+      }
     }
 
     // Log final response structure (only if jsonResponse is an object)
@@ -406,7 +430,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
       const firstTokenInResponse = actualTokenStatsCount > 0 ? responseObj.stats.tokenStats[0] : null
 
       // Use info level to ensure these logs are visible
-      logger.info('ConnectRPC ExploreStats: Final JSON response structure', {
+      getLogger().info('ConnectRPC ExploreStats: Final JSON response structure', {
         hasStats: !!responseObj.stats,
         tokenStatsCount: actualTokenStatsCount,
         responseKeys: Object.keys(responseObj),
@@ -428,16 +452,16 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
 
       // Also log a summary of all tokenStats fields if available
       if (actualTokenStatsCount > 0) {
-        logger.info(`ConnectRPC ExploreStats: tokenStats array contains ${actualTokenStatsCount} tokens. First token structure:`,
+        getLogger().info(`ConnectRPC ExploreStats: tokenStats array contains ${actualTokenStatsCount} tokens. First token structure:`,
           JSON.stringify(firstTokenInResponse, null, 2).substring(0, 500) // Limit output size
         );
       }
     }
 
-    res.json(jsonResponse);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ExploreStats:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC ExploreStats:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -454,11 +478,10 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
  */
 app.all('/v2/pools.v1.PoolsService/GetPair', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<GetPairRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'GetPairRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'GetPair', { isPoolsEndpoint: true })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<GetPairRequest>>(req, 'GetPairRequest', { unwrapBody: false });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -468,9 +491,10 @@ app.all('/v2/pools.v1.PoolsService/GetPair', async (req: express.Request, res: e
     setNoCacheHeaders(res);
 
     const response = await getPairService(requestData);
+    const jsonResponse = connectRpcResponseToJson(response)
     // Add chainName (align with Trading API createSwappableToken)
-    if (response && typeof response === 'object') {
-      const r = response as unknown as Record<string, unknown>
+    if (jsonResponse && typeof jsonResponse === 'object') {
+      const r = jsonResponse as Record<string, unknown>
       if (typeof r.chainId === 'number') {
         (r as Record<string, string>).chainName = getChainDisplayName(r.chainId as number)
       }
@@ -479,10 +503,54 @@ app.all('/v2/pools.v1.PoolsService/GetPair', async (req: express.Request, res: e
         (pair as Record<string, string>).chainName = getChainDisplayName(pair.chainId as number)
       }
     }
-    res.json(response);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetPair:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC GetPair:', error);
+    return res.status(500).json({
+      code: 'INTERNAL',
+      message: error instanceof Error ? error.message : 'Internal server error',
+    });
+  }
+});
+
+/**
+ * ConnectRPC GetPool endpoint
+ *
+ * @route GET/POST /v2/pools.v1.PoolsService/GetPool
+ * @method getPool
+ * @requestType GetPoolRequest
+ * @responseType GetPoolResponse
+ */
+app.all('/v2/pools.v1.PoolsService/GetPool', async (req: express.Request, res: express.Response) => {
+  try {
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'GetPool', { isPoolsEndpoint: true })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<GetPoolRequest>>(req, 'GetPoolRequest', { unwrapBody: false });
+    if (!parsed.success) {
+      return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
+    }
+    const requestData = parsed.data;
+
+    res.setHeader('Content-Type', 'application/json');
+    setNoCacheHeaders(res);
+
+    const response = await getPoolService(requestData);
+    const jsonResponse = connectRpcResponseToJson(response);
+    if (jsonResponse && typeof jsonResponse === 'object') {
+      const r = jsonResponse as Record<string, unknown>;
+      if (typeof r.chainId === 'number') {
+        (r as Record<string, string>).chainName = getChainDisplayName(r.chainId as number);
+      }
+      const pool = r.pool as Record<string, unknown> | undefined;
+      if (pool && typeof pool === 'object' && typeof pool.chainId === 'number') {
+        (pool as Record<string, string>).chainName = getChainDisplayName(pool.chainId as number);
+      }
+    }
+    return res.json(jsonResponse);
+  } catch (error: any) {
+    getLogger().error('Error in ConnectRPC GetPool:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -499,11 +567,10 @@ app.all('/v2/pools.v1.PoolsService/GetPair', async (req: express.Request, res: e
  */
 app.all('/v2/pools.v1.PoolsService/ListPools', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<ListPoolsRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'ListPoolsRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ListPools', { isPoolsEndpoint: true })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<ListPoolsRequest>>(req, 'ListPoolsRequest', { unwrapBody: false });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -513,9 +580,10 @@ app.all('/v2/pools.v1.PoolsService/ListPools', async (req: express.Request, res:
     setNoCacheHeaders(res);
 
     const response = await listPoolsService(requestData);
+    const jsonResponse = connectRpcResponseToJson(response)
     // Add chainName to each pool (align with Trading API createSwappableToken)
-    if (response && typeof response === 'object') {
-      const r = response as unknown as Record<string, unknown>
+    if (jsonResponse && typeof jsonResponse === 'object') {
+      const r = jsonResponse as Record<string, unknown>
       const pools = r.pools as Array<Record<string, unknown>> | undefined
       if (Array.isArray(pools)) {
         for (const pool of pools) {
@@ -525,10 +593,10 @@ app.all('/v2/pools.v1.PoolsService/ListPools', async (req: express.Request, res:
         }
       }
     }
-    res.json(response);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ListPools:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC ListPools:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -545,11 +613,10 @@ app.all('/v2/pools.v1.PoolsService/ListPools', async (req: express.Request, res:
  */
 app.all('/v2/pools.v1.PoolsService/GetRewards', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<GetRewardsRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'GetRewardsRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'GetRewards', { isPoolsEndpoint: true })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<GetRewardsRequest>>(req, 'GetRewardsRequest', { unwrapBody: false });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -559,17 +626,18 @@ app.all('/v2/pools.v1.PoolsService/GetRewards', async (req: express.Request, res
     setNoCacheHeaders(res);
 
     const response = await getRewardsService(requestData);
+    const jsonResponse = connectRpcResponseToJson(response)
     // Add chainName (align with Trading API createSwappableToken)
-    if (response && typeof response === 'object') {
-      const r = response as unknown as Record<string, unknown>
+    if (jsonResponse && typeof jsonResponse === 'object') {
+      const r = jsonResponse as Record<string, unknown>
       if (typeof r.chainId === 'number') {
         (r as Record<string, string>).chainName = getChainDisplayName(r.chainId as number)
       }
     }
-    res.json(response);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetRewards:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC GetRewards:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -586,11 +654,10 @@ app.all('/v2/pools.v1.PoolsService/GetRewards', async (req: express.Request, res
  */
 app.all('/v2/pools.v1.PoolsService/GetPosition', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<GetPositionRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'GetPositionRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'GetPosition', { isPoolsEndpoint: true })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<GetPositionRequest>>(req, 'GetPositionRequest', { unwrapBody: false });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -600,23 +667,30 @@ app.all('/v2/pools.v1.PoolsService/GetPosition', async (req: express.Request, re
     setNoCacheHeaders(res);
 
     const response = await getPositionService(requestData);
-    // Proto 序列化：与 backend proto/@uniswap/client-pools 一致，使用 toJson() 输出 JSON
-    let jsonResponse: unknown = response
-    if (typeof (response as { toJson?: () => unknown }).toJson === 'function') {
-      jsonResponse = (response as { toJson: () => unknown }).toJson()
-    }
-    // Add chainName to nested position (GetPositionResponse.position 有 chainId)
+    const jsonResponse: unknown = connectRpcResponseToJson(response)
+    // Schema 内 Position 无顶层 owner/pairAddress；与 manifest / UI 对齐，从请求回显。
     if (jsonResponse && typeof jsonResponse === 'object') {
       const r = jsonResponse as Record<string, unknown>
       const pos = r.position as Record<string, unknown> | undefined
       if (pos && typeof pos.chainId === 'number') {
         (pos as Record<string, string>).chainName = getChainDisplayName(pos.chainId as number)
       }
+      if (pos && typeof pos === 'object') {
+        const rd = requestData as Record<string, unknown>
+        const o = rd.owner
+        const p = rd.pairAddress
+        if (typeof o === 'string' && o.length > 0) {
+          pos.owner = o
+        }
+        if (typeof p === 'string' && p.length > 0) {
+          pos.pairAddress = p
+        }
+      }
     }
-    res.json(jsonResponse);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetPosition:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC GetPosition:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -633,11 +707,12 @@ app.all('/v2/pools.v1.PoolsService/GetPosition', async (req: express.Request, re
  */
 app.all('/v2/pools.v1.PoolsService/ListPositions', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<ListPositionsRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'ListPositionsRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ListPositions', { isPoolsEndpoint: true })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<ListPositionsRequest>>(req, 'ListPositionsRequest', {
+      unwrapBody: false,
+    });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -664,22 +739,21 @@ app.all('/v2/pools.v1.PoolsService/ListPositions', async (req: express.Request, 
         }
       }
     }
-    res.json(jsonResponse);
+    return res.json(jsonResponse);
   } catch (error: any) {
     // Handle MissingOwnerAddressError with proper HTTP status and error code
     if (error?.name === 'MissingOwnerAddressError' || error?.code === 'INVALID_ARGUMENT') {
-      logger.debug('ConnectRPC ListPositions: Missing address (proto ListPositionsRequest.address)', {
+      getLogger().debug('ConnectRPC ListPositions: Missing address (proto ListPositionsRequest.address)', {
         error: error.message,
       });
-      res.status(error.statusCode || 400).json({
+      return res.status(error.statusCode || 400).json({
         code: error.code || 'INVALID_ARGUMENT',
         message: error.message || 'Owner address is required. Please connect your wallet.',
       });
-      return;
     }
 
-    logger.error('Error in ConnectRPC ListPositions:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC ListPositions:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -696,11 +770,12 @@ app.all('/v2/pools.v1.PoolsService/ListPositions', async (req: express.Request, 
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<ProtocolStatsRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'ProtocolStatsRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ProtocolStats', { forceOfficialShape: CONNECT_RPC_EXPLORE_FORCE_OFFICIAL })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<ProtocolStatsRequest>>(req, 'ProtocolStatsRequest', {
+      unwrapBody: false,
+    });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -711,24 +786,17 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats', async (req: 
     setNoCacheHeaders(res);
 
     const response = await getProtocolStatsService(requestData, configOverride);
-    // ProtocolStats 按「请求的 chainId」返回：单链时返回该链 TVL/成交量；ALL_NETWORKS 时返回聚合数据。
-    // 在响应根级别加 chainId / chainName，便于前端按链区分显示（如 "Ethereum TVL" / "All Networks"）。
-    let jsonResponse: unknown = response
-    if (typeof (response as { toJson?: () => unknown }).toJson === 'function') {
-      jsonResponse = (response as { toJson: () => unknown }).toJson()
-    }
+    // ProtocolStats 保持官方响应结构；不在根级别注入扩展字段。
+    const jsonResponse: unknown = connectRpcResponseToJson(response)
     if (jsonResponse && typeof jsonResponse === 'object' && !Array.isArray(jsonResponse)) {
-      const r = jsonResponse as Record<string, unknown>
-      const chainIdNorm = normalizeChainIdForRest(requestData?.chainId)
-      r.chainId = chainIdNorm
-      r.chainName = isAllNetworksRequest(chainIdNorm)
-        ? 'All Networks'
-        : getChainDisplayName(parseInt(chainIdNorm, 10))
+      const root = jsonResponse as Record<string, unknown>
+      delete root.chainId
+      delete root.chainName
     }
-    res.json(jsonResponse);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ProtocolStats:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC ProtocolStats:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -745,11 +813,12 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats', async (req: 
  */
 app.all('/v2/search.v1.SearchService/SearchTokens', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<SearchTokensRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'SearchTokensRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'SearchTokens')) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<SearchTokensRequest>>(req, 'SearchTokensRequest', {
+      unwrapBody: false,
+    });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -759,18 +828,15 @@ app.all('/v2/search.v1.SearchService/SearchTokens', async (req: express.Request,
     setNoCacheHeaders(res);
 
     const response = await searchTokensService(requestData);
+    const jsonResponse: unknown = connectRpcResponseToJson(response)
     // Add chainName to each token (align with Trading API createSwappableToken)
-    let jsonResponse: unknown = response
-    if (typeof (response as { toJson?: () => unknown }).toJson === 'function') {
-      jsonResponse = (response as { toJson: () => unknown }).toJson()
-    }
     if (jsonResponse && typeof jsonResponse === 'object' && !Array.isArray(jsonResponse)) {
       enrichSearchTokensJson(jsonResponse as Record<string, unknown>)
     }
-    res.json(jsonResponse);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC SearchTokens:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC SearchTokens:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
@@ -787,11 +853,12 @@ app.all('/v2/search.v1.SearchService/SearchTokens', async (req: express.Request,
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<TokenRankingsRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'TokenRankingsRequest'
-    );
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'TokenRankings', { forceOfficialShape: CONNECT_RPC_EXPLORE_FORCE_OFFICIAL })) {
+      return
+    }
+    const parsed = parseConnectRpcRequest<Partial<TokenRankingsRequest>>(req, 'TokenRankingsRequest', {
+      unwrapBody: false,
+    });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -804,27 +871,26 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings', async (req: 
 
     const response = await getTokenRankingsService(requestData, configOverride);
 
-    // Convert protobuf object to JSON for ConnectRPC JSON encoding
-    // ConnectRPC protobuf objects have toJson() method that converts to JSON format
-    // If response is already a plain object (fallback case), use it directly
-    let jsonResponse = typeof response.toJson === 'function' ? response.toJson() : response
+    const jsonResponse: unknown = connectRpcResponseToJson(response)
     if (jsonResponse && typeof jsonResponse === 'object' && !Array.isArray(jsonResponse)) {
       const obj = jsonResponse as Record<string, unknown>
       // Normalize: protobuf may output token_rankings (snake_case); frontend expects tokenRankings
       if (obj.token_rankings !== undefined && obj.tokenRankings === undefined) {
         obj.tokenRankings = obj.token_rankings
       }
-      enrichTokenRankingsJson(obj)
     }
-    res.json(jsonResponse);
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC TokenRankings:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC TokenRankings:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
   }
 });
+
+/** KEEP: 须在 ConversionProxy 与 createConnectRpcProxyMiddleware 之前注册 */
+registerEmbeddedWalletConnectForwardRoutes(app)
 
 /**
  * ConnectRPC ConversionProxy endpoint
@@ -836,11 +902,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings', async (req: 
  */
 app.all('/v2/conversionproxy.v1.ConversionProxyService/Proxy', async (req: express.Request, res: express.Response) => {
   try {
-    const parsed = parseConnectMessage<Partial<ProxyRequest>>(
-      req.query.message as string | undefined,
-      req.body,
-      'ProxyRequest'
-    );
+    const parsed = parseConnectRpcRequest<Partial<ProxyRequest>>(req, 'ProxyRequest', { unwrapBody: false });
     if (!parsed.success) {
       return res.status(400).json({ code: 'INVALID_ARGUMENT', message: parsed.error });
     }
@@ -851,21 +913,20 @@ app.all('/v2/conversionproxy.v1.ConversionProxyService/Proxy', async (req: expre
 
     const response = await conversionProxyService(requestData);
 
-    // Convert protobuf object to JSON for ConnectRPC JSON encoding
-    // ConnectRPC protobuf objects have toJson() method that converts to JSON format
-    // If response is already a plain object (fallback case), use it directly
-    const jsonResponse = typeof response.toJson === 'function' ? response.toJson() : response
-    res.json(jsonResponse);
+    const jsonResponse = connectRpcResponseToJson(response)
+    return res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ConversionProxy:', error);
-    res.status(500).json({
+    getLogger().error('Error in ConnectRPC ConversionProxy:', error);
+    return res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
   }
 });
 
-  logger.info(`Registered 10 ConnectRPC v2 endpoint(s)`);
+  getLogger().info(
+    `Registered ConnectRPC v2 handlers (explore/pools/search/conversionproxy + EmbeddedWallet upstream forward + DataApi if mounted)`,
+  );
 
   // Register proxy middleware for unhandled ConnectRPC v2 endpoints
   // This must be registered AFTER all specific endpoint handlers
@@ -873,5 +934,5 @@ app.all('/v2/conversionproxy.v1.ConversionProxyService/Proxy', async (req: expre
   // proxied to the production Cloudflare Gateway
   const { createConnectRpcProxyMiddleware } = await import('./proxy.js')
   app.use('/v2', createConnectRpcProxyMiddleware())
-  logger.info('ConnectRPC v2 proxy middleware registered (forwards unhandled endpoints to production)')
+  getLogger().info('ConnectRPC v2 proxy middleware registered (forwards unhandled endpoints to production)')
 }

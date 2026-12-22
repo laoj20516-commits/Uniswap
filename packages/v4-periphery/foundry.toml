@@ -1,6 +1,6 @@
 [profile.default]
 out = 'foundry-out'
-solc_version = '0.8.26'
+# Omit `solc_version`: v4-core uses `0.8.26`, Permit2 uses `0.8.28`, and Foundry must auto-pick multiple solc versions.
 optimizer_runs = 44444444
 via_ir = true
 ffi = true

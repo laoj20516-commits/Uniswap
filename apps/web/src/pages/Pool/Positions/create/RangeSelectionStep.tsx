@@ -13,7 +13,6 @@ import { useTokenControlOptions } from 'pages/Pool/Positions/create/hooks/useTok
 import { CreatePositionInfo, PriceRangeState } from 'pages/Pool/Positions/create/types'
 import { getInvertedTuple } from 'pages/Pool/Positions/create/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Minus, Plus } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
 import { useRangeHopCallbacks } from 'state/mint/v3/hooks'
 import { tryParsePrice } from 'state/mint/v3/utils'
@@ -28,6 +27,8 @@ import {
   useSporeColors,
 } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
+import { Minus } from 'ui/src/components/icons/Minus'
+import { Plus } from 'ui/src/components/icons/Plus'
 import { fonts, zIndexes } from 'ui/src/theme'
 import {
   AmountInput,

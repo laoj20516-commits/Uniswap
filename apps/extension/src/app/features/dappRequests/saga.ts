@@ -57,11 +57,12 @@ import {
   TransactionTypeInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { extractBaseUrl } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getCallsStatusHelper, isBatchStatusFinalized } from 'wallet/src/features/batchedTransactions/eip5792Utils'
 import { addBatchedTransaction, removeBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
 import { generateBatchId } from 'wallet/src/features/batchedTransactions/utils'
 import { Call } from 'wallet/src/features/dappRequests/types'
+import { formatExternalTxnWithGasEstimates } from 'wallet/src/features/gas/formatExternalTxnWithGasEstimates'
 import {
   ExecuteTransactionParams,
   executeTransaction,
@@ -223,7 +224,7 @@ function* handleRequest(requestParams: DappRequestNoDappInfo) {
         throw new Error('Chain ID on message does not match the chain ID set on the extension.')
       }
     } catch (error) {
-      logger.error(error, { tags: { file: 'saga.ts', function: 'handleRequest' } })
+      getLogger().error(error, { tags: { file: 'saga.ts', function: 'handleRequest' } })
       const response: DappRequestRejectParams = {
         errorResponse: {
           type: DappResponseType.ErrorResponse,
@@ -272,7 +273,7 @@ function* handleRequest(requestParams: DappRequestNoDappInfo) {
       )
       return
     } catch (error) {
-      logger.error(error, { tags: { file: 'saga.ts', function: 'handleRequest' } })
+      getLogger().error(error, { tags: { file: 'saga.ts', function: 'handleRequest' } })
       const response: DappRequestRejectParams = {
         errorResponse: {
           type: DappResponseType.ErrorResponse,
@@ -386,7 +387,7 @@ async function onTransactionSentToChain(transactionResponse: TransactionResponse
       })
     }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'dappRequestSaga', function: 'onTransactionSentToChain' },
       extra: { hash: transactionResponse.hash },
     })
@@ -475,7 +476,7 @@ export function* handleSignTypedData(
       }
       yield* put(rejectRequest(errorParams))
     }
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'saga.ts',
         function: 'handleSignTypedData',
@@ -560,7 +561,24 @@ export function* handleSendCalls(
   transactionTypeInfo?: TransactionTypeInfo,
 ) {
   const isSendCallTransaction = transactionTypeInfo?.type === TransactionType.SendCalls
-  if (!isSendCallTransaction || !transactionTypeInfo?.encodedTransaction || !transactionTypeInfo?.encodedRequestId) {
+  const sendCallsInfo = isSendCallTransaction ? transactionTypeInfo : undefined
+  const sequential = sendCallsInfo?.sequentialEthTransactions
+  const encodedTransaction = sendCallsInfo?.encodedTransaction
+  const encodedRequestId = sendCallsInfo?.encodedRequestId
+  const hasSequential = Boolean(sequential?.length)
+  const hasBundled = Boolean(encodedTransaction && encodedRequestId)
+
+  if (!sendCallsInfo || (!hasSequential && !hasBundled)) {
+    const errorResponse: ErrorResponse = {
+      type: DappResponseType.ErrorResponse,
+      error: serializeError(rpcErrors.invalidInput()),
+      requestId: request.requestId,
+    }
+    yield* call(dappResponseMessageChannel.sendMessageToTab, id, errorResponse)
+    return
+  }
+
+  if (hasSequential && !encodedRequestId) {
     const errorResponse: ErrorResponse = {
       type: DappResponseType.ErrorResponse,
       error: serializeError(rpcErrors.invalidInput()),
@@ -596,36 +614,97 @@ export function* handleSendCalls(
     // Generate or use provided batch ID
     const batchId = request.id || generateBatchId()
 
-    const { encodedTransaction, encodedRequestId } = transactionTypeInfo
-    const sendTransactionParams: ExecuteTransactionParams = {
-      chainId,
-      account: activeAccount,
-      typeInfo: {
-        type: TransactionType.SendCalls,
-        encodedTransaction,
-        encodedRequestId,
-        dappInfo: {
-          name: dappInfo.displayName,
-          address: encodedTransaction.to,
-          icon: dappInfo.iconUrl,
-        },
-      },
-      options: {
-        request: encodedTransaction,
-      },
-      transactionOriginType: TransactionOriginType.External,
-    }
+    if (hasSequential && sequential && encodedRequestId) {
+      if (sequential.length === 0) {
+        const errorResponse: ErrorResponse = {
+          type: DappResponseType.ErrorResponse,
+          error: serializeError(rpcErrors.invalidParams('No valid calls to execute for this batch')),
+          requestId: request.requestId,
+        }
+        yield* call(dappResponseMessageChannel.sendMessageToTab, id, errorResponse)
+        return
+      }
+      const perTxGasFees = sendCallsInfo.sequentialGasFees
+      const txHashes: string[] = []
+      for (let i = 0; i < sequential.length; i++) {
+        const callEthTx = sequential[i]
+        const requestPayload = {
+          ...callEthTx,
+          chainId,
+          from: activeAccount.address,
+        }
+        const gasFeeForTx = perTxGasFees?.[i]
+        const requestWithGas =
+          gasFeeForTx?.params != null
+            ? formatExternalTxnWithGasEstimates({
+                transaction: requestPayload,
+                gasFeeResult: gasFeeForTx,
+              })
+            : requestPayload
+        const sequentialExecParams: ExecuteTransactionParams = {
+          chainId,
+          account: activeAccount,
+          txId: `${encodedRequestId}:${i}`,
+          options: {
+            request: requestWithGas,
+          },
+          typeInfo: {
+            type: TransactionType.SendCalls,
+            encodedTransaction: callEthTx,
+            encodedRequestId,
+            dappInfo: {
+              name: dappInfo.displayName,
+              address: requestWithGas.to ?? '',
+              icon: dappInfo.iconUrl,
+            },
+          },
+          transactionOriginType: TransactionOriginType.External,
+        }
+        const { transactionResponse } = yield* call(executeTransaction, sequentialExecParams)
+        txHashes.push(transactionResponse.hash)
+      }
 
-    const { transactionResponse } = yield* call(executeTransaction, sendTransactionParams)
-
-    yield* put(
-      addBatchedTransaction({
-        batchId,
-        txHashes: [transactionResponse.hash], // Assuming single tx for now, might need update if batching changes
-        requestId: encodedRequestId,
+      yield* put(
+        addBatchedTransaction({
+          batchId,
+          txHashes,
+          requestId: encodedRequestId,
+          chainId,
+          atomic: false,
+        }),
+      )
+    } else if (encodedTransaction && encodedRequestId) {
+      const sendTransactionParams: ExecuteTransactionParams = {
         chainId,
-      }),
-    )
+        account: activeAccount,
+        typeInfo: {
+          type: TransactionType.SendCalls,
+          encodedTransaction,
+          encodedRequestId,
+          dappInfo: {
+            name: dappInfo.displayName,
+            address: encodedTransaction.to,
+            icon: dappInfo.iconUrl,
+          },
+        },
+        options: {
+          request: encodedTransaction,
+        },
+        transactionOriginType: TransactionOriginType.External,
+      }
+
+      const { transactionResponse } = yield* call(executeTransaction, sendTransactionParams)
+
+      yield* put(
+        addBatchedTransaction({
+          batchId,
+          txHashes: [transactionResponse.hash],
+          requestId: encodedRequestId,
+          chainId,
+          atomic: true,
+        }),
+      )
+    }
 
     const response: SendCallsResponse = {
       type: DappResponseType.SendCallsResponse,
@@ -638,7 +717,7 @@ export function* handleSendCalls(
 
     yield* call(dappResponseMessageChannel.sendMessageToTab, id, response)
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'dappRequestSaga', function: 'handleSendCalls' },
       extra: { request },
     })

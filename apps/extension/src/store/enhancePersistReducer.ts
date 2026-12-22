@@ -1,5 +1,5 @@
 import { Action, Reducer } from 'redux'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // We use `any` in a few places in this file because those values truly can be anything, so that's the proper type.
 
@@ -33,7 +33,7 @@ function forceRehydrationFromDiskWhenResumingPersistence<S, A extends Action = A
       return reducer(state, action)
     }
 
-    logger.debug('store-synchronization', 'enhancePersistReducer', 'Resetting redux _persist state')
+    getLogger().debug('store-synchronization', 'enhancePersistReducer', 'Resetting redux _persist state')
 
     const newState = {
       ...state,

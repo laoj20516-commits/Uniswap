@@ -1,4 +1,5 @@
-import { OutageCloseButton } from 'components/Banner/Outage/OutageBanner'
+import { OutageBannerCloseButton } from 'components/Banner/Outage/OutageBanner'
+import { outageBannerCloseTestIds } from 'components/Banner/Outage/outageBannerTestIds'
 import { useTheme } from 'lib/styled-components'
 import { useState } from 'react'
 import { Globe } from 'react-feather'
@@ -59,9 +60,10 @@ export function MonadOutageBanner() {
             {t('home.banner.testnetMode.outage.monad.description')}
           </Text>
         </Flex>
-        <OutageCloseButton
-          data-testid="monad-outage-banner"
-          onClick={() => {
+        <OutageBannerCloseButton
+          data-testid={outageBannerCloseTestIds.monad.legacy}
+          data-testid-close={outageBannerCloseTestIds.monad.close}
+          onPress={() => {
             setHidden(true)
           }}
         />

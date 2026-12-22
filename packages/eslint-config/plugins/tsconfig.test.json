@@ -1,4 +1,14 @@
 {
-  "extends": "../../../config/tsconfig/base.json",
-  "include": ["**/*.js", "**/*.ts", "**/*.tsx"]
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["*.js", "*.ts", "*.tsx"]
 }

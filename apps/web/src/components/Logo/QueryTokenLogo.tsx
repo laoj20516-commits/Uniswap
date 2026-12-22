@@ -1,5 +1,6 @@
 import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioLogo'
 import { AssetLogoBaseProps } from 'components/Logo/AssetLogo'
+import { normalizeTokenLogoUrl } from 'components/Logo/normalizeTokenLogoUrl'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { GqlSearchToken } from 'graphql/data/SearchTokens'
 import { gqlToCurrency } from 'graphql/data/util'
@@ -26,8 +27,9 @@ export default function QueryTokenLogo(
     ? gqlToCurrency(props.token)
     : undefined
 
-  const logoUrl =
+  const rawLogo =
     !!props.token && 'id' in props.token ? props.token?.project?.logo?.url : props.token?.logo
+  const logoUrl = normalizeTokenLogoUrl(rawLogo ?? undefined)
 
   const currencies = useMemo(
     () => (isTokenStat && !isNative ? undefined : [currency]),

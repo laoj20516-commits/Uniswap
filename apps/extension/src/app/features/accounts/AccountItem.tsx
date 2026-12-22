@@ -18,7 +18,7 @@ import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/
 import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { ContextMenu } from 'wallet/src/components/menu/ContextMenu'
 import { MenuContentItem } from 'wallet/src/components/menu/types'

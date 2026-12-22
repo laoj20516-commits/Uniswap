@@ -78,7 +78,7 @@ import { isTestEnv } from 'utilities/src/environment/env'
 import { registerConsoleOverrides } from 'utilities/src/logger/console'
 import { attachUnhandledRejectionHandler, setAttributesToDatadog } from 'utilities/src/logger/datadog/Datadog'
 import { DDRumAction, DDRumTiming } from 'utilities/src/logger/datadog/datadogEvents'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isIOS } from 'utilities/src/platform'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { AnalyticsNavigationContextProvider } from 'utilities/src/telemetry/trace/AnalyticsNavigationContext'
@@ -306,13 +306,13 @@ function AppInner(): JSX.Element {
   useEffect(() => {
     if (allowAnalytics) {
       appsFlyer.startSdk()
-      logger.debug('AppsFlyer', 'status', 'started')
+      getLogger().debug('AppsFlyer', 'status', 'started')
     } else {
       appsFlyer.stop(!allowAnalytics, (res: unknown) => {
         if (typeof res === 'string' && res === 'Success') {
-          logger.debug('AppsFlyer', 'status', 'stopped')
+          getLogger().debug('AppsFlyer', 'status', 'stopped')
         } else {
-          logger.warn('AppsFlyer', 'stop', `Got an error when trying to stop the AppsFlyer SDK: ${res}`)
+          getLogger().warn('AppsFlyer', 'stop', `Got an error when trying to stop the AppsFlyer SDK: ${res}`)
         }
       })
     }

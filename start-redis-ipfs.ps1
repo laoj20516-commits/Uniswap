@@ -48,7 +48,7 @@ Set-Location $scriptPath
 
 # Uses .env.defaults (Redis, Nginx, backend env_file all point to this file)
 if (-not (Test-Path ".env.defaults")) {
-    Write-Host ".env.defaults not found. Create it from .env.template or copy from env.example." -ForegroundColor Red
+    Write-Host ".env.defaults not found. Create it at repo root (see backend/env.example for key names)." -ForegroundColor Red
     exit 1
 }
 

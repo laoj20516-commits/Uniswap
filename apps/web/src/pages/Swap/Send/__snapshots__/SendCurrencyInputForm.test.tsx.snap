@@ -1,160 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
-.c7 {
-  -webkit-filter: none;
-  filter: none;
-  opacity: 1;
-  -webkit-transition: opacity 250ms ease-in-out;
-  transition: opacity 250ms ease-in-out;
-}
-
-.c4 {
-  color: #131313;
-  pointer-events: auto;
-  width: 0;
-  position: relative;
-  font-weight: 485;
-  outline: none;
-  border: none;
-  -webkit-flex: 1 1 auto;
-  -ms-flex: 1 1 auto;
-  flex: 1 1 auto;
-  background-color: transparent;
-  font-size: 28px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0px;
-  -webkit-appearance: textfield;
-  text-align: right;
-}
-
-.c4::-webkit-search-decoration {
-  -webkit-appearance: none;
-}
-
-.c4 [type='number'] {
-  -moz-appearance: textfield;
-}
-
-.c4::-webkit-outer-spin-button,
-.c4::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-}
-
-.c4::-webkit-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c4::-moz-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c4:-ms-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c4::placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c0 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c1 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  position: relative;
-  max-width: 100%;
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-}
-
-.c5 {
-  max-height: 84px;
-  max-width: calc(100% - 43px);
-  width: 43px;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c5::-webkit-input-placeholder {
-  opacity: 1;
-}
-
-.c5::-moz-placeholder {
-  opacity: 1;
-}
-
-.c5:-ms-input-placeholder {
-  opacity: 1;
-}
-
-.c5::placeholder {
-  opacity: 1;
-}
-
-.c6 {
-  position: absolute;
-  visibility: hidden;
-  bottom: 0px;
-  right: 0px;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c3 {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
-  color: #131313;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c8 {
-  color: rgba(19,19,19,0.35);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c9 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
 <span
   class=""
   style="display: contents;"
@@ -163,30 +9,30 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
     class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-1 _gap-1px"
   >
     <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _backgroundColor-surface2 _pr-t-space-gap1569 _pl-t-space-gap1569 _pb-60px _height-256px _alignItems-center _justifyContent-flex-end _gap-t-space-gap52 _borderTopLeftRadius-t-radius-ro291586449 _borderTopRightRadius-t-radius-ro291586449"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _backgroundColor-surface2 _pr-t-space-gap1569 _pl-t-space-gap1569 _pb-60px _height-256px _alignItems-center _justifyContent-flex-end _gap-t-space-gap52 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash]"
     >
       <div
         class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-absolute _top-16px _left-16px"
       >
         <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _userSelect-none"
+          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _userSelect-none"
           data-disable-theme="true"
         >
           You’re sending
         </span>
       </div>
       <div
-        class="c0 c1 c2"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _position-relative _maxWidth-10037 _width-max-content"
       >
         <span
-          class="c3"
+          class="sc-dLMFU kPcRLf"
         >
           $
         </span>
         <input
           autocomplete="off"
           autocorrect="off"
-          class="c4 c5"
+          class="sc-jlZhew fvHjcI sc-jEACwC jfYuxa"
           inputmode="decimal"
           maxlength="79"
           minlength="1"
@@ -197,20 +43,20 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
           value="1000"
         />
         <span
-          class="c6"
+          class="sc-cPiKLX cnmglh"
         >
           1000
         </span>
       </div>
       <div
-        class="c7"
+        class="sc-kpDqfm bncTmK"
       >
         <div
           class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap52 _cursor-pointer"
           style="transition: 100ms;"
         >
           <div
-            class="c8 css-n8z49y"
+            class="sc-eDPEul flVwQS css-n8z49y"
           >
             100.00 DAI
           </div>
@@ -234,7 +80,7 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
     >
       <div
-        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _pr-t-space-spa1360334076 _pl-t-space-spa1360334076 _borderBottomRightRadius-t-radius-ro291586449 _borderBottomLeftRadius-t-radius-ro291586449 _height-64px _justifyContent-center _position-relative"
+        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-64px _justifyContent-center _position-relative"
       >
         <div
           class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241 _cursor-pointer"
@@ -313,7 +159,7 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                 >
                   <div
-                    class="c9 css-n8z49y"
+                    class="sc-eDPEul fNQtIg css-n8z49y"
                   >
                     DAI
                   </div>
@@ -328,7 +174,8 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
             class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row"
           >
             <div
-              style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; transform: rotate([object Object]); border-top-left-radius: [object Object]; border-top-right-radius: [object Object]; border-bottom-right-radius: [object Object]; border-bottom-left-radius: [object Object];"
+              class="[rnw-view]"
+              style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; transform: rotate(270deg);"
             >
               <svg
                 fill="none"
@@ -354,7 +201,7 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
       <h2
         class="is_DialogTitle font_heading _display-inline _boxSizing-border-box _wordWrap-break-word _userSelect-auto _color-color _whiteSpace-normal _fontFamily-f-family _mt-0px _mr-0px _mb-0px _ml-0px"
         data-disable-theme="true"
-        id="title-:r2e:"
+        id="[react-use-id]"
         role="heading"
       />
     </span>
@@ -366,148 +213,6 @@ exports[`SendCurrencyInputform renders input in fiat correctly 1`] = `
 `;
 
 exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
-.c6 {
-  -webkit-filter: none;
-  filter: none;
-  opacity: 1;
-  -webkit-transition: opacity 250ms ease-in-out;
-  transition: opacity 250ms ease-in-out;
-}
-
-.c3 {
-  color: #131313;
-  pointer-events: auto;
-  width: 0;
-  position: relative;
-  font-weight: 485;
-  outline: none;
-  border: none;
-  -webkit-flex: 1 1 auto;
-  -ms-flex: 1 1 auto;
-  flex: 1 1 auto;
-  background-color: transparent;
-  font-size: 28px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0px;
-  -webkit-appearance: textfield;
-  text-align: right;
-}
-
-.c3::-webkit-search-decoration {
-  -webkit-appearance: none;
-}
-
-.c3 [type='number'] {
-  -moz-appearance: textfield;
-}
-
-.c3::-webkit-outer-spin-button,
-.c3::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-}
-
-.c3::-webkit-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c3::-moz-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c3:-ms-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c3::placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c0 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c1 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  position: relative;
-  max-width: 100%;
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-}
-
-.c4 {
-  max-height: 84px;
-  max-width: 100%;
-  width: 43px;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c4::-webkit-input-placeholder {
-  opacity: 1;
-}
-
-.c4::-moz-placeholder {
-  opacity: 1;
-}
-
-.c4:-ms-input-placeholder {
-  opacity: 1;
-}
-
-.c4::placeholder {
-  opacity: 1;
-}
-
-.c5 {
-  position: absolute;
-  visibility: hidden;
-  bottom: 0px;
-  right: 0px;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c7 {
-  color: rgba(19,19,19,0.35);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c8 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
 <span
   class=""
   style="display: contents;"
@@ -516,25 +221,25 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
     class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-1 _gap-1px"
   >
     <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _backgroundColor-surface2 _pr-t-space-gap1569 _pl-t-space-gap1569 _pb-60px _height-256px _alignItems-center _justifyContent-flex-end _gap-t-space-gap52 _borderTopLeftRadius-t-radius-ro291586449 _borderTopRightRadius-t-radius-ro291586449"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _backgroundColor-surface2 _pr-t-space-gap1569 _pl-t-space-gap1569 _pb-60px _height-256px _alignItems-center _justifyContent-flex-end _gap-t-space-gap52 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash]"
     >
       <div
         class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-absolute _top-16px _left-16px"
       >
         <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _userSelect-none"
+          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _userSelect-none"
           data-disable-theme="true"
         >
           You’re sending
         </span>
       </div>
       <div
-        class="c0 c1 c2"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _position-relative _maxWidth-10037 _width-max-content"
       >
         <input
           autocomplete="off"
           autocorrect="off"
-          class="c3 c4"
+          class="sc-jlZhew fvHjcI sc-jEACwC kFgFAQ"
           inputmode="decimal"
           maxlength="79"
           minlength="1"
@@ -545,20 +250,20 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
           value="1"
         />
         <span
-          class="c5"
+          class="sc-cPiKLX cnmglh"
         >
           1
         </span>
       </div>
       <div
-        class="c6"
+        class="sc-kpDqfm bncTmK"
       >
         <div
           class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap52 _cursor-pointer"
           style="transition: 100ms;"
         >
           <div
-            class="c7 css-n8z49y"
+            class="sc-eDPEul flVwQS css-n8z49y"
           >
             $100.00 USD
           </div>
@@ -582,7 +287,7 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
     >
       <div
-        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _pr-t-space-spa1360334076 _pl-t-space-spa1360334076 _borderBottomRightRadius-t-radius-ro291586449 _borderBottomLeftRadius-t-radius-ro291586449 _height-64px _justifyContent-center _position-relative"
+        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-64px _justifyContent-center _position-relative"
       >
         <div
           class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241 _cursor-pointer"
@@ -661,7 +366,7 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                 >
                   <div
-                    class="c8 css-n8z49y"
+                    class="sc-eDPEul fNQtIg css-n8z49y"
                   >
                     DAI
                   </div>
@@ -676,7 +381,8 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
             class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row"
           >
             <div
-              style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; transform: rotate([object Object]); border-top-left-radius: [object Object]; border-top-right-radius: [object Object]; border-bottom-right-radius: [object Object]; border-bottom-left-radius: [object Object];"
+              class="[rnw-view]"
+              style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; transform: rotate(270deg);"
             >
               <svg
                 fill="none"
@@ -702,7 +408,7 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
       <h2
         class="is_DialogTitle font_heading _display-inline _boxSizing-border-box _wordWrap-break-word _userSelect-auto _color-color _whiteSpace-normal _fontFamily-f-family _mt-0px _mr-0px _mb-0px _ml-0px"
         data-disable-theme="true"
-        id="title-:r3n:"
+        id="[react-use-id]"
         role="heading"
       />
     </span>
@@ -714,161 +420,6 @@ exports[`SendCurrencyInputform renders input in token amount correctly 1`] = `
 `;
 
 exports[`SendCurrencyInputform should render placeholder values 1`] = `
-.c7 {
-  -webkit-filter: none;
-  filter: none;
-  opacity: 1;
-  -webkit-transition: opacity 250ms ease-in-out;
-  transition: opacity 250ms ease-in-out;
-}
-
-.c4 {
-  color: #131313;
-  pointer-events: auto;
-  width: 0;
-  position: relative;
-  font-weight: 485;
-  outline: none;
-  border: none;
-  -webkit-flex: 1 1 auto;
-  -ms-flex: 1 1 auto;
-  flex: 1 1 auto;
-  background-color: transparent;
-  font-size: 28px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0px;
-  -webkit-appearance: textfield;
-  text-align: right;
-}
-
-.c4::-webkit-search-decoration {
-  -webkit-appearance: none;
-}
-
-.c4 [type='number'] {
-  -moz-appearance: textfield;
-}
-
-.c4::-webkit-outer-spin-button,
-.c4::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-}
-
-.c4::-webkit-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c4::-moz-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c4:-ms-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c4::placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c0 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c1 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  position: relative;
-  max-width: 100%;
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-}
-
-.c5 {
-  max-height: 84px;
-  max-width: calc(100% - 43px);
-  width: 43px;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c5::-webkit-input-placeholder {
-  opacity: 1;
-}
-
-.c5::-moz-placeholder {
-  opacity: 1;
-}
-
-.c5:-ms-input-placeholder {
-  opacity: 1;
-}
-
-.c5::placeholder {
-  opacity: 1;
-}
-
-.c6 {
-  position: absolute;
-  visibility: hidden;
-  bottom: 0px;
-  right: 0px;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-}
-
-.c3 {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
-  color: #131313;
-  text-align: left;
-  font-size: 70px;
-  font-weight: 500;
-  line-height: 60px;
-  color: rgba(19,19,19,0.35);
-}
-
-.c8 {
-  color: rgba(19,19,19,0.35);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c9 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
 <span
   class=""
   style="display: contents;"
@@ -877,30 +428,30 @@ exports[`SendCurrencyInputform should render placeholder values 1`] = `
     class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-1 _gap-1px"
   >
     <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _backgroundColor-surface2 _pr-t-space-gap1569 _pl-t-space-gap1569 _pb-60px _height-256px _alignItems-center _justifyContent-flex-end _gap-t-space-gap52 _borderTopLeftRadius-t-radius-ro291586449 _borderTopRightRadius-t-radius-ro291586449"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _backgroundColor-surface2 _pr-t-space-gap1569 _pl-t-space-gap1569 _pb-60px _height-256px _alignItems-center _justifyContent-flex-end _gap-t-space-gap52 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash]"
     >
       <div
         class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-absolute _top-16px _left-16px"
       >
         <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _userSelect-none"
+          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _userSelect-none"
           data-disable-theme="true"
         >
           You’re sending
         </span>
       </div>
       <div
-        class="c0 c1 c2"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _position-relative _maxWidth-10037 _width-max-content"
       >
         <span
-          class="c3"
+          class="sc-dLMFU gLOREM"
         >
           $
         </span>
         <input
           autocomplete="off"
           autocorrect="off"
-          class="c4 c5"
+          class="sc-jlZhew fvHjcI sc-jEACwC jfYuxa"
           inputmode="decimal"
           maxlength="79"
           minlength="1"
@@ -911,18 +462,18 @@ exports[`SendCurrencyInputform should render placeholder values 1`] = `
           value=""
         />
         <span
-          class="c6"
+          class="sc-cPiKLX cnmglh"
         />
       </div>
       <div
-        class="c7"
+        class="sc-kpDqfm bncTmK"
       >
         <div
           class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap52 _cursor-pointer"
           style="transition: 100ms;"
         >
           <div
-            class="c8 css-n8z49y"
+            class="sc-eDPEul flVwQS css-n8z49y"
           >
             0 DAI
           </div>
@@ -946,7 +497,7 @@ exports[`SendCurrencyInputform should render placeholder values 1`] = `
       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
     >
       <div
-        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _pr-t-space-spa1360334076 _pl-t-space-spa1360334076 _borderBottomRightRadius-t-radius-ro291586449 _borderBottomLeftRadius-t-radius-ro291586449 _height-64px _justifyContent-center _position-relative"
+        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-64px _justifyContent-center _position-relative"
       >
         <div
           class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241 _cursor-pointer"
@@ -1025,7 +576,7 @@ exports[`SendCurrencyInputform should render placeholder values 1`] = `
                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                 >
                   <div
-                    class="c9 css-n8z49y"
+                    class="sc-eDPEul fNQtIg css-n8z49y"
                   >
                     DAI
                   </div>
@@ -1040,7 +591,8 @@ exports[`SendCurrencyInputform should render placeholder values 1`] = `
             class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row"
           >
             <div
-              style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; transform: rotate(270deg); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px;"
+              class="[rnw-view]"
+              style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; transform: rotate(270deg);"
             >
               <svg
                 fill="none"
@@ -1066,7 +618,7 @@ exports[`SendCurrencyInputform should render placeholder values 1`] = `
       <h2
         class="is_DialogTitle font_heading _display-inline _boxSizing-border-box _wordWrap-break-word _userSelect-auto _color-color _whiteSpace-normal _fontFamily-f-family _mt-0px _mr-0px _mb-0px _ml-0px"
         data-disable-theme="true"
-        id="title-:r15:"
+        id="[react-use-id]"
         role="heading"
       />
     </span>

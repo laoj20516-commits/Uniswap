@@ -23,7 +23,7 @@ const STABLECOINS_DATA_SOURCE_FILE = path.join(getBackendWebDir(), 'stablecoins.
 const NATIVE_PLACEHOLDER_LOWER = DEFAULT_NATIVE_ADDRESS.toLowerCase()
 
 function isNativePlaceholder(address: string): boolean {
-  if (!address || typeof address !== 'string') return true
+  if (!address || typeof address !== 'string') {return true}
   return address.toLowerCase() === NATIVE_PLACEHOLDER_LOWER
 }
 
@@ -35,11 +35,11 @@ const SOLANA_ADDRESS_REGEX = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const POLYGON_POL_ADDRESS = '0x0000000000000000000000000000000000001010'
 
 function isValidAddress(address: string, chainId: number): boolean {
-  if (!address || typeof address !== 'string') return false
+  if (!address || typeof address !== 'string') {return false}
   if (chainId === 101) {
     return SOLANA_ADDRESS_REGEX.test(address)
   }
-  if (address.toLowerCase() === POLYGON_POL_ADDRESS.toLowerCase()) return true
+  if (address.toLowerCase() === POLYGON_POL_ADDRESS.toLowerCase()) {return true}
   return EVM_ADDRESS_REGEX.test(address)
 }
 
@@ -55,7 +55,7 @@ function generateStablecoinsDataSource(): void {
   let totalProcessed = 0
 
   for (const [chain, tokens] of Object.entries(ERC20_ADDRESSES)) {
-    if (!tokens || typeof tokens !== 'object') continue
+    if (!tokens || typeof tokens !== 'object') {continue}
 
     const chainEnum = chain as Chain
     let chainId: number
@@ -70,10 +70,10 @@ function generateStablecoinsDataSource(): void {
     const isSolana = chainId === 101
 
     for (const [tokenKey, address] of Object.entries(tokens)) {
-      if (!address || typeof address !== 'string') continue
-      if (isNativePlaceholder(address)) continue
+      if (!address || typeof address !== 'string') {continue}
+      if (isNativePlaceholder(address)) {continue}
       const dedupKey = chainId === 101 ? `${chainId}:${address}` : `${chainId}:${address.toLowerCase()}`
-      if (seen.has(dedupKey)) continue
+      if (seen.has(dedupKey)) {continue}
       seen.add(dedupKey)
       totalProcessed++
 

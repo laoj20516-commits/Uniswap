@@ -1,4 +1,3 @@
-import Row from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
 
 export const Input = styled.input`
@@ -19,7 +18,11 @@ export const Input = styled.input`
   }
 `
 
-export const InputContainer = styled(Row)<{ error?: boolean }>`
+export const InputContainer = styled.div<{ error?: boolean }>`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: ${({ theme }) => theme.grids.md};
   padding: 8px 16px;
   border-radius: 12px;
   width: auto;

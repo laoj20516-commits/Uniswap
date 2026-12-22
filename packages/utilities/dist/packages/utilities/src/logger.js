@@ -18,26 +18,30 @@ const colorize = {
 };
 /* ------------------------------- 行内助手 ------------------------------- */
 function shouldLog(level) {
-    if (process.env.NODE_ENV !== 'production')
+    if (process.env.NODE_ENV !== 'production') {
         return true;
+    }
     // 生产环境：按等级过滤
     const order = ['debug', 'info', 'warn', 'error'];
     return order.indexOf(level) >= order.indexOf(PROD_VERBOSITY);
 }
 function writeFile(level, line) {
-    if (!LOG_TO_FILE)
+    if (!LOG_TO_FILE) {
         return;
+    }
     const date = dayjs().format('YYYYMMDD');
     const dir = join(process.cwd(), LOG_DIR);
-    if (!existsSync(dir))
+    if (!existsSync(dir)) {
         mkdirSync(dir, { recursive: true });
+    }
     appendFileSync(join(dir, `${date}.log`), `${line}\n`);
 }
 /* --------------------------------- 核心 --------------------------------- */
 function baseLogger(level) {
     return (...args) => {
-        if (!shouldLog(level))
+        if (!shouldLog(level)) {
             return;
+        }
         const ts = dayjs().format(TIMESTAMP_FORMAT);
         const tag = colorize[level](`[${level.toUpperCase()}]`);
         const line = `${ts} ${tag} ${args.map(String).join(' ')}`;
@@ -45,6 +49,7 @@ function baseLogger(level) {
         // eslint-disable-next-line no-console
         console.log(line);
         // 文件输出
+        // eslint-disable-next-line no-control-regex
         writeFile(level, line.replace(/\u001b\[[0-9;]*m/g, '')); // 去掉颜色码
     };
 }

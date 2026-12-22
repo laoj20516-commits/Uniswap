@@ -237,14 +237,14 @@ function getFieldTypeFromSchema(
  */
 function inferTypeFromFieldName(fieldName: string): string {
   // 常见的字段类型推断规则
-  if (fieldName === 'id') return 'ID'
-  if (fieldName === 'ownerAddress' || fieldName === 'address') return 'String'
-  if (fieldName === 'tokenBalances') return '[TokenBalance]'
-  if (fieldName === 'quantity') return 'String'
-  if (fieldName === 'isHidden') return 'Boolean'
-  if (fieldName === 'chain' || fieldName === 'chainId') return 'Chain'
-  if (fieldName === 'decimals') return 'Int'
-  if (fieldName === 'symbol' || fieldName === 'name') return 'String'
+  if (fieldName === 'id') {return 'ID'}
+  if (fieldName === 'ownerAddress' || fieldName === 'address') {return 'String'}
+  if (fieldName === 'tokenBalances') {return '[TokenBalance]'}
+  if (fieldName === 'quantity') {return 'String'}
+  if (fieldName === 'isHidden') {return 'Boolean'}
+  if (fieldName === 'chain' || fieldName === 'chainId') {return 'Chain'}
+  if (fieldName === 'decimals') {return 'Int'}
+  if (fieldName === 'symbol' || fieldName === 'name') {return 'String'}
 
   return 'Unknown'
 }
@@ -322,7 +322,7 @@ function parseSchemaFields(): SchemaFieldMap {
  * 检查 GraphQL 类型是否为必需（包含 ! 标记）
  */
 function isTypeRequired(typeNode: any): boolean {
-  if (!typeNode) return false
+  if (!typeNode) {return false}
 
   // NamedType 不是必需的
   if (typeNode.kind === 'NamedType') {
@@ -346,7 +346,7 @@ function isTypeRequired(typeNode: any): boolean {
  * 获取 GraphQL 类型的字符串表示
  */
 function getTypeString(typeNode: any): string {
-  if (!typeNode) return 'Unknown'
+  if (!typeNode) {return 'Unknown'}
 
   if (typeNode.kind === 'NamedType') {
     return typeNode.name.value
@@ -394,7 +394,7 @@ function getFieldRequiredFromSchema(
  * 根据字段路径的第一个元素推断类型（如 ['id', 'chain'] -> 'Token'）
  */
 function inferTypeNameFromPath(fieldPath: string[]): string {
-  if (fieldPath.length === 0) return 'Unknown'
+  if (fieldPath.length === 0) {return 'Unknown'}
 
   // 根据第一个字段推断类型
   // 这需要根据实际的查询结构来调整
@@ -467,15 +467,15 @@ function inferTypeFromPath(
   const lastField = path[path.length - 1]
 
   // 根据字段名推断类型（回退方案）
-  if (lastField === 'id') return 'ID'
-  if (lastField === 'value') return 'Float'
-  if (lastField === 'currency') return 'Currency'
-  if (lastField === 'timestamp') return 'Int'
-  if (lastField === 'chain') return 'Chain'
-  if (lastField === 'address') return 'String'
-  if (lastField === 'symbol' || lastField === 'name') return 'String'
-  if (lastField === 'decimals') return 'Int'
-  if (lastField === 'standard') return 'TokenStandard'
+  if (lastField === 'id') {return 'ID'}
+  if (lastField === 'value') {return 'Float'}
+  if (lastField === 'currency') {return 'Currency'}
+  if (lastField === 'timestamp') {return 'Int'}
+  if (lastField === 'chain') {return 'Chain'}
+  if (lastField === 'address') {return 'String'}
+  if (lastField === 'symbol' || lastField === 'name') {return 'String'}
+  if (lastField === 'decimals') {return 'Int'}
+  if (lastField === 'standard') {return 'TokenStandard'}
 
   return 'Unknown'
 }
@@ -1761,7 +1761,7 @@ function validateDataSourceWithGraphQL(options: ValidationOptions = {}) {
     // 过滤出真正缺失的字段（覆盖率 < 100%）
     const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey, info]) => {
       const coverage = fieldCoverage.get(pathKey)
-      if (!coverage || coverage.total === 0) return false
+      if (!coverage || coverage.total === 0) {return false}
       const fieldCoveragePercent = coverage.found / coverage.total
       return fieldCoveragePercent < 1.0 // 只显示覆盖率 < 100% 的字段
     })
@@ -2088,7 +2088,7 @@ function validateDataSourceWithGraphQL(options: ValidationOptions = {}) {
     // 过滤出真正缺失的字段（覆盖率 < 100%）
     const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey, info]) => {
       const coverage = fieldCoverage.get(pathKey)
-      if (!coverage || coverage.total === 0) return false
+      if (!coverage || coverage.total === 0) {return false}
       const fieldCoveragePercent = coverage.found / coverage.total
       return fieldCoveragePercent < 1.0 // 只显示覆盖率 < 100% 的字段
     })
@@ -2427,7 +2427,7 @@ function validateDataSourceWithGraphQL(options: ValidationOptions = {}) {
     // 过滤出真正缺失的字段（覆盖率 < 100%）
     const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey, info]) => {
       const coverage = fieldCoverage.get(pathKey)
-      if (!coverage || coverage.total === 0) return false
+      if (!coverage || coverage.total === 0) {return false}
       const fieldCoveragePercent = coverage.found / coverage.total
       return fieldCoveragePercent < 1.0 // 只显示覆盖率 < 100% 的字段
     })

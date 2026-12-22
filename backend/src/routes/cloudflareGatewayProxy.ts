@@ -15,8 +15,9 @@
 
 import type { Request, Response } from 'express'
 import http from 'http'
-import { createProxyMiddleware } from 'http-proxy-middleware'
-import { logger } from '../utils/logger.js'
+import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware'
+import { getLogger } from '../utils/logger.js'
+import { formatUpstreamProxyError } from '../utils/proxyUpstreamError.js'
 
 // Cloudflare Pages / app URL（/api/image Functions 部署于此）
 const IMAGE_OG_TARGET =
@@ -64,57 +65,89 @@ const SERVICE_CONFIGS: Record<string, { baseUrl: string; pathPrefix?: string; pa
   },
 }
 
+/** 已由独立 Express 路由注册的 /api/{name}，勿走 createCloudflareGatewayProxy 自动代理 */
+const DEDICATED_CLOUDFLARE_GATEWAY_SERVICES: readonly string[] = [
+  'trading',
+  'image-proxy',
+  'token-logo',
+  'quote',
+  'proxy',
+  'unitags',
+  'scantastic',
+  'for',
+  'metrics',
+  'gating',
+  'walletconnect-pulse',
+]
+
+/**
+ * 上游 HTTP 根 URL（与 SERVICE_CONFIGS 一致；未知服务回退 `{name}.interface.gateway.uniswap.org`）。
+ * 导出供单测锁定路由契约。
+ */
+export function getCloudflareGatewayServiceBaseUrl(serviceName: string): string {
+  const config = SERVICE_CONFIGS[serviceName]
+  return config?.baseUrl || `https://${serviceName}.interface.gateway.uniswap.org`
+}
+
+/**
+ * 将浏览器侧 `/api/{service}/...` 转为发往 Gateway / Pages 的 path（含各服务 pathPrefix）。
+ */
+export function rewriteCloudflareGatewayTargetPath(serviceName: string, path: string): string {
+  const config = SERVICE_CONFIGS[serviceName]
+  const pathPrefix = config?.pathPrefix ?? ''
+  if (config?.pathRewrite) {
+    return config.pathRewrite(path)
+  }
+  const newPath = path.replace(`/api/${serviceName}`, '')
+  if (pathPrefix) {
+    return `${pathPrefix}${newPath}`
+  }
+  return newPath || '/'
+}
+
+export function isDedicatedCloudflareGatewayApiService(serviceName: string): boolean {
+  return DEDICATED_CLOUDFLARE_GATEWAY_SERVICES.includes(serviceName)
+}
+
 /**
  * Create proxy middleware for a specific service
  */
 function createServiceProxy(serviceName: string) {
-  const config = SERVICE_CONFIGS[serviceName]
-  const baseUrl = config?.baseUrl || `https://${serviceName}.interface.gateway.uniswap.org`
-  const pathPrefix = config?.pathPrefix ?? ''
+  const baseUrl = getCloudflareGatewayServiceBaseUrl(serviceName)
+  const serviceConfig = SERVICE_CONFIGS[serviceName]
 
   return createProxyMiddleware({
     target: baseUrl,
     changeOrigin: true,
-    pathRewrite: (path: string) => {
-      // 自定义 pathRewrite 优先（如 image 服务）
-      if (config?.pathRewrite) {
-        return config.pathRewrite(path)
-      }
-
-      // Remove /api/{serviceName} prefix
-      // Example: /api/scantastic/scan -> /v2/scantastic/scan
-      const newPath = path.replace(`/api/${serviceName}`, '')
-
-      // If service has a pathPrefix, prepend it
-      if (pathPrefix) {
-        return `${pathPrefix}${newPath}`
-      }
-
-      return newPath || '/'
-    },
+    pathRewrite: (path: string) => rewriteCloudflareGatewayTargetPath(serviceName, path),
     on: {
-      proxyReq: (proxyReq: http.ClientRequest, req: Request, res: Response) => {
+      proxyReq: (proxyReq: http.ClientRequest, req: Request, _res: Response) => {
+        // express.json() (global in index.ts) consumes the stream; without this, upstream gets an empty body
+        // (e.g. FOR POST /Quote → 500). See http-proxy-middleware `fixRequestBody`.
+        fixRequestBody(proxyReq, req)
+
         // Forward all original headers
         // For services with custom headers, ensure they are forwarded
-        if (config?.customHeaders) {
-          Object.entries(config.customHeaders).forEach(([key, value]) => {
+        if (serviceConfig?.customHeaders) {
+          Object.entries(serviceConfig.customHeaders).forEach(([key, value]) => {
             // If value is empty, forward from original request
             if (!value && req.headers[key.toLowerCase()]) {
               proxyReq.setHeader(key, req.headers[key.toLowerCase()] as string)
             } else if (value) {
-              proxyReq.setHeader(key, value)
+              proxyReq.setHeader(key, value as string)
             }
           })
         }
 
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('Cloudflare Gateway proxy request', {
+          getLogger().debug('Cloudflare Gateway proxy request', {
             service: serviceName,
             method: req.method,
             originalUrl: req.originalUrl,
             targetUrl: `${baseUrl}${proxyReq.path}`,
           })
         }
+        return undefined
       },
       proxyRes: (proxyRes: http.IncomingMessage, req: Request) => {
         // Set CORS headers for proxied responses
@@ -124,32 +157,34 @@ function createServiceProxy(serviceName: string) {
           // Unitags requires specific CORS headers
           const corsHeaders = serviceName === 'unitags'
             ? 'Content-Type, Authorization, x-uni-sig, X-API-Key'
-            : 'Content-Type, Authorization, X-API-Key, Connect-Protocol-Version, Connect-Timeout, Connect-Content-Encoding'
+            : 'Content-Type, Authorization, X-API-Key, Connect-Protocol-Version, Connect-Timeout, Connect-Timeout-Ms, Connect-Content-Encoding'
           proxyRes.headers['access-control-allow-headers'] = corsHeaders
           proxyRes.headers['access-control-allow-credentials'] = 'true'
         }
 
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('Cloudflare Gateway proxy response', {
+          getLogger().debug('Cloudflare Gateway proxy response', {
             service: serviceName,
             status: proxyRes.statusCode,
             originalUrl: req.originalUrl,
           })
         }
+        return undefined
       },
       error: (err: Error, req: Request, res: Response) => {
-        logger.error('Error proxying Cloudflare Gateway request', {
+        getLogger().error('Error proxying Cloudflare Gateway request', {
           service: serviceName,
           error: err.message,
           originalUrl: req.originalUrl,
         })
         if (!res.headersSent) {
-          res.status(500).json({
+          return res.status(500).json({
             code: 'PROXY_ERROR',
             message: `Failed to proxy request to ${serviceName} service`,
             service: serviceName,
           })
         }
+        return undefined
       },
     } as Parameters<typeof createProxyMiddleware>[0]['on'],
   })
@@ -173,21 +208,7 @@ export function createCloudflareGatewayProxy() {
 
     const serviceName = pathMatch[1]
 
-    // Skip already registered services (these have dedicated handlers)
-    const registeredServices = [
-      'trading', // Has complex business logic, keep separate
-      'image-proxy', // Has complex business logic (local files, cache, IPFS), keep separate
-      'token-logo', // Resolves logo from logo_uris/coingecko_uris, redirects to image-proxy
-      'quote', // Has business logic, keep separate
-      'proxy', // Generic proxy, keep separate
-      'unitags', // Has dedicated handler above
-      'scantastic', // Has dedicated handler above
-      'for', // Has dedicated handler above
-      'metrics', // Has dedicated handler above
-      'gating', // Has dedicated handler above
-      'walletconnect-pulse', // Has dedicated handler above
-    ]
-    if (registeredServices.includes(serviceName)) {
+    if (isDedicatedCloudflareGatewayApiService(serviceName)) {
       return next() // Service already has dedicated handler
     }
 
@@ -198,36 +219,43 @@ export function createCloudflareGatewayProxy() {
       // Execute the proxy middleware
       proxy(req, res, (err?: any) => {
         if (err) {
-          logger.error('Cloudflare Gateway proxy middleware error', {
+          const upstream = formatUpstreamProxyError(err)
+          getLogger().error('Cloudflare Gateway proxy middleware error', {
             service: serviceName,
-            error: err instanceof Error ? err.message : String(err),
+            targetBaseUrl: getCloudflareGatewayServiceBaseUrl(serviceName),
             path: req.path,
+            upstream,
           })
           if (!res.headersSent) {
-            res.status(500).json({
+            const body: Record<string, unknown> = {
               code: 'PROXY_ERROR',
               message: `Failed to proxy request to ${serviceName} service`,
               service: serviceName,
-            })
+            }
+            if (process.env.NODE_ENV === 'development') {
+              body.upstream = upstream
+            }
+            return res.status(500).json(body)
           }
-        } else {
-          next()
+          return undefined
         }
+        return next()
       })
     } catch (error) {
-      logger.error('Failed to create Cloudflare Gateway proxy', {
+      getLogger().error('Failed to create Cloudflare Gateway proxy', {
         service: serviceName,
         error: error instanceof Error ? error.message : String(error),
         path: req.path,
       })
       if (!res.headersSent) {
-        res.status(500).json({
+        return res.status(500).json({
           code: 'PROXY_ERROR',
           message: `Failed to create proxy for ${serviceName} service`,
           service: serviceName,
         })
       }
     }
+    return undefined
   }
 }
 

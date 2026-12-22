@@ -36,16 +36,19 @@ export function useCsrfToken() {
     }
   }, [])
 
-  const refreshToken = async () => {
+  /** Returns the new token so callers can use it in the same async tick (state may not have re-rendered yet). */
+  const refreshToken = async (): Promise<string | null> => {
     try {
       setIsLoading(true)
       clearCsrfToken()
       const newToken = await getCsrfToken()
       setToken(newToken)
       setError(null)
+      return newToken
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Failed to refresh CSRF token'))
       setToken(null)
+      return null
     } finally {
       setIsLoading(false)
     }

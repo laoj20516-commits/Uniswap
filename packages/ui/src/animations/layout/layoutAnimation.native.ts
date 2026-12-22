@@ -7,13 +7,16 @@ const DEFAULT_OPTIONS: Required<LayoutAnimationOptions> = {
   shouldSkip: false,
 }
 
-// Required for Android, at least as of RN 0.76.x
-// https://reactnative.dev/docs/animations.html#layoutanimation-api
-if (isAndroid) {
-  if (UIManager.setLayoutAnimationEnabledExperimental) {
-    UIManager.setLayoutAnimationEnabledExperimental(true)
+// Required on Android for LayoutAnimation.configureNext to take effect (RN 0.76+).
+// https://reactnative.dev/docs/layoutanimation
+export function enableAndroidLayoutAnimationExperimental(): void {
+  if (!isAndroid) {
+    return
   }
+  UIManager.setLayoutAnimationEnabledExperimental?.(true)
 }
+
+enableAndroidLayoutAnimationExperimental()
 
 export function easeInEaseOutLayoutAnimation(options?: LayoutAnimationOptions): void {
   const mergedOptions = options ? { ...DEFAULT_OPTIONS, ...options } : DEFAULT_OPTIONS

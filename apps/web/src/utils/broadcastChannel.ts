@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // 为了类型安全，定义消息格式
 export interface Permit2Message {
@@ -11,7 +11,7 @@ export interface Permit2Message {
   }
 }
 
-class SafeBroadcastChannel {
+export class SafeBroadcastChannel {
   private readonly channel: BroadcastChannel | null = null
   private readonly fallbackStorage: boolean = false
   private readonly tabId: string
@@ -25,7 +25,7 @@ class SafeBroadcastChannel {
         this.channel = new BroadcastChannel(channelName)
       } else {
         this.fallbackStorage = true
-        logger.warn(
+        getLogger().warn(
           'broadcastChannel',
           'constructor',
           'BroadcastChannel not supported, falling back to localStorage',
@@ -33,7 +33,7 @@ class SafeBroadcastChannel {
       }
     } catch (err) {
       this.fallbackStorage = true
-      logger.warn(
+      getLogger().warn(
         'broadcastChannel',
         'constructor',
         'Failed to create BroadcastChannel, falling back to localStorage',
@@ -47,14 +47,12 @@ class SafeBroadcastChannel {
         localStorage.setItem('_test_', '1')
         localStorage.removeItem('_test_')
       } catch (err) {
-        if (logger && typeof logger.warn === 'function') {
-          logger.warn(
-            'broadcastChannel',
-            'constructor',
-            'localStorage not available, communication disabled',
-            { error: err },
-          )
-        }
+        getLogger().warn(
+          'broadcastChannel',
+          'constructor',
+          'localStorage not available, communication disabled',
+          { error: err },
+        )
         // Set a flag or handle gracefully: disable communication
         ;(this as { communicationDisabled?: boolean }).communicationDisabled = true
       }
@@ -80,29 +78,61 @@ class SafeBroadcastChannel {
         this.cleanup()
       }
     } catch (err) {
-      logger.warn('broadcastChannel', 'postMessage', 'Failed to post message', { error: err })
+      getLogger().warn('broadcastChannel', 'postMessage', 'Failed to post message', { error: err })
     }
   }
 
   subscribe(callback: (message: Permit2Message) => void): () => void {
+    const parseMessage = (event: MessageEvent<Permit2Message> | StorageEvent): Permit2Message | undefined => {
+      let rawMessage: unknown
+      if ('data' in event) {
+        rawMessage = event.data
+      } else {
+        if (!event.key?.startsWith(this.channelName)) {
+          return undefined
+        }
+        const value = event.newValue
+        if (!value) {
+          return undefined
+        }
+        rawMessage = JSON.parse(value)
+      }
+
+      if (!rawMessage || typeof rawMessage !== 'object') {
+        return undefined
+      }
+      const maybeMessage = rawMessage as Partial<Permit2Message>
+      if (maybeMessage.type !== 'permit2Status') {
+        return undefined
+      }
+      const payload = maybeMessage.payload
+      if (!payload || typeof payload !== 'object') {
+        return undefined
+      }
+      const status = (payload as Partial<Permit2Message['payload']>).status
+      if (status !== 'idle' && status !== 'running' && status !== 'done' && status !== 'error') {
+        return undefined
+      }
+      return {
+        type: 'permit2Status',
+        payload: {
+          status,
+          address: (payload as Partial<Permit2Message['payload']>).address,
+          chainId: (payload as Partial<Permit2Message['payload']>).chainId,
+          tabId: (payload as Partial<Permit2Message['payload']>).tabId,
+        },
+      }
+    }
+
     const handleMessage = (event: MessageEvent<Permit2Message> | StorageEvent) => {
       try {
-        let message: Permit2Message
-        if ('data' in event) {
-          message = event.data
-        } else {
-          if (!event.key?.startsWith(this.channelName)) {
-            return undefined
-          }
-          const value = event.newValue
-          if (!value) {
-            return undefined
-          }
-          message = JSON.parse(value)
+        const message = parseMessage(event)
+        if (!message) {
+          return undefined
         }
 
-        // 过滤掉自己发送的消息
-        if (message.payload.tabId === this.tabId) {
+        // 过滤掉自己发送的消息（旧消息可能没有 tabId，缺失时按跨标签消息处理）
+        if (message.payload.tabId && message.payload.tabId === this.tabId) {
           return undefined
         }
 
@@ -110,26 +140,26 @@ class SafeBroadcastChannel {
       } catch (err) {
         // 增强异常日志，便于排查空 error
         if (!err || (typeof err === 'object' && Object.keys(err).length === 0)) {
-          logger.warn(
+          getLogger().warn(
             'broadcastChannel',
             'subscribe',
             'Error processing message: empty error object',
             { raw: err, typeof: typeof err },
           )
-          logger.debug(
+          getLogger().debug(
             'broadcastChannel',
             'subscribe',
             'Error processing message: empty error object',
             err,
           )
         } else {
-          logger.warn('broadcastChannel', 'subscribe', 'Error processing message', {
+          getLogger().warn('broadcastChannel', 'subscribe', 'Error processing message', {
             error: err,
             stack: err?.stack,
             message: err?.message,
             typeof: typeof err,
           })
-          logger.debug('broadcastChannel', 'subscribe', 'Error processing message', err)
+          getLogger().debug('broadcastChannel', 'subscribe', 'Error processing message', err)
         }
       }
       return undefined

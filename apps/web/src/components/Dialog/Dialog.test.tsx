@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom'
 import { Dialog, DialogButtonType } from 'components/Dialog/Dialog'
-import { fireEvent, render, screen } from 'test-utils/render'
+import { fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { Gap } from 'theme'
 
 const mockIcon = <>Mock Icon</>
@@ -25,8 +26,8 @@ const mockButtonsConfig = {
 }
 
 describe('<Dialog />', () => {
-  it('renders the Dialog component correctly', () => {
-    render(
+  it('renders the Dialog component correctly', async () => {
+    await renderAndFlush(
       <Dialog
         isVisible={true}
         icon={mockIcon}
@@ -48,8 +49,8 @@ describe('<Dialog />', () => {
     expect(screen.getByText('Right Button')).toBeInTheDocument()
   })
 
-  it('handles cancel button click', () => {
-    render(
+  it('handles cancel button click', async () => {
+    await renderAndFlush(
       <Dialog
         isVisible={true}
         icon={mockIcon}
@@ -65,8 +66,8 @@ describe('<Dialog />', () => {
     expect(mockOnCancel).toHaveBeenCalled()
   })
 
-  it('handles left button click', () => {
-    render(
+  it('handles left button click', async () => {
+    await renderAndFlush(
       <Dialog
         isVisible={true}
         icon={mockIcon}
@@ -82,8 +83,8 @@ describe('<Dialog />', () => {
     expect(mockLeftClick).toHaveBeenCalled()
   })
 
-  it('handles right button click', () => {
-    render(
+  it('handles right button click', async () => {
+    await renderAndFlush(
       <Dialog
         isVisible={true}
         icon={mockIcon}
@@ -99,8 +100,8 @@ describe('<Dialog />', () => {
     expect(mockRightClick).toHaveBeenCalled()
   })
 
-  it('renders no buttons if not provided', () => {
-    render(
+  it('renders no buttons if not provided', async () => {
+    await renderAndFlush(
       <Dialog
         isVisible={true}
         buttonsConfig={{}}
@@ -115,8 +116,8 @@ describe('<Dialog />', () => {
     expect(screen.queryByText('Right Button')).not.toBeInTheDocument()
   })
 
-  it('renders different button types', () => {
-    render(
+  it('renders different button types', async () => {
+    await renderAndFlush(
       <Dialog
         isVisible={true}
         buttonsConfig={{

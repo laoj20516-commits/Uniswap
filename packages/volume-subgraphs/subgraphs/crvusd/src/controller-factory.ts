@@ -86,7 +86,7 @@ export function handleAddMarket(event: AddMarketEvent): void {
   amm.save()
   LlammaTemplate.create(event.params.amm)
 
-  const policy = getOrCreatePolicy(event.params.monetary_policy)
+  getOrCreatePolicy(event.params.monetary_policy)
   MonetaryPolicyTemplate.create(event.params.monetary_policy)
 
   market.save()

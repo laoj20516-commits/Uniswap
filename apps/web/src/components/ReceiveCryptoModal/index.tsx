@@ -12,7 +12,7 @@ import { Modal } from 'uniswap/src/components/modals/Modal'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FORServiceProvider } from 'uniswap/src/features/fiatOnRamp/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 
 export function ReceiveCryptoModal() {
@@ -38,7 +38,7 @@ export function ReceiveCryptoModal() {
   })
 
   if (!account.address) {
-    logger.debug(
+    getLogger().debug(
       'ReceiveCryptoModal',
       'ReceiveCryptoModal',
       'Modal opened with invalid state. Closing modal.',

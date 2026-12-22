@@ -11,7 +11,6 @@ import { useBiometricName, useBiometricPrompt } from 'src/features/biometricsSet
 import { useLockScreenState } from 'src/features/lockScreen/hooks/useLockScreenState'
 import { Button, Flex, TouchableArea, flexStyles, useIsDarkMode } from 'ui/src'
 import { UNISWAP_MONO_LOGO_LARGE } from 'ui/src/assets'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { spacing, zIndexes } from 'ui/src/theme'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -120,11 +119,11 @@ const UnlockButton = memo(function UnlockButton(): JSX.Element {
   const onPress = useBiometricAuth()
 
   return (
-    <AnimatedFlex centered row px="$spacing24" entering={fadeIn} exiting={fadeOut}>
+    <Flex animation="fast" animateEnterExit="fadeInOut" centered row px="$spacing24">
       <Button icon={renderBiometricsIcon?.({})} size="large" emphasis="primary" variant="branded" onPress={onPress}>
         {t('common.button.unlock')}
       </Button>
-    </AnimatedFlex>
+    </Flex>
   )
 })
 

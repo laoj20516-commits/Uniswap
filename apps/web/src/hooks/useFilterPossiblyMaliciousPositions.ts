@@ -18,6 +18,17 @@ import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { hasURL } from 'utils/urlChecks'
 
+/** Prefer GraphQL symbol when it is a non-empty string; otherwise fall back to on-chain reads (see WEB symbol + `??` empty-string pitfall). */
+function pickTokenSymbolForUrlCheck(
+  gqlSymbol: string | null | undefined,
+  chainSymbol: string | undefined,
+): string | undefined {
+  if (gqlSymbol != null && gqlSymbol.trim() !== '') {
+    return gqlSymbol
+  }
+  return chainSymbol
+}
+
 function getUniqueAddressesFromPositions(positions: PositionDetails[]): string[] {
   return Array.from(
     new Set(
@@ -126,10 +137,18 @@ export function useFilterPossiblyMaliciousPositions(
         // prioritize the token entity from the list if it exists
         // if the token isn't in the list, then use the data returned from chain calls
         let urlSymbolCount = 0
-        if (hasURL(currency0Info?.currency?.symbol ?? addressesToSymbol[position.token0])) {
+        if (
+          hasURL(
+            pickTokenSymbolForUrlCheck(currency0Info?.currency?.symbol, addressesToSymbol[position.token0]),
+          )
+        ) {
           urlSymbolCount++
         }
-        if (hasURL(currency1Info?.currency?.symbol ?? addressesToSymbol[position.token1])) {
+        if (
+          hasURL(
+            pickTokenSymbolForUrlCheck(currency1Info?.currency?.symbol, addressesToSymbol[position.token1]),
+          )
+        ) {
           urlSymbolCount++
         }
         // if one token is in the list, then one token can have a url symbol

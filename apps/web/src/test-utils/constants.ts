@@ -25,7 +25,7 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FORCountry } from 'uniswap/src/features/fiatOnRamp/types'
 import { benignSafetyInfo } from 'uniswap/src/test/fixtures'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
-import { UseAccountReturnType } from 'wagmi'
+import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
 
 export const TEST_TOKEN_1 = new Token(
   1,
@@ -356,10 +356,11 @@ export const USDC_ARBITRUM_INFO: CurrencyInfo = {
   safetyInfo: benignSafetyInfo,
 }
 
-export const USE_DISCONNECTED_ACCOUNT = {
+/** Legacy name: includes `address` + mainnet (built from wagmi-shaped connected mock). */
+export const USE_DISCONNECTED_ACCOUNT = createMockAppAccountConnected({
   address: '0x52270d8234b864dcAC9947f510CE9275A8a116Db',
-  chainId: 1,
-} as unknown as UseAccountReturnType
+  chainId: UniverseChainId.Mainnet,
+})
 
 // Fiat On Ramp countries
 

@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "لم يتم العثور على الاسم",
   "tdp.noInfoAvailable": "لا توجد معلومات رمزية متاحة",
   "tdp.noTestnetSupportDescription": "بعض شبكات الاختبار لا تدعم تبادل الرموز أو إرسالها أو شرائها.",
-  "tdp.stats.unsupportedChainDescription": "إحصائيات ومخططات الرمز المميز لـ {{chain}} متاحة على {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "إحصائيات ومخططات الرمز المميز لـ {{chain}} متاحة على <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "لم يتم العثور على الرمز",
   "testnet.modal.swapDeepLink.description.toProdMode": "يتطلب هذا الإجراء تعطيل وضع الشبكة التجريبية. يمكن إعادة تمكين وضع الشبكة التجريبية في أي وقت ضمن الإعدادات.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "يتطلب هذا الإجراء تمكين وضع الشبكة التجريبية. لا تحمل الرموز الموجودة على الشبكات التجريبية أي قيمة حقيقية. يمكن تعطيل وضع الشبكة التجريبية في أي وقت ضمن الإعدادات.",

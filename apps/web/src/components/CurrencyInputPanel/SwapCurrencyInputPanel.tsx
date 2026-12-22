@@ -1,6 +1,6 @@
 import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { ReactComponent as DropDown } from 'assets/images/dropdown.svg'
 import { FiatValue } from 'components/CurrencyInputPanel/FiatValue'
 import { formatCurrencySymbol } from 'components/CurrencyInputPanel/utils'
@@ -11,7 +11,6 @@ import { StyledNumericalInput } from 'components/NumericalInput'
 import CurrencySearchModal from 'components/SearchModal/CurrencySearchModal'
 import { MouseoverTooltip } from 'components/Tooltip'
 import { AutoColumn } from 'components/deprecated/Column'
-import { RowBetween, RowFixed } from 'components/deprecated/Row'
 import { PrefetchBalancesWrapper } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
 import styled, { useTheme } from 'lib/styled-components'
@@ -336,7 +335,7 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                   animateShake={tooltipVisible}
                 >
                   <Aligner>
-                    <RowFixed>
+                    <Flex row position="relative" width="fit-content" alignItems="center">
                       <AnimatePresence>
                         <Flex
                           row
@@ -378,7 +377,7 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                           )}
                         </Flex>
                       </AnimatePresence>
-                    </RowFixed>
+                    </Flex>
                     {onCurrencySelect && <StyledDropDown selected={!!currency} />}
                   </Aligner>
                 </CurrencySelect>
@@ -387,7 +386,7 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
           </InputRow>
           {Boolean(!hideInput && !hideBalance) && (
             <FiatRow>
-              <RowBetween>
+              <Flex row width="100%" alignItems="center" justifyContent="space-between">
                 <LoadingOpacityContainer $loading={loading}>
                   {fiatValue && (
                     <FiatValue
@@ -398,7 +397,7 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                   )}
                 </LoadingOpacityContainer>
                 {account && !initialCurrencyLoading ? (
-                  <RowFixed style={{ height: '16px' }}>
+                  <Flex row position="relative" width="fit-content" alignItems="center" height={16}>
                     <ThemedText.DeprecatedBody
                       data-testid="balance-text"
                       color={theme.neutral2}
@@ -437,11 +436,11 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                         </Button>
                       </Trace>
                     ) : null}
-                  </RowFixed>
+                  </Flex>
                 ) : (
                   <span />
                 )}
-              </RowBetween>
+              </Flex>
             </FiatRow>
           )}
         </Container>

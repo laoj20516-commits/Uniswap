@@ -1,28 +1,38 @@
 import { ForwardedRef, forwardRef, memo, useMemo, useRef } from 'react'
 import { GestureResponderEvent, Linking } from 'react-native'
-import { styled, type ColorTokens, type TamaguiElement } from 'tamagui'
+import { styled, type TamaguiElement } from 'tamagui'
 import { Text, type TextProps } from 'ui/src/components/text'
 import { TouchableAreaFrame } from 'ui/src/components/touchable/TouchableArea/TouchableAreaFrame'
 import type { TouchableAreaProps } from 'ui/src/components/touchable/TouchableArea/types'
 import { getMaybeHoverColor } from 'ui/src/theme'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 
-type PropsFromText = Pick<
-  TextProps,
-  'textTransform' | 'allowFontScaling' | 'adjustsFontSizeToFit' | 'textAlign' | 'flex' | 'flexGrow' | 'flexShrink'
+/** Optional Text overrides; callers are not required to pass every Tamagui Text field. */
+type PropsFromText = Partial<
+  Pick<
+    TextProps,
+    'textTransform' | 'allowFontScaling' | 'adjustsFontSizeToFit' | 'textAlign' | 'flex' | 'flexGrow' | 'flexShrink'
+  >
 >
 
-type PropsFromTouchableArea = Pick<TouchableAreaProps, 'onPress' | 'disabled' | 'disabledStyle' | 'forceStyle'>
+type PropsFromTouchableArea = Partial<Pick<TouchableAreaProps, 'onPress' | 'disabled' | 'disabledStyle' | 'forceStyle'>>
+
+/** Explicit union so `color` stays typable with custom Tamagui `ColorTokens` / config. */
+export type TouchableTextLinkColorToken =
+  | '$neutral1'
+  | '$neutral2'
+  | '$neutral3'
+  | '$accent1'
+  | '$statusSuccess'
+  | '$statusWarning'
+  | '$statusCritical'
 
 type OwnProps = {
   children: string
   variant?: Extract<TextProps['variant'], 'buttonLabel1' | 'buttonLabel2' | 'buttonLabel3' | 'buttonLabel4'>
-  color?: Extract<
-    ColorTokens,
-    '$neutral1' | '$neutral2' | '$neutral3' | '$accent1' | '$statusSuccess' | '$statusWarning' | '$statusCritical'
-  >
+  color?: TouchableTextLinkColorToken
   link: string
   target?: TextProps['target']
   onlyUseText?: boolean
@@ -43,6 +53,8 @@ const touchableTextLinkFrameConfig = {
   hoverStyle: undefined,
   focusVisibleStyle: undefined,
   borderRadius: '$none',
+  animation: 'simple',
+  animateOnly: ['transform', 'opacity'],
 } as const
 
 // styled() options type is generic; cast via unknown to accept our config (variant, etc.) without using any
@@ -96,7 +108,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
       try {
         await Linking.openURL(link)
       } catch (error) {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: {
             file: 'TouchableTextLink',
             function: 'handleOnPressWithLink',

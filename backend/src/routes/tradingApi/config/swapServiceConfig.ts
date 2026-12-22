@@ -1,3 +1,5 @@
+import { parseServiceEnvBool } from '../../../services/config/parseServiceEnvBool.js'
+
 /**
  * Swap Service Configuration
  *
@@ -27,12 +29,12 @@ export interface SwapServiceConfig {
  * Default Swap Service Configuration
  */
 export const DEFAULT_SWAP_SERVICE_CONFIG: SwapServiceConfig = {
-  enableSimulation: process.env.SWAP_ENABLE_SIMULATION !== 'false',
-  enableGasPriceRefresh: process.env.SWAP_ENABLE_GAS_PRICE_REFRESH !== 'false',
-  gasPriceMultiplier: parseFloat(process.env.SWAP_GAS_PRICE_MULTIPLIER || '1.2'),
-  transactionTimeout: parseInt(process.env.SWAP_TRANSACTION_TIMEOUT || '30000', 10),
-  maxGasLimit: process.env.SWAP_MAX_GAS_LIMIT || '500000',
-  enablePermitValidation: process.env.SWAP_ENABLE_PERMIT_VALIDATION !== 'false',
+  enableSimulation: true,
+  enableGasPriceRefresh: true,
+  gasPriceMultiplier: 1.2,
+  transactionTimeout: 30000,
+  maxGasLimit: '500000',
+  enablePermitValidation: true,
 }
 
 /**
@@ -41,12 +43,26 @@ export const DEFAULT_SWAP_SERVICE_CONFIG: SwapServiceConfig = {
 export function loadSwapServiceConfig(): SwapServiceConfig {
   return {
     ...DEFAULT_SWAP_SERVICE_CONFIG,
-    enableSimulation: process.env.SWAP_ENABLE_SIMULATION !== 'false',
-    enableGasPriceRefresh: process.env.SWAP_ENABLE_GAS_PRICE_REFRESH !== 'false',
-    gasPriceMultiplier: parseFloat(process.env.SWAP_GAS_PRICE_MULTIPLIER || '1.2'),
-    transactionTimeout: parseInt(process.env.SWAP_TRANSACTION_TIMEOUT || '30000', 10),
-    maxGasLimit: process.env.SWAP_MAX_GAS_LIMIT || '500000',
-    enablePermitValidation: process.env.SWAP_ENABLE_PERMIT_VALIDATION !== 'false',
+    enableSimulation: parseServiceEnvBool(
+      'SWAP_ENABLE_SIMULATION',
+      DEFAULT_SWAP_SERVICE_CONFIG.enableSimulation
+    ),
+    enableGasPriceRefresh: parseServiceEnvBool(
+      'SWAP_ENABLE_GAS_PRICE_REFRESH',
+      DEFAULT_SWAP_SERVICE_CONFIG.enableGasPriceRefresh
+    ),
+    gasPriceMultiplier: parseFloat(
+      process.env.SWAP_GAS_PRICE_MULTIPLIER || String(DEFAULT_SWAP_SERVICE_CONFIG.gasPriceMultiplier)
+    ),
+    transactionTimeout: parseInt(
+      process.env.SWAP_TRANSACTION_TIMEOUT || String(DEFAULT_SWAP_SERVICE_CONFIG.transactionTimeout),
+      10
+    ),
+    maxGasLimit: process.env.SWAP_MAX_GAS_LIMIT || DEFAULT_SWAP_SERVICE_CONFIG.maxGasLimit,
+    enablePermitValidation: parseServiceEnvBool(
+      'SWAP_ENABLE_PERMIT_VALIDATION',
+      DEFAULT_SWAP_SERVICE_CONFIG.enablePermitValidation
+    ),
   }
 }
 

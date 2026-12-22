@@ -3,9 +3,11 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "uniswap": ["../uniswap"],
-      "uniswap/src/*": ["../uniswap/src/*"],
-      "uniswap/*": ["../uniswap/*"]
+      "uniswap": ["../../packages/uniswap"],
+      "uniswap/src/*": ["../../packages/uniswap/src/*"],
+      "uniswap/*": ["../../packages/uniswap/*"],
+      "wallet": ["."],
+      "wallet/*": ["./*"]
     },
     "types": [
       "chrome",
@@ -18,10 +20,6 @@
     "src/**/*.tsx",
     "src/**/*.json",
     "src/**/*.mts",
-    "../uniswap/src/**/*.ts",
-    "../uniswap/src/**/*.tsx",
-    "../uniswap/src/**/*.json",
-    "../uniswap/src/**/*.mts",
     "../../index.d.ts"
   ],
   "references": [
@@ -30,6 +28,9 @@
     },
     {
       "path": "../utilities"
+    },
+    {
+      "path": "../uniswap"
     }
   ]
 }

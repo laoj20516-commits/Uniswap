@@ -18,20 +18,21 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient } from '../graphql/client.js'
 import { getChainId } from '../graphql/client.js'
 import { Chain } from '../types/chain.js'
 import { HistoryDuration } from '../types/graphql.js'
 import type { LocalTokenDataSource, HistoricalPriceDataPointStructure } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { fetchPriceHistoryFromCoinGecko } from '../graphql/services/tokenMarketService.js'
 import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { GET_TOKEN_DAY_DATA_QUERY as GET_TOKEN_DAY_DATA_QUERY_V2, GET_TOKEN_DAY_DATA_SIMPLE_QUERY as GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2, GET_TOKEN_EXISTS_QUERY as GET_TOKEN_EXISTS_QUERY_V2, GET_TOKEN_TVL_QUERY as GET_TOKEN_TVL_QUERY_V2 } from '../graphql/queries/tokenQueries.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
+import { mirrorNativeTokenTimeSeriesToWrappedInPlace } from './mirrorHistoricalTokenSeriesNativeToWrapped.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -53,6 +54,27 @@ const subgraphSchemaCache = new Map<Chain, { supportsPriceUSD: boolean; supports
  */
 const errorCounts = new Map<string, number>()
 let firstErrorLogged = false
+const chainIdMismatchWarned = new Set<string>()
+
+function getCanonicalChainId(chain: Chain): number {
+  return getChainId(chain)
+}
+
+function warnChainIdMismatchOnce(chain: Chain, rawChainId: number | string | undefined, tokenAddress: string): void {
+  if (rawChainId == null) {return}
+  const canonicalChainId = getCanonicalChainId(chain)
+  const rawChainIdNumber = Number(rawChainId)
+  if (!Number.isFinite(rawChainIdNumber) || rawChainIdNumber !== canonicalChainId) {
+    const key = `${chain}:${tokenAddress.toLowerCase()}:${String(rawChainId)}->${canonicalChainId}`
+    if (chainIdMismatchWarned.has(key)) {return}
+    chainIdMismatchWarned.add(key)
+    getLogger().warn(
+      `Token chainId mismatch detected for ${chain}:${tokenAddress.substring(0, 8)}... (raw=${String(
+        rawChainId
+      )}, canonical=${canonicalChainId}). Using canonical chainId.`
+    )
+  }
+}
 
 /**
  * Check if subgraph supports priceUSD field (cached)
@@ -136,26 +158,26 @@ function loadConfig(): Config {
 
       // Validate numeric fields
       if (mergedConfig.batchSize <= 0) {
-        logger.warn(`Invalid batchSize in config: ${mergedConfig.batchSize}, using default: ${DEFAULT_CONFIG.batchSize}`)
+        getLogger().warn(`Invalid batchSize in config: ${mergedConfig.batchSize}, using default: ${DEFAULT_CONFIG.batchSize}`)
         mergedConfig.batchSize = DEFAULT_CONFIG.batchSize
       }
       if (mergedConfig.delayBetweenBatches < 0) {
-        logger.warn(`Invalid delayBetweenBatches in config: ${mergedConfig.delayBetweenBatches}, using default: ${DEFAULT_CONFIG.delayBetweenBatches}`)
+        getLogger().warn(`Invalid delayBetweenBatches in config: ${mergedConfig.delayBetweenBatches}, using default: ${DEFAULT_CONFIG.delayBetweenBatches}`)
         mergedConfig.delayBetweenBatches = DEFAULT_CONFIG.delayBetweenBatches
       }
       if (mergedConfig.maxDays <= 0 || mergedConfig.maxDays > 365) {
-        logger.warn(`Invalid maxDays in config: ${mergedConfig.maxDays}, using default: ${DEFAULT_CONFIG.maxDays}`)
+        getLogger().warn(`Invalid maxDays in config: ${mergedConfig.maxDays}, using default: ${DEFAULT_CONFIG.maxDays}`)
         mergedConfig.maxDays = DEFAULT_CONFIG.maxDays
       }
       if (mergedConfig.minDataPointsRequired < 0) {
-        logger.warn(`Invalid minDataPointsRequired in config: ${mergedConfig.minDataPointsRequired}, using default: ${DEFAULT_CONFIG.minDataPointsRequired}`)
+        getLogger().warn(`Invalid minDataPointsRequired in config: ${mergedConfig.minDataPointsRequired}, using default: ${DEFAULT_CONFIG.minDataPointsRequired}`)
         mergedConfig.minDataPointsRequired = DEFAULT_CONFIG.minDataPointsRequired
       }
 
       return mergedConfig
     }
   } catch (error) {
-    logger.warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}, using defaults`)
+    getLogger().warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}, using defaults`)
   }
 
   return DEFAULT_CONFIG
@@ -171,7 +193,7 @@ function loadExistingData(): Record<string, Record<string, HistoricalPriceDataPo
       return JSON.parse(dataContent) as Record<string, Record<string, HistoricalPriceDataPointStructure[]>>
     }
   } catch (error) {
-    logger.warn(`Failed to load existing data from ${HISTORICAL_PRICE_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing data from ${HISTORICAL_PRICE_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return {}
 }
@@ -261,7 +283,7 @@ async function findTokenId(
   // First try with GET_TOKEN_TVL_QUERY (includes priceUSD) to cache schema capabilities,
   // fallback to GET_TOKEN_EXISTS_QUERY if priceUSD is not supported
   // Note: We don't actually need priceUSD here, but checking helps cache schema info
-  let queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY_V2 : GET_TOKEN_TVL_QUERY_V2
+  const queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY_V2 : GET_TOKEN_TVL_QUERY_V2
   let retryWithSimplifiedQuery = false
 
   try {
@@ -277,11 +299,11 @@ async function findTokenId(
       if (errorMessagesText.includes('has no field') && errorMessagesText.includes('priceUSD')) {
         if (cachedSupportsPriceUSD === null) {
           setSubgraphSchemaCache(chain, false, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-          logger.debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
+          getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
         }
         retryWithSimplifiedQuery = true
       } else {
-        logger.debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessagesText}`)
+        getLogger().debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessagesText}`)
         return {
           found: false,
           errorType: 'SUBGRAPH_ERROR',
@@ -291,9 +313,9 @@ async function findTokenId(
     } else if (result.data?.token?.id) {
       if (cachedSupportsPriceUSD === null) {
         setSubgraphSchemaCache(chain, true, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-        logger.debug(`[Schema Cache] Cached: ${chain} supports priceUSD in Token`)
+        getLogger().debug(`[Schema Cache] Cached: ${chain} supports priceUSD in Token`)
       }
-      logger.debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+      getLogger().debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
       return {
         found: true,
         tokenId: result.data.token.id,
@@ -304,15 +326,15 @@ async function findTokenId(
     if (errorMessage.includes('has no field') && errorMessage.includes('priceUSD')) {
       if (cachedSupportsPriceUSD === null) {
         setSubgraphSchemaCache(chain, false, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-        logger.debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
+        getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
       }
       retryWithSimplifiedQuery = true
     } else {
-      logger.debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
+      getLogger().debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
       return {
         found: false,
         errorType: 'NETWORK_ERROR',
-        errorMessage: errorMessage,
+        errorMessage,
       }
     }
   }
@@ -320,7 +342,7 @@ async function findTokenId(
   // Retry with simplified query if needed
   if (retryWithSimplifiedQuery) {
     try {
-      logger.debug(`Retrying with GET_TOKEN_EXISTS_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+      getLogger().debug(`Retrying with GET_TOKEN_EXISTS_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
       const result = await chainClient.query({
         query: GET_TOKEN_EXISTS_QUERY_V2,
         variables: { tokenId: lowerAddress },
@@ -328,7 +350,7 @@ async function findTokenId(
       })
 
       if (result.errors && result.errors.length > 0) {
-        logger.debug(`GraphQL error in simplified query for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${result.errors.map(e => e.message).join('; ')}`)
+        getLogger().debug(`GraphQL error in simplified query for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${result.errors.map(e => e.message).join('; ')}`)
         return {
           found: false,
           errorType: 'SUBGRAPH_ERROR',
@@ -337,14 +359,14 @@ async function findTokenId(
       }
 
       if (result.data?.token?.id) {
-        logger.debug(`Token found (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+        getLogger().debug(`Token found (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
         return {
           found: true,
           tokenId: result.data.token.id,
         }
       }
     } catch (error) {
-      logger.debug(`Error in simplified query for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().debug(`Error in simplified query for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${error instanceof Error ? error.message : String(error)}`)
       return {
         found: false,
         errorType: 'NETWORK_ERROR',
@@ -353,7 +375,7 @@ async function findTokenId(
     }
   }
 
-  logger.debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+  getLogger().debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
   return {
     found: false,
     errorType: 'NOT_FOUND',
@@ -448,19 +470,19 @@ async function fetchTokenHistoricalPrice(
       result = await chainClient.query<any>({
         query: useSimpleQuery ? GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2 : GET_TOKEN_DAY_DATA_QUERY_V2,
         variables: {
-          tokenId: tokenId,
+          tokenId,
           days: Math.min(days, MAX_DAYS_TO_FETCH),
         },
         fetchPolicy: 'network-only',
       })
       dayData = result.data?.tokenDayDatas || []
-      logger.debug(`Query tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
+      getLogger().debug(`Query tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       if (errorMessage.includes('has no field') && errorMessage.includes('priceUSD')) {
         if (cachedSupportsPriceUSDInDayData === null) {
           setSubgraphSchemaCache(chain, getSubgraphSupportsPriceUSD(chain) ?? false, false)
-          logger.debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in tokenDayDatas`)
+          getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in tokenDayDatas`)
         }
         shouldRetryWithSimple = true
       } else {
@@ -472,28 +494,28 @@ async function fetchTokenHistoricalPrice(
     if (shouldRetryWithSimple) {
       try {
         if (cachedSupportsPriceUSDInDayData === null) {
-          logger.debug(`Retrying tokenDayDatas with GET_TOKEN_DAY_DATA_SIMPLE_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+          getLogger().debug(`Retrying tokenDayDatas with GET_TOKEN_DAY_DATA_SIMPLE_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
         }
         result = await chainClient.query<any>({
           query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2,
           variables: {
-            tokenId: tokenId,
+            tokenId,
             days: Math.min(days, MAX_DAYS_TO_FETCH),
           },
           fetchPolicy: 'network-only',
         })
         dayData = result.data?.tokenDayDatas || []
-        logger.debug(`Query tokenDayDatas (simplified) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
+        getLogger().debug(`Query tokenDayDatas (simplified) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
       } catch (retryError) {
         const errorMessage = retryError instanceof Error ? retryError.message : String(retryError)
-        logger.debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
+        getLogger().debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
         throw retryError
       }
     } else if (!useSimpleQuery && dayData.length > 0) {
       // Cache that this subgraph supports priceUSD in tokenDayDatas if we successfully queried with it
       if (cachedSupportsPriceUSDInDayData === null) {
         setSubgraphSchemaCache(chain, getSubgraphSupportsPriceUSD(chain) ?? true, true)
-        logger.debug(`[Schema Cache] Cached: ${chain} supports priceUSD in tokenDayDatas`)
+        getLogger().debug(`[Schema Cache] Cached: ${chain} supports priceUSD in tokenDayDatas`)
       }
     }
 
@@ -531,7 +553,7 @@ async function fetchTokenHistoricalPrice(
         // If timestamp normalization failed (null), skip this data point
         if (timestamp === null) {
           const dateValue = typeof day.date === 'number' ? day.date : parseInt(String(day.date), 10)
-          logger.warn(`Failed to normalize timestamp from date ${dateValue} for token ${tokenAddress}, skipping this data point`)
+          getLogger().warn(`Failed to normalize timestamp from date ${dateValue} for token ${tokenAddress}, skipping this data point`)
           return null
         }
         return {
@@ -545,7 +567,7 @@ async function fetchTokenHistoricalPrice(
     if (historicalPrice.length === 0) {
       const usedSimpleQuery = useSimpleQuery || shouldRetryWithSimple
       if (usedSimpleQuery) {
-        logger.debug(`Subgraph for ${chain} (chainId: ${chainId}) does not support priceUSD field in tokenDayDatas. Query returned ${dayData.length} records but no priceUSD data available. Falling back to CoinGecko API (free tier: 30 calls/minute)...`)
+        getLogger().debug(`Subgraph for ${chain} (chainId: ${chainId}) does not support priceUSD field in tokenDayDatas. Query returned ${dayData.length} records but no priceUSD data available. Falling back to CoinGecko API (free tier: 30 calls/minute)...`)
 
         // Fallback to CoinGecko API (free tier: 30 calls/minute, 10,000 calls/month)
         try {
@@ -559,15 +581,15 @@ async function fetchTokenHistoricalPrice(
               .slice(0, requestedDays) // Limit to requested days
 
             if (filteredHistory.length > 0) {
-              logger.debug(`Successfully fetched ${filteredHistory.length} price data points from CoinGecko for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+              getLogger().debug(`Successfully fetched ${filteredHistory.length} price data points from CoinGecko for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
               return {
                 data: filteredHistory,
               }
             }
           }
-          logger.debug(`CoinGecko API returned no data for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+          getLogger().debug(`CoinGecko API returned no data for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
         } catch (coinGeckoError) {
-          logger.debug(`CoinGecko API fallback failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${coinGeckoError instanceof Error ? coinGeckoError.message : String(coinGeckoError)}`)
+          getLogger().debug(`CoinGecko API fallback failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${coinGeckoError instanceof Error ? coinGeckoError.message : String(coinGeckoError)}`)
         }
 
         return {
@@ -578,7 +600,7 @@ async function fetchTokenHistoricalPrice(
           },
         }
       } else {
-        logger.debug(`Query returned ${dayData.length} records for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... but all priceUSD values are null, zero, or invalid`)
+        getLogger().debug(`Query returned ${dayData.length} records for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... but all priceUSD values are null, zero, or invalid`)
         return {
           data: [],
           error: {
@@ -589,7 +611,7 @@ async function fetchTokenHistoricalPrice(
       }
     }
 
-    logger.debug(`Successfully extracted ${historicalPrice.length} valid price data points from ${dayData.length} tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+    getLogger().debug(`Successfully extracted ${historicalPrice.length} valid price data points from ${dayData.length} tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
 
     return {
       data: historicalPrice,
@@ -608,17 +630,17 @@ async function fetchTokenHistoricalPrice(
       if (apolloError.graphQLErrors && apolloError.graphQLErrors.length > 0) {
         errorType = 'SUBGRAPH_ERROR'
         errorMessage = `GraphQL error: ${graphQLErrors}`
-        logger.debug(`GraphQL error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`GraphQL error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       } else if (apolloError.networkError) {
         const networkErrorMsg = networkError
         if (networkErrorMsg.includes('timeout') || networkErrorMsg.includes('ECONNREFUSED') || networkErrorMsg.includes('ENOTFOUND')) {
           errorType = 'NETWORK_ERROR'
           errorMessage = `Subgraph unavailable: ${networkErrorMsg}`
-          logger.debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+          getLogger().debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
         } else {
           errorType = 'NETWORK_ERROR'
           errorMessage = `Network error: ${networkErrorMsg}`
-          logger.debug(`Network error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+          getLogger().debug(`Network error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
         }
       }
 
@@ -634,12 +656,12 @@ async function fetchTokenHistoricalPrice(
       let errorType: 'NOT_FOUND' | 'SUBGRAPH_ERROR' | 'NETWORK_ERROR' | 'UNKNOWN' = 'UNKNOWN'
       if (errorMessage.includes('timeout') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('ENOTFOUND')) {
         errorType = 'NETWORK_ERROR'
-        logger.debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       } else if (errorMessage.includes('GraphQL') || errorMessage.includes('query')) {
         errorType = 'SUBGRAPH_ERROR'
-        logger.debug(`GraphQL error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`GraphQL error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       } else {
-        logger.debug(`Error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`Error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       }
 
       return {
@@ -712,25 +734,25 @@ function calculateStatistics(
  * Log statistics
  */
 function logStatistics(stats: Statistics): void {
-  logger.info('\n=== Statistics ===')
-  logger.info(`Total tokens processed: ${stats.totalTokens}`)
-  logger.info(`Tokens with data: ${stats.tokensWithData}`)
-  logger.info(`Tokens without data: ${stats.tokensWithoutData}`)
-  logger.info(`Total data points: ${stats.totalDataPoints}`)
+  getLogger().info('\n=== Statistics ===')
+  getLogger().info(`Total tokens processed: ${stats.totalTokens}`)
+  getLogger().info(`Tokens with data: ${stats.tokensWithData}`)
+  getLogger().info(`Tokens without data: ${stats.tokensWithoutData}`)
+  getLogger().info(`Total data points: ${stats.totalDataPoints}`)
   if (stats.errors > 0) {
-    logger.info(`Errors: ${stats.errors}`)
+    getLogger().info(`Errors: ${stats.errors}`)
   }
   if (stats.notFound > 0) {
-    logger.info(`Not found in subgraph: ${stats.notFound}`)
+    getLogger().info(`Not found in subgraph: ${stats.notFound}`)
   }
   if (stats.subgraphErrors > 0) {
-    logger.info(`Subgraph errors: ${stats.subgraphErrors}`)
+    getLogger().info(`Subgraph errors: ${stats.subgraphErrors}`)
   }
-  logger.info('\nBy chain:')
+  getLogger().info('\nBy chain:')
   for (const [chainId, chainStats] of Object.entries(stats.chains)) {
-    logger.info(`  Chain ${chainId}: ${chainStats.tokens} tokens, ${chainStats.dataPoints} data points`)
+    getLogger().info(`  Chain ${chainId}: ${chainStats.tokens} tokens, ${chainStats.dataPoints} data points`)
   }
-  logger.info('==================\n')
+  getLogger().info('==================\n')
 }
 
 /**
@@ -738,8 +760,8 @@ function logStatistics(stats: Statistics): void {
  */
 async function generateHistoricalPriceData(): Promise<void> {
   const config = loadConfig()
-  logger.info('Starting historical price data generation...')
-  logger.info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}`)
+  getLogger().info('Starting historical price data generation...')
+  getLogger().info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}`)
 
   // Load existing data if incremental update is enabled
   const existingData = config.incrementalUpdate ? loadExistingData() : {}
@@ -748,7 +770,7 @@ async function generateHistoricalPriceData(): Promise<void> {
   // Load local tokens
   const tokens = getLocalTokens()
   if (tokens.length === 0) {
-    logger.error('No tokens found in localTokens.json')
+    getLogger().error('No tokens found in localTokens.json')
     process.exit(1)
   }
 
@@ -760,7 +782,7 @@ async function generateHistoricalPriceData(): Promise<void> {
 
     if (config.chains) {
       const chain = token.chain as Chain
-      const chainId = token.chainId || getChainId(chain)
+      const chainId = getCanonicalChainId(chain)
       const chainIdStr = String(chainId)
       const chainName = chain
 
@@ -781,7 +803,7 @@ async function generateHistoricalPriceData(): Promise<void> {
     ? filteredTokens.filter((token: LocalTokenDataSource) => {
         const chain = token.chain as Chain
         const address = token.address
-        const chainId = token.chainId || getChainId(chain)
+        const chainId = getCanonicalChainId(chain)
 
         if (!chain || !address || !chainId) {
           return false
@@ -796,8 +818,8 @@ async function generateHistoricalPriceData(): Promise<void> {
     tokensNeedingUpdate = tokensNeedingUpdate.sort((a: LocalTokenDataSource, b: LocalTokenDataSource) => {
       const chainA = a.chain as Chain
       const chainB = b.chain as Chain
-      const chainIdA = String(a.chainId || getChainId(chainA))
-      const chainIdB = String(b.chainId || getChainId(chainB))
+      const chainIdA = String(getCanonicalChainId(chainA))
+      const chainIdB = String(getCanonicalChainId(chainB))
       const chainNameA = chainA
       const chainNameB = chainB
 
@@ -811,12 +833,12 @@ async function generateHistoricalPriceData(): Promise<void> {
     })
   }
 
-  logger.info(
+  getLogger().info(
     `Found ${tokens.length} total tokens, ${filteredTokens.length} after filtering, ${tokensNeedingUpdate.length} need update`
   )
 
   if (tokensNeedingUpdate.length === 0) {
-    logger.info('No tokens need updating. Exiting.')
+    getLogger().info('No tokens need updating. Exiting.')
     return
   }
 
@@ -842,7 +864,7 @@ async function generateHistoricalPriceData(): Promise<void> {
   let skippedCount = 0
   let errorCount = 0
   let notFoundCount = 0
-  let subgraphErrorCount = 0
+  const subgraphErrorCount = 0
   let firstErrorSample: { chain: string; address: string; error: any; errorType: string } | null = null
 
   // Process tokens in batches
@@ -852,18 +874,19 @@ async function generateHistoricalPriceData(): Promise<void> {
     const totalBatches = Math.ceil(tokensNeedingUpdate.length / config.batchSize)
 
     if (!config.progressBar || !progressBar) {
-      logger.info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} tokens)`)
+      getLogger().info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} tokens)`)
     }
 
     const batchPromises = batch.map(async (token: LocalTokenDataSource): Promise<{ historicalData: HistoricalPriceDataPointStructure[]; fetchError: { type: 'NETWORK_ERROR' | 'UNKNOWN' | 'NOT_FOUND'; message: string } | null } | undefined> => {
       try {
         const chain = token.chain as Chain
         const address = token.address
-        const chainId = token.chainId || getChainId(chain)
+        const chainId = getCanonicalChainId(chain)
 
         if (!chain || !address || !chainId) {
           return { historicalData: [], fetchError: { type: 'NOT_FOUND', message: 'Token not found' } }
         }
+        warnChainIdMismatchOnce(chain, token.chainId, address)
 
         // Fetch historical price data
         let historicalData: HistoricalPriceDataPointStructure[] = []
@@ -944,10 +967,10 @@ async function generateHistoricalPriceData(): Promise<void> {
           }
 
           updatedCount++
-          logger.debug(`Successfully fetched ${historicalData.length} price data points for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
+          getLogger().debug(`Successfully fetched ${historicalData.length} price data points for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
         } else {
           skippedCount++
-          logger.debug(`No historical price data available for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
+          getLogger().debug(`No historical price data available for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
         }
 
         processedCount++
@@ -963,7 +986,7 @@ async function generateHistoricalPriceData(): Promise<void> {
         }
       } catch (error) {
         errorCount++
-        logger.warn(`Error processing token ${token.address}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().warn(`Error processing token ${token.address}: ${error instanceof Error ? error.message : String(error)}`)
 
         processedCount++
         if (config.progressBar && progressBar) {
@@ -998,7 +1021,16 @@ async function generateHistoricalPriceData(): Promise<void> {
     const dir = path.dirname(HISTORICAL_PRICE_PATH)
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
-      logger.debug(`Created directory: ${dir}`)
+      getLogger().debug(`Created directory: ${dir}`)
+    }
+
+    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(
+      historicalPriceData as unknown as Record<string, Record<string, unknown[]>>,
+    )
+    if (mirrorResult.keysWritten > 0) {
+      getLogger().info(
+        `Mirrored native historical price to wrapped-native keys: ${mirrorResult.keysWritten} chain(s) updated`,
+      )
     }
 
     fs.writeFileSync(
@@ -1006,7 +1038,7 @@ async function generateHistoricalPriceData(): Promise<void> {
       JSON.stringify(historicalPriceData, null, 2),
       'utf-8'
     )
-    logger.info(`Successfully saved historical price data to ${HISTORICAL_PRICE_PATH}`)
+    getLogger().info(`Successfully saved historical price data to ${HISTORICAL_PRICE_PATH}`)
 
     // Calculate statistics
     const stats = calculateStatistics(
@@ -1024,21 +1056,21 @@ async function generateHistoricalPriceData(): Promise<void> {
 
     // Log error summary if there were errors
     if (errorCounts.size > 0) {
-      logger.info('\n=== Error Summary ===')
+      getLogger().info('\n=== Error Summary ===')
       const sortedErrors = Array.from(errorCounts.entries())
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10) // Top 10 most common errors
       for (const [errorKey, count] of sortedErrors) {
-        logger.info(`  ${errorKey}: ${count} occurrences`)
+        getLogger().info(`  ${errorKey}: ${count} occurrences`)
       }
-      logger.info('====================\n')
+      getLogger().info('====================\n')
     }
   } catch (error) {
-    logger.error(`Error saving historical price data: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error saving historical price data: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 
-  logger.info('Historical price data generation completed!')
+  getLogger().info('Historical price data generation completed!')
 }
 
 // Run the script if executed directly
@@ -1048,7 +1080,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href || import.meta.url.e
       process.exit(0)
     })
     .catch((error) => {
-      logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
       process.exit(1)
     })
 }

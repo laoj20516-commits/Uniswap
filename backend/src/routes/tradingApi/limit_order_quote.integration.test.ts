@@ -1,3 +1,4 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /**
  * Integration tests for POST /v1/limit_order_quote.
  * Asserts 200 response with encodedOrder non-empty and orderInfo.reactor non-zero.
@@ -5,59 +6,51 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toHaveProperty: (prop: string) => void
-  toMatch: (pattern: RegExp | string) => void
-  toEqual: (expected: any) => void
-  toBeGreaterThan: (n: number) => void
-  not: { toEqual: (expected: any) => void }
-}
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-  requireActual: (module: string) => any
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-
-jest.mock('../../services/quoteService.js', () => ({
-  generateQuote: jest.fn(),
-}))
-
-jest.mock('../../services/quoteService.blockchain.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.blockchain.js') as any
-  return { ...actual, getTokenInfo: jest.fn() }
-})
-
-jest.mock('../../services/quoteService.orderUtils.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.orderUtils.js') as any
-  return { ...actual, generateLimitOrderQuote: jest.fn() }
-})
-
-jest.mock('../../services/quoteService.addresses.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.addresses.js') as any
-  return { ...actual, getChainAddresses: jest.fn() }
-})
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
 
-import tradingApiRouter from './index.js'
-import { generateQuote } from '../../services/quoteService.js'
-import { getTokenInfo } from '../../services/quoteService.blockchain.js'
-import { generateLimitOrderQuote } from '../../services/quoteService.orderUtils.js'
-import { getChainAddresses } from '../../services/quoteService.addresses.js'
 import type { ClassicQuoteData, LimitOrderQuoteData } from '../../services/quoteService.types.js'
 import type { LimitOrderQuoteResponse } from '../../types/tradingApi.js'
 
-const mockGenerateQuote = generateQuote as jest.Mock
-const mockGetTokenInfo = getTokenInfo as jest.Mock
-const mockGenerateLimitOrderQuote = generateLimitOrderQuote as jest.Mock
-const mockGetChainAddresses = getChainAddresses as jest.Mock
+jest.mock('../../services/quoteService.js', () => ({
+  generateQuote: jest.fn(),
+}))
+
+jest.mock('../../services/quoteService.blockchain.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../services/quoteService.blockchain.js'),
+  getTokenInfo: jest.fn(),
+}))
+
+jest.mock('../../services/quoteService.orderUtils.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../services/quoteService.orderUtils.js'),
+  generateLimitOrderQuote: jest.fn(),
+}))
+
+jest.mock('../../services/quoteService.addresses.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../services/quoteService.addresses.js'),
+  getChainAddresses: jest.fn(),
+}))
+
+import * as quoteService from '../../services/quoteService.js'
+import * as quoteBlockchain from '../../services/quoteService.blockchain.js'
+import * as orderUtils from '../../services/quoteService.orderUtils.js'
+import * as quoteAddresses from '../../services/quoteService.addresses.js'
+import tradingApiRouter from './index.js'
+
+const mockGenerateQuote = quoteService.generateQuote as jest.MockedFunction<typeof quoteService.generateQuote>
+const mockGetTokenInfo = quoteBlockchain.getTokenInfo as jest.MockedFunction<typeof quoteBlockchain.getTokenInfo>
+const mockGenerateLimitOrderQuote = orderUtils.generateLimitOrderQuote as jest.MockedFunction<
+  typeof orderUtils.generateLimitOrderQuote
+>
+const mockGetChainAddresses = quoteAddresses.getChainAddresses as jest.MockedFunction<
+  typeof quoteAddresses.getChainAddresses
+>
 
 const MOCK_REACTOR = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
 const MOCK_PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'

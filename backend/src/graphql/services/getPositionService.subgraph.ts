@@ -6,8 +6,9 @@
  * GraphQL client, queries, retry logic, and conversion rules as the GraphQL layer.
  */
 
-import logger from '../../utils/logger.js'
-import { createChainApolloClient, type ChainApolloClientOptions } from '../client.js'
+import { getLogger } from '../../utils/logger.js'
+import { createChainApolloClient } from '../client.js'
+import type { ChainApolloClientOptions } from '../chainApolloClientOptionsFromContext.js'
 import { getChainFromChainId } from '../../constants/chainAddresses.js'
 import { AddressValidator } from '../utils/validation.js'
 import {
@@ -91,7 +92,7 @@ function convertV2SubgraphToPosition(
 ): Position | null {
   if (!pair) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V2 subgraph pair data is null', { chainId, owner, pairAddress })
+      getLogger().debug('GetPosition: V2 subgraph pair data is null', { chainId, owner, pairAddress })
     }
     return null
   }
@@ -99,7 +100,7 @@ function convertV2SubgraphToPosition(
   const chain = getChainFromChainId(chainId)
   if (!pair.token0 || !pair.token1) {
     if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: V2 subgraph pair missing token0 or token1', {
+      getLogger().warn('GetPosition: V2 subgraph pair missing token0 or token1', {
         chainId,
         chain,
         owner,
@@ -135,13 +136,13 @@ function convertV3SubgraphToPosition(
 ): Position | null {
   if (!positionData) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V3 subgraph position data is null', { chainId, owner, tokenId })
+      getLogger().debug('GetPosition: V3 subgraph position data is null', { chainId, owner, tokenId })
     }
     return null
   }
   if (!positionData.pool) {
     if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: V3 subgraph position missing pool data', {
+      getLogger().warn('GetPosition: V3 subgraph position missing pool data', {
         chainId,
         owner,
         tokenId,
@@ -154,7 +155,7 @@ function convertV3SubgraphToPosition(
   const chain = getChainFromChainId(chainId)
   if (!positionData.pool.token0 || !positionData.pool.token1) {
     if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: V3 subgraph pool missing token0 or token1', {
+      getLogger().warn('GetPosition: V3 subgraph pool missing token0 or token1', {
         chainId,
         chain,
         owner,
@@ -208,7 +209,7 @@ function convertV4SubgraphToPosition(
 ): Position | null {
   if (!positionData) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V4 subgraph position data is null', { chainId, owner, tokenId })
+      getLogger().debug('GetPosition: V4 subgraph position data is null', { chainId, owner, tokenId })
     }
     return null
   }
@@ -233,10 +234,10 @@ export async function fetchPositionFromSubgraph(
 ): Promise<Position | null> {
   const chain = getChainFromChainId(chainId)
 
-  if (!config.useSubgraph) return null
+  if (!config.useSubgraph) {return null}
   if (!chain) {
     if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: Unsupported chainId for subgraph query', {
+      getLogger().warn('GetPosition: Unsupported chainId for subgraph query', {
         chainId,
         owner,
         tokenId,
@@ -288,7 +289,7 @@ export async function fetchPositionFromSubgraph(
       ).catch(() => null)
 
       if (result?.data?.position) {
-        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) return null
+        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) {return null}
         position = convertV3SubgraphToPosition(result.data.position, chainId, owner, tokenId, config)
       }
     } else if (tokenId && (!protocolVersion || protocolVersion === ProtocolVersion.V4)) {
@@ -309,7 +310,7 @@ export async function fetchPositionFromSubgraph(
       ).catch(() => null)
 
       if (result?.data?.position) {
-        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) return null
+        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) {return null}
         position = convertV4SubgraphToPosition(result.data.position, chainId, owner, tokenId, config)
       }
     }
@@ -317,7 +318,7 @@ export async function fetchPositionFromSubgraph(
     return position
   } catch (error) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Shared subgraph query error', {
+      getLogger().debug('GetPosition: Shared subgraph query error', {
         chainId,
         chain,
         owner,

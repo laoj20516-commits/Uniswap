@@ -9,7 +9,6 @@ import { useExploreTokenContextMenu } from 'src/components/explore/hooks'
 import { TokenMetadata } from 'src/components/tokens/TokenMetadata'
 import { disableOnPress } from 'src/utils/disableOnPress'
 import { Flex, FlexProps, Text, TouchableArea } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { spacing } from 'ui/src/theme'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { RelativeChange } from 'uniswap/src/components/RelativeChange/RelativeChange'
@@ -22,7 +21,7 @@ import {
   currencyIdToAddress,
   currencyIdToChain,
 } from 'uniswap/src/utils/currencyId'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { TokenMetadataDisplayType } from 'wallet/src/features/wallet/types'
 
 interface TokenItemProps {
@@ -109,7 +108,7 @@ export const TokenItem = memo(function _TokenItem({
     <ContextMenu actions={menuActions} onPress={onContextMenuPress}>
       <TouchableArea testID={`token-item-${name}`} onLongPress={disableOnPress} onPress={onPress}>
         {overlay}
-        <AnimatedFlex grow row alignItems="center" gap="$spacing12" px="$spacing24" py="$spacing8" {...containerProps}>
+        <Flex grow row alignItems="center" gap="$spacing12" px="$spacing24" py="$spacing8" {...containerProps}>
           <Flex centered row gap="$spacing4">
             {!hideNumberedList && (
               <Flex minWidth={spacing.spacing16} mr="$spacing8">
@@ -143,7 +142,7 @@ export const TokenItem = memo(function _TokenItem({
               <RelativeChange change={pricePercentChange24h} variant="body2" />
             </TokenMetadata>
           </Flex>
-        </AnimatedFlex>
+        </Flex>
       </TouchableArea>
     </ContextMenu>
   )

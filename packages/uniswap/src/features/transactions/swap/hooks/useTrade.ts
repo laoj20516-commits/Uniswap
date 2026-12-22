@@ -1,5 +1,6 @@
-import { TradeType } from '@uniswap/sdk-core'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
+import { type MutableRefObject, useEffect, useMemo, useRef, useState } from 'react'
+import type { DiscriminatedQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
 import { useTradingApiQuoteQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiQuoteQuery'
 import { TradeType as TradingApiTradeType } from 'uniswap/src/data/tradingApi/__generated__/index'
@@ -20,11 +21,11 @@ import {
   useQuoteSlippageParams,
   validateTrade,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
+import { GasEstimate, type GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areCurrencyIdsEqual, currencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 import { ONE_SECOND_MS, inXMinutesUnix } from 'utilities/src/time/time'
 
@@ -39,6 +40,135 @@ export const API_RATE_LIMIT_ERROR = 'TOO_MANY_REQUESTS'
 const UNCONNECTED_ADDRESS = '0xAAAA44272dc658575Ba38f43C438447dDED45358'
 
 const DEFAULT_SWAP_VALIDITY_TIME_MINS = 30
+
+function logUseTradeQuoteSideEffects(
+  error: Error | null | undefined,
+  data: DiscriminatedQuoteResponse | undefined,
+  isUSDQuote: boolean | undefined,
+  quoteRequestArgs: Parameters<typeof useTradingApiQuoteQuery>[0]['params'] | undefined,
+): void {
+  if (error && (!isMobileApp || !(error instanceof FetchError)) && !isUSDQuote) {
+    getLogger().error(error, { tags: { file: 'useTrade', function: 'quote' }, extra: { ...quoteRequestArgs } })
+  }
+  if (data && !data.quote) {
+    getLogger().error(new Error('Unexpected empty Trading API response'), {
+      tags: { file: 'useTrade', function: 'quote' },
+      extra: { quoteRequestArgs },
+    })
+  }
+}
+
+function gasEstimatesFromDiscriminatedQuote(
+  data: DiscriminatedQuoteResponse | undefined,
+  activeGasStrategy: GasStrategy,
+): GasFeeEstimates | undefined {
+  const quoteGasEstimates = data?.quote && 'gasEstimates' in data.quote ? data.quote.gasEstimates : undefined
+  if (!Array.isArray(quoteGasEstimates) || quoteGasEstimates.length === 0) {
+    return undefined
+  }
+  const activeGasEstimate = quoteGasEstimates.find((e: GasEstimate) =>
+    areEqualGasStrategies(e.strategy, activeGasStrategy),
+  )
+  if (!activeGasEstimate) {
+    return undefined
+  }
+  return {
+    activeEstimate: activeGasEstimate,
+    shadowEstimates: quoteGasEstimates.filter((e: GasEstimate) => e !== activeGasEstimate),
+  }
+}
+
+type UseTradeMemoBuildArgs = {
+  error: Error | null | undefined
+  data: DiscriminatedQuoteResponse | undefined
+  currencyIn: Currency | null | undefined
+  currencyOut: Currency | null | undefined
+  amount: CurrencyAmount<Currency> | null | undefined
+  tradeType: TradeType
+  isLoading: boolean
+  isFetching: boolean
+  isDebouncing: boolean | undefined
+  isUSDQuote: boolean | undefined
+  activeGasStrategy: GasStrategy
+  quoteRequestArgs: Parameters<typeof useTradingApiQuoteQuery>[0]['params'] | undefined
+  errorRef: MutableRefObject<Error | null>
+  indicativeTrade: TradeWithStatus['indicativeTrade']
+  indicativeIsLoading: boolean
+}
+
+function buildUseTradeMemoResult(p: UseTradeMemoBuildArgs): TradeWithStatus {
+  logUseTradeQuoteSideEffects(p.error, p.data, p.isUSDQuote, p.quoteRequestArgs)
+  const gasEstimates = gasEstimatesFromDiscriminatedQuote(p.data, p.activeGasStrategy)
+
+  if (!p.data?.quote || !p.currencyIn || !p.currencyOut) {
+    return {
+      isLoading: p.isLoading,
+      isFetching: p.isFetching,
+      trade: null,
+      indicativeTrade: p.isLoading ? p.indicativeTrade : undefined,
+      isIndicativeLoading: p.indicativeIsLoading,
+      error: p.errorRef.current,
+      gasEstimates,
+    }
+  }
+
+  const formattedTrade = transformTradingApiResponseToTrade({
+    currencyIn: p.currencyIn,
+    currencyOut: p.currencyOut,
+    tradeType: p.tradeType,
+    deadline: inXMinutesUnix(DEFAULT_SWAP_VALIDITY_TIME_MINS), // TODO(MOB-3050): set deadline as `quoteRequestArgs.deadline`
+    data: p.data,
+  })
+
+  if (!formattedTrade) {
+    return {
+      isLoading: p.isLoading,
+      isFetching: p.isFetching,
+      trade: null,
+      indicativeTrade: undefined,
+      isIndicativeLoading: false,
+      error: new Error('Unable to validate trade'),
+      gasEstimates,
+    }
+  }
+
+  const exactCurrencyField = p.tradeType === TradeType.EXACT_INPUT ? CurrencyField.INPUT : CurrencyField.OUTPUT
+
+  // USD spot / Buy 参考价：轮询与路由解析之间易出现瞬时 trade↔form 不一致；validateTrade 已安全丢弃（返回 null），勿打 WARN 刷屏（见 tradingApi#validateTrade 注释）。
+  const logValidateMismatch = !p.isFetching && !p.isDebouncing && !p.isUSDQuote
+
+  const trade = validateTrade({
+    trade: formattedTrade,
+    currencyIn: p.currencyIn,
+    currencyOut: p.currencyOut,
+    exactAmount: p.amount,
+    exactCurrencyField,
+    logMismatch: logValidateMismatch,
+    skipExactAmountMatch: Boolean(p.isUSDQuote),
+  })
+
+  if (trade === null) {
+    return {
+      isLoading: p.isLoading,
+      isFetching: p.isFetching,
+      trade: null,
+      indicativeTrade: undefined,
+      isIndicativeLoading: false,
+      error: new Error('Unable to validate trade'),
+      gasEstimates,
+    }
+  }
+
+  return {
+    isLoading: Boolean(p.isDebouncing || p.isLoading),
+    isFetching: p.isFetching,
+    trade,
+    indicativeTrade: p.indicativeTrade,
+    isIndicativeLoading: p.indicativeIsLoading,
+    error: p.error ?? null,
+    gasEstimates,
+  }
+}
 
 export function useTrade({
   account,
@@ -175,7 +305,7 @@ export function useTrade({
 
     // log end of fetching
     if (fetchStatus === 'idle' && lastReqStart) {
-      logger.info('useTrade', 'useTrade', 'Quote Latency', {
+      getLogger().info('useTrade', 'useTrade', 'Quote Latency', {
         quoteLatency: Date.now() - lastReqStart,
         chainIdIn: tokenInChainId,
         chainIdOut: tokenOutChainId,
@@ -207,90 +337,26 @@ export function useTrade({
 
   /***** Format `trade` type, add errors if needed.  ******/
 
-  return useMemo(() => {
-    // Error logging
-    // We use DataDog to catch network errors on Mobile
-    if (error && (!isMobileApp || !(error instanceof FetchError)) && !isUSDQuote) {
-      logger.error(error, { tags: { file: 'useTrade', function: 'quote' }, extra: { ...quoteRequestArgs } })
-    }
-
-    if (data && !data.quote) {
-      logger.error(new Error('Unexpected empty Trading API response'), {
-        tags: { file: 'useTrade', function: 'quote' },
-        extra: {
-          quoteRequestArgs,
-        },
-      })
-    }
-
-    let gasEstimates: GasFeeEstimates | undefined
-    const quoteGasEstimates = data?.quote && 'gasEstimates' in data.quote ? data.quote.gasEstimates : undefined
-    if (Array.isArray(quoteGasEstimates) && quoteGasEstimates.length > 0) {
-      // Only classic quotes include gasEstimates
-      const activeGasEstimate = quoteGasEstimates.find((e: GasEstimate) =>
-        areEqualGasStrategies(e.strategy, activeGasStrategy),
-      )
-      gasEstimates = activeGasEstimate
-        ? {
-            activeEstimate: activeGasEstimate,
-            shadowEstimates: quoteGasEstimates.filter((e: GasEstimate) => e !== activeGasEstimate),
-          }
-        : undefined
-    }
-
-    if (!data?.quote || !currencyIn || !currencyOut) {
-      return {
+  return useMemo(
+    () =>
+      buildUseTradeMemoResult({
+        error,
+        data,
+        currencyIn,
+        currencyOut,
+        amount,
+        tradeType,
         isLoading,
         isFetching,
-        trade: null,
-        indicativeTrade: isLoading ? indicative.trade : undefined,
-        isIndicativeLoading: indicative.isLoading,
-        error: errorRef.current,
-        gasEstimates,
-      }
-    }
-
-    const formattedTrade = transformTradingApiResponseToTrade({
-      currencyIn,
-      currencyOut,
-      tradeType,
-      deadline: inXMinutesUnix(DEFAULT_SWAP_VALIDITY_TIME_MINS), // TODO(MOB-3050): set deadline as `quoteRequestArgs.deadline`
-      data,
-    })
-
-    const exactCurrencyField = tradeType === TradeType.EXACT_INPUT ? CurrencyField.INPUT : CurrencyField.OUTPUT
-
-    const trade = validateTrade({
-      trade: formattedTrade,
-      currencyIn,
-      currencyOut,
-      exactAmount: amount,
-      exactCurrencyField,
-    })
-
-    // If `transformTradingApiResponseToTrade` returns a `null` trade, it means we have a non-null quote, but no routes.
-    if (trade === null) {
-      return {
-        isLoading,
-        isFetching,
-        trade: null,
-        indicativeTrade: undefined, // We don't want to show the indicative trade if there is no completable trade
-        isIndicativeLoading: false,
-        error: new Error('Unable to validate trade'),
-        gasEstimates,
-      }
-    }
-
-    return {
-      isLoading: isDebouncing || isLoading,
-      isFetching,
-      trade,
-      indicativeTrade: indicative.trade,
-      isIndicativeLoading: indicative.isLoading,
-      error,
-      gasEstimates,
-    }
-  }, [
+        isDebouncing,
+        isUSDQuote,
+        activeGasStrategy,
+        quoteRequestArgs,
+        errorRef,
+        indicativeTrade: indicative.trade,
+        indicativeIsLoading: indicative.isLoading,
+      }),
+    [
     activeGasStrategy,
     amount,
     currencyIn,

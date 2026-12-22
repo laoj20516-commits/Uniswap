@@ -4,14 +4,17 @@
     "ignoreDeprecations": "5.0",
     "outDir": "dist",
     "rootDir": "src",
-    "baseUrl": ".",
+    "baseUrl": "..",
+    "disableSizeLimit": true,
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["backend/src/*"],
+      "uniswap/*": ["packages/uniswap/src/*"]
     }
   },
   "include": ["src/**/*.ts", "public/**/*.json"],
   "exclude": ["node_modules", "dist"],
   "references": [
+    { "path": "../packages/trading-api-route-types" },
     { "path": "../packages/uniswap" }
   ]
 }

@@ -1,6 +1,7 @@
 # Subgraph/Gateway API schema for backend/src/graphql/queries/*.ts
 # Used only for IDE (GraphQL extension) validation. Not for codegen.
 # These queries are sent to external subgraphs and mainnet gateway, not to backend API.
+# Apollo 子图客户端：若在 type Query 上新增根级列表字段，请同步更新 backend/src/graphql/client.ts 中的 SUBGRAPH_QUERY_LIST_FIELDS_WITH_REPLACE_MERGE。
 
 scalar Bytes
 scalar BigInt
@@ -514,6 +515,7 @@ enum Position_orderBy {
 }
 
 # ---------- Query ----------
+# 新增 Query 根级列表字段时，同步更新 backend/src/graphql/client.ts 里的 SUBGRAPH_QUERY_LIST_FIELDS_WITH_REPLACE_MERGE。
 type Query {
   chains(first: Int!): [Chain!]!
   didToNonEvmAddresses(first: Int!): [DidToNonEvmAddressItem!]!

@@ -8,18 +8,23 @@
  * - variables.logLevel 或 header x-graphql-log-level → context.logLevel
  * - variables.subgraphQueryTimeout（毫秒）→ context.subgraphQueryTimeout（供 resolvers 传给 graphql/client）
  * - 未传则使用 env（GRAPHQL_LOG_LEVEL、SUBGRAPH_QUERY_TIMEOUT 等）。
+ *
+ * 解析层防护（graphQLHttpRequestGuards）：POST body 校验 variables 为对象、体积/深度/键数上限。
+ * Schema：scalar EthereumAddress 等与前端同源（packages/uniswap/.../schema.graphql → yarn generate:backend-schema）；抽样审计见 createGraphQLResponseAuditPlugin。
  */
 
 import { ApolloServer, HeaderMap, BaseContext } from '@apollo/server'
 import type { GraphQLRequestContext, GraphQLRequestContextDidEncounterErrors } from '@apollo/server'
 import type { Request, Response, NextFunction } from 'express'
+import { getBackendGraphQLHttpPath } from './graphqlHttpPath.js'
 import { makeExecutableSchema } from '@graphql-tools/schema'
 import type { GraphQLSchema } from 'graphql'
 import { typeDefs } from './schema.js'
 import { resolvers } from './resolvers/index.js'
 
 import { graphQLConfig } from '../config/graphql.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
+import { redactSubgraphUrlForLog } from '../utils/redactSubgraphUrlForLog.js'
 import type { Chain } from '../types/chain.js'
 import { Chain as ChainEnum } from '../types/chain.js'
 import type { UnifiedDataSourceStructure, LocalTokenDataSource } from '../types/dataSource.types.js'
@@ -33,14 +38,31 @@ import { generateRequestId, generateShortHash } from '../services/hash-helpers.j
 import type { ErrorContext } from './utils/validation.js'
 import { createDnsUtils } from '../utils/dnsUtils.js'
 import { getCurrentTimestamp, formatTimestamp, formatInterval } from '../services/time-helpers/index.js'
+import { validateAndNormalizeGraphQLHttpBody } from './graphQLHttpRequestGuards.js'
+import { createGraphQLResponseAuditPlugin } from './plugins/graphQLResponseAuditPlugin.js'
+import { createGraphQLFieldPerformancePlugin } from './plugins/graphQLFieldPerformancePlugin.js'
+import {
+  stripUniswapGraphqlTransportVariables,
+} from './transportVariables.js'
+
+/** Apollo HTTP POST body（guard 之后 query / variables 已规范化） */
+type GraphQLHttpPostBody = {
+  query?: string
+  operationName?: string
+  variables: Record<string, unknown>
+  extensions?: Record<string, unknown>
+}
+
+/** 重新导出：供测试与其它模块引用传输层 variables 键集合 */
+export { stripUniswapGraphqlTransportVariables, UNISWAP_GRAPHQL_TRANSPORT_VARIABLE_KEYS } from './transportVariables.js'
 
 /** Executable schema for both Apollo Server and WebSocket subscriptions (graphql-ws) */
 export function getGraphQLSchema(): GraphQLSchema {
   return makeExecutableSchema({ typeDefs, resolvers })
 }
 
-/** 统一数据源为空时的默认结构（多处 fallback 复用） */
-const DEFAULT_EMPTY_UNIFIED_DATA_SOURCE: UnifiedDataSourceStructure = {
+/** 统一数据源为空时的默认结构（HTTP context、GraphQL WS、internal-meta 等复用；勿在业务处再复制一份） */
+export const DEFAULT_EMPTY_UNIFIED_DATA_SOURCE: UnifiedDataSourceStructure = {
   metadata: {
     version: { major: 1, minor: 0, patch: 0 },
     generatedAt: formatTimestamp(getCurrentTimestamp()),
@@ -67,20 +89,45 @@ export function buildCacheDataSource(chain: Chain): GraphQLContext['cacheDataSou
   }
 }
 
+/**
+ * 进程内 GraphQL 执行（meta / OG 等）使用的 context，与 HTTP /v1/graphql 请求路径一致的数据源与缓存。
+ * 不经过 Apollo HTTP 层，避免 axios 自调用。
+ */
+export async function buildInternalGraphQLContext(params: {
+  chain: Chain
+  requestOrigin?: string
+}): Promise<GraphQLContext> {
+  const unifiedDataSourceStructure = await getUnifiedDataSourceForRequest()
+  const tokenIndex = buildTokenIndex(unifiedDataSourceStructure)
+  const requestId = `internal-meta-${generateShortHash(generateRequestId(), 16)}`
+  const logLevel = getGraphQLLogLevel()
+  return {
+    requestId,
+    unifiedDataSourceStructure,
+    tokenIndex,
+    cacheDataSource: buildCacheDataSource(params.chain),
+    shouldLogDebug: logLevel === 'debug',
+    logLevel,
+    subgraphQueryTimeout: getSubgraphQueryTimeoutFromRequest(undefined),
+    requestOrigin: params.requestOrigin,
+    body: { source: 'internal-meta-web' },
+  }
+}
+
 /** 获取统一数据源：优先 manager，失败则 getUnifiedDataSource，再失败则返回默认空结构 */
 async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStructure> {
   try {
     const manager = getUnifiedDataSourceManager()
     if (manager.isInitialized()) {
       const dataSource = manager.getDataSource()
-      if (dataSource) return dataSource
-      logger.debug('UnifiedDataSourceManager data is null, using fallback')
+      if (dataSource) {return dataSource}
+      getLogger().debug('UnifiedDataSourceManager data is null, using fallback')
     } else {
-      logger.debug('UnifiedDataSourceManager not initialized, using direct service call')
+      getLogger().debug('UnifiedDataSourceManager not initialized, using direct service call')
     }
-    return (await getUnifiedDataSource()) ?? DEFAULT_EMPTY_UNIFIED_DATA_SOURCE
+    return (getUnifiedDataSource()) ?? DEFAULT_EMPTY_UNIFIED_DATA_SOURCE
   } catch (dataSourceError) {
-    logger.error('Error getting unified data source, using empty fallback', {
+    getLogger().error('Error getting unified data source, using empty fallback', {
       error: dataSourceError instanceof Error ? dataSourceError.message : String(dataSourceError),
       stack: dataSourceError instanceof Error ? dataSourceError.stack : undefined,
     })
@@ -91,16 +138,16 @@ async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStruct
 /** 从统一数据源构建 token 索引 Map<"chain:address", LocalTokenDataSource> */
 export function buildTokenIndex(unifiedDataSourceStructure: UnifiedDataSourceStructure): Map<string, LocalTokenDataSource> {
   const tokenIndex = new Map<string, LocalTokenDataSource>()
-  if (!unifiedDataSourceStructure?.tokens) return tokenIndex
+  if (!unifiedDataSourceStructure?.tokens) {return tokenIndex}
   for (const token of unifiedDataSourceStructure.tokens) {
-    if (!token.chain || !token.address) continue
+    if (!token.chain || !token.address) {continue}
     try {
       const address = AddressValidator.isSolana(token.chain) ? token.address : token.address.toLowerCase()
       const key = `${token.chain}:${address}`
       tokenIndex.set(key, token)
-      if (token.id && token.id !== key) tokenIndex.set(token.id.toLowerCase(), token)
+      if (token.id && token.id !== key) {tokenIndex.set(token.id.toLowerCase(), token)}
     } catch (tokenError) {
-      logger.debug('Skipping invalid token in index build', {
+      getLogger().debug('Skipping invalid token in index build', {
         error: tokenError instanceof Error ? tokenError.message : String(tokenError),
         chain: token.chain,
         address: token.address,
@@ -117,9 +164,9 @@ export type GraphQLLogLevel = (typeof VALID_LOG_LEVELS)[number]
 /** 从 process.env 读取 GraphQL 日志级别，便于测试和复用 */
 export function getGraphQLLogLevel(): GraphQLLogLevel {
   const envLevel = process.env.GRAPHQL_LOG_LEVEL as GraphQLLogLevel | undefined
-  if (envLevel && VALID_LOG_LEVELS.includes(envLevel)) return envLevel
-  if (process.env.VERBOSE_LOGS === 'true') return 'debug'
-  if (process.env.NODE_ENV === 'development') return 'concise'
+  if (envLevel && VALID_LOG_LEVELS.includes(envLevel)) {return envLevel}
+  if (process.env.VERBOSE_LOGS === 'true') {return 'debug'}
+  if (process.env.NODE_ENV === 'development') {return 'concise'}
   return 'off'
 }
 
@@ -129,29 +176,29 @@ export function getGraphQLLogLevelFromRequest(
   headerValue: string | string[] | undefined
 ): GraphQLLogLevel {
   const fromVar = variables?.logLevel
-  if (typeof fromVar === 'string' && VALID_LOG_LEVELS.includes(fromVar as GraphQLLogLevel)) return fromVar as GraphQLLogLevel
+  if (typeof fromVar === 'string' && VALID_LOG_LEVELS.includes(fromVar as GraphQLLogLevel)) {return fromVar as GraphQLLogLevel}
   const raw = Array.isArray(headerValue) ? headerValue[0] : headerValue
-  if (typeof raw === 'string' && VALID_LOG_LEVELS.includes(raw.trim().toLowerCase() as GraphQLLogLevel)) return raw.trim().toLowerCase() as GraphQLLogLevel
+  if (typeof raw === 'string' && VALID_LOG_LEVELS.includes(raw.trim().toLowerCase() as GraphQLLogLevel)) {return raw.trim().toLowerCase() as GraphQLLogLevel}
   return getGraphQLLogLevel()
 }
 
 /** 从请求 variables 解析子图查询超时（毫秒），合法正整数才覆盖；未传或非法则返回 undefined（调用方用 config 默认值） */
 export function getSubgraphQueryTimeoutFromRequest(variables: Record<string, unknown> | undefined): number | undefined {
   const v = variables?.subgraphQueryTimeout
-  if (v == null) return undefined
+  if (v == null) {return undefined}
   const n = typeof v === 'number' ? v : parseInt(String(v), 10)
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
 /** 从 x-feature-flags header 解析：支持 "a,b,c" => string[] 或 "a=true,b=false" => Record<string, boolean> */
 export function parseFeatureFlags(headerValue: string | string[] | undefined): Record<string, boolean> | string[] | undefined {
-  if (headerValue == null || headerValue === '') return undefined
+  if (headerValue == null || headerValue === '') {return undefined}
   const raw = Array.isArray(headerValue) ? headerValue.join(',') : String(headerValue)
-  if (!raw.trim()) return undefined
+  if (!raw.trim()) {return undefined}
   if (raw.includes('=')) {
     return raw.split(',').reduce<Record<string, boolean>>((acc, pair) => {
       const [key, value] = pair.split('=').map((s) => s.trim())
-      if (!key) return acc
+      if (!key) {return acc}
       acc[key] = value === 'true' || value === '1'
       return acc
     }, {})
@@ -276,14 +323,17 @@ let apolloServer: ApolloServer<GraphQLContext> | null = null
 
 /**
  * Create and configure Apollo Server
+ *
+ * HTTP 状态码：Apollo Server 对 **解析失败、校验失败**（未知字段、未使用变量定义、非法语法等）会返回 **400** 与 `errors`，
+ * 这是 Apollo 的默认语义，不是 Express guard 的 bug；业务 resolver 错误常见为 **200 + errors**。
  */
 export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>> {
   if (apolloServer) {
-    logger.debug('Apollo Server: Using cached instance')
+    getLogger().debug('Apollo Server: Using cached instance')
     return apolloServer
   }
 
-  logger.debug('Apollo Server: Creating new instance', {
+  getLogger().debug('Apollo Server: Creating new instance', {
     hasTypeDefs: !!typeDefs,
     hasResolvers: !!resolvers,
     resolverKeys: Object.keys(resolvers),
@@ -294,7 +344,7 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
     resolvers,
     introspection: process.env.NODE_ENV !== 'production', // Enable introspection in dev
     formatError: (error) => {
-      logger.error('GraphQL Error', {
+      getLogger().error('GraphQL Error', {
         message: error.message,
         locations: error.locations,
         path: error.path,
@@ -314,11 +364,13 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
       return error
     },
     plugins: [
+      createGraphQLFieldPerformancePlugin<GraphQLContext>(),
+      createGraphQLResponseAuditPlugin<GraphQLContext>(),
       {
         async requestDidStart(initialRequestContext: GraphQLRequestContext<GraphQLContext>) {
           // Log request start with initial context information
           const requestStartTime = getCurrentTimestamp()
-          logger.debug('GraphQL Request Started', {
+          getLogger().debug('GraphQL Request Started', {
             operationName: initialRequestContext.request.operationName,
             query: initialRequestContext.request.query?.substring(0, 100),
           })
@@ -326,7 +378,7 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
           return {
             async didResolveOperation(requestContext: GraphQLRequestContext<GraphQLContext>) {
               const duration = getCurrentTimestamp() - requestStartTime
-              logger.debug('GraphQL Query Resolved', {
+              getLogger().debug('GraphQL Query Resolved', {
                 operationName: requestContext.request.operationName,
                 query: requestContext.request.query?.substring(0, 200),
                 duration: formatInterval(duration),
@@ -334,7 +386,7 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
             },
             async didEncounterErrors(requestContext: GraphQLRequestContextDidEncounterErrors<GraphQLContext>) {
               const duration = getCurrentTimestamp() - requestStartTime
-              logger.error('GraphQL Errors', {
+              getLogger().error('GraphQL Errors', {
                 errors: requestContext.errors,
                 operationName: requestContext.request.operationName,
                 duration: formatInterval(duration),
@@ -348,21 +400,14 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
 
   apolloServer = server
   await server.start()
-  logger.info('Apollo Server started successfully')
-  logger.info(`Subgraph URL: ${graphQLConfig.UNISWAP_V3_SUBGRAPH_URL}`)
+  getLogger().info('Apollo Server started successfully')
+  getLogger().info(`Subgraph URL: ${redactSubgraphUrlForLog(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL)}`)
 
-  // Initialize UnifiedDataSourceManager
-  const manager = getUnifiedDataSourceManager()
-  const initSuccess = await manager.initialize()
-  if (initSuccess) {
-    const stats = manager.getStats()
-    logger.info('UnifiedDataSourceManager: Initialized successfully', stats)
-  } else {
-    logger.warn('UnifiedDataSourceManager: Initialized with fallback empty data source')
-  }
+  // Initialize UnifiedDataSourceManager（成功/失败/回退日志在 manager.initialize() 内已打一条，此处不再重复）
+  await getUnifiedDataSourceManager().initialize()
 
   // Log resolver info for debugging
-  logger.debug('Apollo Server resolvers loaded', {
+  getLogger().debug('Apollo Server resolvers loaded', {
     resolverKeys: Object.keys(resolvers),
     hasQuery: 'Query' in resolvers,
     hasAmount: 'Amount' in resolvers,
@@ -383,12 +428,11 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
 export async function getApolloMiddleware() {
   const server = await createApolloServer()
 
-  // GraphQL 路径（与前端配置保持一致）
-  const GRAPHQL_PATH = '/v1/graphql'
+  const GRAPHQL_PATH = getBackendGraphQLHttpPath()
 
   /**
    * 检查请求路径是否匹配 GraphQL 路径
-   * 前端使用 /v1/graphql（见 apps/web/src/graphql/data/apollo/client.ts）
+   * 默认 /v1/graphql；与 `BACKEND_GRAPHQL_PATH`、前端 Apollo 一致（见 apps/web/src/graphql/data/apollo/client.ts）
    */
   const isGraphQLPath = (path: string, originalUrl: string): boolean => {
     return path.startsWith(GRAPHQL_PATH) || originalUrl.startsWith(GRAPHQL_PATH)
@@ -397,7 +441,7 @@ export async function getApolloMiddleware() {
   return async (req: Request, res: Response, next: NextFunction) => {
     // Only handle POST requests to GraphQL endpoints
     if (req.method !== 'POST') {
-      logger.debug('GraphQL middleware: Skipping non-POST request', {
+      getLogger().debug('GraphQL middleware: Skipping non-POST request', {
         method: req.method,
         url: req.url,
         path: req.path,
@@ -407,7 +451,7 @@ export async function getApolloMiddleware() {
 
     // Check if the request path matches any supported GraphQL path
     if (!isGraphQLPath(req.path, req.originalUrl)) {
-      logger.debug('GraphQL middleware: Path mismatch, calling next()', {
+      getLogger().debug('GraphQL middleware: Path mismatch, calling next()', {
         path: req.path,
         originalUrl: req.originalUrl,
         url: req.url,
@@ -418,7 +462,7 @@ export async function getApolloMiddleware() {
 
     try {
       // Log request details for debugging (especially for 400 errors)
-      logger.info('GraphQL request received', {
+      getLogger().info('GraphQL request received', {
         method: req.method,
         url: req.url,
         path: req.path,
@@ -431,12 +475,9 @@ export async function getApolloMiddleware() {
         bodyString: req.body ? JSON.stringify(req.body).substring(0, 200) : 'no body',
       })
 
-      // Extract chain from request variables
-      const body = req.body || {}
-
-      // Validate request body
-      if (!body || typeof body !== 'object') {
-        logger.warn('GraphQL request: Invalid body format', { body })
+      const rawBody = req.body
+      if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+        getLogger().warn('GraphQL request: Invalid body format', { body: rawBody })
         return res.status(400).json({
           errors: [{
             message: 'Invalid request body. Expected JSON object with query field.',
@@ -445,9 +486,19 @@ export async function getApolloMiddleware() {
         })
       }
 
+      const guard = validateAndNormalizeGraphQLHttpBody(rawBody as Record<string, unknown>)
+      if (!guard.ok) {
+        getLogger().warn('GraphQL request: body guard rejected', { message: guard.message })
+        return res.status(400).json({
+          errors: [{ message: guard.message, extensions: { code: guard.extensionsCode } }],
+        })
+      }
+      const body = guard.body as GraphQLHttpPostBody
+      req.body = body
+
       // Check if query is present
       if (!body.query && !body.operationName) {
-        logger.warn('GraphQL request: Missing query and operationName', { body })
+        getLogger().warn('GraphQL request: Missing query and operationName', { body })
         return res.status(400).json({
           errors: [{
             message: 'Missing required field: query or operationName',
@@ -518,13 +569,19 @@ export async function getApolloMiddleware() {
         }
       })
 
+      // Apollo 只应收到「真实 GraphQL variables」；传输层 hints 已读入 context，此处剥离
+      const bodyForApollo: GraphQLHttpPostBody = {
+        ...body,
+        variables: stripUniswapGraphqlTransportVariables(vars),
+      }
+
       // Execute GraphQL query
       // req.method is always 'POST' here since we checked it above
       let httpGraphQLResponse
       try {
         httpGraphQLResponse = await server.executeHTTPGraphQLRequest({
           httpGraphQLRequest: {
-            body,
+            body: bodyForApollo,
             headers,
             method: 'POST',
             search: req.url.split('?')[1] || '',
@@ -532,7 +589,7 @@ export async function getApolloMiddleware() {
           context: async () => ((graphQLContext) as unknown as Promise<GraphQLContext>),
         })
       } catch (executeError) {
-        logger.error('Error executing GraphQL request', {
+        getLogger().error('Error executing GraphQL request', {
           error: executeError instanceof Error ? executeError.message : String(executeError),
           errorName: executeError instanceof Error ? executeError.name : typeof executeError,
           stack: executeError instanceof Error ? executeError.stack : undefined,
@@ -556,7 +613,7 @@ export async function getApolloMiddleware() {
 
       // Log response for debugging (especially for 400 errors)
       if (statusCode >= 400) {
-        logger.warn('GraphQL response with error status', {
+        getLogger().warn('GraphQL response with error status', {
           statusCode,
           operationName: body.operationName,
           query: body.query?.substring(0, 200),
@@ -572,7 +629,7 @@ export async function getApolloMiddleware() {
         // Streaming response - send chunks as they arrive
         // This is used for GraphQL subscriptions or large responses
         // asyncIterator is a property that is an AsyncIterableIterator of string
-        logger.debug('GraphQL streaming response started', {
+        getLogger().debug('GraphQL streaming response started', {
           operationName: body.operationName,
           contextData: graphQLContext.graphQLContextData,
         })
@@ -587,7 +644,7 @@ export async function getApolloMiddleware() {
           let clientDisconnected = false
           const disconnectHandler = () => {
             clientDisconnected = true
-            logger.debug('GraphQL streaming: Client disconnected', {
+            getLogger().debug('GraphQL streaming: Client disconnected', {
               operationName: body.operationName,
             })
           }
@@ -599,13 +656,13 @@ export async function getApolloMiddleware() {
             for await (const chunk of httpGraphQLResponse.body.asyncIterator) {
               // Check if client disconnected before writing
               if (clientDisconnected) {
-                logger.debug('GraphQL streaming: Stopping due to client disconnect')
+                getLogger().debug('GraphQL streaming: Stopping due to client disconnect')
                 break
               }
 
               // Check if response is still writable
               if (res.writableEnded || res.destroyed) {
-                logger.debug('GraphQL streaming: Response ended or destroyed')
+                getLogger().debug('GraphQL streaming: Response ended or destroyed')
                 break
               }
 
@@ -632,7 +689,7 @@ export async function getApolloMiddleware() {
                     writeError.message.includes('ECONNRESET') ||
                     writeError.message.includes('EPIPE')
                   ) {
-                    logger.debug('GraphQL streaming: Connection reset by client', {
+                    getLogger().debug('GraphQL streaming: Connection reset by client', {
                       operationName: body.operationName,
                       errorCode,
                       contextData: graphQLContext.graphQLContextData,
@@ -652,14 +709,14 @@ export async function getApolloMiddleware() {
           // End the response if not already ended
           if (!res.writableEnded && !res.destroyed) {
             res.end()
-            logger.debug('GraphQL streaming response completed', {
+            getLogger().debug('GraphQL streaming response completed', {
               operationName: body.operationName,
               contextData: graphQLContext.graphQLContextData,
             })
           }
         } catch (streamError) {
           // Handle streaming errors
-          logger.error('GraphQL streaming error', {
+          getLogger().error('GraphQL streaming error', {
             error: streamError instanceof Error ? streamError.message : String(streamError),
             operationName: body.operationName,
             stack: streamError instanceof Error ? streamError.stack : undefined,
@@ -680,6 +737,7 @@ export async function getApolloMiddleware() {
           }
         }
       }
+      return undefined
     } catch (error) {
       // 记录详细的错误信息以便诊断
       const errorDetails = {
@@ -701,7 +759,7 @@ export async function getApolloMiddleware() {
         queryPreview: req.body?.query ? req.body.query.substring(0, 200) : undefined,
       }
 
-      logger.error('Apollo Server middleware error:', errorDetails)
+      getLogger().error('Apollo Server middleware error:', errorDetails)
 
       // 同时输出到 console 以确保错误信息可见（特别是在开发环境中）
       if (process.env.NODE_ENV !== 'production') {
@@ -731,7 +789,7 @@ export async function getApolloMiddleware() {
           ? 'Internal server error'
           : (error instanceof Error ? error.message : 'Internal server error')
 
-        res.status(statusCode).json({
+        return res.status(statusCode).json({
           errors: [{
             message: errorMessage,
             extensions: {
@@ -743,9 +801,8 @@ export async function getApolloMiddleware() {
             }
           }]
         })
-      } else {
-        next(error)
       }
+      return next(error)
     }
   }
 }
@@ -757,7 +814,7 @@ export async function stopApolloServer(): Promise<void> {
   if (apolloServer) {
     await apolloServer.stop()
     apolloServer = null
-    logger.info('Apollo Server stopped')
+    getLogger().info('Apollo Server stopped')
   }
 }
 

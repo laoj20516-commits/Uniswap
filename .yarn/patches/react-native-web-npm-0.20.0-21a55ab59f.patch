@@ -1,0 +1,136 @@
+diff --git a/dist/cjs/modules/useResponderEvents/ResponderTouchHistoryStore.js b/dist/cjs/modules/useResponderEvents/ResponderTouchHistoryStore.js
+index b596e16eb65e8101176d85eaa68742e58d8bdadc..b282be2b6371c99d54a3a4819e9f6b9aa6b0c7df 100644
+--- a/dist/cjs/modules/useResponderEvents/ResponderTouchHistoryStore.js
++++ b/dist/cjs/modules/useResponderEvents/ResponderTouchHistoryStore.js
+@@ -80,6 +80,10 @@ function recordTouchStart(touch, touchHistory) {
+ }
+ function recordTouchMove(touch, touchHistory) {
+   var touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  if (!touchRecord) {
++    recordTouchStart(touch, touchHistory);
++    touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  }
+   if (touchRecord) {
+     touchRecord.touchActive = true;
+     touchRecord.previousPageX = touchRecord.currentPageX;
+@@ -89,12 +93,14 @@ function recordTouchMove(touch, touchHistory) {
+     touchRecord.currentPageY = touch.pageY;
+     touchRecord.currentTimeStamp = timestampForTouch(touch);
+     touchHistory.mostRecentTimeStamp = timestampForTouch(touch);
+-  } else {
+-    console.warn('Cannot record touch move without a touch start.\n', "Touch Move: " + printTouch(touch) + "\n", "Touch Bank: " + printTouchBank(touchHistory));
+   }
+ }
+ function recordTouchEnd(touch, touchHistory) {
+   var touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  if (!touchRecord) {
++    recordTouchStart(touch, touchHistory);
++    touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  }
+   if (touchRecord) {
+     touchRecord.touchActive = false;
+     touchRecord.previousPageX = touchRecord.currentPageX;
+@@ -104,8 +110,6 @@ function recordTouchEnd(touch, touchHistory) {
+     touchRecord.currentPageY = touch.pageY;
+     touchRecord.currentTimeStamp = timestampForTouch(touch);
+     touchHistory.mostRecentTimeStamp = timestampForTouch(touch);
+-  } else {
+-    console.warn('Cannot record touch end without a touch start.\n', "Touch End: " + printTouch(touch) + "\n", "Touch Bank: " + printTouchBank(touchHistory));
+   }
+ }
+ function printTouch(touch) {
+diff --git a/dist/modules/useResponderEvents/ResponderTouchHistoryStore.js b/dist/modules/useResponderEvents/ResponderTouchHistoryStore.js
+index 6f47ae6aa0188238460607ae60d5e9273fa6400b..3fb9f1690e7b57cfd4aab622365e1ae7303542ee 100644
+--- a/dist/modules/useResponderEvents/ResponderTouchHistoryStore.js
++++ b/dist/modules/useResponderEvents/ResponderTouchHistoryStore.js
+@@ -76,6 +76,10 @@ function recordTouchStart(touch, touchHistory) {
+ }
+ function recordTouchMove(touch, touchHistory) {
+   var touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  if (!touchRecord) {
++    recordTouchStart(touch, touchHistory);
++    touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  }
+   if (touchRecord) {
+     touchRecord.touchActive = true;
+     touchRecord.previousPageX = touchRecord.currentPageX;
+@@ -85,12 +89,14 @@ function recordTouchMove(touch, touchHistory) {
+     touchRecord.currentPageY = touch.pageY;
+     touchRecord.currentTimeStamp = timestampForTouch(touch);
+     touchHistory.mostRecentTimeStamp = timestampForTouch(touch);
+-  } else {
+-    console.warn('Cannot record touch move without a touch start.\n', "Touch Move: " + printTouch(touch) + "\n", "Touch Bank: " + printTouchBank(touchHistory));
+   }
+ }
+ function recordTouchEnd(touch, touchHistory) {
+   var touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  if (!touchRecord) {
++    recordTouchStart(touch, touchHistory);
++    touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  }
+   if (touchRecord) {
+     touchRecord.touchActive = false;
+     touchRecord.previousPageX = touchRecord.currentPageX;
+@@ -100,8 +106,6 @@ function recordTouchEnd(touch, touchHistory) {
+     touchRecord.currentPageY = touch.pageY;
+     touchRecord.currentTimeStamp = timestampForTouch(touch);
+     touchHistory.mostRecentTimeStamp = timestampForTouch(touch);
+-  } else {
+-    console.warn('Cannot record touch end without a touch start.\n', "Touch End: " + printTouch(touch) + "\n", "Touch Bank: " + printTouchBank(touchHistory));
+   }
+ }
+ function printTouch(touch) {
+diff --git a/src/modules/useResponderEvents/ResponderTouchHistoryStore.js b/src/modules/useResponderEvents/ResponderTouchHistoryStore.js
+index 12f3a0246b03df0b4fd50ea61bb61ba201dc7c4b..5eeca8bd4a8d7bdddff4d11cf425e42a62d93027 100644
+--- a/src/modules/useResponderEvents/ResponderTouchHistoryStore.js
++++ b/src/modules/useResponderEvents/ResponderTouchHistoryStore.js
+@@ -106,7 +106,12 @@ function recordTouchStart(touch: Touch, touchHistory): void {
+ }
+ 
+ function recordTouchMove(touch: Touch, touchHistory): void {
+-  const touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  let touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  if (!touchRecord) {
++    // Orphan move: touchstart may be missed (DevTools, overlay, browser quirks). Synthesize start for a consistent Touch Bank.
++    recordTouchStart(touch, touchHistory);
++    touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  }
+   if (touchRecord) {
+     touchRecord.touchActive = true;
+     touchRecord.previousPageX = touchRecord.currentPageX;
+@@ -116,17 +121,15 @@ function recordTouchMove(touch: Touch, touchHistory): void {
+     touchRecord.currentPageY = touch.pageY;
+     touchRecord.currentTimeStamp = timestampForTouch(touch);
+     touchHistory.mostRecentTimeStamp = timestampForTouch(touch);
+-  } else {
+-    console.warn(
+-      'Cannot record touch move without a touch start.\n',
+-      `Touch Move: ${printTouch(touch)}\n`,
+-      `Touch Bank: ${printTouchBank(touchHistory)}`
+-    );
+   }
+ }
+ 
+ function recordTouchEnd(touch: Touch, touchHistory): void {
+-  const touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  let touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  if (!touchRecord) {
++    recordTouchStart(touch, touchHistory);
++    touchRecord = touchHistory.touchBank[getTouchIdentifier(touch)];
++  }
+   if (touchRecord) {
+     touchRecord.touchActive = false;
+     touchRecord.previousPageX = touchRecord.currentPageX;
+@@ -136,12 +139,6 @@ function recordTouchEnd(touch: Touch, touchHistory): void {
+     touchRecord.currentPageY = touch.pageY;
+     touchRecord.currentTimeStamp = timestampForTouch(touch);
+     touchHistory.mostRecentTimeStamp = timestampForTouch(touch);
+-  } else {
+-    console.warn(
+-      'Cannot record touch end without a touch start.\n',
+-      `Touch End: ${printTouch(touch)}\n`,
+-      `Touch Bank: ${printTouchBank(touchHistory)}`
+-    );
+   }
+ }
+ 

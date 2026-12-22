@@ -11,7 +11,7 @@ import { GasFeeResult } from 'uniswap/src/features/gas/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 
 export function SwapDisplay({
   inputAmount,
@@ -20,6 +20,7 @@ export function SwapDisplay({
   outputCurrencyInfo,
   chainId,
   transactionGasFeeResult,
+  disableConfirm,
   onCancel,
   onConfirm,
   isUniswapX,
@@ -32,6 +33,7 @@ export function SwapDisplay({
   outputCurrencyInfo: Maybe<CurrencyInfo>
   chainId: UniverseChainId | null
   transactionGasFeeResult?: GasFeeResult
+  disableConfirm?: boolean
   onCancel?: () => Promise<void>
   onConfirm?: () => Promise<void>
   isUniswapX?: boolean
@@ -78,6 +80,7 @@ export function SwapDisplay({
   return (
     <DappRequestContent
       showNetworkCost
+      disableConfirm={disableConfirm}
       confirmText={isWrap ? t('swap.button.wrap') : isUnwrap ? t('common.unwrap.button') : t('swap.button.swap')}
       headerIcon={
         showSplitLogo ? (

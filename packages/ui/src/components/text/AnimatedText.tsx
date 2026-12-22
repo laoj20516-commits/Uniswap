@@ -1,5 +1,8 @@
+import type { GetProps } from 'tamagui'
+import type { AnimateProps } from 'react-native-reanimated'
 import { withAnimated } from 'ui/src/components/factories/animated'
 import { TextFrame } from 'ui/src/components/text/Text'
 
-// TODO(MOB-1529): make Text able to take animated styles
+export type AnimatedTextProps = AnimateProps<GetProps<typeof TextFrame>>
+
 export const AnimatedText = withAnimated(TextFrame)

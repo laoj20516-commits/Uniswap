@@ -1,0 +1,10 @@
+# The Graph Protocol built-in types and directives.
+# Used only by IDE/GraphQL extension; graph-cli validates with its own schema.
+# See: https://thegraph.com/docs/en/subgraphs/developing/creating/ql-schema/
+
+scalar BigInt
+scalar BigDecimal
+scalar Bytes
+
+directive @entity(immutable: Boolean) on OBJECT
+directive @derivedFrom(field: String!) on FIELD_DEFINITION

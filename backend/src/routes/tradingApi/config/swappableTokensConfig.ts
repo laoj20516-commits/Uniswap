@@ -43,7 +43,7 @@ import type { NativeCurrencyInfo } from '../../../types/chainInfo.types.js'
 import { getNativeCurrencyInfo } from '../../../types/chainInfo.types.js'
 import { getNativeSymbolForChainId } from '../../../types/tradingApi.js'
 import { mapTradingApiChainIdToGraphqlChain, mapGraphqlChainToTradingApiChainId } from '../../../constants/chainAddresses.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 /**
  * Ethereum 主网 chainId。
@@ -204,9 +204,9 @@ const _nativeTokenCache: Map<number, NativeTokenForChain> = new Map()
  */
 export function getNativeTokenForChain(chainId: number): NativeTokenForChain | null {
   const cached = _nativeTokenCache.get(chainId)
-  if (cached) return cached
+  if (cached) {return cached}
   const chain = mapTradingApiChainIdToGraphqlChain(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
   const info = getNativeTokenInfoForSwappableTokens(chainId, chain)
   const token: NativeTokenForChain = {
     chainId,
@@ -268,17 +268,17 @@ const CONFIGURED_SUBGRAPH_CHAIN_IDS_ENV = 'CONFIGURED_SUBGRAPH_CHAIN_IDS'
  */
 function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
   const raw = process.env[CONFIGURED_SUBGRAPH_CHAIN_IDS_ENV]?.trim()
-  if (!raw) return null
+  if (!raw) {return null}
   const parts = raw.split(',').map((s) => s.trim()).filter(Boolean)
-  if (parts.length === 0) return null
+  if (parts.length === 0) {return null}
   const supportedSet = new Set(SUPPORTED_MAINNET_CHAIN_IDS_ORDER.map((id) => String(id)))
   const seen = new Set<number>()
   const result: ChainId[] = []
   for (const part of parts) {
     const num = parseInt(part, 10)
-    if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num)) || seen.has(num)) continue
+    if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num)) || seen.has(num)) {continue}
     const chain = mapTradingApiChainIdToGraphqlChain(num as unknown as ChainId)
-    if (!chain || isTestnetChain(chain)) continue
+    if (!chain || isTestnetChain(chain)) {continue}
     seen.add(num)
     result.push(num as unknown as ChainId)
   }
@@ -295,7 +295,7 @@ function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
 function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
   const fromEnv = getConfiguredSubgraphChainIdsFromEnv()
   if (fromEnv != null && fromEnv.length > 0) {
-    logger.info('Using CONFIGURED_SUBGRAPH_CHAIN_IDS from env (order preserved)', {
+    getLogger().info('Using CONFIGURED_SUBGRAPH_CHAIN_IDS from env (order preserved)', {
       count: fromEnv.length,
       chainIds: fromEnv.map((id) => String(id as unknown as number)),
     })
@@ -308,7 +308,7 @@ function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
 export const DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS: ChainId[] = getConfiguredCrossChainBridgingChainIds()
 
 // Log the configured chains for debugging
-logger.debug('Configured cross-chain bridging chains', {
+getLogger().debug('Configured cross-chain bridging chains', {
   count: DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS.length,
   chains: DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS.map(id => `${id}`),
 })
@@ -356,7 +356,7 @@ export function validateSwappableTokensConfig(chainIds: ChainId[], chains: Chain
     const chain = chains[i]
     const chainIdNumber = chainId as unknown as number
     if (!validateChainFromChainIdSafe(chainIdNumber)) {
-      logger.warn(`ChainId ${chainIdNumber} at index ${i} is not recognized as a valid Chain by GraphQL validation.`)
+      getLogger().warn(`ChainId ${chainIdNumber} at index ${i} is not recognized as a valid Chain by GraphQL validation.`)
     }
     const expectedChainId = mapGraphqlChainToTradingApiChainId(chain)
     if (expectedChainId === null) {
@@ -394,7 +394,7 @@ export const DEFAULT_CHAIN_NATIVE_CURRENCY_MAP: Partial<Record<ChainId, Swappabl
           decimals: nativeCurrencyInfo.decimals,
         }
       } catch (error) {
-        logger.warn('Failed to get native currency info for chain', {
+        getLogger().warn('Failed to get native currency info for chain', {
           chainId: chainIdEnum,
           chain,
           error: error instanceof Error ? error.message : String(error),

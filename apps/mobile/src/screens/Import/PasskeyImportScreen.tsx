@@ -6,7 +6,8 @@ import { OnboardingStackParamList } from 'src/app/navigation/types'
 import { OnboardingScreen } from 'src/features/onboarding/OnboardingScreen'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 import { useEvent } from 'utilities/src/react/hooks'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { PasskeyImportLoading } from 'wallet/src/features/onboarding/PasskeyImportLoading'
@@ -39,11 +40,11 @@ export function PasskeyImportScreen({ navigation, route: { params } }: Props): J
         throw new Error(`Failed to generate account for mnemonic ${mnemonic}`)
       }
 
-      setAddress(importedAddress)
+      setAddress(importedAddress as Address)
     }
 
     importAndGenerateAccount().catch((error: Error) => {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'PasskeyImportScreen.tsx',
           function: 'importAndGenerateAccount',

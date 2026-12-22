@@ -11,7 +11,7 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { usePortfolioValueModifiers } from 'uniswap/src/features/dataApi/balances'
 import { MobileAppsFlyerEvents } from 'uniswap/src/features/telemetry/events'
 import { sendAppsFlyerEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { areSameDays } from 'utilities/src/time/date'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useInterval } from 'utilities/src/time/timing'
@@ -58,6 +58,7 @@ export function useLastBalancesReporter(): void {
   const portfolioBalancesQuery = usePortfolioBalancesQuery({
     fetchPolicy: 'cache-only',
     variables: account?.address ? { ownerAddress: account.address, chains: gqlChains, valueModifiers } : undefined,
+    skip: !account?.address,
   })
   const totalBalancesUsdPerChain = useTotalBalancesUsdPerChain(portfolioBalancesQuery)
 
@@ -66,7 +67,7 @@ export function useLastBalancesReporter(): void {
       // Only trigger the first time a funded wallet is detected
       dispatch(recordWalletFunded())
       sendAppsFlyerEvent(MobileAppsFlyerEvents.WalletFunded, { sumOfFunds: signerAccountsTotalBalance }).catch(
-        (error) => logger.debug('hooks', 'useLastBalancesReporter', error),
+        (error) => getLogger().debug('hooks', 'useLastBalancesReporter', error),
       )
     }
   }, [dispatch, signerAccountsTotalBalance, walletIsFunded])

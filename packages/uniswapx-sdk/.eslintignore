@@ -1,0 +1,3 @@
+# Build scripts (Node ESM, not in tsconfig)
+patch-common.js
+patch-contracts-js-extensions.js

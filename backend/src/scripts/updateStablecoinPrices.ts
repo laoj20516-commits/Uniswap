@@ -104,15 +104,15 @@ interface DefiLlamaPriceEntry {
 async function fetchPricesFromDefiLlama(
   tokens: Array<{ chainId: number; address: string }>
 ): Promise<Map<string, DefiLlamaPriceEntry>> {
-  if (process.env.ENABLE_DEFILLAMA_API === 'false') return new Map()
+  if (process.env.ENABLE_DEFILLAMA_API === 'false') {return new Map()}
   const pairs: string[] = []
   for (const t of tokens) {
     const chain = DEFILLAMA_CHAIN_MAP[t.chainId]
-    if (!chain) continue
+    if (!chain) {continue}
     const addr = chain === 'solana' ? t.address : t.address.toLowerCase()
     pairs.push(`${chain}:${addr}`)
   }
-  if (pairs.length === 0) return new Map()
+  if (pairs.length === 0) {return new Map()}
   try {
     const url = `https://coins.llama.fi/prices/current/${[...new Set(pairs)].join(',')}`
     const res = await axios.get<{ coins?: Record<string, DefiLlamaPriceEntry> }>(url, {
@@ -122,7 +122,7 @@ async function fetchPricesFromDefiLlama(
     const coins = res.data?.coins ?? {}
     const map = new Map<string, DefiLlamaPriceEntry>()
     for (const [key, entry] of Object.entries(coins)) {
-      if (entry?.price != null) map.set(key.toLowerCase(), entry)
+      if (entry?.price != null) {map.set(key.toLowerCase(), entry)}
     }
     return map
   } catch {
@@ -151,7 +151,7 @@ async function fetchBatchPricesFromCoinGecko(
   addresses: string[]
 ): Promise<Record<string, SimpleTokenPriceEntry>> {
   const enableApi = process.env.ENABLE_COINGECKO_API !== 'false'
-  if (!enableApi || addresses.length === 0) return {}
+  if (!enableApi || addresses.length === 0) {return {}}
 
   const baseUrl = getCoinGeckoBaseUrl()
   const apiKey = process.env.COINGECKO_API_KEY
@@ -168,7 +168,7 @@ async function fetchBatchPricesFromCoinGecko(
       include_24hr_vol: 'true',
       include_24hr_change: 'true',
     })
-    if (apiKey) params.set('x_cg_demo_api_key', apiKey)
+    if (apiKey) {params.set('x_cg_demo_api_key', apiKey)}
 
     try {
       const url = `${baseUrl}/simple/token_price/${platform}?${params}`
@@ -203,7 +203,7 @@ async function fetchBatchPricesFromCoinGecko(
 async function fetchNativePricesFromCoinGecko(
   coinIds: string[]
 ): Promise<Record<string, SimpleTokenPriceEntry>> {
-  if (process.env.ENABLE_COINGECKO_API === 'false' || coinIds.length === 0) return {}
+  if (process.env.ENABLE_COINGECKO_API === 'false' || coinIds.length === 0) {return {}}
   const baseUrl = getCoinGeckoBaseUrl()
   const params = new URLSearchParams({
     ids: [...new Set(coinIds)].join(','),
@@ -213,7 +213,7 @@ async function fetchNativePricesFromCoinGecko(
     include_24hr_change: 'true',
   })
   const apiKey = process.env.COINGECKO_API_KEY
-  if (apiKey) params.set('x_cg_demo_api_key', apiKey)
+  if (apiKey) {params.set('x_cg_demo_api_key', apiKey)}
   try {
     const url = `${baseUrl}/simple/price?${params}`
     const res = await axios.get<Record<string, SimpleTokenPriceEntry>>(url, {
@@ -266,13 +266,13 @@ async function updateStablecoinPrices() {
   const platformToAddresses = new Map<string, string[]>()
 
   for (const token of stablecoins) {
-    if (!token.market || !token.chainId || !token.address) continue
+    if (!token.market || !token.chainId || !token.address) {continue}
     const platform = PLATFORM_MAP[token.chainId]
-    if (!platform) continue
+    if (!platform) {continue}
     const normalizedAddr = normalizeAddress(token.chainId, token.address)
     tokensWithPlatform.push({ ...token, platform, normalizedAddr } as TokenWithPlatform)
     const addrs = platformToAddresses.get(platform) ?? []
-    if (!addrs.includes(normalizedAddr)) addrs.push(normalizedAddr)
+    if (!addrs.includes(normalizedAddr)) {addrs.push(normalizedAddr)}
     platformToAddresses.set(platform, addrs)
   }
 
@@ -289,12 +289,12 @@ async function updateStablecoinPrices() {
   const platforms = [...platformToAddresses.keys()]
   for (let i = 0; i < platforms.length; i++) {
     const platform = platforms[i]
-    if (i > 0) await new Promise((r) => setTimeout(r, 1200))
+    if (i > 0) {await new Promise((r) => setTimeout(r, 1200))}
     const addrs = platformToAddresses.get(platform) ?? []
     const data = await fetchBatchPricesFromCoinGecko(platform, addrs)
     platformResults.set(platform, data)
     const hit = Object.keys(data).length
-    if (hit > 0) console.log(`  📡 ${platform}: ${hit}/${addrs.length} tokens`)
+    if (hit > 0) {console.log(`  📡 ${platform}: ${hit}/${addrs.length} tokens`)}
   }
 
   // Build fallback: same symbol price from any chain (e.g. WETH on Arbitrum -> use ETH mainnet)
@@ -318,15 +318,15 @@ async function updateStablecoinPrices() {
   }
   // Bridged stablecoins -> 1.0
   for (const s of ['DAI.E', 'USDCE', 'USDC.E']) {
-    if (!priceBySymbol.has(s)) priceBySymbol.set(s, 1)
+    if (!priceBySymbol.has(s)) {priceBySymbol.set(s, 1)}
   }
   // Native = wrapped 1:1
   const wbnbPrice = priceBySymbol.get('WBNB')
-  if (wbnbPrice && !priceBySymbol.has('BNB')) priceBySymbol.set('BNB', wbnbPrice)
+  if (wbnbPrice && !priceBySymbol.has('BNB')) {priceBySymbol.set('BNB', wbnbPrice)}
   const wavaxPrice = priceBySymbol.get('WAVAX') ?? priceBySymbol.get('AVAX')
   if (wavaxPrice) {
-    if (!priceBySymbol.has('WAVAX')) priceBySymbol.set('WAVAX', wavaxPrice)
-    if (!priceBySymbol.has('AVAX')) priceBySymbol.set('AVAX', wavaxPrice)
+    if (!priceBySymbol.has('WAVAX')) {priceBySymbol.set('WAVAX', wavaxPrice)}
+    if (!priceBySymbol.has('AVAX')) {priceBySymbol.set('AVAX', wavaxPrice)}
   }
 
   // WAVAX/AVAX fallback: DeFiLlama may not return WAVAX contract price; fetch native AVAX from CoinGecko
@@ -367,16 +367,16 @@ async function updateStablecoinPrices() {
       token.market.price.value = price
     }
     if (isStablecoin) {
-      if (token.market?.priceHigh52W) token.market.priceHigh52W.value = 1.01
-      if (token.market?.priceLow52W) token.market.priceLow52W.value = 0.99
+      if (token.market?.priceHigh52W) {token.market.priceHigh52W.value = 1.01}
+      if (token.market?.priceLow52W) {token.market.priceLow52W.value = 0.99}
     }
     if (cgEntry) {
       if (token.market?.marketCap && cgEntry.usd_market_cap != null)
-        token.market.marketCap.value = cgEntry.usd_market_cap
+        {token.market.marketCap.value = cgEntry.usd_market_cap}
       if (token.market?.volume24H && cgEntry.usd_24h_vol != null)
-        token.market.volume24H.value = cgEntry.usd_24h_vol
+        {token.market.volume24H.value = cgEntry.usd_24h_vol}
       if (token.market?.pricePercentChange && cgEntry.usd_24h_change != null)
-        token.market.pricePercentChange.value = cgEntry.usd_24h_change
+        {token.market.pricePercentChange.value = cgEntry.usd_24h_change}
     }
     if (!defiEntry && !cgEntry && !isStablecoin && token.market?.pricePercentChange) {
       token.market.pricePercentChange.value = 0

@@ -1,2 +1,10 @@
-export const getIsButtonDisabled = ({ isDisabled, loading }: { isDisabled?: boolean; loading?: boolean }): boolean =>
-  (isDisabled || loading) ?? false
+export const getIsButtonDisabled = ({
+  disabled,
+  isDisabled: legacyIsDisabled,
+  loading,
+}: {
+  disabled?: boolean
+  /** @deprecated Use `disabled` */
+  isDisabled?: boolean
+  loading?: boolean
+}): boolean => ((disabled ?? legacyIsDisabled) || loading) ?? false

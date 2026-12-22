@@ -10,7 +10,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // File paths
@@ -40,10 +40,10 @@ function extractNumericValue(value: any): number {
  */
 async function addVolume30dToLocalPools(): Promise<void> {
   try {
-    logger.info('Reading localPools.json...')
+    getLogger().info('Reading localPools.json...')
 
     if (!fs.existsSync(LOCAL_POOLS_PATH)) {
-      logger.error(`File not found: ${LOCAL_POOLS_PATH}`)
+      getLogger().error(`File not found: ${LOCAL_POOLS_PATH}`)
       process.exit(1)
     }
 
@@ -51,10 +51,10 @@ async function addVolume30dToLocalPools(): Promise<void> {
     const dataContent = fs.readFileSync(LOCAL_POOLS_PATH, 'utf-8')
     const pools = JSON.parse(dataContent) as any[]
 
-    logger.info(`Found ${pools.length} pools`)
+    getLogger().info(`Found ${pools.length} pools`)
 
     // Create backup
-    logger.info(`Creating backup: ${BACKUP_PATH}`)
+    getLogger().info(`Creating backup: ${BACKUP_PATH}`)
     fs.writeFileSync(BACKUP_PATH, dataContent, 'utf-8')
 
     // Process pools
@@ -89,16 +89,16 @@ async function addVolume30dToLocalPools(): Promise<void> {
     }
 
     // Save updated data
-    logger.info(`Saving updated data...`)
-    logger.info(`Updated: ${updatedCount} pools`)
-    logger.info(`Skipped: ${skippedCount} pools (already have volume30d or volume24h is 0)`)
+    getLogger().info(`Saving updated data...`)
+    getLogger().info(`Updated: ${updatedCount} pools`)
+    getLogger().info(`Skipped: ${skippedCount} pools (already have volume30d or volume24h is 0)`)
 
     fs.writeFileSync(LOCAL_POOLS_PATH, JSON.stringify(pools, null, 2), 'utf-8')
 
-    logger.info(`✅ Successfully updated localPools.json`)
-    logger.info(`📁 Backup saved to: ${BACKUP_PATH}`)
+    getLogger().info(`✅ Successfully updated localPools.json`)
+    getLogger().info(`📁 Backup saved to: ${BACKUP_PATH}`)
   } catch (error) {
-    logger.error(`Error: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 }
@@ -109,7 +109,7 @@ addVolume30dToLocalPools()
     process.exit(0)
   })
   .catch((error) => {
-    logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   })
 

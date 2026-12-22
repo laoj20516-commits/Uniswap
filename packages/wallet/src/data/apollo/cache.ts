@@ -2,7 +2,7 @@ import { ApolloCache, InMemoryCache, NormalizedCacheObject } from '@apollo/clien
 import { persistCache } from 'apollo3-cache-persist'
 import { PersistentStorage } from 'apollo3-cache-persist/lib/types'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Initializes and persists/rehydrates cache
@@ -23,7 +23,7 @@ export async function initAndPersistCache({
       maxSize: maxCacheSizeInBytes,
     })
   } catch (error) {
-    logger.error(error, { tags: { file: 'cache', function: 'initAndPersistCache' } })
+    getLogger().error(error, { tags: { file: 'cache', function: 'initAndPersistCache' } })
   }
 
   return cache

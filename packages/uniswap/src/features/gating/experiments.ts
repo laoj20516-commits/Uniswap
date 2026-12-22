@@ -39,6 +39,16 @@ export enum PriceUxUpdateProperties {
 export enum PrivateRpcProperties {
   FlashbotsEnabled = 'flashbots_enabled',
   RefundPercent = 'refund_percent',
+  /**
+   * Optional override for Protect `url=` (read-only JSON-RPC). Empty = use chain private HTTP RPC.
+   * @see https://docs.flashbots.net/flashbots-protect/settings-guide#custom-read-rpc
+   */
+  FlashbotsReadRpcUrl = 'flashbots_read_rpc_url',
+  /**
+   * JSON array: `[{ "address": "0x…", "percent": 40 }, …]`. Sum of `percent` must be &lt; 100.
+   * Empty / invalid = fall back to legacy single `refund` via {@link PrivateRpcProperties.RefundPercent} + signer.
+   */
+  FlashbotsMevRefundsJson = 'flashbots_mev_refunds_json',
 }
 
 export enum NativeTokenPercentageBufferProperties {

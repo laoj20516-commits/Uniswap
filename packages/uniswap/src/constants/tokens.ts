@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@laotl5342/sdk-core'
+import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@uniswap/sdk-core'
 import invariant from 'tiny-invariant'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 // Lazy-loaded to avoid circular dependency: tokens → NativeCurrency → chainInfo → tokens (USDC not yet initialized)
@@ -82,6 +82,19 @@ export const USDC_OPTIMISM = new Token(
   6,
   'USDC',
   'USD//C',
+)
+
+/**
+ * Legacy bridged USDC.e on Optimism. MUST stay aligned with
+ * `backend/src/config/interfaceTokenExpectations.ts` (`usdcBridgedLegacy`) — routing may still end in this token
+ * while the app requests canonical {@link USDC_OPTIMISM}; `validateTrade` treats the pair as equivalent.
+ */
+export const USDC_OPTIMISM_LEGACY = new Token(
+  UniverseChainId.Optimism,
+  '0x7F5c764cBc14f9669B88837ca1490cCa17c31607',
+  6,
+  'USDC',
+  'USD Coin (bridged)',
 )
 
 export const USDT_OPTIMISM = new Token(

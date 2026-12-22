@@ -18,7 +18,7 @@ import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
 import { HttpsProxyAgent } from 'https-proxy-agent'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
@@ -46,22 +46,22 @@ const IMAGE_EXTS = ['png', 'svg', 'webp', 'jpg', 'jpeg']
 /** i.seadn.io 的 pathname 无扩展名时，不添加扩展名，与前端 getProxiedImageUrl 路径一致 */
 function getSavePath(url: string, contentType: string, forPlaceholder = false): string {
   const basePath = urlToLocalPath(url, WEB_DIR)
-  if (!basePath) return ''
+  if (!basePath) {return ''}
   const baseWithoutExt = basePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, '')
   if (forPlaceholder) {
-    if (url.includes('i.seadn.io')) return basePath
+    if (url.includes('i.seadn.io')) {return basePath}
     return `${baseWithoutExt}.webp`
   }
   const hasImageExt = IMAGE_EXTS.some((ext) => basePath.toLowerCase().endsWith(`.${ext}`))
-  if (hasImageExt) return basePath
+  if (hasImageExt) {return basePath}
   if (url.includes('i.seadn.io')) {
     return basePath
   }
   let ext = 'webp'
-  if (contentType.includes('webp')) ext = 'webp'
-  else if (contentType.includes('png')) ext = 'png'
-  else if (contentType.includes('jpeg') || contentType.includes('jpg')) ext = 'jpg'
-  else if (contentType.includes('gif')) ext = 'gif'
+  if (contentType.includes('webp')) {ext = 'webp'}
+  else if (contentType.includes('png')) {ext = 'png'}
+  else if (contentType.includes('jpeg') || contentType.includes('jpg')) {ext = 'jpg'}
+  else if (contentType.includes('gif')) {ext = 'gif'}
   return `${basePath}.${ext}`
 }
 
@@ -69,7 +69,7 @@ async function main() {
   const proxyUrl = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy
   const httpsAgent = proxyUrl ? new HttpsProxyAgent(proxyUrl) : undefined
   if (proxyUrl) {
-    logger.info('downloadLandingSeadn: Using proxy', { proxy: proxyUrl.replace(/:[^:@]+@/, ':****@') })
+    getLogger().info('downloadLandingSeadn: Using proxy', { proxy: proxyUrl.replace(/:[^:@]+@/, ':****@') })
   }
 
   let ok = 0
@@ -79,7 +79,7 @@ async function main() {
     const url = LANDING_NFT_URLS[i]
     const basePath = urlToLocalPath(url, WEB_DIR)
     if (!basePath) {
-      logger.warn('downloadLandingSeadn: Invalid URL', { index: i, url })
+      getLogger().warn('downloadLandingSeadn: Invalid URL', { index: i, url })
       fail++
       continue
     }
@@ -97,7 +97,7 @@ async function main() {
       })
 
       if (!res.data || (res.data as ArrayBuffer).byteLength === 0) {
-        logger.warn('downloadLandingSeadn: Empty response', { index: i, url: basePath })
+        getLogger().warn('downloadLandingSeadn: Empty response', { index: i, url: basePath })
         fail++
         throw new Error('Empty response')
       }
@@ -114,11 +114,11 @@ async function main() {
       }
       fs.writeFileSync(savePath, Buffer.from(res.data as ArrayBuffer))
       ok++
-      logger.info('downloadLandingSeadn: Downloaded', { index: i, path: savePath })
+      getLogger().info('downloadLandingSeadn: Downloaded', { index: i, path: savePath })
     } catch (e) {
       fail++
       const errMsg = e instanceof Error ? e.message : String(e)
-      logger.warn(`downloadLandingSeadn: Failed index=${i} url=${basePath} error=${errMsg}`)
+      getLogger().warn(`downloadLandingSeadn: Failed index=${i} url=${basePath} error=${errMsg}`)
       const savePath = getSavePath(url, 'image/webp', true)
       if (savePath) {
         const existingPath = url.includes('i.seadn.io')
@@ -131,31 +131,31 @@ async function main() {
           if (url.includes('i.seadn.io') && existingPath && !fs.existsSync(savePath)) {
             try {
               const dir = path.dirname(savePath)
-              if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+              if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
               fs.renameSync(existingPath, savePath)
               ok++
-              logger.info('downloadLandingSeadn: Renamed .webp to no-ext (preserved)', { index: i, path: savePath })
+              getLogger().info('downloadLandingSeadn: Renamed .webp to no-ext (preserved)', { index: i, path: savePath })
             } catch (renameErr) {
-              logger.warn('downloadLandingSeadn: Failed to rename', { index: i, error: String(renameErr) })
+              getLogger().warn('downloadLandingSeadn: Failed to rename', { index: i, error: String(renameErr) })
             }
           }
         } else {
           // 下载失败且无已有文件：不写入占位图，避免向实际路径添加扩展名
-          logger.info('downloadLandingSeadn: Skipped placeholder (use {} when no local file)', { index: i })
+          getLogger().info('downloadLandingSeadn: Skipped placeholder (use {} when no local file)', { index: i })
         }
       }
     }
   }
 
-  logger.info('downloadLandingSeadn: Done', { ok, fail, total: LANDING_NFT_URLS.length })
+  getLogger().info('downloadLandingSeadn: Done', { ok, fail, total: LANDING_NFT_URLS.length })
   if (proxyUrl && fail === LANDING_NFT_URLS.length && ok === 0) {
-    logger.warn(
+    getLogger().warn(
       'downloadLandingSeadn: 全部请求失败。可在可访问 i.seadn.io 的机器上执行，再把 server/src/web/ 下对应目录拷回。'
     )
   }
 }
 
 main().catch((e) => {
-  logger.error('downloadLandingSeadn: Fatal', { error: e instanceof Error ? e.message : String(e) })
+  getLogger().error('downloadLandingSeadn: Fatal', { error: e instanceof Error ? e.message : String(e) })
   process.exit(1)
 })

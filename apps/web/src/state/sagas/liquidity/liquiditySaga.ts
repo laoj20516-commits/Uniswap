@@ -38,7 +38,7 @@ import {
 import { TransactionStep, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { SetCurrentStepFn } from 'uniswap/src/features/transactions/swap/types/swapCallback'
 import { createSaga } from 'uniswap/src/utils/saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { currencyId } from 'utils/currencyId'
 
 type LiquidityParams = {
@@ -207,7 +207,7 @@ function* modifyLiquidity(params: LiquidityParams & { steps: TransactionStep[] }
     }
   } catch (e: unknown) {
     const cause = e instanceof Error && e.cause // this will contain the trading api error and requestID
-    logger.error(e, {
+    getLogger().error(e, {
       tags: { file: 'liquiditySaga', function: 'modifyLiquidity' },
       extra: { tradingApiError: cause },
     })
@@ -229,7 +229,7 @@ function* liquidity(params: LiquidityParams) {
   const token1ChainId = liquidityTxContext.action.currency1Amount.currency.chainId
 
   if (token0ChainId !== token1ChainId) {
-    logger.error('Tokens must be on the same chain', {
+    getLogger().error('Tokens must be on the same chain', {
       tags: { file: 'liquiditySaga', function: 'liquidity' },
     })
     onFailure()

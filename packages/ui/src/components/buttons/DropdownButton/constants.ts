@@ -11,6 +11,6 @@ export const dropdownButtonStyledContext = createStyledContext<DropdownButtonVar
   size: 'medium',
   variant: 'default',
   emphasis: 'primary',
-  isDisabled: false,
+  disabled: false,
   isExpanded: false,
 })

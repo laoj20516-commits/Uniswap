@@ -52,6 +52,8 @@ import type { AmountResolvers } from '../../../packages/uniswap/src/data/graphql
 import type { AmountChangeResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { ApplicationContractResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { AssetActivityResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { AssetActivityConnectionResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { AssetActivityEdgeResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { AssetChangeResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { BlockaidFeesResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { DescriptionTranslationsResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -172,6 +174,8 @@ export type { AmountResolvers };
 export type { AmountChangeResolvers };
 export type { ApplicationContractResolvers };
 export type { AssetActivityResolvers };
+export type { AssetActivityConnectionResolvers };
+export type { AssetActivityEdgeResolvers };
 export type { AssetChangeResolvers };
 export type { BlockaidFeesResolvers };
 export type { DescriptionTranslationsResolvers };

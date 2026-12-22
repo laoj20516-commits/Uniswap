@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { ENCRYPTION_KEY_STORAGE_KEY, PersistedStorage } from 'wallet/src/utils/persistedStorage'
@@ -23,7 +23,7 @@ sessionStorage
     isWalletUnlocked = val !== undefined
   })
   .catch((err) => {
-    logger.error(err, {
+    getLogger().error(err, {
       tags: {
         file: 'useIsWalletUnlocked.ts',
         function: 'sessionStorage.getItem',

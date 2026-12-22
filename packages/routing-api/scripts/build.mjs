@@ -6,7 +6,7 @@
  * v3 分两次写入同一 out-dir（等价于原 `?(v3-core|v3-periphery)` 单条 glob）。
  */
 import { spawn } from 'child_process'
-import { existsSync } from 'fs'
+import { existsSync, readdirSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -27,9 +27,31 @@ function resolvePackageDir(pkg) {
   throw new Error(`routing-api build: cannot find dependency "${pkg}" under package or repo node_modules`)
 }
 
-/** @param {string} pkg e.g. @uniswap/v3-core */
-function absArtifactsContractsGlob(pkg) {
-  return path.join(resolvePackageDir(pkg), 'artifacts', 'contracts', '**', '*.json').split(path.sep).join('/')
+/**
+ * Hardhat emits Contract.dbg.json (not an ABI). A naive ** slash star json glob pulls those in and TypeChain fails.
+ * @param {string} pkg e.g. @uniswap/v3-core
+ * @returns {string[]} POSIX paths
+ */
+function collectV3ArtifactJsonFiles(pkg) {
+  const root = path.join(resolvePackageDir(pkg), 'artifacts', 'contracts')
+  if (!existsSync(root)) return []
+  /** @param {string} dir */
+  const walk = (dir) => {
+    const out = []
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, ent.name)
+      if (ent.isDirectory()) {
+        out.push(...walk(p))
+      } else if (
+        ent.name.endsWith('.json') &&
+        !ent.name.endsWith('.dbg.json')
+      ) {
+        out.push(p.split(path.sep).join('/'))
+      }
+    }
+    return out
+  }
+  return walk(root)
 }
 
 function resolveBinUnderNodeModules(rel) {
@@ -68,11 +90,26 @@ const tc = (outDir, pattern) => [
   pattern,
 ]
 
+const v3ArtifactFiles = [
+  ...collectV3ArtifactJsonFiles('@uniswap/v3-core'),
+  ...collectV3ArtifactJsonFiles('@uniswap/v3-periphery'),
+]
+if (v3ArtifactFiles.length === 0) {
+  throw new Error(
+    'routing-api build: no v3 artifact JSONs found (check @uniswap/v3-core / v3-periphery under node_modules)'
+  )
+}
+
 console.log('[routing-api build] TypeChain: generating typings (ext + v3-core + v3-periphery, parallel)…')
 await Promise.all([
   runNode(typechainCli, tc('lib/types/ext', absGlob('lib', 'abis', '**', '*.json'))),
-  runNode(typechainCli, tc('lib/types/v3', absArtifactsContractsGlob('@uniswap/v3-core'))),
-  runNode(typechainCli, tc('lib/types/v3', absArtifactsContractsGlob('@uniswap/v3-periphery'))),
+  runNode(typechainCli, [
+    '--target',
+    'ethers-v5',
+    '--out-dir',
+    path.join(pkgRoot, 'lib/types/v3').split(path.sep).join('/'),
+    ...v3ArtifactFiles,
+  ]),
 ])
 console.log('[routing-api build] TypeChain done. Running tsc (no further progress until complete; can take several minutes)…')
 await runNode(tscCli, [])

@@ -1,0 +1,21 @@
+{
+  "extends": "../../config/tsconfig/base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "composite": false,
+    "declaration": true,
+    "declarationMap": true,
+    "noEmit": false,
+    "incremental": false
+  },
+  "ts-node": {
+    "compilerOptions": {
+      "module": "CommonJS",
+      "moduleResolution": "node"
+    },
+    "transpileOnly": true
+  },
+  "include": [
+    "src/**/*"
+  ]
+}

@@ -11,7 +11,6 @@ import { PoolDetailsStats } from 'components/Pools/PoolDetails/PoolDetailsStats'
 import { PoolDetailsStatsButtons } from 'components/Pools/PoolDetails/PoolDetailsStatsButtons'
 import { PoolDetailsTableTab } from 'components/Pools/PoolDetails/PoolDetailsTable'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { PoolData, usePoolData } from 'graphql/data/pools/usePoolData'
 import { calculateApr } from 'graphql/data/pools/useTopPools'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
@@ -37,7 +36,9 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 
-const PageWrapper = styled(Row)`
+const PageWrapper = styled.div`
+  display: flex;
+  flex-direction: row;
   padding: 0 20px 52px;
   justify-content: center;
   width: 100%;
@@ -139,8 +140,8 @@ export default function PoolDetailsPage() {
   const poolNotFound = (!loading && !poolData) || isInvalidPool
 
   const metatagProperties = useMemo(() => {
-    const token0Symbol = poolData?.token0.symbol
-    const token1Symbol = poolData?.token1.symbol
+    const token0Symbol = poolData?.token0?.symbol
+    const token1Symbol = poolData?.token1?.symbol
     const poolName = `${token0Symbol}/${token1Symbol}`
     const chainName = chainInfo?.label ?? 'Ethereum'
     return {
@@ -148,7 +149,7 @@ export default function PoolDetailsPage() {
       url: window.location.href,
       description: `Swap ${poolName} on ${chainName}. Trade tokens and provide liquidity. Real-time prices, charts, transaction data, and more.`,
     }
-  }, [chainInfo?.label, poolData?.token0.symbol, poolData?.token1.symbol])
+  }, [chainInfo?.label, poolData?.token0?.symbol, poolData?.token1?.symbol])
   const metatags = useDynamicMetatags(metatagProperties)
 
   const showRewardsDistribution = useMemo(() => {
@@ -188,12 +189,12 @@ export default function PoolDetailsPage() {
           poolAddress,
           chainId: chainInfo?.id,
           feeTier: poolData?.feeTier,
-          token0Address: poolData?.token0.address,
-          token1Address: poolData?.token1.address,
-          token0Symbol: poolData?.token0.symbol,
-          token1Symbol: poolData?.token1.symbol,
-          token0Name: poolData?.token0.name,
-          token1Name: poolData?.token1.name,
+          token0Address: poolData?.token0?.address,
+          token1Address: poolData?.token1?.address,
+          token0Symbol: poolData?.token0?.symbol,
+          token1Symbol: poolData?.token1?.symbol,
+          token0Name: poolData?.token0?.name,
+          token1Name: poolData?.token1?.name,
         }}
       >
         <PageWrapper>

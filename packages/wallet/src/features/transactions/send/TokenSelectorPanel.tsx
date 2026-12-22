@@ -12,7 +12,7 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyField } from 'uniswap/src/types/currency'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hooks'
 
 interface TokenSelectorPanelProps {
@@ -80,7 +80,7 @@ export function TokenSelectorPanel({
                 <Text color="$neutral2" variant="body3">
                   {t('send.input.token.balance.title', {
                     balance: formattedCurrencyBalance,
-                    symbol: currencyInfo.currency.symbol,
+                    symbol: currencyInfo.currency.symbol ?? '',
                   })}
                 </Text>
               )}

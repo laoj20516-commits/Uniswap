@@ -37,13 +37,6 @@ export enum CacheLayer {
   LAYER3 = 'layer3',
   /** Multi: 多层缓存 - 同时使用多个缓存层级 */
   Multi = 'multi',
-  // Aliases for backward compatibility
-  /** @deprecated 使用 CacheLayer.LAYER1 代替 */
-  Layer1 = 'layer1',
-  /** @deprecated 使用 CacheLayer.LAYER2 代替 */
-  Layer2 = 'layer2',
-  /** @deprecated 使用 CacheLayer.LAYER3 代替 */
-  Layer3 = 'layer3',
 }
 
 /**
@@ -65,7 +58,7 @@ export interface CacheLayerInfo {
 }
 
 /**
- * Cache Layer 配置映射（基础配置，不包括向后兼容的别名）
+ * Cache Layer 配置映射（对应主枚举 LAYER1 / LAYER2 / LAYER3 / Multi）
  */
 const CACHE_LAYER_INFO_BASE: Record<string, CacheLayerInfo> = {
   [CacheLayer.LAYER1]: {
@@ -167,6 +160,11 @@ export function getCacheLayerFromKey(key: string): CacheLayer {
     key.includes(':layer2:') ||
     // Pool 类型 (对应 LocalPoolDataSource, V2Pair, V3Pool, V4Pool)
     key.startsWith('v2Pair:') ||
+    key.startsWith('v2PairCumulativeVolume:') ||
+    key.startsWith('v2PairHistoricalVolume:') ||
+    key.startsWith('v2PairPriceHistory:') ||
+    key.startsWith('v2PairTransactions:') ||
+    key.startsWith('v2PairTotalLiquidityPercentChange24h:') ||
     key.startsWith('v3Pool:') ||
     key.startsWith('v4Pool:') ||
     key.startsWith('topV3Pools:') ||
@@ -272,23 +270,11 @@ export function isLayer3Key(key: string): boolean {
 /**
  * 获取缓存层级信息
  *
- * 注意：向后兼容的别名（Layer1, Layer2, Layer3）会映射到对应的主要枚举值
- *
  * @param layer - 缓存层级
  * @returns 缓存层级信息
  */
 export function getCacheLayerInfo(layer: CacheLayer): CacheLayerInfo {
-  // 处理向后兼容的别名
-  const normalizedLayer =
-    layer === CacheLayer.Layer1
-      ? CacheLayer.LAYER1
-      : layer === CacheLayer.Layer2
-        ? CacheLayer.LAYER2
-        : layer === CacheLayer.Layer3
-          ? CacheLayer.LAYER3
-          : layer
-
-  return CACHE_LAYER_INFO_BASE[normalizedLayer] || CACHE_LAYER_INFO_BASE[CacheLayer.Multi]
+  return CACHE_LAYER_INFO_BASE[layer] || CACHE_LAYER_INFO_BASE[CacheLayer.Multi]
 }
 
 /**
@@ -302,7 +288,7 @@ export function isValidCacheLayer(layer: unknown): layer is CacheLayer {
 }
 
 /**
- * 获取所有缓存层级（不包括向后兼容的别名）
+ * 获取所有缓存层级（主枚举四档）
  *
  * @returns 所有主要缓存层级数组
  */

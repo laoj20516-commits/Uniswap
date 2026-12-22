@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Jina halijapatikana",
   "tdp.noInfoAvailable": "Hakuna maelezo ya tokeni yanayopatikana",
   "tdp.noTestnetSupportDescription": "Baadhi ya mitandao ya majaribio haiungi mkono kubadilisha, kutuma, au kununua tokeni.",
-  "tdp.stats.unsupportedChainDescription": "Takwimu na chati za tokeni za {{chain}} zinapatikana kwenye {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Takwimu na chati za tokeni za {{chain}} zinapatikana kwenye <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Alama haijapatikana",
   "testnet.modal.swapDeepLink.description.toProdMode": "This action requires testnet mode to be disabled. Testnet mode can be reenabled at anytime within settings.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "This action requires testnet mode to be enabled. Tokens on testnets do not hold any real value. Testnet mode can be disabled at anytime within settings.",

@@ -14,12 +14,14 @@
  *
  * 解析优先级（与前端 getInitialLogoUrl 完全一致）：
  * 1. Celo 包装原生代币特殊处理：返回 CELO logo
- * 2. 原生代币 (DEFAULT_NATIVE_ADDRESS/0x0000.../链特定地址/null/undefined)：优先本地文件，否则链原生 logo
- * 3. 非原生代币：优先本地文件，否则 backupLogoUrl，否则 GitHub Uniswap assets
+ * 2. 原生代币：优先 token-logos 本地文件，否则链原生 logo URL
+ * 3. 非原生代币：优先 Uniswap assets 本地镜像（raw.githubusercontent.com/.../blockchains/，先 ethereum 再链目录），
+ *    再 token-logos，再 backupLogoUrl，最后 GitHub 远程
  */
 
 import fs from 'fs'
 import path from 'path'
+import { getAddress } from 'viem'
 import type { Maybe } from '../constants/chainAddresses.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency, isToken } from '../graphql/utils/currencyResolver.js'
@@ -108,10 +110,10 @@ function getNativeLogoUrlForChain(chainId: number): string {
  */
 function getLocalLogoWebPath(chainId: number, address: string): string | null {
   const chain = getChainFromChainId(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
 
   const localPath = getLocalLogoPath(chain, address)
-  if (!localPath || !fs.existsSync(localPath)) return null
+  if (!localPath || !fs.existsSync(localPath)) {return null}
 
   const fileName = path.basename(localPath)
   return `/web/token-logos/${fileName}`
@@ -121,13 +123,58 @@ function getLocalLogoWebPath(chainId: number, address: string): string | null {
  * 对于原生代币，尝试所有地址变体和 chainId_native.png
  * ✅ 统一使用 AddressValidator.getNativeVariants（含 DEFAULT_NATIVE_ADDRESS/0x0000/链特定地址/wrapped 等）
  */
+/**
+ * 若 backend/src/web/raw.githubusercontent.com/.../blockchains/{folder}/assets/{addr}/logo.png 存在，返回对应 /web/... 路径
+ * 顺序与前端一致：非 ethereum 链先 ethereum 再链专属目录
+ */
+function getMirrorAssetLogoWebPathIfExists(chainId: number, addressLower: string): string | null {
+  const networkName = CHAIN_ID_TO_ASSET_REPO_NETWORK[chainId] ?? 'ethereum'
+  if (!networkName || networkName === 'solana') {
+    return null
+  }
+  const checksummedAddress = toChecksummedOrLowerAddress(addressLower)
+  const addressCandidates = checksummedAddress === addressLower ? [addressLower] : [checksummedAddress, addressLower]
+  const folders = networkName !== 'ethereum' ? ['ethereum', networkName] : ['ethereum']
+  const seen = new Set<string>()
+  for (const folder of folders) {
+    if (seen.has(folder)) {continue}
+    seen.add(folder)
+    for (const addressCandidate of addressCandidates) {
+      const abs = path.join(
+        WEB_DATA_DIR,
+        'raw.githubusercontent.com',
+        'Uniswap',
+        'assets',
+        'master',
+        'blockchains',
+        folder,
+        'assets',
+        addressCandidate,
+        'logo.png',
+      )
+      if (fs.existsSync(abs)) {
+        return `/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/${folder}/assets/${addressCandidate}/logo.png`
+      }
+    }
+  }
+  return null
+}
+
+function toChecksummedOrLowerAddress(address: string): string {
+  try {
+    return getAddress(address as `0x${string}`)
+  } catch {
+    return address.toLowerCase()
+  }
+}
+
 function getLocalLogoForNative(chainId: number): string | null {
   const chain = getChainFromChainId(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
   const variants = AddressValidator.getNativeVariants(chain)
   for (const variant of variants) {
     const webPath = getLocalLogoWebPath(chainId, variant)
-    if (webPath) return webPath
+    if (webPath) {return webPath}
   }
   const nativeFile = path.join(TOKEN_LOGOS_DIR, `${chainId}_native.png`)
   if (fs.existsSync(nativeFile)) {
@@ -155,7 +202,7 @@ export function getLogoUrlForToken(
   // 1. Celo 包装原生代币特殊处理（Token 类型且 address 为 CELO wrapped）
   if (currency && isToken(currency) && chainId && isCeloChain(chainId) && currency.address?.toLowerCase() === CELO_WRAPPED_NATIVE) {
     const localPath = getLocalLogoWebPath(chainId, CELO_WRAPPED_NATIVE)
-    if (localPath) return getAbsoluteLogoUrl(localPath) ?? localPath
+    if (localPath) {return getAbsoluteLogoUrl(localPath) ?? localPath}
     return CELO_LOGO_URL
   }
 
@@ -163,7 +210,7 @@ export function getLogoUrlForToken(
   if (currency && isNativeCurrency(currency)) {
     if (chainId) {
       const localPath = getLocalLogoForNative(chainId)
-      if (localPath) return getAbsoluteLogoUrl(localPath) ?? localPath
+      if (localPath) {return getAbsoluteLogoUrl(localPath) ?? localPath}
       return getNativeLogoUrlForChain(chainId)
     }
     return ETH_LOGO_URL
@@ -172,15 +219,19 @@ export function getLogoUrlForToken(
   // 3. 非原生代币（Currency 为 Token，或未解析到时按 address 查）
   const lowerAddress = currency && isToken(currency) ? currency.address.toLowerCase() : (address ? address.toLowerCase() : '')
   if (chainId && lowerAddress) {
+    const mirrorPath = getMirrorAssetLogoWebPathIfExists(chainId, lowerAddress)
+    if (mirrorPath) {return getAbsoluteLogoUrl(mirrorPath) ?? mirrorPath}
+
     const localPath = getLocalLogoWebPath(chainId, lowerAddress)
-    if (localPath) return getAbsoluteLogoUrl(localPath) ?? localPath
+    if (localPath) {return getAbsoluteLogoUrl(localPath) ?? localPath}
 
     if (backupLogoUrl) {
       return backupLogoUrl.startsWith('/') ? (getAbsoluteLogoUrl(backupLogoUrl) ?? backupLogoUrl) : backupLogoUrl
     }
 
     const networkName = CHAIN_ID_TO_ASSET_REPO_NETWORK[chainId] ?? 'ethereum'
-    return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${networkName}/assets/${lowerAddress}/logo.png`
+    const checksummedAddress = toChecksummedOrLowerAddress(lowerAddress)
+    return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${networkName}/assets/${checksummedAddress}/logo.png`
   }
 
   if (backupLogoUrl) {

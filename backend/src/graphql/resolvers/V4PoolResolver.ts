@@ -18,14 +18,17 @@
  * poolId 格式：0x + 62 hex (64 chars total)。获取优先级已实现：pool.poolId → parent.poolId → pool.id / parent.id（见 getPoolIdFromParent）。
  */
 
-import { createChainApolloClient, getChainApolloClientOptionsFromContext, getChainId } from '../client.js'
-import logger from '../../utils/logger.js'
+import { createChainApolloClient, getChainId } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
+import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { AddressValidator, UNKNOWN_TOKEN_SYMBOL } from '../utils/validation.js'
 import { CACHE_TTL } from '../utils/CacheTTL.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { safeParseFloat, safeParseFloatWithDefault } from '../utils/cleanup.js'
+import { safeParseFloat } from '../utils/cleanup.js'
+import { resolvePoolHourDayHumanPricesFromSubgraphRow, v4TickEntityPricesFromTickIdx } from '@laotl5342/subgraph-math'
+import { BACKEND_MIN_USABLE_SUBGRAPH_POOL_PRICE } from '../constants/minUsableSubgraphPoolPrice.js'
 import {
   GET_V4_POOL_QUERY,
   GET_V4_POOL_DAY_DATA_QUERY,
@@ -169,7 +172,7 @@ export interface V4PoolParent {
  * @returns Pool ID string or undefined
  */
 export function getPoolIdFromParent(parent: V4PoolParent | undefined | null): string | undefined {
-  if (!parent) return undefined
+  if (!parent) {return undefined}
 
   // Priority 1: Check pool.poolId (V4 specific field)
   if (parent.pool && typeof parent.pool === 'object' && 'poolId' in parent.pool && parent.pool.poolId) {
@@ -200,7 +203,7 @@ export function getPoolIdFromParent(parent: V4PoolParent | undefined | null): st
  * @returns Pool object or parent itself
  */
 export function getPoolFromParent(parent: V4PoolParent | undefined | null): V4PoolParent | null {
-  if (!parent) return null
+  if (!parent) {return null}
   return parent.pool || parent
 }
 
@@ -212,10 +215,10 @@ export function getPoolFromParent(parent: V4PoolParent | undefined | null): V4Po
  * @returns TVL value as number, or null if not found
  */
 export function getTvlFromParent(parent: V4PoolParent | undefined | null): number | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // Check direct totalValueLockedUSD field
   if ('totalValueLockedUSD' in pool && pool.totalValueLockedUSD !== undefined && pool.totalValueLockedUSD !== null) {
@@ -252,10 +255,10 @@ export function getTvlFromParent(parent: V4PoolParent | undefined | null): numbe
  * @returns Percentage change as Amount object, or null if not found
  */
 export function getLiquidityPercentChange24hFromParent(parent: V4PoolParent | undefined | null): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // Check direct totalLiquidityPercentChange24h field
   if ('totalLiquidityPercentChange24h' in pool && pool.totalLiquidityPercentChange24h !== undefined && pool.totalLiquidityPercentChange24h !== null) {
@@ -307,10 +310,10 @@ export function getCumulativeVolumeFromParent(
   parent: V4PoolParent | undefined | null,
   duration: HistoryDuration
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // ✅ 优先级1: For Day duration, check volume24h field (from LocalPoolDataSource)
   if (duration === HistoryDurationEnum.Day) {
@@ -441,7 +444,7 @@ export function getChainAndPoolIdFromContext(
   const poolParent = parent
 
   // ✅ 优先级：GraphQLContext > parent > default
-  const chainValue = graphQLContext.cacheDataSource.chain || poolParent?.chain || ChainEnum.Ethereum
+  const chainValue = graphQLContext?.cacheDataSource?.chain || poolParent?.chain || ChainEnum.Ethereum
   let validatedChain: Chain
   try {
     validatedChain = AddressValidator.validateChain(
@@ -449,7 +452,7 @@ export function getChainAndPoolIdFromContext(
       'chain'
     )
   } catch (error) {
-    logger.warn('V4PoolResolver: Invalid chain, defaulting to ETHEREUM', {
+    getLogger().warn('V4PoolResolver: Invalid chain, defaulting to ETHEREUM', {
       chain: chainValue,
       error,
     })
@@ -505,6 +508,25 @@ export function parseDecimals(decimals: number | string | null | undefined): num
   return isNaN(parsed) ? undefined : parsed
 }
 
+function getPoolTokenDecimalsForV4Pricing(poolParent: V4PoolParent): { d0: number; d1: number } {
+  const pool = getPoolFromParent(poolParent)
+  return {
+    d0: parseDecimals(pool?.token0?.decimals) ?? 18,
+    d1: parseDecimals(pool?.token1?.decimals) ?? 18,
+  }
+}
+
+/** `priceHistory`：逻辑在 `@laotl5342/subgraph-math` {@link resolvePoolHourDayHumanPricesFromSubgraphRow}。 */
+function timestampedPoolPricesFromV4SubgraphRow(
+  row: { token0Price?: unknown; token1Price?: unknown; sqrtPrice?: unknown; tick?: unknown },
+  poolParent: V4PoolParent,
+): { token0Price: number; token1Price: number } {
+  const { d0, d1 } = getPoolTokenDecimalsForV4Pricing(poolParent)
+  return resolvePoolHourDayHumanPricesFromSubgraphRow(row, d0, d1, {
+    minSubgraphPrice: BACKEND_MIN_USABLE_SUBGRAPH_POOL_PRICE,
+  })
+}
+
 export const V4PoolResolvers = {
   V4Pool: {
     // Basic field mappings
@@ -516,11 +538,11 @@ export const V4PoolResolvers = {
       const poolParent = parent as V4PoolParent
       // ✅ 优先级：GraphQLContext > parent > default
       // Schema: chain: Chain! (无参数，所以不从 args 获取)
-      const chainValue = graphQLContext.cacheDataSource.chain || poolParent?.chain || ChainEnum.Ethereum
+      const chainValue = graphQLContext?.cacheDataSource?.chain || poolParent?.chain || ChainEnum.Ethereum
       try {
         return AddressValidator.validateChain(typeof chainValue === 'string' ? chainValue : (chainValue as Chain), 'chain')
       } catch (error) {
-        logger.warn('V4PoolResolver.chain: Invalid chain, defaulting to ETHEREUM', {
+        getLogger().warn('V4PoolResolver.chain: Invalid chain, defaulting to ETHEREUM', {
           chain: chainValue,
           error,
         })
@@ -866,7 +888,7 @@ export const V4PoolResolvers = {
         const cacheKey = buildV4PoolCacheKey(validatedChain, poolIdLower, 'liquidityChange24h')
         const cached = getCached<{ value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount }>(cacheKey)
         if (cached) {
-          logger.debug('V4Pool totalLiquidityPercentChange24h cache HIT', {
+          getLogger().debug('V4Pool totalLiquidityPercentChange24h cache HIT', {
             chain: validatedChain,
             poolId: poolIdLower,
           })
@@ -876,7 +898,7 @@ export const V4PoolResolvers = {
         // Try to get pre-calculated value from parent first (e.g., from local data source)
         const preCalculated = getLiquidityPercentChange24hFromParent(poolParent)
         if (preCalculated !== null) {
-          logger.debug('V4Pool totalLiquidityPercentChange24h: Using pre-calculated value from parent', {
+          getLogger().debug('V4Pool totalLiquidityPercentChange24h: Using pre-calculated value from parent', {
             chain: validatedChain,
             poolId: poolIdLower,
             value: preCalculated.value,
@@ -959,21 +981,21 @@ export const V4PoolResolvers = {
                                errorMessage.includes('Failed to fetch')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V4Pool totalLiquidityPercentChange24h: Validation failed, returning 0', {
+          getLogger().debug('V4Pool totalLiquidityPercentChange24h: Validation failed, returning 0', {
             error: error.message,
             chain: validatedChain,
             poolId: poolIdLower,
           })
         } else if (isNetworkError) {
           // Network errors are expected fallback scenarios, log as debug
-          logger.debug('V4Pool totalLiquidityPercentChange24h: Subgraph unavailable, returning 0', {
+          getLogger().debug('V4Pool totalLiquidityPercentChange24h: Subgraph unavailable, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
           })
         } else {
           // Non-network errors are actual problems, log as warning
-          logger.warn('V4Pool totalLiquidityPercentChange24h: Error calculating, returning 0', {
+          getLogger().warn('V4Pool totalLiquidityPercentChange24h: Error calculating, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1017,7 +1039,7 @@ export const V4PoolResolvers = {
         const cacheKey = buildV4PoolCacheKey(validatedChain, poolIdLower, `cumulativeVolume:${duration}`)
         const cached = getCached<{ value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount }>(cacheKey)
         if (cached) {
-          logger.debug('V4Pool cumulativeVolume cache HIT', {
+          getLogger().debug('V4Pool cumulativeVolume cache HIT', {
             chain: validatedChain,
             poolId: poolIdLower,
             duration,
@@ -1029,7 +1051,7 @@ export const V4PoolResolvers = {
         // Note: This works best for Day duration (volume24h), other durations may need subgraph query
         const preCalculated = getCumulativeVolumeFromParent(poolParent, duration)
         if (preCalculated !== null) {
-          logger.debug('V4Pool cumulativeVolume: Using pre-calculated value from parent', {
+          getLogger().debug('V4Pool cumulativeVolume: Using pre-calculated value from parent', {
             chain: validatedChain,
             poolId: poolIdLower,
             duration,
@@ -1107,7 +1129,7 @@ export const V4PoolResolvers = {
                                errorMessage.includes('Failed to fetch')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V4Pool cumulativeVolume: Validation failed, returning 0', {
+          getLogger().debug('V4Pool cumulativeVolume: Validation failed, returning 0', {
             error: error.message,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1115,7 +1137,7 @@ export const V4PoolResolvers = {
           })
         } else if (isNetworkError) {
           // Network errors are expected fallback scenarios, log as debug
-          logger.debug('V4Pool cumulativeVolume: Subgraph unavailable, returning 0', {
+          getLogger().debug('V4Pool cumulativeVolume: Subgraph unavailable, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1123,7 +1145,7 @@ export const V4PoolResolvers = {
           })
         } else {
           // Non-network errors are actual problems, log as warning
-          logger.warn('V4Pool cumulativeVolume: Error calculating, returning 0', {
+          getLogger().warn('V4Pool cumulativeVolume: Error calculating, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1158,7 +1180,7 @@ export const V4PoolResolvers = {
         const cacheKey = buildV4PoolCacheKey(validatedChain, poolIdLower, `historicalVolume:${duration}`)
         const cached = getCached<Array<ResolversParentTypes['TimestampedAmount']>>(cacheKey)
         if (cached && Array.isArray(cached)) {
-          logger.debug('V4Pool historicalVolume cache HIT', {
+          getLogger().debug('V4Pool historicalVolume cache HIT', {
             chain: validatedChain,
             poolId: poolIdLower,
             duration,
@@ -1255,7 +1277,7 @@ export const V4PoolResolvers = {
                                errorMessage.includes('Failed to fetch')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V4Pool historicalVolume: Validation failed, returning empty array', {
+          getLogger().debug('V4Pool historicalVolume: Validation failed, returning empty array', {
             error: error.message,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1263,7 +1285,7 @@ export const V4PoolResolvers = {
           })
         } else if (isNetworkError) {
           // Network errors are expected fallback scenarios, log as debug
-          logger.debug('V4Pool historicalVolume: Subgraph unavailable, returning empty array', {
+          getLogger().debug('V4Pool historicalVolume: Subgraph unavailable, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1271,7 +1293,7 @@ export const V4PoolResolvers = {
           })
         } else {
           // Non-network errors are actual problems, log as warning (not error to avoid spam)
-          logger.warn('V4Pool historicalVolume: Error fetching data, returning empty array', {
+          getLogger().warn('V4Pool historicalVolume: Error fetching data, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1318,21 +1340,28 @@ export const V4PoolResolvers = {
           const hourData = result.data?.poolHourDatas || []
           return hourData
             .reverse()
-            .map((hour: { periodStartUnix?: number | string; token0Price?: number | string; token1Price?: number | string } | undefined | null) => {
-              const timestamp = hour && typeof hour === 'object' && 'periodStartUnix' in hour && hour.periodStartUnix !== undefined && hour.periodStartUnix !== null
-                ? typeof hour.periodStartUnix === 'number'
-                  ? Math.floor(hour.periodStartUnix)
-                  : parseInt(hour.periodStartUnix.toString(), 10)
-                : 0
-              const token0Price = hour && typeof hour === 'object' && 'token0Price' in hour && hour.token0Price !== undefined && hour.token0Price !== null
-                ? safeParseFloatWithDefault(typeof hour.token0Price === 'number' ? hour.token0Price : parseFloat(hour.token0Price.toString()), 0)
-                : 0
-              const token1Price = hour && typeof hour === 'object' && 'token1Price' in hour && hour.token1Price !== undefined && hour.token1Price !== null
-                ? safeParseFloatWithDefault(typeof hour.token1Price === 'number' ? hour.token1Price : parseFloat(hour.token1Price.toString()), 0)
-                : 0
+            .map(
+              (
+                hour:
+                  | {
+                      periodStartUnix?: number | string
+                      token0Price?: number | string
+                      token1Price?: number | string
+                      sqrtPrice?: number | string
+                      tick?: number | string | null
+                    }
+                  | undefined
+                  | null,
+              ) => {
+              const timestamp =
+                hour && typeof hour === 'object' && 'periodStartUnix' in hour && hour.periodStartUnix !== undefined && hour.periodStartUnix !== null
+                  ? typeof hour.periodStartUnix === 'number'
+                    ? Math.floor(hour.periodStartUnix)
+                    : parseInt(hour.periodStartUnix.toString(), 10)
+                  : 0
               const finalTimestamp = isNaN(timestamp) ? 0 : timestamp
-              const finalToken0Price = isNaN(token0Price) ? 0 : token0Price
-              const finalToken1Price = isNaN(token1Price) ? 0 : token1Price
+              const { token0Price: finalToken0Price, token1Price: finalToken1Price } =
+                timestampedPoolPricesFromV4SubgraphRow(hour ?? {}, poolParent)
               return {
                 id: `poolPrice:${poolIdLower}:${finalTimestamp}`,
                 timestamp: finalTimestamp,
@@ -1357,21 +1386,28 @@ export const V4PoolResolvers = {
         const dayData = result.data?.poolDayDatas || []
         return dayData
           .reverse()
-          .map((day: { date?: number | string; token0Price?: number | string; token1Price?: number | string } | undefined | null) => {
-            const timestamp = day && typeof day === 'object' && 'date' in day && day.date !== undefined && day.date !== null
-              ? typeof day.date === 'number'
-                ? Math.floor(day.date)
-                : parseInt(day.date.toString(), 10)
-              : 0
-            const token0Price = day && typeof day === 'object' && 'token0Price' in day && day.token0Price !== undefined && day.token0Price !== null
-              ? safeParseFloatWithDefault(typeof day.token0Price === 'number' ? day.token0Price : parseFloat(day.token0Price.toString()), 0)
-              : 0
-            const token1Price = day && typeof day === 'object' && 'token1Price' in day && day.token1Price !== undefined && day.token1Price !== null
-              ? safeParseFloatWithDefault(typeof day.token1Price === 'number' ? day.token1Price : parseFloat(day.token1Price.toString()), 0)
-              : 0
+          .map(
+            (
+              day:
+                | {
+                    date?: number | string
+                    token0Price?: number | string
+                    token1Price?: number | string
+                    sqrtPrice?: number | string
+                    tick?: number | string | null
+                  }
+                | undefined
+                | null,
+            ) => {
+            const timestamp =
+              day && typeof day === 'object' && 'date' in day && day.date !== undefined && day.date !== null
+                ? typeof day.date === 'number'
+                  ? Math.floor(day.date)
+                  : parseInt(day.date.toString(), 10)
+                : 0
             const finalTimestamp = isNaN(timestamp) ? 0 : timestamp
-            const finalToken0Price = isNaN(token0Price) ? 0 : token0Price
-            const finalToken1Price = isNaN(token1Price) ? 0 : token1Price
+            const { token0Price: finalToken0Price, token1Price: finalToken1Price } =
+              timestampedPoolPricesFromV4SubgraphRow(day ?? {}, poolParent)
             return {
               id: `price_${poolIdLower}_${finalTimestamp}`,
               timestamp: finalTimestamp,
@@ -1391,7 +1427,7 @@ export const V4PoolResolvers = {
                                errorMessage.includes('Failed to fetch')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V4Pool priceHistory: Validation failed, returning empty array', {
+          getLogger().debug('V4Pool priceHistory: Validation failed, returning empty array', {
             error: error.message,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1399,7 +1435,7 @@ export const V4PoolResolvers = {
           })
         } else if (isNetworkError) {
           // Network errors are expected fallback scenarios, log as debug
-          logger.debug('V4Pool priceHistory: Subgraph unavailable, returning empty array', {
+          getLogger().debug('V4Pool priceHistory: Subgraph unavailable, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1407,7 +1443,7 @@ export const V4PoolResolvers = {
           })
         } else {
           // Non-network errors are actual problems, log as warning
-          logger.warn('V4Pool priceHistory: Error fetching data, returning empty array', {
+          getLogger().warn('V4Pool priceHistory: Error fetching data, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: poolIdLower,
@@ -1436,7 +1472,7 @@ export const V4PoolResolvers = {
       const poolParent = parent as V4PoolParent
       const poolId = getPoolIdFromParent(poolParent)
       if (!poolId || typeof poolId !== 'string') {
-        logger.debug('V4Pool transactions: Missing poolId, returning empty array', {
+        getLogger().debug('V4Pool transactions: Missing poolId, returning empty array', {
           poolId: poolId || 'undefined',
         })
         return []
@@ -1490,7 +1526,7 @@ export const V4PoolResolvers = {
         // Process swaps result
         if (swapsResult.status === 'fulfilled') {
           if (swapsResult.value.errors && swapsResult.value.errors.length > 0) {
-            logger.debug('V4Pool transactions: GraphQL errors fetching swaps', {
+            getLogger().debug('V4Pool transactions: GraphQL errors fetching swaps', {
               chain: validatedChain,
               poolId: normalizedPoolId,
               errors: swapsResult.value.errors.map((e) => e.message).join('; '),
@@ -1502,7 +1538,7 @@ export const V4PoolResolvers = {
           })
         } else {
           const errorMessage = swapsResult.reason instanceof Error ? swapsResult.reason.message : String(swapsResult.reason)
-          logger.debug('V4Pool transactions: Failed to fetch swaps', {
+          getLogger().debug('V4Pool transactions: Failed to fetch swaps', {
             chain: validatedChain,
             poolId: normalizedPoolId,
             error: errorMessage,
@@ -1512,7 +1548,7 @@ export const V4PoolResolvers = {
         // Process modifyLiquiditys result
         if (modifyLiquiditysResult.status === 'fulfilled') {
           if (modifyLiquiditysResult.value.errors && modifyLiquiditysResult.value.errors.length > 0) {
-            logger.debug('V4Pool transactions: GraphQL errors fetching modifyLiquiditys', {
+            getLogger().debug('V4Pool transactions: GraphQL errors fetching modifyLiquiditys', {
               chain: validatedChain,
               poolId: normalizedPoolId,
               errors: modifyLiquiditysResult.value.errors.map((e) => e.message).join('; '),
@@ -1524,7 +1560,7 @@ export const V4PoolResolvers = {
           })
         } else {
           const errorMessage = modifyLiquiditysResult.reason instanceof Error ? modifyLiquiditysResult.reason.message : String(modifyLiquiditysResult.reason)
-          logger.debug('V4Pool transactions: Failed to fetch modifyLiquiditys', {
+          getLogger().debug('V4Pool transactions: Failed to fetch modifyLiquiditys', {
             chain: validatedChain,
             poolId: normalizedPoolId,
             error: errorMessage,
@@ -1554,7 +1590,7 @@ export const V4PoolResolvers = {
         }
 
         if (sorted.length > 0) {
-          logger.debug('V4Pool transactions: Successfully fetched transactions', {
+          getLogger().debug('V4Pool transactions: Successfully fetched transactions', {
             chain: validatedChain,
             poolId: normalizedPoolId,
             count: sorted.length,
@@ -1575,14 +1611,14 @@ export const V4PoolResolvers = {
                                errorMessage.includes('GraphQL error')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V4Pool transactions: Validation failed, returning empty array', {
+          getLogger().debug('V4Pool transactions: Validation failed, returning empty array', {
             error: error.message,
             chain: validatedChain,
             poolId: normalizedPoolId,
           })
         } else if (isNetworkError) {
           // Network/subgraph errors are common and expected - log at debug level
-          logger.debug('V4Pool transactions: Subgraph unavailable, returning empty array', {
+          getLogger().debug('V4Pool transactions: Subgraph unavailable, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: normalizedPoolId,
@@ -1590,7 +1626,7 @@ export const V4PoolResolvers = {
           })
         } else {
           // Other errors (parsing, transformation, etc.) - log at warn level
-          logger.warn('V4Pool transactions: Error fetching transactions, returning empty array', {
+          getLogger().warn('V4Pool transactions: Error fetching transactions, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: normalizedPoolId,
@@ -1619,7 +1655,7 @@ export const V4PoolResolvers = {
       const poolParent = parent as V4PoolParent
       const poolId = getPoolIdFromParent(poolParent)
       if (!poolId || typeof poolId !== 'string') {
-        logger.debug('V4Pool ticks: Missing poolId, returning empty array', {
+        getLogger().debug('V4Pool ticks: Missing poolId, returning empty array', {
           poolId: poolId || 'undefined',
         })
         return []
@@ -1694,12 +1730,23 @@ export const V4PoolResolvers = {
           const liquidityNet = tick.liquidityNet !== undefined && tick.liquidityNet !== null
             ? String(tick.liquidityNet)
             : '0'
-          const price0 = tick.price0 !== undefined && tick.price0 !== null
-            ? String(tick.price0)
-            : '0'
-          const price1 = tick.price1 !== undefined && tick.price1 !== null
-            ? String(tick.price1)
-            : '0'
+          let price0 =
+            tick.price0 !== undefined && tick.price0 !== null
+              ? String(tick.price0)
+              : '0'
+          let price1 =
+            tick.price1 !== undefined && tick.price1 !== null
+              ? String(tick.price1)
+              : '0'
+          if (tickIdx !== null && Number.isInteger(tickIdx)) {
+            try {
+              const p = v4TickEntityPricesFromTickIdx(tickIdx, { maxFractionDigits: 18 })
+              price0 = p.price0
+              price1 = p.price1
+            } catch {
+              // keep subgraph strings
+            }
+          }
 
           // Return exactly as per GraphQL schema (no poolId field)
           return {
@@ -1714,7 +1761,7 @@ export const V4PoolResolvers = {
         }).filter((tick: ResolversParentTypes['V4PoolTick'] | null): tick is ResolversParentTypes['V4PoolTick'] => tick !== null)
 
         if (transformedTicks.length > 0) {
-          logger.debug('V4Pool ticks: Successfully fetched ticks', {
+          getLogger().debug('V4Pool ticks: Successfully fetched ticks', {
             chain: validatedChain,
             poolId: normalizedPoolId,
             count: transformedTicks.length,
@@ -1736,14 +1783,14 @@ export const V4PoolResolvers = {
                                errorMessage.includes('GraphQL error')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V4Pool ticks: Validation failed, returning empty array', {
+          getLogger().debug('V4Pool ticks: Validation failed, returning empty array', {
             error: error.message,
             chain: validatedChain,
             poolId: normalizedPoolId,
           })
         } else if (isNetworkError) {
           // Network/subgraph errors are common and expected - log at debug level
-          logger.debug('V4Pool ticks: Subgraph unavailable, returning empty array', {
+          getLogger().debug('V4Pool ticks: Subgraph unavailable, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: normalizedPoolId,
@@ -1751,7 +1798,7 @@ export const V4PoolResolvers = {
           })
         } else {
           // Other errors (parsing, etc.) - log at warn level
-          logger.warn('V4Pool ticks: Error fetching ticks, returning empty array', {
+          getLogger().warn('V4Pool ticks: Error fetching ticks, returning empty array', {
             error: errorMessage,
             chain: validatedChain,
             poolId: normalizedPoolId,
@@ -1793,7 +1840,7 @@ export const V4PoolResolvers = {
             distributedRewards?: string | number
             [key: string]: unknown
           }
-          logger.debug('V4Pool.rewardsCampaign: Using data from local source', { poolId: poolIdLower, chain: validatedChain })
+          getLogger().debug('V4Pool.rewardsCampaign: Using data from local source', { poolId: poolIdLower, chain: validatedChain })
           return {
             id: (rewardsCampaign.id && typeof rewardsCampaign.id === 'string' ? rewardsCampaign.id : `rewards_${poolIdLower}`),
             boostedApr: typeof rewardsCampaign.boostedApr === 'number' ? rewardsCampaign.boostedApr : typeof rewardsCampaign.boostedApr === 'string' ? parseFloat(rewardsCampaign.boostedApr) || 0 : 0,
@@ -1820,7 +1867,7 @@ export const V4PoolResolvers = {
           }
           // Cached null, return null
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug('V4Pool.rewardsCampaign: No rewards data available (cached)', {
+            getLogger().debug('V4Pool.rewardsCampaign: No rewards data available (cached)', {
               poolId: poolIdLower,
               chain: validatedChain,
             })
@@ -1835,7 +1882,7 @@ export const V4PoolResolvers = {
 
         if (!rewardsData) {
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug('V4Pool.rewardsCampaign: No rewards data available', {
+            getLogger().debug('V4Pool.rewardsCampaign: No rewards data available', {
               poolId: poolIdLower,
               chain: validatedChain,
               note: 'No active rewards campaign found in V4 subgraph or fallback rewards API',
@@ -1852,7 +1899,7 @@ export const V4PoolResolvers = {
       } catch (error) {
         // Graceful degradation: return null on error instead of throwing
         // poolIdLower 已经在 try 块外定义
-        logger.debug('Error fetching V4Pool rewardsCampaign:', {
+        getLogger().debug('Error fetching V4Pool rewardsCampaign:', {
           error: error instanceof Error ? error.message : String(error),
           poolId: poolIdLower,
           chain: validatedChain,

@@ -1,5 +1,6 @@
 import { TradeType } from '@uniswap/sdk-core'
 import { expectSaga } from 'redux-saga-test-plan'
+import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -17,6 +18,7 @@ import {
   UnknownTransactionInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { finalizedTransactionAction } from 'uniswap/src/test/fixtures'
+import type { Address } from 'viem'
 import { pushTransactionNotification } from 'wallet/src/features/notifications/notificationWatcherSaga'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
 
@@ -51,7 +53,7 @@ describe(pushTransactionNotification, () => {
     const finalizedApproveAction = createFinalizedTxAction(approveTypeInfo)
     const { chainId, from } = finalizedApproveAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedApproveAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedApproveAction)
       .withState({
         transactions: {
           [from]: {
@@ -78,7 +80,7 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 
   it('Suppresses approve notification if a swap was also submited within 3 seconds', () => {
@@ -90,7 +92,7 @@ describe(pushTransactionNotification, () => {
     const finalizedApproveAction = createFinalizedTxAction(approveTypeInfo)
     const { chainId, from } = finalizedApproveAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedApproveAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedApproveAction)
       .withState({
         transactions: {
           [from]: {
@@ -105,7 +107,7 @@ describe(pushTransactionNotification, () => {
           activeAccountAddress: account.address,
         },
       })
-      .silentRun()
+    )
   })
 
   it('Handles swap transactions', () => {
@@ -121,7 +123,7 @@ describe(pushTransactionNotification, () => {
     const finalizedSwapAction = createFinalizedTxAction(swapTypeInfo)
     const { chainId, from } = finalizedSwapAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedSwapAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedSwapAction)
       .withState({
         notifications: initialNotificationsState,
         wallet: {
@@ -143,7 +145,7 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 
   it('Handles sending currency', () => {
@@ -157,7 +159,7 @@ describe(pushTransactionNotification, () => {
     const finalizedSendCurrencyAction = createFinalizedTxAction(sendCurrencyTypeInfo)
     const { chainId, from } = finalizedSendCurrencyAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedSendCurrencyAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedSendCurrencyAction)
       .withState({
         notifications: initialNotificationsState,
         wallet: {
@@ -178,7 +180,7 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 
   it('Handles sending NFTs', () => {
@@ -192,7 +194,7 @@ describe(pushTransactionNotification, () => {
     const finalizedSendNftAction = createFinalizedTxAction(sendNftTypeInfo)
     const { chainId, from } = finalizedSendNftAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedSendNftAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedSendNftAction)
       .withState({
         notifications: initialNotificationsState,
         wallet: {
@@ -213,7 +215,7 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 
   it('Handles receiving currency', () => {
@@ -227,7 +229,7 @@ describe(pushTransactionNotification, () => {
     const finalizedReceiveCurrencyAction = createFinalizedTxAction(receiveCurrencyTypeInfo)
     const { chainId, from } = finalizedReceiveCurrencyAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedReceiveCurrencyAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedReceiveCurrencyAction)
       .withState({
         notifications: initialNotificationsState,
         wallet: {
@@ -248,7 +250,7 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 
   it('Handles receiving NFTs', () => {
@@ -262,7 +264,7 @@ describe(pushTransactionNotification, () => {
     const finalizedReceiveNftAction = createFinalizedTxAction(receiveNftTypeInfo)
     const { chainId, from } = finalizedReceiveNftAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedReceiveNftAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedReceiveNftAction)
       .withState({
         notifications: initialNotificationsState,
         wallet: {
@@ -283,7 +285,7 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 
   it('Handles an unknown tranasction', () => {
@@ -294,7 +296,7 @@ describe(pushTransactionNotification, () => {
     const finalizedUnknownAction = createFinalizedTxAction(unknownTxTypeInfo)
     const { chainId, from } = finalizedUnknownAction.payload
 
-    return expectSaga(pushTransactionNotification, finalizedUnknownAction)
+    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedUnknownAction)
       .withState({
         notifications: initialNotificationsState,
         wallet: {
@@ -312,6 +314,6 @@ describe(pushTransactionNotification, () => {
           txId,
         }),
       )
-      .silentRun()
+    )
   })
 })

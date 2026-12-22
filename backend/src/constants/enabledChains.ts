@@ -174,9 +174,9 @@ export const ALL_NETWORKS_AGGREGATION_CHAINS: readonly Chain[] = GQL_MAINNET_CHA
 export function normalizeChainIdForRest(
   chainId: string | number | null | undefined
 ): string {
-  if (chainId == null) return ALL_NETWORKS_ARG
+  if (chainId == null) {return ALL_NETWORKS_ARG}
   const s = typeof chainId === 'number' ? String(chainId) : String(chainId).trim()
-  if (s === '' || s === ALL_NETWORKS_ARG) return ALL_NETWORKS_ARG
+  if (s === '' || s === ALL_NETWORKS_ARG) {return ALL_NETWORKS_ARG}
   return s
 }
 
@@ -230,7 +230,7 @@ export function getEnabledChains(options: {
   const { isTestnetModeEnabled, featureFlaggedChainIds, connectedWalletChainIds } = options
   const featureFlagged = featureFlaggedChainIds
   const includeChain = (chainId: ChainId) => {
-    if (!featureFlagged.some((id) => Number(id) === Number(chainId))) return false
+    if (!featureFlagged.some((id) => Number(id) === Number(chainId))) {return false}
     if (connectedWalletChainIds != null && connectedWalletChainIds.length > 0) {
       return connectedWalletChainIds.some((id) => Number(id) === Number(chainId))
     }

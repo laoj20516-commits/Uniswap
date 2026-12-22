@@ -3,7 +3,6 @@ import { Gas } from 'components/Icons/Gas'
 import { LoadingOpacityContainer } from 'components/Loader/styled'
 import { UniswapXGradient, UniswapXRouterIcon } from 'components/RouterLabel/UniswapXRouterLabel'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
-import Row, { RowFixed } from 'components/deprecated/Row'
 import { GasBreakdownTooltip } from 'components/swap/GasBreakdownTooltip'
 import styled from 'lib/styled-components'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
@@ -50,14 +49,14 @@ export default function GasEstimateTooltip({
       placement="right"
     >
       <LoadingOpacityContainer $loading={loading}>
-        <RowFixed gap="xs">
+        <Flex row position="relative" width="fit-content" alignItems="center" gap="$gap4">
           {isUniswapXTrade(trade) ? (
             <UniswapXRouterIcon testId="gas-estimate-uniswapx-icon" />
           ) : (
             <StyledGasIcon />
           )}
           <ThemedText.BodySmall color="neutral2">
-            <Row gap="sm">
+            <Flex row alignItems="center" gap="$gap8">
               {isUniswapXTrade(trade) ? (
                 <UniswapXGradient>
                   <Flex style={{ fontWeight: 535 }}>
@@ -86,9 +85,9 @@ export default function GasEstimateTooltip({
                   </s>
                 </>
               )}
-            </Row>
+            </Flex>
           </ThemedText.BodySmall>
-        </RowFixed>
+        </Flex>
       </LoadingOpacityContainer>
     </MouseoverTooltip>
   )

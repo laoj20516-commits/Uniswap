@@ -16,6 +16,7 @@
  * - PriceHighLow - Price high/low data (used by TokenMarket.priceHighLow)
  */
 
+import { getAddress } from 'ethers'
 import { parseProjectId } from '../services/tokenProjectService.js'
 import {
   getTokenMarketData,
@@ -32,11 +33,15 @@ import {
 import { getTokenProtectionInfo } from '../services/protectionInfoService.js'
 import { getTokenFeeData } from '../services/feeDataService.js'
 import { getTokenTransactions } from '../services/transactionsService.js'
-import { getChainApolloClientOptionsFromContext } from '../client.js'
-import logger from '../../utils/logger.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
+import { getLogger } from '../../utils/logger.js'
 import { getAbsoluteLogoUrl } from '../../utils/logoUrl.js'
 import { getLogoUrlForToken } from '../../utils/getLogoUrlForToken.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
+import {
+  currencyFromChainAndAddress,
+  isNativeByChainAndAddress,
+  isNativeCurrency,
+} from '../utils/currencyResolver.js'
 import { AddressValidator, type ErrorContext } from '../utils/validation.js'
 import { cleanUrl } from '../utils/cleanup.js'
 import { FeeDataResolvers, formatFeeBpsForDisplay } from './FeeDataResolver.js'
@@ -46,6 +51,14 @@ import { ProtocolVersion as ProtocolVersionEnum, Currency as CurrencyEnum, Histo
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type {
   TokenMarketArgs,
+  TokenMarketFullyDilutedValuationArgs,
+  TokenMarketHistoricalTvlArgs,
+  TokenMarketHistoricalVolumeArgs,
+  TokenMarketOhlcArgs,
+  TokenMarketPriceHighLowArgs,
+  TokenMarketPriceHistoryArgs,
+  TokenMarketPricePercentChangeArgs,
+  TokenMarketTotalValueLockedArgs,
   TokenMarketVolumeArgs,
   TokenV2TransactionsArgs,
   TokenV3TransactionsArgs,
@@ -61,7 +74,8 @@ import type { GraphQLResolveInfo } from 'graphql'
 import type { GraphQLContext } from '../server.js'
 import { extractFieldsFromInfo, hasRequestedField, extractFieldArguments, shouldShortCircuitQueryField } from '../utils/extractFieldsFromInfo.js'
 import { getCachedForResolvedField, getResolvedFieldCacheKey } from '../utils/resolveFieldCache.js'
-import { getNamedType } from 'graphql'
+import { getNamedType, GraphQLError } from 'graphql'
+import type { BatchMultiChainTokenQueryResult } from '../utils/batchQuery.js'
 import { generateTimestamp, getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 import { getTokenInfo } from '../../services/quoteService.blockchain.js'
 import { getStablecoinSymbolByChain } from '../../constants/chainAddresses.js'
@@ -72,6 +86,24 @@ export interface TokenIdentity {
   chain: Chain
   address: string
   id: string | undefined
+}
+
+/**
+ * batchQueryTokensByChainsAndAddressesMultiChain 失败时抛出 GraphQLError，使响应 errors[] 可见（HTTP 仍为 200）。
+ */
+function throwGraphQLErrorIfBatchMultiChainFailed(
+  outcome: BatchMultiChainTokenQueryResult,
+  projectId: string
+): asserts outcome is { success: true; data: Array<{ chain: Chain; contracts: IContract[] }> } {
+  if (outcome.success) {return}
+  throw new GraphQLError(outcome.message, {
+    extensions: {
+      code: outcome.failureKind === 'UNKNOWN_CHAIN' ? 'BAD_USER_INPUT' : 'INTERNAL_SERVER_ERROR',
+      failureKind: outcome.failureKind,
+      projectId,
+      chains: outcome.chains,
+    },
+  })
 }
 
 /**
@@ -111,7 +143,7 @@ export function createTokenResolverErrorContext(
       // Override with current operation-specific data
       operation,
       requestId: ctx.requestId,
-      chain: ctx.cacheDataSource.chain,
+      chain: ctx.cacheDataSource?.chain,
       userId: ctx.userId,
       ipAddress: ctx.ipAddress,
       featureFlags: ctx.featureFlags,
@@ -161,7 +193,7 @@ function getTokenIdentity(parent: ResolversParentTypes['Token']): TokenIdentity 
   }
 
   // ✅ 支持原生 token：address 为 null/'' 时仍返回 identity，下游通过 isChainOnlyForLookup 识别
-  if (!chain) return undefined
+  if (!chain) {return undefined}
   const effectiveAddress = address ?? ''
   const normalizedAddress = isSolanaChain(chain) ? effectiveAddress : effectiveAddress.toLowerCase()
   return { chain, address: normalizedAddress, id: parent.id }
@@ -176,6 +208,12 @@ function getLocalTokenFromContext(
   parent: ResolversParentTypes['Token'],
   graphQLContext: GraphQLContext
 ): LocalTokenDataSource | undefined {
+  // batchQueryTokens 等在 parent 上挂 _localData；feeData 等字段应优先用这份完整本地记录，避免仅依赖 tokenIndex 未写入时落到「全 0」外部 fee。
+  const embedded = (parent as ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource })._localData
+  if (embedded) {
+    return embedded
+  }
+
   const identity = getTokenIdentity(parent)
   if (!identity) {
     return undefined
@@ -220,7 +258,7 @@ function getUnifiedTokenFromContext(
   }
   const { address } = identity
   return graphQLContext.unifiedDataSourceStructure.tokens.find((token) => {
-    if (!token?.address) return false
+    if (!token?.address) {return false}
     const tokenAddr = token.address.toLowerCase()
     const tokenId = (token.id ?? '').toLowerCase()
     return (
@@ -261,12 +299,12 @@ function getMergedTokenFromParentAndContext(
     project?: TokenProjectDataSource | null
   } = {}
 
-  if (parent.id) merged.id = parent.id
-  else if (identity) merged.id = `${identity.chain}:${identity.address}`
-  if (parent.chain) merged.chain = parent.chain as Chain
-  else if (identity) merged.chain = identity.chain
-  if (parent.address != null) merged.address = parent.address
-  else if (identity) merged.address = identity.address
+  if (parent.id) {merged.id = parent.id}
+  else if (identity) {merged.id = `${identity.chain}:${identity.address}`}
+  if (parent.chain) {merged.chain = parent.chain as Chain}
+  else if (identity) {merged.chain = identity.chain}
+  if (parent.address != null) {merged.address = parent.address}
+  else if (identity) {merged.address = identity.address}
 
   if (parent.symbol != null && typeof parent.symbol === 'string' && parent.symbol.trim() !== '') {
     merged.symbol = parent.symbol.trim()
@@ -276,11 +314,11 @@ function getMergedTokenFromParentAndContext(
   }
   if (parent.decimals != null && !isNaN(Number(parent.decimals))) {
     const v = typeof parent.decimals === 'string' ? parseInt(parent.decimals, 10) : parent.decimals
-    if (v >= 0 && v <= 255) merged.decimals = Math.floor(v)
+    if (v >= 0 && v <= 255) {merged.decimals = Math.floor(v)}
   }
   if (parent._localData?.decimals != null && !isNaN(Number(parent._localData.decimals))) {
     const v = typeof parent._localData.decimals === 'string' ? parseInt(parent._localData.decimals as string, 10) : parent._localData.decimals
-    if (v >= 0 && v <= 255) merged.decimals = merged.decimals ?? Math.floor(v)
+    if (v >= 0 && v <= 255) {merged.decimals = merged.decimals ?? Math.floor(v)}
   }
   if (parent.name != null && typeof parent.name === 'string' && parent.name.trim() !== '') {
     merged.name = parent.name.trim()
@@ -308,7 +346,7 @@ function getMergedTokenFromParentAndContext(
     }
     if (merged.decimals == null && localToken.decimals != null) {
       const v = typeof localToken.decimals === 'string' ? parseInt(localToken.decimals, 10) : localToken.decimals
-      if (!isNaN(v) && v >= 0 && v <= 255) merged.decimals = Math.floor(v)
+      if (!isNaN(v) && v >= 0 && v <= 255) {merged.decimals = Math.floor(v)}
     }
     if (merged.name == null && localToken.name != null && typeof localToken.name === 'string' && localToken.name.trim() !== '') {
       merged.name = localToken.name.trim()
@@ -328,7 +366,7 @@ function getMergedTokenFromParentAndContext(
     }
     if (merged.decimals == null && unifiedToken.decimals != null) {
       const v = typeof unifiedToken.decimals === 'string' ? parseInt(unifiedToken.decimals as string, 10) : unifiedToken.decimals
-      if (!isNaN(v) && v >= 0 && v <= 255) merged.decimals = Math.floor(v)
+      if (!isNaN(v) && v >= 0 && v <= 255) {merged.decimals = Math.floor(v)}
     }
     if (merged.name == null && unifiedToken.name != null && typeof unifiedToken.name === 'string' && unifiedToken.name.trim() !== '') {
       merged.name = unifiedToken.name.trim()
@@ -445,14 +483,14 @@ function needsFullProject(requestedChildFields: string[]): boolean {
 
 /** 是否仅请求了 TokenProject 的轻量字段（不含 tokens / markets） */
 function hasOnlyLightweightProjectFields(requestedChildFields: string[]): boolean {
-  if (requestedChildFields.length === 0) return true
+  if (requestedChildFields.length === 0) {return true}
   const lightweightSet = new Set<string>(TOKEN_PROJECT_LIGHTWEIGHT_FIELDS)
   return requestedChildFields.every((f) => lightweightSet.has(f))
 }
 
 /** 是否仅请求了 TokenMarket 的 price 相关字段（可走 price-only 路径） */
 function isPriceOnlyMarketRequest(requestedChildFields: string[]): boolean {
-  if (requestedChildFields.length === 0) return false
+  if (requestedChildFields.length === 0) {return false}
   const priceOnlySet = new Set<string>(TOKEN_MARKET_PRICE_ONLY_FIELDS)
   return requestedChildFields.every((f) => priceOnlySet.has(f))
 }
@@ -465,11 +503,11 @@ function hasAnyRequestedChildField(requestedChildFields: string[], fields: reado
 
 /** 按 (chain, address) 去重 token 数组，与 tokenProjects 查询一致，避免前端重复 key */
 function deduplicateTokensByChainAddress<T extends { chain?: string; address?: string | null }>(tokens: T[]): T[] {
-  if (!tokens?.length) return tokens
+  if (!tokens?.length) {return tokens}
   const seen = new Set<string>()
   return tokens.filter((t) => {
     const key = `${t?.chain ?? ''}:${(t?.address ?? '').toString().toLowerCase()}`
-    if (seen.has(key)) return false
+    if (seen.has(key)) {return false}
     seen.add(key)
     return true
   })
@@ -488,7 +526,7 @@ function tryBuildMinimalTokenProjectFromContext(
 ): Maybe<ResolversParentTypes['TokenProject']> {
   const localToken = getLocalTokenFromContext(parent, graphQLContext)
   const localProject = localToken?.project as TokenProjectDataSource | undefined
-  if (!localProject?.id) return undefined
+  if (!localProject?.id) {return undefined}
 
   const normalizedProjectId = localProject.id?.includes(':') ? localProject.id : baseProjectId
   let logo: Maybe<ResolversParentTypes['Image']> = undefined
@@ -544,13 +582,13 @@ function logResolver(
   data?: Record<string, unknown>
 ): void {
   const mode = ctx.logLevel ?? (ctx.shouldLogDebug ? 'debug' : 'off')
-  if (mode === 'off') return
+  if (mode === 'off') {return}
   if (level === 'concise') {
-    logger.debug(`[${operation}] ${message}`)
+    getLogger().debug(`[${operation}] ${message}`)
     return
   }
   if (level === 'debug' && mode === 'debug') {
-    logger.debug(message, data ?? {})
+    getLogger().debug(message, data ?? {})
   }
 }
 
@@ -566,10 +604,10 @@ function logErrorWithContext(
   const errorStack = error instanceof Error ? error.stack : undefined
   const isValidationError = error instanceof AddressValidator.ValidationError
 
-  logger.error(`TokenResolver: ${operation} failed`, {
+  getLogger().error(`TokenResolver: ${operation} failed`, {
     ...graphQLContext.graphQLContextData,
     requestId: graphQLContext.requestId,
-    chain: graphQLContext.cacheDataSource.chain,
+    chain: graphQLContext.cacheDataSource?.chain,
     userId: graphQLContext.userId,
     ipAddress: graphQLContext.ipAddress,
     featureFlags: graphQLContext.featureFlags,
@@ -594,10 +632,10 @@ async function measurePerformance<T>(
     const duration = getCurrentTimestamp() - startTime
 
     if (duration > 1000) {
-      logger.warn(`TokenResolver: ${operation} took ${duration}ms (slow)`, {
+      getLogger().warn(`TokenResolver: ${operation} took ${duration}ms (slow)`, {
         ...(graphQLContext.graphQLContextData || {}),
         requestId: graphQLContext.requestId,
-        chain: graphQLContext.cacheDataSource.chain,
+        chain: graphQLContext.cacheDataSource?.chain,
         userId: graphQLContext.userId,
         ipAddress: graphQLContext.ipAddress,
         featureFlags: graphQLContext.featureFlags,
@@ -609,11 +647,15 @@ async function measurePerformance<T>(
 
     return result
   } catch (error) {
+    // 预期内的字段级 GraphQLError 由执行引擎写入响应 errors[]，避免重复打 TokenResolver error 日志
+    if (error instanceof GraphQLError) {
+      throw error
+    }
     const duration = getCurrentTimestamp() - startTime
-    logger.error(`TokenResolver: ${operation} failed after ${duration}ms`, {
+    getLogger().error(`TokenResolver: ${operation} failed after ${duration}ms`, {
       ...(graphQLContext.graphQLContextData || {}),
       requestId: graphQLContext.requestId,
-      chain: graphQLContext.cacheDataSource.chain,
+      chain: graphQLContext.cacheDataSource?.chain,
       userId: graphQLContext.userId,
       ipAddress: graphQLContext.ipAddress,
       featureFlags: graphQLContext.featureFlags,
@@ -638,8 +680,8 @@ function normalizeDecimalsForToken(
 ): number {
   const raw = token?.decimals
   let value: number
-  if (raw == null) value = 18
-  else if (typeof raw === 'number' && !isNaN(raw) && raw >= 0 && raw <= 255) value = Math.floor(raw)
+  if (raw == null) {value = 18}
+  else if (typeof raw === 'number' && !isNaN(raw) && raw >= 0 && raw <= 255) {value = Math.floor(raw)}
   else {
     const parsed = typeof raw === 'number' ? raw : parseInt(String(raw), 10)
     value = !isNaN(parsed) && parsed >= 0 && parsed <= 255 ? Math.floor(parsed) : 18
@@ -658,9 +700,9 @@ function applyStablecoinDecimals(
   address: string | null | undefined,
   rawDecimals: number
 ): number {
-  if (chain == null || address == null || typeof address !== 'string' || address.trim() === '') return rawDecimals
+  if (chain == null || address == null || typeof address !== 'string' || address.trim() === '') {return rawDecimals}
   const key = getStablecoinSymbolByChain(chain, address)
-  if (key && key in STABLECOIN_DECIMALS_BY_KEY) return STABLECOIN_DECIMALS_BY_KEY[key]
+  if (key && key in STABLECOIN_DECIMALS_BY_KEY) {return STABLECOIN_DECIMALS_BY_KEY[key]}
   return rawDecimals
 }
 
@@ -716,7 +758,7 @@ function validateHistoryDuration(
 
   // First check if it's a valid duration at all
   if (!validDurations.includes(duration)) {
-    logger.warn(`TokenMarket.${operation}: Invalid duration ${duration} (only ${validDurations.join(', ')} are supported)`, { ...graphQLContext.graphQLContextData, duration })
+    getLogger().warn(`TokenMarket.${operation}: Invalid duration ${duration} (only ${validDurations.join(', ')} are supported)`, { ...graphQLContext.graphQLContextData, duration })
     return false
   }
 
@@ -863,10 +905,10 @@ function validateAmountForCache(amount: unknown, cacheKey: string, graphQLContex
   if (amount !== null && 'value' in amount && typeof (amount as Record<string, unknown>).value === 'number') {
     const value = (amount as { value: number }).value
     if (isNaN(value) || !isFinite(value)) {
-      logger.warn('TokenResolver.withCache: Invalid Amount value (NaN/Infinity) in cached data, clearing cache', {
+      getLogger().warn('TokenResolver.withCache: Invalid Amount value (NaN/Infinity) in cached data, clearing cache', {
         ...graphQLContext.graphQLContextData,
         requestId: graphQLContext.requestId,
-        chain: graphQLContext.cacheDataSource.chain,
+        chain: graphQLContext.cacheDataSource?.chain,
         userId: graphQLContext.userId,
         ipAddress: graphQLContext.ipAddress,
         featureFlags: graphQLContext.featureFlags,
@@ -902,10 +944,10 @@ function validateAmountForCache(amount: unknown, cacheKey: string, graphQLContex
   }
 
   if (hasInvalidValue) {
-    logger.warn('TokenResolver.withCache: Invalid values (NaN/Infinity) detected in cached data, clearing cache', {
+    getLogger().warn('TokenResolver.withCache: Invalid values (NaN/Infinity) detected in cached data, clearing cache', {
       ...graphQLContext.graphQLContextData,
       requestId: graphQLContext.requestId,
-      chain: graphQLContext.cacheDataSource.chain,
+      chain: graphQLContext.cacheDataSource?.chain,
       userId: graphQLContext.userId,
       ipAddress: graphQLContext.ipAddress,
       featureFlags: graphQLContext.featureFlags,
@@ -954,10 +996,10 @@ async function CacheHelper<T>(
     const validatedData = validateAmountForCache(data, cacheKey, graphQLContext)
     if (validatedData === null) {
       // Data contains invalid values, don't cache and return undefined/null
-      logger.warn(`TokenResolver.withCache: Fetched data contains invalid values (NaN/Infinity), not caching`, {
+      getLogger().warn(`TokenResolver.withCache: Fetched data contains invalid values (NaN/Infinity), not caching`, {
         ...graphQLContext.graphQLContextData,
         requestId: graphQLContext.requestId,
-        chain: graphQLContext.cacheDataSource.chain,
+        chain: graphQLContext.cacheDataSource?.chain,
         userId: graphQLContext.userId,
         ipAddress: graphQLContext.ipAddress,
         featureFlags: graphQLContext.featureFlags,
@@ -1054,7 +1096,7 @@ export const TokenResolvers = {
      * Resolve Token.id field (IContract)
      * 统一从父对象 + Context 取数据，id 格式由 contractService.resolveContractId 生成，与缓存键一致 "CHAIN:ADDRESS"。
      */
-    id: (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Maybe<ResolversParentTypes['Token']['id']> => {
+    id: (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, _info?: GraphQLResolveInfo): Maybe<ResolversParentTypes['Token']['id']> => {
       const merged = getMergedTokenFromParentAndContext(parent, graphQLContext)
       if (merged.id != null && typeof merged.id === 'string' && merged.id.trim() !== '') {
         return merged.id.trim() as ResolversParentTypes['Token']['id']
@@ -1108,7 +1150,14 @@ export const TokenResolvers = {
         return raw as Maybe<ResolversParentTypes['Token']['address']>
       }
       const sanitized = AddressValidator.sanitize(raw)
-      return sanitized ? (sanitized as Maybe<ResolversParentTypes['Token']['address']>) : undefined
+      if (!sanitized) {
+        return undefined
+      }
+      try {
+        return getAddress(sanitized) as Maybe<ResolversParentTypes['Token']['address']>
+      } catch {
+        return sanitized as Maybe<ResolversParentTypes['Token']['address']>
+      }
     },
 
     /**
@@ -1234,17 +1283,35 @@ export const TokenResolvers = {
         try {
           const merged = getMergedTokenFromParentAndContext(parent, graphQLContext)
           const standardValue = merged.standard ? String(merged.standard).toUpperCase() : ''
+          const identity = getTokenIdentity(parent)
+          const chain = identity?.chain ?? merged.chain ?? parent.chain
+          const addressRaw = identity?.address ?? merged.address ?? parent.address
+          const addressForLookup =
+            typeof addressRaw === 'string' ? addressRaw.trim() : (addressRaw ?? undefined)
+
           if (standardValue === 'NATIVE' || standardValue === TokenStandardEnum.Native) {
             return 'NATIVE' as ResolversParentTypes['Token']['standard']
           }
+
+          // 根因修复：不得在无有效合约地址时标为 ERC20。
+          // 1) 本地/portfolio 可能带 standard: ERC20 但 address 空，与链上原生/占位约定冲突 → 前端 currencyKeyFromGraphQL 抛错。
+          // 2) currencyFromChainAndAddress 对无 WETH9 的链（如 Solana）在「空地址原生」时返回 null，旧逻辑误落默认 ERC20。
+          if (chain) {
+            const chainId = getChainId(chain as Chain)
+            if (chainId != null && isNativeByChainAndAddress(chainId, addressForLookup)) {
+              return 'NATIVE' as ResolversParentTypes['Token']['standard']
+            }
+          }
+
           if (standardValue === 'ERC20' || standardValue === TokenStandardEnum.Erc20) {
             return 'ERC20' as ResolversParentTypes['Token']['standard']
           }
-          const identity = getTokenIdentity(parent)
-          const chain = identity?.chain ?? merged.chain ?? parent.chain
-          const address = identity?.address ?? merged.address ?? parent.address
-          const currency = chain ? currencyFromChainAndAddress(chain, address ?? undefined) : null
+
+          const currency = chain ? currencyFromChainAndAddress(chain, addressForLookup) : null
           if (currency !== null && isNativeCurrency(currency)) {
+            return 'NATIVE' as ResolversParentTypes['Token']['standard']
+          }
+          if (currency === null && (addressForLookup === undefined || addressForLookup === '')) {
             return 'NATIVE' as ResolversParentTypes['Token']['standard']
           }
           return 'ERC20' as ResolversParentTypes['Token']['standard']
@@ -1277,7 +1344,7 @@ export const TokenResolvers = {
       if (info) {
         const cached = getCachedForResolvedField<ResolversParentTypes['TokenProject'] | null>(info, graphQLContext.cacheDataSource, parent)
         // 包括负缓存：缓存的 null 表示「已查过、无 project」，直接返回避免重复走 batch（~3s）
-        if (cached !== undefined) return cached ?? undefined
+        if (cached !== undefined) {return cached ?? undefined}
       }
       const fieldCtx =       getResolverFieldContext(info)
       const validatedCurrency = CurrencyEnum.Usd
@@ -1561,13 +1628,13 @@ export const TokenResolvers = {
 
           // ✅ 验证 currency 参数
           const validatedCurrency = (() => {
-            if (!currency) return CurrencyEnum.Usd
+            if (!currency) {return CurrencyEnum.Usd}
             // 验证 currency 是否为有效值
             if (currency === CurrencyEnum.Usd || currency === CurrencyEnum.Eth) {
               return currency
             }
             // 无效的 currency，使用默认值并记录警告
-            logger.warn('TokenResolver.market: Invalid currency parameter, using default USD', {
+            getLogger().warn('TokenResolver.market: Invalid currency parameter, using default USD', {
               ...errorContext,
               providedCurrency: currency,
             })
@@ -1587,9 +1654,9 @@ export const TokenResolvers = {
             // Accepts AmountDataSource (value: string | number) and converts to GraphQL Amount (value: number)
             // According to Amount type definition from graphql.ts, id is required
             const cleanFloatValue = (value: AmountDataSource | Maybe<ResolversParentTypes['Amount']> | null | undefined, fieldName: string): Maybe<ResolversParentTypes['Amount']> | null => {
-              if (!value || typeof value !== 'object') return undefined
+              if (!value || typeof value !== 'object') {return undefined}
               const numValue = typeof value.value === 'number' ? value.value : parseFloat(String(value.value || 0))
-              if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) return undefined
+              if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {return undefined}
               return {
                 id: value.id || `${chain}:${address}:${fieldName}`,
                 value: numValue,
@@ -1601,9 +1668,9 @@ export const TokenResolvers = {
             // Helper function for values that can be negative (like pricePercentChange)
             // Converts AmountDataSource (value: string | number) to GraphQL Amount (value: number)
             const cleanFloatValueAllowNegative = (value: AmountDataSource | Maybe<ResolversParentTypes['Amount']> | null | undefined, fieldName: string): Maybe<ResolversParentTypes['Amount']> | undefined => {
-              if (!value || typeof value !== 'object') return undefined
+              if (!value || typeof value !== 'object') {return undefined}
               const numValue = typeof value.value === 'number' ? value.value : parseFloat(String(value.value || 0))
-              if (isNaN(numValue) || !isFinite(numValue)) return undefined
+              if (isNaN(numValue) || !isFinite(numValue)) {return undefined}
               return {
                 id: value.id || `${chain}:${address}:${fieldName}`,
                 value: numValue,
@@ -1725,7 +1792,7 @@ export const TokenResolvers = {
 
             // ✅ 验证并清理缓存数据，确保没有 NaN/Infinity 值
             const validateAmount = (amount: AmountDataSource | Maybe<ResolversParentTypes['Amount']> | null | undefined): Maybe<ResolversParentTypes['Amount']> => {
-              if (!amount || typeof amount !== 'object' || !amount.value || typeof amount.value !== 'number' || isNaN(amount.value as number) || !isFinite(amount.value as number)) return undefined
+              if (!amount || typeof amount !== 'object' || !amount.value || typeof amount.value !== 'number' || isNaN(amount.value as number) || !isFinite(amount.value as number)) {return undefined}
               return {
                 id: amount.id || `${chain}:${address}:${amount.currency || currency}`,
                 value: amount.value as number,
@@ -1790,9 +1857,9 @@ export const TokenResolvers = {
             // Accepts AmountDataSource (value: string | number) and converts to GraphQL Amount (value: number)
             // According to Amount type definition from graphql.ts, id is required
             const cleanFloatValue = (value: AmountDataSource | Maybe<ResolversParentTypes['Amount']> | null | undefined, fieldName: string): Maybe<ResolversParentTypes['Amount']> | null => {
-              if (!value || typeof value !== 'object') return undefined
+              if (!value || typeof value !== 'object') {return undefined}
               const numValue = typeof value.value === 'number' ? value.value : parseFloat(String(value.value || 0))
-              if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) return undefined
+              if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {return undefined}
               return {
                 id: value.id || `${chain}:${address}:${fieldName}`,
                 value: numValue,
@@ -1804,9 +1871,9 @@ export const TokenResolvers = {
             // Helper function for values that can be negative (like pricePercentChange)
             // Converts AmountDataSource (value: string | number) to GraphQL Amount (value: number)
             const cleanFloatValueAllowNegative = (value: AmountDataSource | Maybe<ResolversParentTypes['Amount']> | null | undefined, fieldName: string): Maybe<ResolversParentTypes['Amount']> | undefined => {
-              if (!value || typeof value !== 'object') return undefined
+              if (!value || typeof value !== 'object') {return undefined}
               const numValue = typeof value.value === 'number' ? value.value : parseFloat(String(value.value || 0))
-              if (isNaN(numValue) || !isFinite(numValue)) return undefined
+              if (isNaN(numValue) || !isFinite(numValue)) {return undefined}
               return {
                 id: value.id || `${chain}:${address}:${fieldName}`,
                 value: numValue,
@@ -1827,7 +1894,7 @@ export const TokenResolvers = {
               const p = cleanedPrice.value as number
               if (p < 0.9 || p > 1.1) {
                 logResolver(graphQLContext, 'concise', 'Token.market', 'stablecoin price corrected')
-                logger.warn('TokenResolver.market: Stablecoin price out of range [0.9, 1.1], using 1.0', {
+                getLogger().warn('TokenResolver.market: Stablecoin price out of range [0.9, 1.1], using 1.0', {
                   ...errorContext,
                   chain,
                   address,
@@ -1885,7 +1952,7 @@ export const TokenResolvers = {
             if (marketResult) {
               const validatedMarketResult = validateAmountForCache(marketResult, resolvedCacheKey, graphQLContext as GraphQLContext)
               if (validatedMarketResult === null) {
-                logger.warn('TokenResolver.market: Local market data contains invalid values (NaN/Infinity), not caching', {
+                getLogger().warn('TokenResolver.market: Local market data contains invalid values (NaN/Infinity), not caching', {
                   ...errorContext,
                   cacheKey: resolvedCacheKey,
                   ...(graphQLContext?.graphQLContextData?.requestId ? { requestId: graphQLContext.graphQLContextData.requestId } : {}),
@@ -1921,12 +1988,12 @@ export const TokenResolvers = {
           // Helper function to validate and sanitize Amount objects (prevent NaN/Infinity)
           // Handles both AmountDataSource (value: string | number) and GraphQL Amount (value: number)
           const validateAmount = (amount: AmountDataSource | Maybe<ResolversParentTypes['Amount']> | null | undefined): Maybe<ResolversParentTypes['Amount']> | undefined => {
-            if (!amount || typeof amount !== 'object') return undefined
+            if (!amount || typeof amount !== 'object') {return undefined}
             const rawValue = amount.value
             const value = typeof rawValue === 'number' ? rawValue : parseFloat(String(rawValue || 0))
             // Validate that value is a valid number (not NaN or Infinity)
             if (isNaN(value) || !isFinite(value)) {
-              logger.warn('TokenResolver.market: Invalid Amount value (NaN/Infinity), filtering out', {
+              getLogger().warn('TokenResolver.market: Invalid Amount value (NaN/Infinity), filtering out', {
                 ...errorContext,
                 amountId: amount.id,
                 originalValue: rawValue,
@@ -1955,7 +2022,7 @@ export const TokenResolvers = {
             const p = validatedPrice.value as number
             if (p < 0.9 || p > 1.1) {
               logResolver(graphQLContext, 'concise', 'Token.market', 'stablecoin price corrected (service)')
-              logger.warn('TokenResolver.market: Stablecoin price from service out of range [0.9, 1.1], using 1.0', {
+              getLogger().warn('TokenResolver.market: Stablecoin price from service out of range [0.9, 1.1], using 1.0', {
                 ...errorContext,
                 chain,
                 address,
@@ -1994,7 +2061,7 @@ export const TokenResolvers = {
                   volume: undefined,
                   pricePercentChange: undefined,
                   fullyDilutedValuation: validatedFDV,
-                  priceSource: priceSource,
+                  priceSource,
                   __typename: GraphQLTypename.TokenMarket,
                 } as Maybe<ResolversParentTypes['TokenMarket']>
               })()
@@ -2003,7 +2070,7 @@ export const TokenResolvers = {
           if (marketResult) {
             const validatedMarketResult = validateAmountForCache(marketResult, resolvedCacheKey, graphQLContext as GraphQLContext)
             if (validatedMarketResult === null) {
-              logger.warn('TokenResolver.market: Service market data contains invalid values (NaN/Infinity), not caching', {
+              getLogger().warn('TokenResolver.market: Service market data contains invalid values (NaN/Infinity), not caching', {
                 ...errorContext,
                 cacheKey: resolvedCacheKey,
                 ...(graphQLContext?.graphQLContextData?.requestId ? { requestId: graphQLContext.graphQLContextData.requestId } : {}),
@@ -2056,10 +2123,10 @@ export const TokenResolvers = {
       info?: GraphQLResolveInfo
     ): Promise<Maybe<ResolversParentTypes['FeeData']>> => {
       getResolverFieldContext(info)
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       if (info) {
         const cached = getCachedForResolvedField<Maybe<ResolversParentTypes['FeeData']>>(info, graphQLContext.cacheDataSource, parent)
-        if (cached != null) return cached
+        if (cached != null) {return cached}
       }
       const context = createTokenResolverErrorContext('Token.feeData', {
         tokenId: parent.id || parent.address,
@@ -2166,7 +2233,7 @@ export const TokenResolvers = {
             if (feeDataResult) {
               const validatedFeeDataResult = validateAmountForCache(feeDataResult, feeDataCacheKey, graphQLContext as GraphQLContext)
               if (validatedFeeDataResult === null) {
-                logger.warn('TokenResolver.feeData: Service fee data contains invalid values (NaN/Infinity), not caching', {
+                getLogger().warn('TokenResolver.feeData: Service fee data contains invalid values (NaN/Infinity), not caching', {
                   ...(graphQLContext?.requestId ? { requestId: graphQLContext.requestId } : {}),
                   ...(graphQLContext ? { ...(graphQLContext as GraphQLContext) } : {}),
                   cacheKey: feeDataCacheKey,
@@ -2252,10 +2319,10 @@ export const TokenResolvers = {
     ): Promise<Maybe<ResolversParentTypes['ProtectionInfo']>> => {
       getResolverFieldContext(info)
       const { currency } = args
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       if (info) {
         const cached = getCachedForResolvedField<Maybe<ResolversParentTypes['ProtectionInfo']>>(info, graphQLContext.cacheDataSource, parent)
-        if (cached != null) return cached
+        if (cached != null) {return cached}
       }
       const context = createTokenResolverErrorContext('Token.protectionInfo', {
         tokenId: parent.id || parent.address,
@@ -2334,7 +2401,7 @@ export const TokenResolvers = {
             name: parent.name,
             totalValueLockedUSD: (() => {
               const tvlValue = parent.market?.totalValueLocked?.value
-              if (tvlValue == null) return undefined
+              if (tvlValue == null) {return undefined}
               if (typeof tvlValue === 'number' && (!isNaN(tvlValue) && isFinite(tvlValue))) {
                 return String(tvlValue)
               }
@@ -2348,7 +2415,7 @@ export const TokenResolvers = {
             })(),
             volumeUSD: (() => {
               const volValue = parent.market?.volume?.value
-              if (volValue == null) return undefined
+              if (volValue == null) {return undefined}
               if (typeof volValue === 'number' && (!isNaN(volValue) && isFinite(volValue))) {
                 return String(volValue)
               }
@@ -2865,7 +2932,7 @@ export const TokenResolvers = {
      * Format: "tokenProject:{projectId}" or use existing id
      */
     id: (parent: Maybe<ResolversParentTypes['TokenProject']>, _args: Record<string, never>, graphQLContext: GraphQLContext) => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       // If id already exists, return it
       if (parent.id !== null && parent.id !== undefined) {
         return parent.id
@@ -2890,17 +2957,17 @@ export const TokenResolvers = {
       graphQLContext: GraphQLContext
     ): Promise<Maybe<(ResolversParentTypes['TokenProject']['logo'] & { url: string }) | undefined>> => {
       const { currency } = args
-      if (!parent) return undefined
+      if (!parent) {return undefined}
 
       // ✅ 验证和规范化 currency 参数
       const validatedCurrency = (() => {
-        if (!currency) return CurrencyEnum.Usd
+        if (!currency) {return CurrencyEnum.Usd}
         // 验证 currency 是否为有效值
         if (currency === CurrencyEnum.Usd || currency === CurrencyEnum.Eth) {
           return currency
         }
         // 无效的 currency，使用默认值并记录警告
-        logger.warn('TokenProject.logo: Invalid currency parameter, using default USD', {
+        getLogger().warn('TokenProject.logo: Invalid currency parameter, using default USD', {
           tokenId: parent.id || '',
           providedCurrency: currency,
         })
@@ -2943,7 +3010,7 @@ export const TokenResolvers = {
      * Resolve TokenProject.logoUrl field (deprecated, use logo instead)
      */
     logoUrl: async (parent: Maybe<ResolversParentTypes['TokenProject']> | null | undefined, _args: { currency?: Currency }, graphQLContext: GraphQLContext): Promise<Maybe<string>> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
 
       return measurePerformance<Maybe<string>>('TokenProject.logoUrl', async () => {
         try {
@@ -2969,7 +3036,7 @@ export const TokenResolvers = {
       _args: { currency?: Currency },
       graphQLContext: GraphQLContext
     ): Promise<Maybe<number | null>> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
 
       return measurePerformance<Maybe<number | null>>('TokenProject.spamCode', async () => {
         try {
@@ -3030,10 +3097,10 @@ export const TokenResolvers = {
      */
     descriptionTranslations: async (
       parent: Maybe<ResolversParentTypes['TokenProject']> | null | undefined,
-      args: Record<string, never>, // ✅ Schema 中没有参数: descriptionTranslations: DescriptionTranslations
+      _args: Record<string, never>, // ✅ Schema 中没有参数: descriptionTranslations: DescriptionTranslations
       graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['DescriptionTranslations']>> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
 
 
       return measurePerformance<Maybe<ResolversParentTypes['DescriptionTranslations']>>('TokenProject.descriptionTranslations', async () => {
@@ -3082,8 +3149,8 @@ export const TokenResolvers = {
     ): Promise<ResolversParentTypes['TokenProject']['tokens']> => {
       if (info) {
         const cached = getCachedForResolvedField<ResolversParentTypes['TokenProject']['tokens']>(info, graphQLContext.cacheDataSource, parent)
-        if (cached != null) return cached
-        if (shouldShortCircuitQueryField(info)) return []
+        if (cached != null) {return cached}
+        if (shouldShortCircuitQueryField(info)) {return []}
       }
       const parentProject = parent as ResolversParentTypes['TokenProject'] | null | undefined
       if (!parentProject?.id) {
@@ -3106,7 +3173,7 @@ export const TokenResolvers = {
           }
           const storeInRequestCacheAndReturn = (value: ResolversParentTypes['TokenProject']['tokens']) => {
             if (value?.length && projectId) {
-              if (!graphQLContext._tokenProjectTokensByProjectId) graphQLContext._tokenProjectTokensByProjectId = new Map()
+              if (!graphQLContext._tokenProjectTokensByProjectId) {graphQLContext._tokenProjectTokensByProjectId = new Map()}
               graphQLContext._tokenProjectTokensByProjectId.set(projectId, value)
             }
             return value
@@ -3117,7 +3184,7 @@ export const TokenResolvers = {
           if (parentTokens.length > 0) {
             const out = parentTokens
               .map((t) => {
-                if (!t || !t.id || !t.chain) return null
+                if (!t || !t.id || !t.chain) {return null}
                 const decimals = normalizeDecimalsForToken(t as ResolversParentTypes['Token'], t.chain as Chain, t.address)
                 return {
                   id: t.id,
@@ -3155,7 +3222,7 @@ export const TokenResolvers = {
                 if (decimals !== null && decimals !== undefined && typeof decimals === 'number' && !isNaN(decimals)) {
                   const decNum = typeof decimals === 'number' ? decimals : parseInt(String(decimals), 10)
                   if (isNaN(decNum) || !isFinite(decNum) || decNum < 0 || decNum > 255) {
-                    logger.warn('TokenProject.tokens: Invalid decimals in cached token, using default', {
+                    getLogger().warn('TokenProject.tokens: Invalid decimals in cached token, using default', {
                       ...errorContext,
                       tokenId: token.id,
                       originalDecimals: decimals,
@@ -3192,7 +3259,7 @@ export const TokenResolvers = {
 
             // 如果验证后数据发生变化，更新缓存
             if (validatedTokens.length !== cached.length) {
-              logger.warn('TokenProject.tokens: Some cached tokens were invalid, updating cache', {
+              getLogger().warn('TokenProject.tokens: Some cached tokens were invalid, updating cache', {
                 ...errorContext,
                 originalCount: cached.length,
                 validatedCount: validatedTokens.length,
@@ -3297,7 +3364,7 @@ export const TokenResolvers = {
                   const { batchQueryTokensByChainsAndAddressesMultiChain } = await import('../utils/batchQuery.js')
                   // ✅ 统一缓存策略：使用 getTTLByKeySync 自动推断 TTL（已在顶部导入）
                     const tokenCacheTTL = getTTLByKeySync(cacheKey)
-                    const results = await batchQueryTokensByChainsAndAddressesMultiChain(Array.from(new Set(tokenProjectTokens.map((req) => req?.chain)) as unknown as Chain[]), tokenProjectTokens.reduce((acc, req) => {
+                    const batchOutcome = await batchQueryTokensByChainsAndAddressesMultiChain(Array.from(new Set(tokenProjectTokens.map((req) => req?.chain)) as unknown as Chain[]), tokenProjectTokens.reduce((acc, req) => {
                       const chainId = getChainId(req?.chain as Chain)
                       if (!acc[chainId]) {
                         acc[chainId] = []
@@ -3314,23 +3381,15 @@ export const TokenResolvers = {
                       cacheTTL: tokenCacheTTL, // ✅ 使用统一的 TTL 配置
                       useFullQuery: true,
                     })
-
-                    // Ensure results is always an array (defensive check)
-                    if (!results || !Array.isArray(results)) {
-                      logger.warn('TokenProject.tokens: batchTokenProjectTokensMultiChain returned invalid result (simple project ID)', {
-                        ...errorContext,
-                        resultsType: typeof results,
-                        isArray: Array.isArray(results),
-                      })
-                      return []
-                    }
+                    throwGraphQLErrorIfBatchMultiChainFailed(batchOutcome, parentProject.id)
+                    const results = batchOutcome.data
 
                     // Transform contracts to Token format - tokens are already cached by batchQueryTokensByChainsAndAddressesMultiChain
                     const { getTypedCacheFromMemory } = await import('../utils/cache-types.js')
                     const tokensArray = await Promise.all(
                       results.flatMap(({ chain, contracts }) =>
                         contracts.map(async (contract) => {
-                          if (!contract.address || !chain) return null
+                          if (!contract.address || !chain) {return null}
                           // Get token data from cache (batchQueryTokensByChainsAndAddressesMultiChain already cached it)
                           const tokenCacheKey = CacheKeys.token({ chain, address: contract.address })
                           const cachedToken = getTypedCacheFromMemory('Token', tokenCacheKey) as ResolversParentTypes['Token'] | undefined
@@ -3339,7 +3398,7 @@ export const TokenResolvers = {
                             return null
                           }
                           const address = cachedToken.address || contract.address
-                          if (!address) return null // Ensure address is always defined
+                          if (!address) {return null} // Ensure address is always defined
                           return {
                             id: cachedToken.id || `${chain}:${address}`,
                             chain, // chain is guaranteed to be Chain from contracts
@@ -3420,7 +3479,7 @@ export const TokenResolvers = {
                         }
                       } catch (error) {
                         // 如果市场数据查询失败，使用原始顺序
-                        logger.warn('TokenProject.tokens: Failed to fetch market data for sorting (simple project ID), using original order', {
+                        getLogger().warn('TokenProject.tokens: Failed to fetch market data for sorting (simple project ID), using original order', {
                           ...errorContext,
                           currency: parentProject.markets?.[0]?.currency as Currency,
                           error: error instanceof Error ? error.message : String(error),
@@ -3563,7 +3622,7 @@ export const TokenResolvers = {
 
           // ✅ 统一缓存策略：使用 getTTLByKeySync 自动推断 TTL（已在顶部导入）
           const tokenCacheTTL = getTTLByKeySync(cacheKey)
-          const results = await batchQueryTokensByChainsAndAddressesMultiChain(
+          const batchOutcome = await batchQueryTokensByChainsAndAddressesMultiChain(
             chainsToQuery,
             tokenAddresses,
             {
@@ -3573,16 +3632,8 @@ export const TokenResolvers = {
               cacheTTL: tokenCacheTTL,
               useFullQuery: true,
             })
-
-          // Ensure results is always an array (defensive check)
-          if (!results || !Array.isArray(results)) {
-            logResolver(graphQLContext, 'concise', 'TokenProject.tokens', 'batchQueryTokensByChainsAndAddressesMultiChain returned invalid result', {
-              ...graphQLContext.graphQLContextData,
-              resultsType: typeof results,
-              isArray: Array.isArray(results),
-            })
-            return []
-          }
+          throwGraphQLErrorIfBatchMultiChainFailed(batchOutcome, parentProject.id)
+          const results = batchOutcome.data
 
           // Filter out null results and transform to expected format
           // Validate all numeric fields to prevent NaN/Infinity values
@@ -3592,7 +3643,7 @@ export const TokenResolvers = {
             results.flatMap(({ chain, contracts }) =>
               contracts.map(async (contract): Promise<Maybe<ResolversParentTypes['TokenProject']['tokens'][number]>> => {
                 // ✅ 支持原生 token：address 可为 ''，缓存键与 CacheKeyBuilder 约定一致
-                if (!chain) return undefined
+                if (!chain) {return undefined}
                 const addressForCache = contract.address ?? ''
 
                 // Get token data from cache (batchQueryTokensByChainsAndAddressesMultiChain already cached it)
@@ -3725,7 +3776,7 @@ export const TokenResolvers = {
               }
             } catch (error) {
               // 如果市场数据查询失败，使用原始顺序
-              logger.warn('TokenProject.tokens: Failed to fetch market data for sorting, using original order', {
+              getLogger().warn('TokenProject.tokens: Failed to fetch market data for sorting, using original order', {
                 ...errorContext,
                 currency: parentProject.markets?.[0]?.currency as Currency,
                 error: error instanceof Error ? error.message : String(error),
@@ -3742,7 +3793,7 @@ export const TokenResolvers = {
       }, graphQLContext).then((result) => {
         // Ensure result is always an array (defensive check)
         if (!result || !Array.isArray(result)) {
-          logger.warn('TokenProject.tokens: measurePerformance returned invalid result', {
+          getLogger().warn('TokenProject.tokens: measurePerformance returned invalid result', {
             ...errorContext,
             resultType: typeof result,
             isArray: Array.isArray(result),
@@ -3750,8 +3801,12 @@ export const TokenResolvers = {
           return [] as ResolversParentTypes['TokenProject']['tokens']
         }
         return result
-      }).catch(() => {
-        // 错误已由 measurePerformance 的 catch 统一记录（含 error/stack），此处仅返回 [] 满足 schema
+      }).catch((err: unknown) => {
+        // GraphQLError 必须继续抛出，否则客户端看不到 errors[]（仍 HTTP 200）
+        if (err instanceof GraphQLError) {
+          throw err
+        }
+        // 其他错误由 measurePerformance 的 catch 统一记录（含 error/stack），此处仅返回 [] 满足 schema
         return [] as ResolversParentTypes['TokenProject']['tokens']
       })
     },
@@ -3797,7 +3852,7 @@ export const TokenResolvers = {
       // Currency 枚举定义 (schema.ts:117-144): ARS, AUD, BRL, CAD, CNY, COP, ETH, EUR, GBP, HKD, IDR, INR, JPY, KRW, MATIC, MXN, NGN, NZD, PKR, RUB, SGD, THB, TRY, UAH, USD, VND
       // 过滤掉无效值，保留有效的 Currency 枚举值
       const validatedCurrencies = currencies.filter((c): c is Currency => {
-        if (!c || typeof c !== 'string') return false
+        if (!c || typeof c !== 'string') {return false}
         // 检查是否为有效的 Currency 枚举值
         return Object.values(CurrencyEnum).includes(c as Currency)
       })
@@ -3921,9 +3976,9 @@ export const TokenResolvers = {
           // 准备批量查询的 token 列表
           const tokenQueries: Array<{ token: ResolversParentTypes['TokenProject']['tokens'][number]; chain: Chain; address: string }> = []
           for (const token of tokens) {
-            if (!token || !token.id || !token.chain) continue
+            if (!token || !token.id || !token.chain) {continue}
             const tokenAddress = token.address || token.id.split(':')[1]
-            if (!tokenAddress) continue
+            if (!tokenAddress) {continue}
             tokenQueries.push({
               token,
               chain: token.chain as Chain,
@@ -3991,7 +4046,7 @@ export const TokenResolvers = {
           // 每个 market 基于 token 和 currency 组合创建
           // market.id 格式：`${token.id}:market:${currency}` 确保唯一性
           for (const result of marketDataResults) {
-            if (!result) continue
+            if (!result) {continue}
 
             const { token, currency, marketData, marketCap, fullyDilutedValuation, pricePercentChange24h, priceHighLow52w } = result
 
@@ -4137,7 +4192,7 @@ export const TokenResolvers = {
           // Validate Float value to prevent NaN/Infinity
           if (value !== null && value !== undefined) {
             if (typeof value === 'number' && (isNaN(value) || !isFinite(value))) {
-              logger.warn('BlockaidFees.transfer: Invalid Float value (NaN/Infinity)', createTokenResolverErrorContext('BlockaidFees.transfer', { transfer: parent?.transfer }, graphQLContext))
+              getLogger().warn('BlockaidFees.transfer: Invalid Float value (NaN/Infinity)', createTokenResolverErrorContext('BlockaidFees.transfer', { transfer: parent?.transfer }, graphQLContext))
               return null as unknown as Maybe<number | null>
             }
             return value
@@ -4156,7 +4211,7 @@ export const TokenResolvers = {
           // Validate Float value to prevent NaN/Infinity
           if (value !== null && value !== undefined) {
             if (typeof value === 'number' && (isNaN(value) || !isFinite(value))) {
-              logger.warn('BlockaidFees.buy: Invalid Float value (NaN/Infinity)', createTokenResolverErrorContext('BlockaidFees.buy', { buy: parent?.buy }, graphQLContext))
+              getLogger().warn('BlockaidFees.buy: Invalid Float value (NaN/Infinity)', createTokenResolverErrorContext('BlockaidFees.buy', { buy: parent?.buy }, graphQLContext))
               return null as unknown as Maybe<number | null>
             }
             return value
@@ -4175,7 +4230,7 @@ export const TokenResolvers = {
           // Validate Float value to prevent NaN/Infinity
           if (value !== null && value !== undefined) {
             if (typeof value === 'number' && (isNaN(value) || !isFinite(value))) {
-              logger.warn('BlockaidFees.sell: Invalid Float value (NaN/Infinity)', createTokenResolverErrorContext('BlockaidFees.sell', { sell: parent?.sell }, graphQLContext))
+              getLogger().warn('BlockaidFees.sell: Invalid Float value (NaN/Infinity)', createTokenResolverErrorContext('BlockaidFees.sell', { sell: parent?.sell }, graphQLContext))
               return null as unknown as Maybe<number | null>
             }
             return value
@@ -4193,9 +4248,9 @@ export const TokenResolvers = {
      * Resolve TokenMarket.id field
      * Format: "tokenMarket:{tokenId}:{currency}" or use existing id
      */
-    id: (parent: Maybe<ResolversParentTypes['TokenMarket']>, graphQLContext: GraphQLContext) => {
+    id: (parent: Maybe<ResolversParentTypes['TokenMarket']>, _graphQLContext: GraphQLContext) => {
 
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       // If id already exists, return it
       if (parent?.id !== null && parent?.id !== undefined) {
         return parent?.id
@@ -4238,13 +4293,13 @@ export const TokenResolvers = {
             graphQLContext,
             async () => {
               logResolver(graphQLContext, 'debug', 'TokenMarket.volume', 'fetching volume', { tokenId: token?.id || token?.address, chain: token?.chain, duration })
-              const volumeData = await getTokenVolume(tokenInfo.chain, tokenInfo.address, duration as unknown as HistoryDuration, tokenInfo.currency, { localToken: localDataForVolume ?? undefined })
-              if (!volumeData) return undefined
+              const volumeData = await getTokenVolume(tokenInfo.chain, tokenInfo.address, duration, tokenInfo.currency, { localToken: localDataForVolume ?? undefined })
+              if (!volumeData) {return undefined}
 
               // Validate value is not NaN or Infinity
               const value = typeof volumeData.value === 'number' ? volumeData.value : parseFloat(String(volumeData.value || 0))
               if (isNaN(value) || !isFinite(value) || value < 0) {
-                logger.warn('TokenMarket.volume: Invalid volume value (NaN/Infinity/negative), filtering out', {
+                getLogger().warn('TokenMarket.volume: Invalid volume value (NaN/Infinity/negative), filtering out', {
                   ...graphQLContext.graphQLContextData,
                   address: tokenInfo.address,
                   originalValue: volumeData.value,
@@ -4273,7 +4328,7 @@ export const TokenResolvers = {
      */
     pricePercentChange: async (
       parent: ResolversParentTypes['TokenMarket'],
-      args: { duration?: Maybe<ResolversParentTypes['TokenMarket']['pricePercentChange']> & { duration: HistoryDuration } },
+      args: TokenMarketPricePercentChangeArgs,
       graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['pricePercentChange'] | null>> => {
       const { duration } = args
@@ -4299,7 +4354,7 @@ export const TokenResolvers = {
             async () => {
               logResolver(graphQLContext, 'debug', 'TokenMarket.pricePercentChange', 'fetching price change', { address: tokenInfo.address })
 
-              const priceChangeData = await getTokenPricePercentChange(tokenInfo.chain, tokenInfo.address, duration as unknown as HistoryDuration, tokenInfo.currency, { localToken: localDataForPricePercentChange ?? undefined })
+              const priceChangeData = await getTokenPricePercentChange(tokenInfo.chain, tokenInfo.address, duration, tokenInfo.currency, { localToken: localDataForPricePercentChange ?? undefined })
               if (!priceChangeData || priceChangeData.value === undefined || priceChangeData.value === null || isNaN(priceChangeData.value) || !isFinite(priceChangeData.value)) {
                 logResolver(graphQLContext, 'debug', 'TokenMarket.pricePercentChange', 'invalid or missing value', {
                   address: tokenInfo.address,
@@ -4329,8 +4384,8 @@ export const TokenResolvers = {
      */
     priceHighLow: async (
       parent: ResolversParentTypes['TokenMarket'],
-      args: { duration?: Maybe<ResolversParentTypes['TokenMarket']['priceHighLow']> & { duration: HistoryDuration }, highLow?: Maybe<ResolversParentTypes['TokenMarket']['priceHighLow']> & { highLow: 'HIGH' | 'LOW' } }
-      , graphQLContext: GraphQLContext
+      args: TokenMarketPriceHighLowArgs,
+      graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['priceHighLow'] | null>> => {
       const { duration, highLow } = args
 
@@ -4355,7 +4410,7 @@ export const TokenResolvers = {
             graphQLContext,
             async () => {
               // Fetch price high/low from service (pass _localData to skip redundant getLocalToken ~1s)
-              const priceHighLow = await getTokenPriceHighLow(tokenInfo.chain, tokenInfo.address, duration as unknown as HistoryDuration, tokenInfo.currency, { localToken: localData ?? undefined })
+              const priceHighLow = await getTokenPriceHighLow(tokenInfo.chain, tokenInfo.address, duration, tokenInfo.currency, { localToken: localData ?? undefined })
               if (!priceHighLow || !priceHighLow.high || !priceHighLow.low) {
                 logResolver(graphQLContext, 'concise', 'TokenMarket.priceHighLow', 'no data')
                 return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['priceHighLow']>
@@ -4363,12 +4418,12 @@ export const TokenResolvers = {
 
               // Select the requested value based on highLow parameter
               let selectedAmount: AmountDataSource | null = null
-              if (highLow === HighLowEnum.High as unknown as Maybe<ResolversParentTypes['TokenMarket']['priceHighLow']> & { highLow: 'HIGH' | 'LOW' }) {
+              if (highLow === HighLowEnum.High) {
                 selectedAmount = priceHighLow.high ? {
                   ...priceHighLow.high,
                   __typename: GraphQLTypename.Amount,
                 } : null
-              } else if (highLow === HighLowEnum.Low as unknown as Maybe<ResolversParentTypes['TokenMarket']['priceHighLow']> & { highLow: 'HIGH' | 'LOW' }) {
+              } else if (highLow === HighLowEnum.Low) {
                 selectedAmount = priceHighLow.low ? {
                   ...priceHighLow.low,
                   __typename: GraphQLTypename.Amount,
@@ -4418,8 +4473,8 @@ export const TokenResolvers = {
      */
     ohlc: async (
       parent: ResolversParentTypes['TokenMarket'],
-      args: { duration?: Maybe<ResolversParentTypes['TokenMarket']['ohlc']> & { duration: HistoryDuration } }
-      , graphQLContext: GraphQLContext
+      args: TokenMarketOhlcArgs,
+      graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['ohlc']>> => {
       const { duration } = args
 
@@ -4435,16 +4490,21 @@ export const TokenResolvers = {
             return [] as ResolversParentTypes['TokenMarket']['ohlc']
           }
 
-          // Use cache for OHLC data
+          // OHLC 专用键（与 CacheTTL.getTTLByKeySync、cacheWarmup 一致；勿再用 TokenMarket:...:ohlc: 以免 TTL 落到默认层）
           const { CacheKeys } = await import('../utils/CacheKeyBuilder.js')
-          const cacheKey = `${CacheKeys.tokenMarket({ chain: tokenInfo.chain, address: tokenInfo.address, currency: tokenInfo.currency })}:ohlc:${duration}`
+          const cacheKey = CacheKeys.tokenMarketOhlc({
+            chain: tokenInfo.chain,
+            address: tokenInfo.address,
+            currency: tokenInfo.currency,
+            duration,
+          })
 
           const ohlcData = await CacheHelper<Maybe<ResolversParentTypes['TokenMarket']['ohlc']>>(
             cacheKey,
             graphQLContext,
             async () => {
               // Fetch OHLC data from service (pass _localData to skip redundant getLocalToken ~1s)
-              const ohlcDataResult = await getTokenOHLC(tokenInfo.chain, tokenInfo.address, duration as unknown as HistoryDuration, tokenInfo.currency, { localToken: localDataForOhlc ?? undefined })
+              const ohlcDataResult = await getTokenOHLC(tokenInfo.chain, tokenInfo.address, duration, tokenInfo.currency, { localToken: localDataForOhlc ?? undefined })
               if (!ohlcDataResult || ohlcDataResult.length === 0) {
                 logResolver(graphQLContext, 'concise', 'TokenMarket.ohlc', 'no OHLC data')
                 return [] as ResolversParentTypes['TokenMarket']['ohlc']
@@ -4471,8 +4531,8 @@ export const TokenResolvers = {
      */
     priceHistory: async (
       parent: ResolversParentTypes['TokenMarket'],
-      args: { duration?: Maybe<ResolversParentTypes['TokenMarket']['priceHistory']> & { duration: HistoryDuration }, maxLength?: Maybe<ResolversParentTypes['TokenMarket']['priceHistory']> & { maxLength: number } }
-      , graphQLContext: GraphQLContext
+      args: TokenMarketPriceHistoryArgs,
+      graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['priceHistory']>> => {
       const { duration, maxLength } = args
 
@@ -4488,15 +4548,15 @@ export const TokenResolvers = {
           // Use cache for price history data (include maxLength in cache key if specified)
           const { CacheKeys } = await import('../utils/CacheKeyBuilder.js')
           const cacheKey = maxLength && typeof maxLength === 'number' && maxLength > 0
-            ? `${CacheKeys.tokenPriceHistory({ chain: tokenInfo.chain, address: tokenInfo.address, currency: tokenInfo.currency, duration: duration as unknown as HistoryDuration })}:maxLength:${maxLength}`
-            : CacheKeys.tokenPriceHistory({ chain: tokenInfo.chain, address: tokenInfo.address, currency: tokenInfo.currency, duration: duration as unknown as HistoryDuration })
+            ? `${CacheKeys.tokenPriceHistory({ chain: tokenInfo.chain, address: tokenInfo.address, currency: tokenInfo.currency, duration })}:maxLength:${maxLength}`
+            : CacheKeys.tokenPriceHistory({ chain: tokenInfo.chain, address: tokenInfo.address, currency: tokenInfo.currency, duration })
 
           const priceHistory = await CacheHelper<Maybe<ResolversParentTypes['TokenMarket']['priceHistory']>>(
             cacheKey,
             graphQLContext,
             async () => {
               // Fetch price history from service
-              const priceHistoryData = await getTokenPriceHistory(tokenInfo.chain, tokenInfo.address, duration as unknown as HistoryDuration, tokenInfo.currency)
+              const priceHistoryData = await getTokenPriceHistory(tokenInfo.chain, tokenInfo.address, duration, tokenInfo.currency)
               if (!priceHistoryData || priceHistoryData.length === 0) {
                 logResolver(graphQLContext, 'concise', 'TokenMarket.priceHistory', 'no price history data')
                 return [] as ResolversParentTypes['TokenMarket']['priceHistory']
@@ -4535,11 +4595,11 @@ export const TokenResolvers = {
       parent: ResolversParentTypes['TokenMarket'] & {
         historicalVolume?: Maybe<ResolversParentTypes['TokenMarket']['historicalVolume']>
       },
-      args: { duration?: Maybe<ResolversParentTypes['TokenMarket']['historicalVolume']> & { duration: HistoryDuration } },
+      args: TokenMarketHistoricalVolumeArgs,
       graphQLContext: GraphQLContext,
       info?: GraphQLResolveInfo
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['historicalVolume']>> => {
-      const { duration } = args as unknown as ResolversParentTypes['TokenMarket'] & { duration: HistoryDuration }
+      const { duration } = args
 
       return measurePerformance<Maybe<ResolversParentTypes['TokenMarket']['historicalVolume']>>('TokenMarket.historicalVolume', async () => {
         try {
@@ -4667,10 +4727,10 @@ export const TokenResolvers = {
      */
     historicalTvl: async (
       parent: ResolversParentTypes['TokenMarket'],
-      args: { duration?: Maybe<ResolversParentTypes['TokenMarket']['historicalTvl']> & { duration: HistoryDuration } }
-      , graphQLContext: GraphQLContext
+      args: TokenMarketHistoricalTvlArgs,
+      graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['historicalTvl']>> => {
-      const { duration } = args as unknown as ResolversParentTypes['TokenMarket'] & { duration: HistoryDuration }
+      const { duration } = args
 
       return measurePerformance<Maybe<ResolversParentTypes['TokenMarket']['historicalTvl']>>('TokenMarket.historicalTvl', async () => {
         try {
@@ -4724,9 +4784,10 @@ export const TokenResolvers = {
      */
     fullyDilutedValuation: async (
       parent: ResolversParentTypes['TokenMarket'],
-      args: { currency?: Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']> & { currency: Currency | null | undefined } },
+      args: TokenMarketFullyDilutedValuationArgs,
       graphQLContext: GraphQLContext
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>> => {
+      const { currency: currencyArg } = args
 
       return measurePerformance<Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>>('TokenMarket.fullyDilutedValuation', async () => {
         try {
@@ -4734,23 +4795,30 @@ export const TokenResolvers = {
           // fullyDilutedValuation exists in localTokens.json under market.fullyDilutedValuation
           if (parent.fullyDilutedValuation) {
             const fdv = parent.fullyDilutedValuation
-            const numValue = typeof fdv.value === 'number' ? fdv.value : parseFloat(String(fdv.value || 0))
-            if (!isNaN(numValue) && isFinite(numValue) && numValue >= 0) {
-              logResolver(graphQLContext, 'debug', 'TokenMarket.fullyDilutedValuation', 'from localTokens', {
-                value: numValue,
-                currency: fdv.currency as Currency,
+            const fdvCurrency = fdv.currency as Currency | undefined
+            const skipParent =
+              currencyArg != null &&
+              fdvCurrency != null &&
+              fdvCurrency !== currencyArg
+            if (!skipParent) {
+              const numValue = typeof fdv.value === 'number' ? fdv.value : parseFloat(String(fdv.value || 0))
+              if (!isNaN(numValue) && isFinite(numValue) && numValue >= 0) {
+                logResolver(graphQLContext, 'debug', 'TokenMarket.fullyDilutedValuation', 'from localTokens', {
+                  value: numValue,
+                  currency: fdv.currency as Currency,
+                })
+                return {
+                  id: fdv.id || `fdv_${parent.token?.id || 'unknown'}_${fdv.currency}`,
+                  value: numValue,
+                  currency: fdv.currency as Currency,
+                  __typename: GraphQLTypename.Amount,
+                } as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>
+              }
+              logResolver(graphQLContext, 'debug', 'TokenMarket.fullyDilutedValuation', 'invalid value in local data', {
+                fdv,
               })
-              return {
-                id: fdv.id || `fdv_${parent.token?.id || 'unknown'}_${fdv.currency}`,
-                value: numValue,
-                currency: fdv.currency as Currency,
-                __typename: GraphQLTypename.Amount,
-              } as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>
+              return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>
             }
-            logResolver(graphQLContext, 'debug', 'TokenMarket.fullyDilutedValuation', 'invalid value in local data', {
-              fdv,
-            })
-            return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>
           }
 
           // Extract and validate token info
@@ -4760,9 +4828,10 @@ export const TokenResolvers = {
             return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>
           }
 
+          const denomination = (currencyArg ?? tokenInfo.currency) as Currency
           // Fetch fully diluted valuation from service
-          const fdv = await getTokenFullyDilutedValuation(tokenInfo.chain, tokenInfo.address, tokenInfo.currency)
-          if (!fdv) return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>
+          const fdv = await getTokenFullyDilutedValuation(tokenInfo.chain, tokenInfo.address, denomination)
+          if (!fdv) {return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['fullyDilutedValuation']>}
           const numValue = typeof fdv.value === 'number' ? fdv.value : parseFloat(String(fdv.value || 0))
           if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {
             logResolver(graphQLContext, 'debug', 'TokenMarket.fullyDilutedValuation', 'invalid value, filtering out', { address: tokenInfo.address, originalValue: fdv.value })
@@ -4784,25 +4853,34 @@ export const TokenResolvers = {
      * Resolve TokenMarket.totalValueLocked field
      * Returns totalValueLocked from parent object or local data
      */
-    totalValueLocked: async (parent: ResolversParentTypes['TokenMarket'],
-      args: { currency?: Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']> & { currency: Currency | null | undefined } },
+    totalValueLocked: async (
+      parent: ResolversParentTypes['TokenMarket'],
+      args: TokenMarketTotalValueLockedArgs,
       graphQLContext: GraphQLContext,
     ): Promise<Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>> => {
-      const { currency = CurrencyEnum.Usd as Currency } = args as unknown as ResolversParentTypes['TokenMarket'] & { currency: Currency | null | undefined }
+      const { currency: currencyArg } = args
+      const defaultDenominationCurrency = (currencyArg ?? CurrencyEnum.Usd) as Currency
       // If already set on parent (from Token.market resolver), return it
       const tvl = parent.totalValueLocked
       if (tvl && tvl.value !== null && tvl.value !== undefined) {
-        const tvlCurrency = tvl.currency || currency || CurrencyEnum.Usd
-        const numValue = typeof tvl.value === 'number' ? tvl.value : parseFloat(String(tvl.value || 0))
-        if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {
-          logResolver(graphQLContext, 'debug', 'TokenMarket.totalValueLocked', 'invalid value, filtering out', { originalValue: tvl.value })
-          return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
+        const tvlCur = tvl.currency as Currency | undefined
+        const skipParent =
+          currencyArg != null &&
+          tvlCur != null &&
+          tvlCur !== currencyArg
+        if (!skipParent) {
+          const tvlCurrency = tvlCur || defaultDenominationCurrency
+          const numValue = typeof tvl.value === 'number' ? tvl.value : parseFloat(String(tvl.value || 0))
+          if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {
+            logResolver(graphQLContext, 'debug', 'TokenMarket.totalValueLocked', 'invalid value, filtering out', { originalValue: tvl.value })
+            return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
+          }
+          return {
+            id: tvl.id || `tvl_${parent.token?.id || 'unknown'}_${tvlCurrency}`,
+            value: numValue,
+            currency: tvlCurrency as Currency
+          } as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
         }
-        return {
-          id: tvl.id || `tvl_${parent.token?.id || 'unknown'}_${tvlCurrency}`,
-          value: numValue,
-          currency: tvlCurrency as Currency
-        } as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
       }
 
       return measurePerformance<Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>>('TokenMarket.totalValueLocked', async () => {
@@ -4810,21 +4888,25 @@ export const TokenResolvers = {
           // Try to get from local data first
           const tvl = parent.totalValueLocked
           if (tvl && 'value' in tvl && tvl.value !== null && tvl.value !== undefined) {
-            const numValue = typeof tvl.value === 'number' ? tvl.value : parseFloat(String(tvl.value || 0))
-            if (!isNaN(numValue) && isFinite(numValue) && numValue >= 0) {
-              // Type guard: check if tvl has currency property
-              const currency = ('currency' in tvl && tvl.currency)
-                ? (tvl.currency as Currency)
-                : CurrencyEnum.Usd
-              const result: Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']> = {
-                id: ('id' in tvl && tvl.id) ? tvl.id : `tvl_${parent.token?.id || 'unknown'}_${currency}`,
-                value: numValue,
-                currency: currency,
-                __typename: GraphQLTypename.Amount,
+            const tvlCur = 'currency' in tvl && tvl.currency ? (tvl.currency as Currency) : undefined
+            const skipParent =
+              currencyArg != null &&
+              tvlCur != null &&
+              tvlCur !== currencyArg
+            if (!skipParent) {
+              const numValue = typeof tvl.value === 'number' ? tvl.value : parseFloat(String(tvl.value || 0))
+              if (!isNaN(numValue) && isFinite(numValue) && numValue >= 0) {
+                const rowCurrency = tvlCur ?? defaultDenominationCurrency
+                const result: Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']> = {
+                  id: ('id' in tvl && tvl.id) ? tvl.id : `tvl_${parent.token?.id || 'unknown'}_${rowCurrency}`,
+                  value: numValue,
+                  currency: rowCurrency,
+                  __typename: GraphQLTypename.Amount,
+                }
+                return result as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
               }
-              return result as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
+              return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
             }
-            return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
           }
 
           // If not in local data, try to get from service
@@ -4833,13 +4915,14 @@ export const TokenResolvers = {
             logResolver(graphQLContext, 'concise', 'TokenMarket.totalValueLocked', 'missing token info')
             return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
           }
-          const marketData = await getTokenMarketData(tokenInfo.chain, tokenInfo.address, tokenInfo.currency)
+          const marketCurrency = (currencyArg ?? tokenInfo.currency) as Currency
+          const marketData = await getTokenMarketData(tokenInfo.chain, tokenInfo.address, marketCurrency)
           if (!marketData) {
             logResolver(graphQLContext, 'concise', 'TokenMarket.totalValueLocked', 'no market data')
             return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
           }
-          if (!marketData.totalValueLocked) return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
-          const tvlCurrency = marketData.totalValueLocked.currency || (tokenInfo.currency as Currency)
+          if (!marketData.totalValueLocked) {return null as unknown as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>}
+          const tvlCurrency = marketData.totalValueLocked.currency || marketCurrency
           const numValue = typeof marketData.totalValueLocked.value === 'number'
             ? marketData.totalValueLocked.value
             : parseFloat(String(marketData.totalValueLocked.value || 0))
@@ -4852,6 +4935,7 @@ export const TokenResolvers = {
           }
           return {
             id: marketData.totalValueLocked.id || `tvl_${parent.token?.id || tokenInfo.address}_${tvlCurrency}`,
+            value: numValue,
             currency: tvlCurrency,
             __typename: GraphQLTypename.Amount,
           } as Maybe<ResolversParentTypes['TokenMarket']['totalValueLocked']>
@@ -5232,7 +5316,7 @@ export const TokenResolvers = {
       const low = parent.low?.value as Maybe<number> | null | undefined
 
       const isValidNumberLocal = (val: Maybe<number> | null | undefined): val is number => {
-        if (val === null || val === undefined) return false
+        if (val === null || val === undefined) {return false}
         return typeof val === 'number' && !isNaN(val) && isFinite(val)
       }
 

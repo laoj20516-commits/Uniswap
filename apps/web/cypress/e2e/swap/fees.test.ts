@@ -162,7 +162,7 @@ describe('Swap with fees', () => {
 
         // Verify fee UI is displayed
         cy.get(getTestSelector('swap-details-header-row')).click()
-        cy.contains(`Fee (${(fixture.quote.portionBips ?? 0) / 100}%)`)
+        cy.contains(`Fee (${Number(fixture.quote.portionBips ?? 0) / 100}%)`)
       })
     })
   })

@@ -1,0 +1,131 @@
+{
+  "name": "@laotl5342/universal-router",
+  "description": "Smart contracts for Universal Router",
+  "version": "2.0.0",
+  "dependencies": {
+    "@laotl5342/ethers-lib-utils": "workspace:*",
+    "@laotl5342/permit2": "workspace:*",
+    "@laotl5342/permit2-sdk": "workspace:*",
+    "@laotl5342/v2-core": "workspace:*",
+    "@laotl5342/v3-core": "workspace:*",
+    "@laotl5342/v3-periphery": "workspace:*",
+    "@openzeppelin/contracts": "4.8.3",
+    "@uniswap/v4-core": "1.0.2",
+    "@uniswap/v4-periphery": "1.0.2",
+    "solmate": "6.8.0"
+  },
+  "devDependencies": {
+    "@ethersproject/abi": "5.7.0",
+    "@ethersproject/providers": "5.7.2",
+    "@laotl5342/router-sdk": "workspace:*",
+    "@laotl5342/sdk-core": "workspace:*",
+    "@laotl5342/snapshot-gas-cost": "workspace:*",
+    "@laotl5342/v2-sdk": "workspace:*",
+    "@laotl5342/v3-sdk": "workspace:*",
+    "@nomicfoundation/hardhat-chai-matchers": "1.0.4",
+    "@nomicfoundation/hardhat-ethers": "^3.0.0",
+    "@nomicfoundation/hardhat-foundry": "1.1.2",
+    "@nomiclabs/hardhat-ethers": "^2.2.2",
+    "@typechain/ethers-v5": "11.1.2",
+    "@typechain/hardhat": "^9.0.0",
+    "@types/chai": "5.2.2",
+    "@types/mocha": "10.0.10",
+    "@types/node": "24.0.13",
+    "bignumber.js": "^9.0.0",
+    "chai": "^4.3.4",
+    "ethers": "^5.7.2",
+    "hardhat": "2.28.6",
+    "hardhat-preprocessor": "0.1.5",
+    "hardhat-typechain": "^0.3.5",
+    "mocha-chai-jest-snapshot": "^1.1.0",
+    "prettier": "^2.0.5",
+    "prettier-plugin-solidity": "^1.0.0-alpha.59",
+    "ts-generator": "^0.1.1",
+    "ts-node": "^8.5.4",
+    "tsup": "8.5.0",
+    "typechain": "^8.3.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=14"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/constants.ts",
+      "import": "./src/constants.ts",
+      "require": "./src/constants.ts",
+      "default": "./src/constants.ts"
+    },
+    "./constants": {
+      "types": "./src/constants.ts",
+      "import": "./src/constants.ts",
+      "require": "./src/constants.ts"
+    },
+    "./helpers": {
+      "types": "./src/helpers.ts",
+      "import": "./src/helpers.ts",
+      "require": "./src/helpers.ts"
+    },
+    "./parseEvents": {
+      "types": "./src/parseEvents.ts",
+      "import": "./src/parseEvents.ts",
+      "require": "./src/parseEvents.ts"
+    },
+    "./planner": {
+      "types": "./src/planner.ts",
+      "import": "./src/planner.ts",
+      "require": "./src/planner.ts"
+    },
+    "./expect": {
+      "types": "./src/expect.ts",
+      "import": "./src/expect.ts",
+      "require": "./src/expect.ts"
+    },
+    "./deploy-addresses": {
+      "types": "./src/deploy-addresses.ts",
+      "import": "./src/deploy-addresses.ts",
+      "require": "./src/deploy-addresses.ts"
+    }
+  },
+  "files": [
+    "contracts/base",
+    "contracts/interfaces",
+    "contracts/libraries",
+    "contracts",
+    "typechain",
+    "artifacts/contracts/**/*.json",
+    "!artifacts/contracts/**/*.dbg.json",
+    "!artifacts/contracts/test/**/*",
+    "!artifacts/contracts/base/**/*",
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "router",
+    "swap router",
+    "uniswap",
+    "universal router"
+  ],
+  "license": "GPL-2.0-or-later",
+  "main": "./src/constants.ts",
+  "module": "./src/constants.ts",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": "Uniswap/universal-router",
+  "scripts": {
+    "build": "yarn compile && tsup",
+    "compile": "hardhat compile --no-typechain && node scripts/run-typechain.cjs && node scripts/sync-erc20-abi.cjs",
+    "lint": "yarn prettier:fix && forge fmt",
+    "lint:check": "prettier --check '**/*.ts' && forge fmt --check",
+    "prettier:fix": "prettier --write '**/*.ts' && prettier --write '**/*.json'",
+    "sync-stub-abi": "node scripts/sync-erc20-abi.cjs",
+    "test:all": "UPDATE_SNAPSHOT=1 yarn test:hardhat && forge test --isolate",
+    "test:gas": "UPDATE_SNAPSHOT=1 yarn test --grep gas",
+    "test:hardhat": "yarn compile && hardhat test",
+    "watch": "tsup --watch"
+  },
+  "type": "module",
+  "types": "./src/constants.ts"
+}

@@ -23,7 +23,7 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileWeb } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 
@@ -54,7 +54,7 @@ export default function WalletModal() {
   const connectCtx = useConnect()
 
   useEffect(() => {
-    logger.debug('WalletModal', 'useEffect', '[WalletModal] useConnect context:', connectCtx)
+    getLogger().debug('WalletModal', 'useEffect', '[WalletModal] useConnect context:', connectCtx)
   }, [connectCtx])
 
   return (
@@ -103,6 +103,7 @@ export default function WalletModal() {
           py={8}
           userSelect="none"
           onPress={toggleExpandMoreWallets}
+          data-testid="wallet-modal-other-wallets-toggle"
           {...ClickableTamaguiStyle}
         >
           <Separator />
@@ -129,6 +130,7 @@ export default function WalletModal() {
             opacity={expandMoreWallets && !isEmbeddedWalletEnabled ? 0 : 1}
             transition={`${transitions.duration.fast} ${transitions.timing.inOut}`}
             data-testid="option-grid"
+            data-wallets-grid-expanded={String(!(expandMoreWallets && !isEmbeddedWalletEnabled))}
           >
             {(recentConnectorId === CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID ||
               isMobileWeb) &&
@@ -141,7 +143,7 @@ export default function WalletModal() {
                 </>
               )}
             {connectors.map((c, index) => (
-              <Flex key={c.uid}>
+              <Flex key={c.uid ?? `${c.id}-${index}`}>
                 <Option connectorId={c.id} detected={c.isInjected} />
                 {index < connectors.length - 1 || isEmbeddedWalletEnabled ? <Separator /> : null}
               </Flex>

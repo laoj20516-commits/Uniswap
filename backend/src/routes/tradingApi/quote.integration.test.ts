@@ -1,52 +1,32 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// 为了在不依赖全局 Jest 类型配置的情况下通过本文件的类型检查，
-// 这里提供最小的本地 Jest 声明。实际运行时仍由 Jest 提供真实实现。
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toBeNull: () => void
-  toEqual: (expected: any) => void
-  toHaveProperty: (prop: string, value?: any) => void
-  toContain: (item: any) => void
-  toHaveLength: (n: number) => void
-  toHaveBeenCalledTimes: (n: number) => void
-  toMatch: (pattern: RegExp | string) => void
-}
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-  Mock: new (...args: any[]) => any
-  requireActual: (module: string) => any
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-
-// 必须在 import 之前 mock，jest.mock 会被提升，这样 index.js 加载时才能拿到 mock
-jest.mock('../../services/quoteService.js', () => ({
-  generateQuote: jest.fn(),
-}))
-
-jest.mock('./services/swapService.js', () => {
-  const actual = jest.requireActual('./services/swapService.js') as any
-  return {
-    ...actual,
-    getGasEstimatesForClassicQuote: jest.fn().mockResolvedValue([]),
-  }
-})
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../../constants/chainAddresses.js'
-import tradingApiRouter from './index.js'
-import { generateQuote } from '../../services/quoteService.js'
-import * as swapService from './services/swapService.js'
 
-const mockGenerateQuote = generateQuote as jest.Mock
-const mockGetGasEstimatesForClassicQuote = swapService.getGasEstimatesForClassicQuote as jest.Mock
+jest.mock('../../services/quoteService.js', () => ({
+  generateQuote: jest.fn(),
+}))
+
+jest.mock('./services/swapService.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('./services/swapService.js'),
+  getGasEstimatesForClassicQuote: jest.fn().mockResolvedValue([]),
+}))
+
+import * as quoteService from '../../services/quoteService.js'
+import * as swapService from './services/swapService.js'
+import tradingApiRouter from './index.js'
+
+const mockGenerateQuote = quoteService.generateQuote as jest.MockedFunction<typeof quoteService.generateQuote>
+const mockGetGasEstimatesForClassicQuote = swapService.getGasEstimatesForClassicQuote as jest.MockedFunction<
+  typeof swapService.getGasEstimatesForClassicQuote
+>
 import type {
   URAQuoteResponse,
   DutchOrderV2QuoteData,
@@ -536,6 +516,56 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(mockGenerateQuote).toHaveBeenCalledTimes(2)
   })
 
+  it('exposes localFirstShortcuts on /v1/quote in test env when generateQuote returns it', async () => {
+    const internalClassicQuote: ClassicQuoteData = {
+      requestId: 'req-local-shortcuts-1',
+      quoteId: 'quote-local-shortcuts-1',
+      blockNumber: '12345678',
+      amount: '1000000000000000000',
+      amountDecimals: '18',
+      quote: '2000000000',
+      quoteDecimals: '6',
+      quoteGasAdjusted: '1995000000',
+      quoteGasAdjustedDecimals: '6',
+      gasUseEstimate: '150000',
+      gasUseEstimateUSD: '5.50',
+      gasPriceWei: '30000000000',
+      gasUseEstimateQuote: '4500000',
+      gasUseEstimateQuoteDecimals: '6',
+      route: [],
+      routeString: 'ETH -> USDC',
+    }
+    const classicUraResponse: URAQuoteResponse = {
+      routing: 'CLASSIC',
+      quote: internalClassicQuote,
+      allQuotes: [],
+      localFirstShortcuts: { skippedGasProbe: true, skippedOnChainRefresh: false },
+    }
+    mockGenerateQuote.mockResolvedValueOnce(classicUraResponse)
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'BEST_PRICE',
+      })
+      .expect(200)
+
+    const body = res.body as QuoteResponse & {
+      localFirstShortcuts?: { skippedGasProbe: boolean; skippedOnChainRefresh: boolean }
+    }
+    expect(body.localFirstShortcuts).toEqual({
+      skippedGasProbe: true,
+      skippedOnChainRefresh: false,
+    })
+  })
+
   it('handles quoteService errors gracefully', async () => {
     mockGenerateQuote.mockRejectedValue(new Error('Quote generation failed'))
 
@@ -555,6 +585,28 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
 
     expect(res.body).toHaveProperty('errorCode')
     expect(res.body.errorCode).toBe('InternalServerError')
+  })
+
+  it('maps bridge quote unavailability to BridgeQuoteUnavailable (frontend-friendly business code)', async () => {
+    mockGenerateQuote.mockRejectedValue(new Error('Failed to fetch bridge quote and placeholder fallback is disabled'))
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 10,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0x1111111111111111111111111111111111111111',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'BEST_PRICE',
+      })
+      .expect(500)
+
+    expect(res.body).toHaveProperty('errorCode')
+    expect(res.body.errorCode).toBe('BridgeQuoteUnavailable')
+    expect(String(res.body.detail)).toContain('Failed to fetch bridge quote and placeholder fallback is disabled')
   })
 
   it('validates required request fields', async () => {
@@ -837,6 +889,67 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(body.marketPrice?.pricePerBaseUnitRaw).toBe('2000000000')
     expect(body.marketPrice?.baseToken.address).toBe(DEFAULT_NATIVE_ADDRESS)
     expect(body.marketPrice?.quoteToken.address).toBe('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')
+  })
+
+  it('returns 200 classic response for empty-route zero-quote (frontend NOT_FOUND contract)', async () => {
+    const internalClassicQuote: ClassicQuoteData = {
+      requestId: 'req-classic-not-found-1',
+      quoteId: 'quote-classic-not-found-1',
+      blockNumber: '12345680',
+      amount: '1000000000000000000',
+      amountDecimals: '18',
+      quote: '0',
+      quoteDecimals: '6',
+      quoteGasAdjusted: '0',
+      quoteGasAdjustedDecimals: '6',
+      gasUseEstimate: '0',
+      gasUseEstimateUSD: '0',
+      gasPriceWei: '0',
+      gasUseEstimateQuote: '0',
+      gasUseEstimateQuoteDecimals: '6',
+      route: [],
+      routeString: '',
+      marketPrice: {
+        baseToken: {
+          chainId: 1,
+          address: DEFAULT_NATIVE_ADDRESS,
+          decimals: 18,
+        },
+        quoteToken: {
+          chainId: 1,
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          decimals: 6,
+        },
+        pricePerBaseUnitRaw: '0',
+      },
+    }
+
+    mockGenerateQuote.mockResolvedValueOnce({
+      routing: 'CLASSIC',
+      quote: internalClassicQuote,
+      allQuotes: [],
+    })
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'BEST_PRICE',
+      })
+      .expect(200)
+
+    const body = res.body as QuoteResponse
+    expect((body as { errorCode?: string }).errorCode).toBeUndefined()
+    expect(body.routing).toBe('CLASSIC')
+    const classicQuote = body.quote as ClassicQuote
+    expect(classicQuote.quote).toBe('0')
+    expect(classicQuote.route).toEqual([])
   })
 
   it('returns gasEstimates on ClassicQuote when request includes gasStrategies', async () => {

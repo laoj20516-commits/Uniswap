@@ -36,24 +36,37 @@ abstract contract BaseV4Quoter is SafeCallback {
 
     /// @dev Execute a swap and return the balance delta
     /// @notice if amountSpecified < 0, the swap is exactInput, otherwise exactOutput
+    /// @param sqrtPriceLimitX96 price limit for the swap (inclusive stop bound per Pool.swap)
+    /// @param requireFullFill if true, reverts unless the full amountSpecified is consumed (standard quoter behavior)
+    function _swapWithSqrtLimit(
+        PoolKey memory poolKey,
+        bool zeroForOne,
+        int256 amountSpecified,
+        uint160 sqrtPriceLimitX96,
+        bytes calldata hookData,
+        bool requireFullFill
+    ) internal returns (BalanceDelta swapDelta) {
+        swapDelta = poolManager.swap(
+            poolKey,
+            SwapParams({zeroForOne: zeroForOne, amountSpecified: amountSpecified, sqrtPriceLimitX96: sqrtPriceLimitX96}),
+            hookData
+        );
+
+        if (requireFullFill) {
+            int128 amountSpecifiedActual =
+                (zeroForOne == (amountSpecified < 0)) ? swapDelta.amount0() : swapDelta.amount1();
+            if (amountSpecifiedActual != amountSpecified) {
+                revert NotEnoughLiquidity(poolKey.toId());
+            }
+        }
+    }
+
+    /// @dev Execute a swap with min/max sqrt price limits and require full fill (UniswapV4Quoter default)
     function _swap(PoolKey memory poolKey, bool zeroForOne, int256 amountSpecified, bytes calldata hookData)
         internal
         returns (BalanceDelta swapDelta)
     {
-        swapDelta = poolManager.swap(
-            poolKey,
-            SwapParams({
-                zeroForOne: zeroForOne,
-                amountSpecified: amountSpecified,
-                sqrtPriceLimitX96: zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
-            }),
-            hookData
-        );
-
-        // Check that the pool was not illiquid.
-        int128 amountSpecifiedActual = (zeroForOne == (amountSpecified < 0)) ? swapDelta.amount0() : swapDelta.amount1();
-        if (amountSpecifiedActual != amountSpecified) {
-            revert NotEnoughLiquidity(poolKey.toId());
-        }
+        uint160 limit = zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1;
+        return _swapWithSqrtLimit(poolKey, zeroForOne, amountSpecified, limit, hookData, true);
     }
 }

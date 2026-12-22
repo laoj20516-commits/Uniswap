@@ -46,9 +46,9 @@ const ENCODE_7702_SUPPORTED_CHAIN_IDS = new Set<number>([
 ])
 
 function toHexValue(v: string | number | undefined): string {
-  if (v == null || v === '' || v === '0') return '0x0'
+  if (v == null || v === '' || v === '0') {return '0x0'}
   const s = String(v)
-  if (s.startsWith('0x')) return s
+  if (s.startsWith('0x')) {return s}
   try {
     const n = BigInt(s)
     return n === 0n ? '0x0' : '0x' + n.toString(16)

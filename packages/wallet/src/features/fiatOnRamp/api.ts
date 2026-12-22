@@ -8,7 +8,7 @@ import {
   OffRampTransferDetailsResponse,
 } from 'uniswap/src/features/fiatOnRamp/types'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
 import { extractFORTransactionDetails } from 'wallet/src/features/transactions/history/conversion/extractFiatOnRampTransactionDetails'
 import { isOffRampTransaction } from 'wallet/src/features/transactions/utils'
@@ -48,7 +48,7 @@ export async function fetchFORTransaction(
     )
 
     if (isStale) {
-      logger.debug(
+      getLogger().debug(
         'fiatOnRamp/api',
         'fetchFiatOnRampTransaction',
         `Transaction with id ${previousTransactionDetails.id} not found.`,
@@ -61,7 +61,7 @@ export async function fetchFORTransaction(
         status: TransactionStatus.Unknown,
       }
     } else {
-      logger.debug(
+      getLogger().debug(
         'fiatOnRamp/api',
         'fetchFiatOnRampTransaction',
         `Transaction with id ${previousTransactionDetails.id} not found, but not stale yet (${dayjs()

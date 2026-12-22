@@ -8,8 +8,9 @@
  * ListPools flow uses local data first; this module is for fallback when external data is needed.
  */
 
-import logger from '../../utils/logger.js'
-import { createChainApolloClient, type ChainApolloClientOptions } from '../client.js'
+import { getLogger } from '../../utils/logger.js'
+import { createChainApolloClient } from '../client.js'
+import type { ChainApolloClientOptions } from '../chainApolloClientOptionsFromContext.js'
 import { getChainFromChainId, isTestnetChainId } from '../../constants/chainAddresses.js'
 import { AddressValidator } from '../utils/validation.js'
 import {
@@ -23,26 +24,15 @@ import { Pair, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types
 import { ProtocolVersion as ProtocolVersionEnum } from '../../types/graphql.js'
 import type { ListPoolsConfig } from '../../services/config/listPoolsConfig.js'
 
-function isNetworkError(error: unknown): boolean {
-  const errorMessage = error instanceof Error ? error.message : String(error)
-  return (
-    errorMessage.includes('fetch failed') ||
-    errorMessage.includes('ECONNREFUSED') ||
-    errorMessage.includes('timeout') ||
-    errorMessage.includes('NetworkError') ||
-    errorMessage.includes('Failed to fetch')
-  )
-}
-
 function extractNumericValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '0'
+  if (value === null || value === undefined || value === '') {return '0'}
   if (typeof value === 'number') {
-    if (isNaN(value) || !isFinite(value)) return '0'
+    if (isNaN(value) || !isFinite(value)) {return '0'}
     return value.toString()
   }
   if (typeof value === 'string') {
     const numValue = parseFloat(value)
-    if (isNaN(numValue) || !isFinite(numValue)) return '0'
+    if (isNaN(numValue) || !isFinite(numValue)) {return '0'}
     return value
   }
   if (typeof value === 'object' && value !== null && 'value' in value) {
@@ -52,9 +42,9 @@ function extractNumericValue(value: unknown): string {
 }
 
 function convertFeeTierToIntegerString(feeTier: string | number | null | undefined): string | undefined {
-  if (feeTier === null || feeTier === undefined) return undefined
+  if (feeTier === null || feeTier === undefined) {return undefined}
   const feeTierValue = typeof feeTier === 'number' ? feeTier : parseFloat(String(feeTier))
-  if (isNaN(feeTierValue) || !isFinite(feeTierValue)) return undefined
+  if (isNaN(feeTierValue) || !isFinite(feeTierValue)) {return undefined}
   if (feeTierValue < 1) {
     const result = feeTierValue * 10000
     return isNaN(result) || !isFinite(result) ? undefined : String(Math.round(result))
@@ -111,10 +101,10 @@ function convertV2PairToPool(
   chainId: number,
   config: ListPoolsConfig
 ): Pair | null {
-  if (!pair || !pair.token0 || !pair.token1) return null
+  if (!pair || !pair.token0 || !pair.token1) {return null}
   if (config.enableValidation) {
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
-    if (!addressRegex.test(pair.id) || !addressRegex.test(pair.token0.id) || !addressRegex.test(pair.token1.id)) return null
+    if (!addressRegex.test(pair.id) || !addressRegex.test(pair.token0.id) || !addressRegex.test(pair.token1.id)) {return null}
   }
   const pool = new Pair()
   const poolAny = pool as unknown as Record<string, unknown>
@@ -135,10 +125,10 @@ function convertV3PoolToPool(
   chainId: number,
   config: ListPoolsConfig
 ): Pair | null {
-  if (!poolData || !poolData.token0 || !poolData.token1) return null
+  if (!poolData || !poolData.token0 || !poolData.token1) {return null}
   if (config.enableValidation) {
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
-    if (!addressRegex.test(poolData.id) || !addressRegex.test(poolData.token0.id) || !addressRegex.test(poolData.token1.id)) return null
+    if (!addressRegex.test(poolData.id) || !addressRegex.test(poolData.token0.id) || !addressRegex.test(poolData.token1.id)) {return null}
   }
   const pool = new Pair()
   const poolAny = pool as unknown as Record<string, unknown>
@@ -159,10 +149,10 @@ function convertV4PoolToPool(
   chainId: number,
   config: ListPoolsConfig
 ): Pair | null {
-  if (!poolData || !poolData.token0 || !poolData.token1) return null
+  if (!poolData || !poolData.token0 || !poolData.token1) {return null}
   if (config.enableValidation) {
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
-    if (!addressRegex.test(poolData.id) || !addressRegex.test(poolData.token0.id) || !addressRegex.test(poolData.token1.id)) return null
+    if (!addressRegex.test(poolData.id) || !addressRegex.test(poolData.token0.id) || !addressRegex.test(poolData.token1.id)) {return null}
   }
   const pool = new Pair()
   const poolAny = pool as unknown as Record<string, unknown>
@@ -197,7 +187,7 @@ export async function fetchPoolsFromSubgraph(
   let skip = 0
   if (pageToken) {
     const match = pageToken.match(/page_(\d+)_(\d+)/)
-    if (match) skip = parseInt(match[2], 10)
+    if (match) {skip = parseInt(match[2], 10)}
   }
 
   const queryV2 = protocolVersions.length === 0 || protocolVersions.includes(ProtocolVersion.V2)
@@ -206,8 +196,8 @@ export async function fetchPoolsFromSubgraph(
 
   for (const chainId of chainIds.length > 0 ? chainIds : [1]) {
     const chain = getChainFromChainId(chainId)
-    if (!chain) continue
-    if (config.filterTestnets && isTestnetChainId(chainId)) continue
+    if (!chain) {continue}
+    if (config.filterTestnets && isTestnetChainId(chainId)) {continue}
 
     try {
       const validatedChain = AddressValidator.validateChain(chain, 'chain')
@@ -233,7 +223,7 @@ export async function fetchPoolsFromSubgraph(
             if (result?.data?.pairs) {
               for (const pair of result.data.pairs) {
                 const pool = convertV2PairToPool(pair, chainId, config)
-                if (pool) allPools.push(pool)
+                if (pool) {allPools.push(pool)}
               }
             }
           }
@@ -263,7 +253,7 @@ export async function fetchPoolsFromSubgraph(
             if (result?.data?.pools) {
               for (const p of result.data.pools) {
                 const pool = convertV3PoolToPool(p, chainId, config)
-                if (pool) allPools.push(pool)
+                if (pool) {allPools.push(pool)}
               }
             }
           } else {
@@ -284,7 +274,7 @@ export async function fetchPoolsFromSubgraph(
             if (result?.data?.pools) {
               for (const p of result.data.pools) {
                 const pool = convertV3PoolToPool(p, chainId, config)
-                if (pool) allPools.push(pool)
+                if (pool) {allPools.push(pool)}
               }
             }
           }
@@ -314,7 +304,7 @@ export async function fetchPoolsFromSubgraph(
             if (result?.data?.pools) {
               for (const p of result.data.pools) {
                 const pool = convertV4PoolToPool(p, chainId, config)
-                if (pool) allPools.push(pool)
+                if (pool) {allPools.push(pool)}
               }
             }
           }
@@ -324,7 +314,7 @@ export async function fetchPoolsFromSubgraph(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.debug('ListPools subgraph: Query error for chain', {
+        getLogger().debug('ListPools subgraph: Query error for chain', {
           chainId,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -334,7 +324,7 @@ export async function fetchPoolsFromSubgraph(
 
   const paginatedPools = allPools.slice(skip, skip + pageSize)
   if (config.enableDetailedLogging) {
-    logger.debug('ListPools subgraph: Fetched pools', {
+    getLogger().debug('ListPools subgraph: Fetched pools', {
       token0,
       token1,
       chainIds,

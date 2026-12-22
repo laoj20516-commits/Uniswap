@@ -33,7 +33,7 @@ exports[`EmptyState renders without error 1`] = `
       }
     >
       <Text
-        allowFontScaling={true}
+        allowFontScaling={false}
         maxFontSizeMultiplier={1.4}
         style={
           {
@@ -100,7 +100,7 @@ exports[`ErrorState renders without error 1`] = `
       }
     >
       <Text
-        allowFontScaling={true}
+        allowFontScaling={false}
         maxFontSizeMultiplier={1.4}
         style={
           {
@@ -131,16 +131,9 @@ exports[`ErrorState renders without error 1`] = `
 exports[`Header renders without error 1`] = `
 <View
   cancelable={true}
-  collapsable={false}
   disabled={false}
   focusVisibleStyle={{}}
   focusable={true}
-  forwardedRef={[Function]}
-  jestAnimatedStyle={
-    {
-      "value": {},
-    }
-  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
@@ -152,27 +145,31 @@ exports[`Header renders without error 1`] = `
   onPressOut={[Function]}
   role="button"
   style={
-    {
-      "backgroundColor": "transparent",
-      "borderBottomColor": "rgba(255,255,255,0.12)",
-      "borderBottomLeftRadius": 12,
-      "borderBottomRightRadius": 12,
-      "borderBottomWidth": 0.25,
-      "borderStyle": "solid",
-      "borderTopLeftRadius": 12,
-      "borderTopRightRadius": 12,
-      "flexDirection": "column",
-      "opacity": 1,
-      "paddingBottom": 12,
-      "paddingLeft": 16,
-      "paddingRight": 16,
-      "paddingTop": 12,
-      "transform": [
-        {
-          "scale": 1,
-        },
-      ],
-    }
+    [
+      {
+        "backgroundColor": "transparent",
+        "borderBottomColor": "rgba(255,255,255,0.12)",
+        "borderBottomLeftRadius": 12,
+        "borderBottomRightRadius": 12,
+        "borderBottomWidth": 0.25,
+        "borderStyle": "solid",
+        "borderTopLeftRadius": 12,
+        "borderTopRightRadius": 12,
+        "flexDirection": "column",
+        "paddingBottom": 12,
+        "paddingLeft": 16,
+        "paddingRight": 16,
+        "paddingTop": 12,
+      },
+      {
+        "opacity": 1,
+        "transform": [
+          {
+            "scale": 1,
+          },
+        ],
+      },
+    ]
   }
 >
   <View
@@ -210,7 +207,7 @@ exports[`Header renders without error 1`] = `
         }
       >
         <Text
-          allowFontScaling={true}
+          allowFontScaling={false}
           maxFontSizeMultiplier={1.4}
           onBlur={[Function]}
           onFocus={[Function]}
@@ -230,11 +227,16 @@ exports[`Header renders without error 1`] = `
       </View>
     </View>
     <View
-      collapsable={false}
-      forwardedRef={[Function]}
-      jestAnimatedStyle={
-        {
-          "value": {
+      onBlur={[Function]}
+      onFocus={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "column",
+            "justifyContent": "center",
+          },
+          {
             "borderBottomLeftRadius": 999999,
             "borderBottomRightRadius": 999999,
             "borderTopLeftRadius": 999999,
@@ -245,25 +247,7 @@ exports[`Header renders without error 1`] = `
               },
             ],
           },
-        }
-      }
-      onBlur={[Function]}
-      onFocus={[Function]}
-      style={
-        {
-          "alignItems": "center",
-          "borderBottomLeftRadius": 999999,
-          "borderBottomRightRadius": 999999,
-          "borderTopLeftRadius": 999999,
-          "borderTopRightRadius": 999999,
-          "flexDirection": "column",
-          "justifyContent": "center",
-          "transform": [
-            {
-              "rotate": "180deg",
-            },
-          ],
-        }
+        ]
       }
     >
       <RNSVGSvgView
@@ -426,7 +410,7 @@ exports[`InlineErrorState renders without error 1`] = `
       </RNSVGGroup>
     </RNSVGSvgView>
     <Text
-      allowFontScaling={true}
+      allowFontScaling={false}
       ellipsizeMode="tail"
       maxFontSizeMultiplier={1.4}
       numberOfLines={1}

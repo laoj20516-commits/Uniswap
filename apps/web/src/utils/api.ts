@@ -4,8 +4,16 @@
  */
 
 import axios, { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
-import { logger } from 'utilities/src/logger/logger'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getCsrfToken } from 'utils/csrf'
+
+function isCsrfBootstrapRequest(url?: string): boolean {
+  if (!url) {
+    return false
+  }
+  return url.includes('/csrf-token')
+}
 
 // 创建 axios 实例
 const api: AxiosInstance = axios.create({
@@ -25,20 +33,20 @@ api.interceptors.request.use(
 
     // 保护性检查：防止重复/api前缀
     if (config.url?.startsWith('/api/')) {
-      logger.debug(
+      getLogger().debug(
         'api',
         'request',
         '[axios warning] 请求路径已包含 /api，可能会导致重复前缀:',
         config.url,
       )
-      logger.debug('api', 'request', '[axios warning] 建议改为:', config.url.replace('/api/', '/'))
+      getLogger().debug('api', 'request', '[axios warning] 建议改为:', config.url.replace('/api/', '/'))
     }
 
     try {
       // baseURL 是 '/api'，所以 config.url 应该是相对路径（如 '/proxy/xxx'）
       // 最终请求路径会是 '/api' + '/proxy/xxx' = '/api/proxy/xxx'
       // 只对我们自己的后端添加 CSRF Token（排除外部API）
-      if (config.url && !config.url.startsWith('http')) {
+      if (config.url && !config.url.startsWith('http') && !isCsrfBootstrapRequest(config.url)) {
         // 优先从 cookie 读取 CSRF Token
         let csrfToken = null
         if (typeof document !== 'undefined') {
@@ -55,7 +63,7 @@ api.interceptors.request.use(
         }
       }
       // 设置 API Key
-      const apiKey = process.env.REACT_APP_API_KEY
+      const apiKey = readReactAppEnvVar('REACT_APP_API_KEY')
       if (apiKey) {
         config.headers['x-api-key'] = apiKey
       }
@@ -87,7 +95,8 @@ api.interceptors.response.use(
     if (
       error.response?.status === 403 &&
       error.config?.url &&
-      !error.config.url.startsWith('http')
+      !error.config.url.startsWith('http') &&
+      !isCsrfBootstrapRequest(error.config.url)
     ) {
       try {
         await getCsrfToken()

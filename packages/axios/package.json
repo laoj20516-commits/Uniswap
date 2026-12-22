@@ -1,0 +1,29 @@
+{
+  "name": "@laotl5342/axios",
+  "version": "1.10.0",
+  "description": "Monorepo axios: thin entry over vendored upstream (packages/axios/vendor/axios, tag v1.10.0).",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/axios/axios.git"
+  },
+  "license": "MIT",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "browser": "./src/index.browser.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "vendor:patch-esm-dts": "node ./scripts/patch-vendor-esm-axios-dts.cjs",
+    "vendor:subtree-add": "node ../../scripts/git-subtree-axios.cjs add && yarn vendor:patch-esm-dts",
+    "vendor:subtree-pull": "node ../../scripts/git-subtree-axios.cjs pull && yarn vendor:patch-esm-dts"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

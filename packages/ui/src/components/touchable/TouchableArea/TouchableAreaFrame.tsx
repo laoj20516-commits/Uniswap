@@ -2,7 +2,6 @@ import React from 'react'
 import { GetProps, YStack, styled, type YStackProps } from 'tamagui'
 import { FOCUS_SCALE } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/constants'
 import { withCommonPressStyle } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/utils'
-import { isTestEnv } from 'utilities/src/environment/env'
 import { isWeb } from 'utilities/src/platform'
 
 type TouchableAreaVariant = 'unstyled' | 'none' | 'outlined' | 'filled' | 'raised' | 'floating'
@@ -21,9 +20,8 @@ const TouchableAreaFrameStyled = styled(YStack, {
   tag: 'div',
   role: 'button',
   group: true,
-  // TODO(MOB-2826): tests are picking up weird animationStyle on snapshots
-  animation: isTestEnv() ? undefined : 'simple',
-  animateOnly: isTestEnv() ? undefined : ['transform', 'opacity'],
+  // Default press/hover motion is applied from `TouchableArea.tsx` so the `animation` key can
+  // be omitted when a host test id is present (Tamagui treats `"animation" in props` as animated).
   pressStyle: withCommonPressStyle({}),
   borderRadius: '$rounded12',
   backgroundColor: '$transparent',

@@ -1,11 +1,57 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PlainImageProps, UniversalImageResizeMode } from 'ui/src/components/UniversalImage/types'
 import { Flex } from 'ui/src/components/layout/Flex'
 import { isTestEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
-export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onLoad }: PlainImageProps): JSX.Element {
+/**
+ * CRA dev 仅提供 HTTP；若上游把静态资源写成 `https://127.0.0.1:3000/web/...`，浏览器会按 HTTPS 连 dev server → ERR_SSL_PROTOCOL_ERROR。
+ * 改为同源相对路径，随当前页使用 http。
+ */
+function coerceDevLoopbackHttpsToPath(url: string): string {
+  if (process.env.NODE_ENV !== 'development' || !url.startsWith('https://')) {
+    return url
+  }
+  try {
+    const u = new URL(url)
+    if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') {
+      return url
+    }
+    if (u.port !== '3000') {
+      return url
+    }
+    return `${u.pathname}${u.search}`
+  } catch {
+    return url
+  }
+}
+
+export function PlainImage({
+  uri,
+  fallbackSrcs = [],
+  size,
+  fallback,
+  resizeMode,
+  style,
+  testID,
+  onLoad,
+}: PlainImageProps): JSX.Element {
+  const candidates = useMemo(() => {
+    const list = [uri, ...fallbackSrcs]
+      .filter(Boolean)
+      .map((u) => coerceDevLoopbackHttpsToPath(u as string))
+    return [...new Set(list)]
+  }, [uri, fallbackSrcs])
+
+  const [srcIndex, setSrcIndex] = useState(0)
   const [hasError, setHasError] = useState(false)
+
+  useEffect(() => {
+    setSrcIndex(0)
+    setHasError(false)
+  }, [uri, fallbackSrcs])
+
+  const currentSrc = candidates[srcIndex] ?? uri
 
   // TODO cover all cases better
   const objectFit =
@@ -15,16 +61,16 @@ export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onL
 
   const imgElement = (
     <img
+      key={`${currentSrc}-${srcIndex}`}
       height={size.height}
-      src={uri}
+      src={currentSrc}
       style={{ objectFit, aspectRatio: size.aspectRatio, ...style }}
       width={size.width}
       onError={(e) => {
-        // 调试日志：记录图片加载失败
-        if (process.env.NODE_ENV === 'development' && uri) {
+        if (process.env.NODE_ENV === 'development' && currentSrc) {
           const target = e.target as HTMLImageElement
-          logger.warn('PlainImage', 'PlainImage', 'Image load failed', {
-            uri,
+          getLogger().warn('PlainImage', 'PlainImage', 'Image load failed', {
+            uri: currentSrc,
             src: target?.src,
             currentSrc: target?.currentSrc,
             naturalWidth: target?.naturalWidth,
@@ -32,15 +78,20 @@ export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onL
             complete: target?.complete,
             error: e,
             testID,
+            candidateIndex: srcIndex,
+            candidateCount: candidates.length,
           })
         }
-        setHasError(true)
+        if (srcIndex < candidates.length - 1) {
+          setSrcIndex((i) => i + 1)
+        } else {
+          setHasError(true)
+        }
       }}
       onLoad={() => {
-        // 调试日志：记录图片加载成功
-        if (process.env.NODE_ENV === 'development' && uri) {
-          logger.debug('PlainImage', 'PlainImage', 'Image loaded successfully', {
-            uri,
+        if (process.env.NODE_ENV === 'development' && currentSrc) {
+          getLogger().debug('PlainImage', 'PlainImage', 'Image loaded successfully', {
+            uri: currentSrc,
             testID,
           })
         }

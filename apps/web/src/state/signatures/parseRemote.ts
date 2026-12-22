@@ -10,15 +10,15 @@ import {
   SwapOrderStatus,
   SwapOrderType,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { currencyId } from 'utils/currencyId'
 
 const SIGNATURE_TYPE_MAP: { [key in SwapOrderType]: SignatureType } = {
   [SwapOrderType.Limit]: SignatureType.SIGN_LIMIT,
   [SwapOrderType.Dutch]: SignatureType.SIGN_UNISWAPX_ORDER,
   [SwapOrderType.DutchV2]: SignatureType.SIGN_UNISWAPX_V2_ORDER,
+  [SwapOrderType.DutchV3]: SignatureType.SIGN_UNISWAPX_V3_ORDER,
   [SwapOrderType.Priority]: SignatureType.SIGN_PRIORITY_ORDER,
-  // [SwapOrderType.DutchV3]: SignatureType.SIGN_UNISWAPX_V3_ORDER, TODO: Backend needs to support this
 }
 
 const ORDER_STATUS_MAP: { [key in SwapOrderStatus]: UniswapXOrderStatus } = {
@@ -34,7 +34,7 @@ export function parseRemote({ chain, details, timestamp }: OrderActivity): Signa
   const chainId = supportedChainIdFromGQLChain(chain)
   if (!chainId) {
     const error = new Error('Invalid activity from unsupported chain received from GQL')
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'parseRemote',
         function: 'parseRemote',
@@ -46,24 +46,54 @@ export function parseRemote({ chain, details, timestamp }: OrderActivity): Signa
 
   const status = ORDER_STATUS_MAP[details.orderStatus]
   const isFilled = status === UniswapXOrderStatus.FILLED
+  const signatureType = SIGNATURE_TYPE_MAP[details.swapOrderType]
 
-  const inputTokenQuantity = parseUnits(
-    details.inputTokenQuantity,
-    details.inputToken.decimals,
-  ).toString()
-  const outputTokenQuantity = parseUnits(
-    details.outputTokenQuantity,
-    details.outputToken.decimals,
-  ).toString()
+  function parseRemoteAmountToRaw(
+    amount: string,
+    decimals: number,
+    field: 'inputTokenQuantity' | 'outputTokenQuantity',
+  ): string {
+    let raw = '0'
+    try {
+      raw = parseUnits(amount, decimals).toString()
+    } catch {
+      // Some backend payloads can include more fractional digits than token decimals.
+      // Fall through to positive-number fallback instead of crashing the whole activity row.
+    }
+    if (raw !== '0') {
+      return raw
+    }
 
-  if (inputTokenQuantity === '0' || outputTokenQuantity === '0') {
-    // TODO(WEB-3765): This is a temporary mitigation for a bug where the backend sends "0.000000" for small amounts.
-    throw new Error('Invalid activity received from GQL')
+    const parsed = Number(amount)
+    // Backend can round tiny positive values down to "0.000000". Keep activity visible by
+    // falling back to minimum non-zero unit instead of throwing and dropping the entry.
+    if (Number.isFinite(parsed) && parsed > 0) {
+      getLogger().warn('parseRemote', 'parseRemoteAmountToRaw', 'Rounded-to-zero remote amount, using minimum unit', {
+        field,
+        amount,
+        decimals,
+        orderId: details.id,
+        orderHash: details.hash,
+      })
+      return '1'
+    }
+    return raw
   }
+
+  const inputTokenQuantity = parseRemoteAmountToRaw(
+    details.inputTokenQuantity,
+    details.inputToken.decimals ?? 0,
+    'inputTokenQuantity',
+  )
+  const outputTokenQuantity = parseRemoteAmountToRaw(
+    details.outputTokenQuantity,
+    details.outputToken.decimals ?? 0,
+    'outputTokenQuantity',
+  )
 
   const signature: SignatureDetails = {
     id: details.id,
-    type: SIGNATURE_TYPE_MAP[details.swapOrderType],
+    type: signatureType,
     offerer: details.offerer,
     chainId,
     orderHash: details.hash,

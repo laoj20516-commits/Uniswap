@@ -1,7 +1,6 @@
 import React, { memo, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusBar, StyleSheet } from 'react-native'
-import { FadeIn } from 'react-native-reanimated'
 import { useDispatch, useSelector } from 'react-redux'
 import { BackButton } from 'src/components/buttons/BackButton'
 import { Favorite } from 'src/components/icons/Favorite'
@@ -22,7 +21,6 @@ import {
 } from 'ui/src'
 import { ENS_LOGO } from 'ui/src/assets'
 import { SendAction, XTwitter } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { DEP_accentColors, iconSizes, imageSizes, spacing, validColor } from 'ui/src/theme'
 import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
@@ -80,7 +78,7 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
   // Wait for avatar, then render avatar extracted colors or unicon colors if no avatar
   const fixedGradientColors: [string, string] = useMemo(() => {
     if (avatarLoading || (hasAvatar && !avatarColors)) {
-      return [colors.surface1.val, colors.surface1.val]
+      return [colors.surface1!.val, colors.surface1!.val]
     }
     if (hasAvatar && avatarColors && avatarColors.base) {
       return [avatarColors.base, avatarColors.base]
@@ -128,9 +126,10 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
     <Flex backgroundColor="$surface1" gap="$spacing16" pt={spacing.spacing60 + testnetBannerHeight}>
       <StatusBar translucent backgroundColor="transparent" barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       {/* fixed gradient at 0.2 opacity overlaid on surface1 */}
-      <AnimatedFlex
+      <Flex
+        animation="fast"
+        animateEnter="fadeIn"
         bottom={0}
-        entering={FadeIn}
         height={HEADER_GRADIENT_HEIGHT + testnetBannerHeight}
         left={0}
         position="absolute"
@@ -151,7 +150,7 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
         ) : (
           <HeaderRadial color={color} {...solidHeaderProps} />
         )}
-      </AnimatedFlex>
+      </Flex>
 
       {/* header row */}
       <Flex row alignItems="center" justifyContent="space-between" mx="$spacing4" px="$spacing24">
@@ -177,7 +176,7 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
               size={HEADER_ICON_SIZE}
               variant="heading3"
             />
-            {bio ? <LongText color={colors.neutral2.val} initialDisplayedLines={2} text={bio} /> : null}
+            {bio ? <LongText color={colors.neutral2!.val} initialDisplayedLines={2} text={bio} /> : null}
           </Flex>
           {(twitter || showENSName) && (
             <ScrollView horizontal contentContainerStyle={{ px: '$spacing24' }} showsHorizontalScrollIndicator={false}>

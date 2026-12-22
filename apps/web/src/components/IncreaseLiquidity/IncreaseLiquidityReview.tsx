@@ -23,7 +23,7 @@ import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPri
 import { isValidLiquidityTxContext } from 'uniswap/src/features/transactions/liquidity/types'
 import { TransactionStep } from 'uniswap/src/features/transactions/steps/types'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utils/formatNumbers'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 
 export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {

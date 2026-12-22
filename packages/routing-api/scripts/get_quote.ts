@@ -2,10 +2,12 @@
  * ts-node --project=tsconfig.cdk.json scripts/get_quote.ts
  */
 import axios, { AxiosResponse } from 'axios'
-import dotenv from 'dotenv'
 import { QuoteQueryParams } from '../lib/handlers/quote/schema/quote-schema'
 import { QuoteResponse } from '../lib/handlers/schema'
-dotenv.config()
+
+// monorepo .env.defaults + packages/routing-api/.env（后者覆盖 UNISWAP_ROUTING_API 等）
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+require('./loadRoutingApiEnv.cjs')
 ;(async function () {
   const quotePost: QuoteQueryParams = {
     tokenInAddress: 'MKR',

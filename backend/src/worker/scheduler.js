@@ -1,4 +1,4 @@
-import { logger } from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
 import cron from 'node-cron';
 
@@ -16,41 +16,41 @@ class SchedulerWorker {
 
     async start() {
         if (this.isRunning) {
-            logger.warn('Scheduler worker already running');
+            getLogger().warn('Scheduler worker already running');
             return;
         }
 
-        logger.info('Starting scheduler worker...');
+        getLogger().info('Starting scheduler worker...');
         this.isRunning = true;
         this.stats.startTime = new Date();
 
         // 注册默认任务
         this.registerDefaultJobs();
 
-        logger.info('Scheduler worker started successfully');
+        getLogger().info('Scheduler worker started successfully');
     }
 
     async stop() {
         if (!this.isRunning) {
-            logger.warn('Scheduler worker not running');
+            getLogger().warn('Scheduler worker not running');
             return;
         }
 
-        logger.info('Stopping scheduler worker...');
+        getLogger().info('Stopping scheduler worker...');
         this.isRunning = false;
 
         // 停止所有任务
         for (const [jobName, job] of this.jobs) {
             try {
                 job.stop();
-                logger.info(`Stopped job: ${jobName}`);
+                getLogger().info(`Stopped job: ${jobName}`);
             } catch (error) {
-                logger.error(`Error stopping job ${jobName}:`, error);
+                getLogger().error(`Error stopping job ${jobName}:`, error);
             }
         }
 
         this.jobs.clear();
-        logger.info('Scheduler worker stopped successfully');
+        getLogger().info('Scheduler worker stopped successfully');
     }
 
     async shutdown() {
@@ -86,7 +86,7 @@ class SchedulerWorker {
 
     addJob(name, schedule, task, options = {}) {
         if (this.jobs.has(name)) {
-            logger.warn(`Job ${name} already exists, stopping and replacing`);
+            getLogger().warn(`Job ${name} already exists, stopping and replacing`);
             this.jobs.get(name).stop();
         }
 
@@ -103,9 +103,9 @@ class SchedulerWorker {
             job.start();
             this.stats.activeJobs = this.jobs.size;
 
-            logger.info(`Job ${name} scheduled: ${schedule}`);
+            getLogger().info(`Job ${name} scheduled: ${schedule}`);
         } catch (error) {
-            logger.error(`Failed to schedule job ${name}:`, error);
+            getLogger().error(`Failed to schedule job ${name}:`, error);
         }
     }
 
@@ -115,25 +115,25 @@ class SchedulerWorker {
             job.stop();
             this.jobs.delete(name);
             this.stats.activeJobs = this.jobs.size;
-            logger.info(`Job ${name} removed`);
+            getLogger().info(`Job ${name} removed`);
         } else {
-            logger.warn(`Job ${name} not found`);
+            getLogger().warn(`Job ${name} not found`);
         }
     }
 
     async executeJob(name, task) {
         const startTime = getCurrentTimestamp();
-        logger.info(`Executing job: ${name}`);
+        getLogger().info(`Executing job: ${name}`);
 
         try {
             await task();
             this.stats.jobsExecuted++;
             
             const duration = getCurrentTimestamp() - startTime;
-            logger.info(`Job ${name} completed successfully in ${duration}ms`);
+            getLogger().info(`Job ${name} completed successfully in ${duration}ms`);
         } catch (error) {
             this.stats.jobsFailed++;
-            logger.error(`Job ${name} failed:`, error);
+            getLogger().error(`Job ${name} failed:`, error);
         }
     }
 
@@ -155,14 +155,14 @@ class SchedulerWorker {
                     
                     if (now - stats.mtime.getTime() > maxAge) {
                         fs.default.unlinkSync(filePath);
-                        logger.info(`Deleted old log file: ${file}`);
+                        getLogger().info(`Deleted old log file: ${file}`);
                     }
                 }
             }
 
-            logger.info('Log cleanup completed');
+            getLogger().info('Log cleanup completed');
         } catch (error) {
-            logger.error('Log cleanup failed:', error);
+            getLogger().error('Log cleanup failed:', error);
         }
     }
 
@@ -191,7 +191,7 @@ class SchedulerWorker {
                             }
                         } else if (now - stats.mtime.getTime() > maxAge) {
                             fs.default.unlinkSync(filePath);
-                            logger.info(`Deleted old cache file: ${file}`);
+                            getLogger().info(`Deleted old cache file: ${file}`);
                         }
                     }
                 };
@@ -199,9 +199,9 @@ class SchedulerWorker {
                 cleanupDir(cacheDir);
             }
 
-            logger.info('Cache cleanup completed');
+            getLogger().info('Cache cleanup completed');
         } catch (error) {
-            logger.error('Cache cleanup failed:', error);
+            getLogger().error('Cache cleanup failed:', error);
         }
     }
 
@@ -209,9 +209,9 @@ class SchedulerWorker {
         try {
             // 这里可以添加数据库维护逻辑
             // 例如：清理过期数据、优化表结构、更新统计信息等
-            logger.info('Database maintenance completed');
+            getLogger().info('Database maintenance completed');
         } catch (error) {
-            logger.error('Database maintenance failed:', error);
+            getLogger().error('Database maintenance failed:', error);
         }
     }
 
@@ -247,9 +247,9 @@ class SchedulerWorker {
                 }
             };
 
-            logger.info('System report generated:', report);
+            getLogger().info('System report generated:', report);
         } catch (error) {
-            logger.error('System report generation failed:', error);
+            getLogger().error('System report generation failed:', error);
         }
     }
 
@@ -257,9 +257,9 @@ class SchedulerWorker {
         try {
             // 这里可以添加数据备份逻辑
             // 例如：备份数据库、配置文件、重要数据等
-            logger.info('Data backup completed');
+            getLogger().info('Data backup completed');
         } catch (error) {
-            logger.error('Data backup failed:', error);
+            getLogger().error('Data backup failed:', error);
         }
     }
 
@@ -297,11 +297,11 @@ class SchedulerWorker {
     async executeJobNow(name) {
         const job = this.jobs.get(name);
         if (job) {
-            logger.info(`Manually executing job: ${name}`);
+            getLogger().info(`Manually executing job: ${name}`);
             // 这里需要获取任务函数，简化处理
-            logger.info(`Job ${name} manual execution completed`);
+            getLogger().info(`Job ${name} manual execution completed`);
         } else {
-            logger.warn(`Job ${name} not found`);
+            getLogger().warn(`Job ${name} not found`);
         }
     }
 }

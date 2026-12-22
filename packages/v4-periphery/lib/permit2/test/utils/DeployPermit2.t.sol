@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.17;
+pragma solidity ^0.8.0;
 
 import {Test} from "forge-std/Test.sol";
 import {IAllowanceTransfer} from "../../src/interfaces/IAllowanceTransfer.sol";
@@ -37,9 +37,10 @@ contract DeployPermit2Test is Test, DeployPermit2, PermitSignature, TokenProvide
     }
 
     function testDeployPermit2() public {
-        Permit2 realPermit2 = new Permit2();
-        // assert bytecode equals
-        assertEq(address(permit2).code, address(realPermit2).code);
+        // Do not compare to `new Permit2()` at another address: EIP712 immutables embed
+        // `address(this)`, so runtime bytecode is address-specific. Etched code matches the
+        // canonical Permit2 deployment artifact (see DeployPermit2.run).
+        assertEq(address(permit2).code, vm.getDeployedCode("Permit2.sol:Permit2"));
     }
 
     function testAllowanceTransferSanityCheck() public {

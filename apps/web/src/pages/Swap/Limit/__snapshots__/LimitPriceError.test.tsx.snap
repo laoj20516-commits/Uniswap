@@ -1,120 +1,18 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`LimitPriceError renders the limit price error correctly when there is a calculation error 1`] = `
-.c5 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c2 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c6 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c7 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c0 {
-  -webkit-transition: display 125ms ease-in-out, -webkit-transform 125ms ease-in-out;
-  -webkit-transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  -webkit-animation: gyvpAI 125ms ease-in-out forwards;
-  animation: gyvpAI 125ms ease-in-out forwards;
-  -webkit-animation-delay: 125ms;
-  animation-delay: 125ms;
-  opacity: 0;
-  -webkit-translate: translateY(10px);
-  translate: translateY(10px);
-}
-
-.c0.exiting {
-  -webkit-animation: dnSqss 125ms ease-in-out;
-  animation: dnSqss 125ms ease-in-out;
-}
-
-.c3 {
-  padding: 12px;
-  border: 1px solid rgba(34,34,34,0.05);
-  border-radius: 16px;
-  margin-top: 4px;
-}
-
-.c4 {
-  height: 40px;
-  width: 40px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  border-radius: 12px;
-  background-color: rgba(255,0,0,0.05);
-  -webkit-flex-shrink: 0;
-  -ms-flex-negative: 0;
-  flex-shrink: 0;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0"
+    class="sc-iGgWBj kJBCOI"
   >
     <div
-      class="c1 c2 c3"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _mt-4px _gap-t-space-gap1569 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
     >
       <div
-        class="c4"
+        class="sc-gsFSXq iHLkLC"
       >
         <svg
           fill="none"
@@ -145,15 +43,15 @@ exports[`LimitPriceError renders the limit price error correctly when there is a
         </svg>
       </div>
       <div
-        class="c5"
+        class="sc-aXZVg gUxYAY"
       >
         <div
-          class="c6 css-n8z49y"
+          class="sc-fqkvVR gKtOmn css-n8z49y"
         >
           Market price not available
         </div>
         <div
-          class="c7 css-142zc9n"
+          class="sc-fqkvVR kRtTKu css-142zc9n"
         >
           We are unable to calculate the current market price. To avoid submitting an order below market price, please check your network connection and try again.
         </div>
@@ -167,120 +65,18 @@ exports[`LimitPriceError renders the limit price error correctly when there is a
 `;
 
 exports[`LimitPriceError renders the limit price error correctly, inverted false change -10 1`] = `
-.c5 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c2 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c6 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c7 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c0 {
-  -webkit-transition: display 125ms ease-in-out, -webkit-transform 125ms ease-in-out;
-  -webkit-transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  -webkit-animation: gyvpAI 125ms ease-in-out forwards;
-  animation: gyvpAI 125ms ease-in-out forwards;
-  -webkit-animation-delay: 125ms;
-  animation-delay: 125ms;
-  opacity: 0;
-  -webkit-translate: translateY(10px);
-  translate: translateY(10px);
-}
-
-.c0.exiting {
-  -webkit-animation: dnSqss 125ms ease-in-out;
-  animation: dnSqss 125ms ease-in-out;
-}
-
-.c3 {
-  padding: 12px;
-  border: 1px solid rgba(34,34,34,0.05);
-  border-radius: 16px;
-  margin-top: 4px;
-}
-
-.c4 {
-  height: 40px;
-  width: 40px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  border-radius: 12px;
-  background-color: rgba(255,0,0,0.05);
-  -webkit-flex-shrink: 0;
-  -ms-flex-negative: 0;
-  flex-shrink: 0;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0"
+    class="sc-iGgWBj kJBCOI"
   >
     <div
-      class="c1 c2 c3"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _mt-4px _gap-t-space-gap1569 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
     >
       <div
-        class="c4"
+        class="sc-gsFSXq iHLkLC"
       >
         <svg
           fill="none"
@@ -311,15 +107,15 @@ exports[`LimitPriceError renders the limit price error correctly, inverted false
         </svg>
       </div>
       <div
-        class="c5"
+        class="sc-aXZVg gUxYAY"
       >
         <div
-          class="c6 css-n8z49y"
+          class="sc-fqkvVR gKtOmn css-n8z49y"
         >
           Selling DAI below market price
         </div>
         <div
-          class="c7 css-142zc9n"
+          class="sc-fqkvVR kRtTKu css-142zc9n"
         >
           Your limit price is 10% lower than market. Adjust your limit price to proceed.
         </div>
@@ -333,120 +129,18 @@ exports[`LimitPriceError renders the limit price error correctly, inverted false
 `;
 
 exports[`LimitPriceError renders the limit price error correctly, inverted false change 10 1`] = `
-.c5 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c2 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c6 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c7 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c0 {
-  -webkit-transition: display 125ms ease-in-out, -webkit-transform 125ms ease-in-out;
-  -webkit-transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  -webkit-animation: gyvpAI 125ms ease-in-out forwards;
-  animation: gyvpAI 125ms ease-in-out forwards;
-  -webkit-animation-delay: 125ms;
-  animation-delay: 125ms;
-  opacity: 0;
-  -webkit-translate: translateY(10px);
-  translate: translateY(10px);
-}
-
-.c0.exiting {
-  -webkit-animation: dnSqss 125ms ease-in-out;
-  animation: dnSqss 125ms ease-in-out;
-}
-
-.c3 {
-  padding: 12px;
-  border: 1px solid rgba(34,34,34,0.05);
-  border-radius: 16px;
-  margin-top: 4px;
-}
-
-.c4 {
-  height: 40px;
-  width: 40px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  border-radius: 12px;
-  background-color: rgba(255,0,0,0.05);
-  -webkit-flex-shrink: 0;
-  -ms-flex-negative: 0;
-  flex-shrink: 0;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0"
+    class="sc-iGgWBj kJBCOI"
   >
     <div
-      class="c1 c2 c3"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _mt-4px _gap-t-space-gap1569 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
     >
       <div
-        class="c4"
+        class="sc-gsFSXq iHLkLC"
       >
         <svg
           fill="none"
@@ -477,15 +171,15 @@ exports[`LimitPriceError renders the limit price error correctly, inverted false
         </svg>
       </div>
       <div
-        class="c5"
+        class="sc-aXZVg gUxYAY"
       >
         <div
-          class="c6 css-n8z49y"
+          class="sc-fqkvVR gKtOmn css-n8z49y"
         >
           Selling DAI below market price
         </div>
         <div
-          class="c7 css-142zc9n"
+          class="sc-fqkvVR kRtTKu css-142zc9n"
         >
           Your limit price is 10% lower than market. Adjust your limit price to proceed.
         </div>
@@ -499,120 +193,18 @@ exports[`LimitPriceError renders the limit price error correctly, inverted false
 `;
 
 exports[`LimitPriceError renders the limit price error correctly, inverted true change -10 1`] = `
-.c5 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c2 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c6 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c7 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c0 {
-  -webkit-transition: display 125ms ease-in-out, -webkit-transform 125ms ease-in-out;
-  -webkit-transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  -webkit-animation: gyvpAI 125ms ease-in-out forwards;
-  animation: gyvpAI 125ms ease-in-out forwards;
-  -webkit-animation-delay: 125ms;
-  animation-delay: 125ms;
-  opacity: 0;
-  -webkit-translate: translateY(10px);
-  translate: translateY(10px);
-}
-
-.c0.exiting {
-  -webkit-animation: dnSqss 125ms ease-in-out;
-  animation: dnSqss 125ms ease-in-out;
-}
-
-.c3 {
-  padding: 12px;
-  border: 1px solid rgba(34,34,34,0.05);
-  border-radius: 16px;
-  margin-top: 4px;
-}
-
-.c4 {
-  height: 40px;
-  width: 40px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  border-radius: 12px;
-  background-color: rgba(255,0,0,0.05);
-  -webkit-flex-shrink: 0;
-  -ms-flex-negative: 0;
-  flex-shrink: 0;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0"
+    class="sc-iGgWBj kJBCOI"
   >
     <div
-      class="c1 c2 c3"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _mt-4px _gap-t-space-gap1569 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
     >
       <div
-        class="c4"
+        class="sc-gsFSXq iHLkLC"
       >
         <svg
           fill="none"
@@ -643,15 +235,15 @@ exports[`LimitPriceError renders the limit price error correctly, inverted true 
         </svg>
       </div>
       <div
-        class="c5"
+        class="sc-aXZVg gUxYAY"
       >
         <div
-          class="c6 css-n8z49y"
+          class="sc-fqkvVR gKtOmn css-n8z49y"
         >
           Buying USDC above market price
         </div>
         <div
-          class="c7 css-142zc9n"
+          class="sc-fqkvVR kRtTKu css-142zc9n"
         >
           Your limit price is 10% higher than market. Adjust your limit price to proceed.
         </div>
@@ -665,120 +257,18 @@ exports[`LimitPriceError renders the limit price error correctly, inverted true 
 `;
 
 exports[`LimitPriceError renders the limit price error correctly, inverted true change 10 1`] = `
-.c5 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c2 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c6 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c7 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c0 {
-  -webkit-transition: display 125ms ease-in-out, -webkit-transform 125ms ease-in-out;
-  -webkit-transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  transition: display 125ms ease-in-out, transform 125ms ease-in-out;
-  -webkit-animation: gyvpAI 125ms ease-in-out forwards;
-  animation: gyvpAI 125ms ease-in-out forwards;
-  -webkit-animation-delay: 125ms;
-  animation-delay: 125ms;
-  opacity: 0;
-  -webkit-translate: translateY(10px);
-  translate: translateY(10px);
-}
-
-.c0.exiting {
-  -webkit-animation: dnSqss 125ms ease-in-out;
-  animation: dnSqss 125ms ease-in-out;
-}
-
-.c3 {
-  padding: 12px;
-  border: 1px solid rgba(34,34,34,0.05);
-  border-radius: 16px;
-  margin-top: 4px;
-}
-
-.c4 {
-  height: 40px;
-  width: 40px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  border-radius: 12px;
-  background-color: rgba(255,0,0,0.05);
-  -webkit-flex-shrink: 0;
-  -ms-flex-negative: 0;
-  flex-shrink: 0;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0"
+    class="sc-iGgWBj kJBCOI"
   >
     <div
-      class="c1 c2 c3"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _mt-4px _gap-t-space-gap1569 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
     >
       <div
-        class="c4"
+        class="sc-gsFSXq iHLkLC"
       >
         <svg
           fill="none"
@@ -809,15 +299,15 @@ exports[`LimitPriceError renders the limit price error correctly, inverted true 
         </svg>
       </div>
       <div
-        class="c5"
+        class="sc-aXZVg gUxYAY"
       >
         <div
-          class="c6 css-n8z49y"
+          class="sc-fqkvVR gKtOmn css-n8z49y"
         >
           Buying USDC above market price
         </div>
         <div
-          class="c7 css-142zc9n"
+          class="sc-fqkvVR kRtTKu css-142zc9n"
         >
           Your limit price is 10% higher than market. Adjust your limit price to proceed.
         </div>

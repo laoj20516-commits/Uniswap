@@ -1,0 +1,16 @@
+diff --git a/lib/module/createAnimatedComponent/createAnimatedComponent.js b/lib/module/createAnimatedComponent/createAnimatedComponent.js
+index 50b13eb7a6647e010c34ed0c3bb262ccb146037b..ae36b182569eb55d1f5978d92d65fa79dd4220a4 100644
+--- a/lib/module/createAnimatedComponent/createAnimatedComponent.js
++++ b/lib/module/createAnimatedComponent/createAnimatedComponent.js
+@@ -460,8 +460,9 @@ export function createAnimatedComponent(Component, options) {
+       const skipEntering = this.context?.current;
+       const nativeID = skipEntering || !isFabric() ? undefined : `${this.reanimatedID}`;
+       const jestProps = IS_JEST ? {
+-        jestInlineStyle: this.props.style && filterOutAnimatedStyles(this.props.style),
+-        jestAnimatedStyle: this.jestAnimatedStyle,
++        // Jest: passing jestAnimatedStyle/jestInlineStyle caused infinite re-renders (#6645); keep jestAnimatedProps only.
++        // jestInlineStyle: this.props.style && filterOutAnimatedStyles(this.props.style),
++        // jestAnimatedStyle: this.jestAnimatedStyle,
+         jestAnimatedProps: this.jestAnimatedProps
+       } : {};
+       return <Component nativeID={nativeID} {...filteredProps} {...jestProps}

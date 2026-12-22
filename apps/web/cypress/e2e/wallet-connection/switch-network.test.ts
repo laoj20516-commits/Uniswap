@@ -1,156 +1,178 @@
-import { getTestSelector, resetHardhatChain } from '../../utils'
+import {
+  getTestSelector,
+  resetHardhatChain,
+  stubEthereumRequest,
+  switchChainProgrammatic,
+} from '../../utils'
 
-// TODO(WEB-4923): Re-enable network switching tests when theres a non-UI way to switch networks
-// function switchChain(chain: string) {
-//   cy.get(getTestSelector('chain-selector')).click()
-//   cy.contains(chain).click()
-// }
+/**
+ * WEB-4923: Chain switches use {@link switchChainProgrammatic}
+ * (`window.ethereum.request({ method: 'wallet_switchEthereumChain' })`) so tests do not depend on the
+ * chain selector UI. Resets use the same EIP-1193 path via {@link resetHardhatChain}.
+ *
+ * Stubs use {@link stubEthereumRequest} (`.as` before `.callsFake`) so Cypress typings match runtime.
+ */
+
+function visitSwapConnected() {
+  cy.visit('/swap')
+  cy.get(getTestSelector('web3-status-connected'))
+}
+
+function rejectsNetworkSwitchWith(rejection: unknown) {
+  cy.window().then((win) => {
+    stubEthereumRequest(win.ethereum, 'walletSwitchRequest', (args, orig) => {
+      if (args.method === 'wallet_switchEthereumChain') {
+        return Promise.reject(rejection)
+      }
+      return orig(args)
+    })
+  })
+
+  switchChainProgrammatic('Polygon')
+
+  cy.get('@walletSwitchRequest').should('have.been.called')
+  cy.get(getTestSelector('web3-status-connected'))
+}
 
 describe('network switching', () => {
-  beforeEach(() => {
-    cy.visit('/swap')
-    cy.get(getTestSelector('web3-status-connected'))
-  })
   afterEach(resetHardhatChain)
 
-  // function rejectsNetworkSwitchWith(rejection: unknown) {
-  //   cy.hardhat().then((hardhat) => {
-  //     // Reject network switch
-  //     const sendStub = cy.stub(hardhat.provider, 'send').log(false).as('switch')
-  //     sendStub.withArgs('wallet_switchEthereumChain').rejects(rejection)
-  //     sendStub.callThrough() // allows other calls to return non-stubbed values
-  //   })
+  it('should not display message on user rejection', () => {
+    visitSwapConnected()
+    const USER_REJECTION = { code: 4001 }
+    rejectsNetworkSwitchWith(USER_REJECTION)
+    cy.get(getTestSelector('popups')).should('not.contain', 'Failed to switch networks')
+  })
 
-  //   switchChain('Polygon')
+  it('should display message on unknown error', () => {
+    visitSwapConnected()
+    rejectsNetworkSwitchWith(new Error('Unknown error'))
+    cy.get(getTestSelector('popups')).contains('Failed to switch networks')
+  })
 
-  //   // Verify rejected network switch
-  //   cy.get('@switch').should('have.been.calledWith', 'wallet_switchEthereumChain')
-  //   cy.get(getTestSelector('web3-status-connected'))
-  // }
+  it('should add missing chain', () => {
+    visitSwapConnected()
+    const CHAIN_NOT_ADDED = { code: 4902 }
 
-  // it('should not display message on user rejection', () => {
-  //   const USER_REJECTION = { code: 4001 }
-  //   rejectsNetworkSwitchWith(USER_REJECTION)
-  //   cy.get(getTestSelector('popups')).should('not.contain', 'Failed to switch networks')
-  // })
+    cy.window().then((win) => {
+      let added = false
+      stubEthereumRequest(win.ethereum, 'walletRequest', (args, orig) => {
+        if (args.method === 'wallet_switchEthereumChain') {
+          return added ? Promise.resolve(null) : Promise.reject(CHAIN_NOT_ADDED)
+        }
+        if (args.method === 'wallet_addEthereumChain') {
+          added = true
+          return Promise.resolve(null)
+        }
+        return orig(args)
+      })
+    })
 
-  // it('should display message on unknown error', () => {
-  //   rejectsNetworkSwitchWith(new Error('Unknown error'))
-  //   cy.get(getTestSelector('popups')).contains('Failed to switch networks')
-  // })
+    switchChainProgrammatic('Polygon')
 
-  // it('should add missing chain', () => {
-  //   cy.hardhat().then((hardhat) => {
-  //     // https://docs.metamask.io/guide/rpc-api.html#unrestricted-methods
-  //     const CHAIN_NOT_ADDED = { code: 4902 } // missing message in useSelectChain
+    cy.get('@walletRequest').should('have.been.calledWithMatch', { method: 'wallet_switchEthereumChain' })
+    cy.get('@walletRequest').should('have.been.calledWithMatch', { method: 'wallet_addEthereumChain' })
+  })
 
-  //     // Reject network switch with CHAIN_NOT_ADDED
-  //     const sendStub = cy.stub(hardhat.provider, 'send').log(false).as('switch')
-  //     let added = false
-  //     sendStub
-  //       .withArgs('wallet_switchEthereumChain')
-  //       .callsFake(() => (added ? Promise.resolve(null) : Promise.reject(CHAIN_NOT_ADDED)))
-  //     sendStub.withArgs('wallet_addEthereumChain').callsFake(() => {
-  //       added = true
-  //       return Promise.resolve(null)
-  //     })
-  //     sendStub.callThrough() // allows other calls to return non-stubbed values
-  //   })
+  it('should not disconnect while switching', () => {
+    visitSwapConnected()
+    cy.window().then((win) => {
+      stubEthereumRequest(win.ethereum, (args, orig) => {
+        if (args.method === 'wallet_switchEthereumChain') {
+          return new Promise(() => {
+            /* intentionally never resolves */
+          })
+        }
+        return orig(args)
+      })
+    })
 
-  //   switchChain('Polygon')
+    switchChainProgrammatic('Polygon')
 
-  //   // Verify the network was added
-  //   cy.get('@switch').should('have.been.calledWith', 'wallet_switchEthereumChain')
-  //   cy.get('@switch').should('have.been.calledWith', 'wallet_addEthereumChain')
-  // })
+    cy.get(getTestSelector('web3-status-connected')).should('be.visible')
+  })
 
-  // it('should not disconnect while switching', () => {
-  //   // Defer the connection so we can see the pending state
-  //   cy.hardhat().then((hardhat) => {
-  //     const sendStub = cy.stub(hardhat.provider, 'send').log(false).as('switch')
-  //     sendStub.withArgs('wallet_switchEthereumChain').returns(new Promise(() => {}))
-  //     sendStub.callThrough() // allows other calls to return non-stubbed values
-  //   })
+  it('switches networks', () => {
+    visitSwapConnected()
 
-  //   switchChain('Polygon')
+    cy.get('#swap-currency-output .open-currency-select-button').click()
+    cy.get(getTestSelector('token-option-1-USDT')).click()
 
-  //   // Verify there is no disconnection
-  //   cy.get('@switch').should('have.been.calledWith', 'wallet_switchEthereumChain')
-  //   cy.contains('Connecting to Polygon')
-  //   cy.get(getTestSelector('web3-status-connected')).should('be.disabled')
-  // })
+    cy.get('#swap-currency-input .token-amount-input').clear().type('1')
+    cy.get('#swap-currency-output .token-amount-input').should('not.equal', '')
 
-  // it('switches networks', () => {
-  //   // Select an output currency
-  //   cy.get('#swap-currency-output .open-currency-select-button').click()
-  //   cy.get(getTestSelector('token-option-1-USDT')).click()
+    switchChainProgrammatic('Polygon')
 
-  //   // Populate input/output fields
-  //   cy.get('#swap-currency-input .token-amount-input').clear().type('1')
-  //   cy.get('#swap-currency-output .token-amount-input').should('not.equal', '')
+    cy.wait('@wallet_switchEthereumChain')
+    cy.get(getTestSelector('web3-status-connected'))
+    cy.url().should('contain', 'chain=polygon')
 
-  //   // Switch network
-  //   switchChain('Polygon')
+    cy.get('#swap-currency-input .token-amount-input').should('have.value', '')
+    cy.get('#swap-currency-input .token-symbol-container')
+      .invoke('text')
+      .should((text: string) => {
+        expect(text.includes('MATIC') || text.includes('POL')).to.equal(true)
+      })
+    cy.get('#swap-currency-output .token-amount-input').should('not.have.value')
+    cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'Select token')
+  })
 
-  //   // Verify network switch
-  //   cy.wait('@wallet_switchEthereumChain')
-  //   cy.get(getTestSelector('web3-status-connected'))
-  //   cy.url().should('contain', 'chain=polygon')
+  describe('from URL param', () => {
+    it('should switch network from URL param', () => {
+      cy.visit('/swap?chain=optimism')
+      cy.wait('@wallet_switchEthereumChain')
+      cy.get(getTestSelector('web3-status-connected'))
+    })
 
-  //   // Verify that the input/output fields were reset
-  //   cy.get('#swap-currency-input .token-amount-input').should('have.value', '')
-  //   cy.get(`#swap-currency-input .token-symbol-container`).should('contain.text', 'MATIC')
-  //   cy.get(`#swap-currency-output .token-amount-input`).should('not.have.value')
-  //   cy.get(`#swap-currency-output .token-symbol-container`).should('contain.text', 'Select token')
-  // })
+    it('should switch network with inputCurrency from URL param', () => {
+      cy.visit('/swap?chain=optimism&outputCurrency=0x0b2c639c533813f4aa9d7837caf62653d097ff85')
+      cy.wait('@wallet_switchEthereumChain')
+      cy.get(getTestSelector('web3-status-connected'))
+      cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'USDC')
+    })
 
-  // describe('from URL param', () => {
-  //   it('should switch network from URL param', () => {
-  //     cy.visit('/swap?chain=optimism')
-  //     cy.wait('@wallet_switchEthereumChain')
-  //     cy.get(getTestSelector('web3-status-connected'))
-  //   })
+    it('should not switch network with no chain in param', () => {
+      let walletSwitchRpcCount = 0
+      cy.intercept({ method: 'POST', url: /:8545/ }, (req) => {
+        const body = req.body as { method?: string }
+        if (body?.method === 'wallet_switchEthereumChain') {
+          walletSwitchRpcCount += 1
+        }
+        req.continue()
+      })
+      cy.visit('/swap?outputCurrency=0x2260fac5e5542a773aa44fbcfedf7c193bc2c599')
+      cy.wrap(null).then(() => {
+        expect(walletSwitchRpcCount).to.eq(0)
+      })
+      cy.hardhat().then((hardhat) => {
+        cy.wrap(hardhat.provider.network.chainId).should('eq', 1)
+      })
+      cy.get(getTestSelector('web3-status-connected'))
+      cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'WBTC')
+    })
 
-  //   it('should switch network with inputCurrency from URL param', () => {
-  //     cy.visit('/swap?chain=optimism&outputCurrency=0x0b2c639c533813f4aa9d7837caf62653d097ff85')
-  //     cy.wait('@wallet_switchEthereumChain')
-  //     cy.get(getTestSelector('web3-status-connected'))
-  //     cy.get(`#swap-currency-output .token-symbol-container`).should('contain.text', 'USDC')
-  //   })
+    it('should be able to switch network after loading from URL param', () => {
+      cy.visit('/swap?chain=optimism&outputCurrency=0x0b2c639c533813f4aa9d7837caf62653d097ff85')
+      cy.wait('@wallet_switchEthereumChain')
+      cy.get(getTestSelector('web3-status-connected'))
+      cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'USDC')
 
-  //   it('should not switch network with no chain in param', () => {
-  //     cy.hardhat().then((hardhat) => {
-  //       cy.visit('/swap?outputCurrency=0x2260fac5e5542a773aa44fbcfedf7c193bc2c599')
-  //       const sendSpy = cy.spy(hardhat.provider, 'send')
-  //       cy.wrap(sendSpy).should('not.be.calledWith', 'wallet_switchEthereumChain')
-  //       cy.wrap(hardhat.provider.network.chainId).should('eq', 1)
-  //       cy.get(getTestSelector('web3-status-connected'))
-  //       cy.get(`#swap-currency-output .token-symbol-container`).should('contain.text', 'WBTC')
-  //     })
-  //   })
-
-  //   it('should be able to switch network after loading from URL param', () => {
-  //     cy.visit('/swap?chain=optimism&outputCurrency=0x0b2c639c533813f4aa9d7837caf62653d097ff85')
-  //     cy.wait('@wallet_switchEthereumChain')
-  //     cy.get(getTestSelector('web3-status-connected'))
-  //     cy.get(`#swap-currency-output .token-symbol-container`).should('contain.text', 'USDC')
-
-  //     // switching to another chain clears query param
-  //     switchChain('Ethereum')
-  //     cy.wait('@wallet_switchEthereumChain')
-  //     cy.url().should('not.contain', 'chain=optimism')
-  //     cy.url().should('not.contain', 'outputCurrency=0xff970a61a04b1ca14834a43f5de4533ebddb5cc8')
-  //   })
-  // })
+      switchChainProgrammatic('Ethereum')
+      cy.wait('@wallet_switchEthereumChain')
+      cy.url().should('not.contain', 'chain=optimism')
+      cy.url().should('not.contain', 'outputCurrency=0xff970a61a04b1ca14834a43f5de4533ebddb5cc8')
+    })
+  })
 
   describe('multichain', () => {
     it('does not switchEthereumChain when multichain is enabled', () => {
       cy.hardhat().then((hardhat) => {
+        const sendSpy = cy.spy(hardhat.provider, 'send')
         cy.visit('/swap')
+        cy.get(getTestSelector('web3-status-connected'))
         cy.get('#swap-currency-input .open-currency-select-button').click()
         cy.get(getTestSelector('chain-selector')).last().click()
         cy.contains('Arbitrum').click()
-        const sendSpy = cy.spy(hardhat.provider, 'send')
         cy.wrap(sendSpy).should('not.be.calledWith', 'wallet_switchEthereumChain')
         cy.wrap(hardhat.provider.network.chainId).should('eq', 1)
       })

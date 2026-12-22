@@ -3,7 +3,7 @@ import { Contract, ContractInterface, providers } from 'ethers'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export class ContractManager {
   private _contracts: Partial<Record<UniverseChainId, Record<string, Contract>>> = {}
@@ -21,7 +21,7 @@ export class ContractManager {
     if (this._contracts[chainId]?.[address]) {
       throw new Error(`Contract already exists for: ${chainId} ${address}`)
     } else {
-      logger.debug('ContractManager', 'createContract', `Creating a new contract for: ${chainId} ${address}`)
+      getLogger().debug('ContractManager', 'createContract', `Creating a new contract for: ${chainId} ${address}`)
       const contract = new Contract(address, ABI, provider)
       this._contracts[chainId]![address] = contract
       return contract
@@ -30,7 +30,7 @@ export class ContractManager {
 
   removeContract(chainId: UniverseChainId, address: Address): void {
     if (!this._contracts[chainId]?.[address]) {
-      logger.warn(
+      getLogger().warn(
         'ContractManager',
         'removeContract',
         `Attempting to remove non-existing contract for: ${chainId} ${address}`,

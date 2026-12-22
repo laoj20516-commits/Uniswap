@@ -3,7 +3,7 @@ import { saveDappConnection } from 'src/app/features/dapp/actions'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { ImportType } from 'uniswap/src/types/onboarding'
 import { ExtensionOnboardingFlow } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 
 /**
@@ -43,7 +43,7 @@ export function useFinishExtensionOnboarding({
     }
 
     runFinishOnboarding().catch((e) => {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'useFinishExtensionOnboarding.ts', function: 'finishOnboarding' },
       })
     })

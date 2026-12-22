@@ -10,13 +10,9 @@ import {
   useFiatOnRampAggregatorSupportedFiatCurrenciesQuery,
   useFiatOnRampAggregatorSupportedTokensQuery,
 } from 'uniswap/src/features/fiatOnRamp/api'
-import {
-  FORCountry,
-  FiatCurrencyInfo,
-  FiatOnRampCurrency,
-} from 'uniswap/src/features/fiatOnRamp/types'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { getFiatCurrencyComponents } from 'utilities/src/format/localeBased'
+import { FORCountry, FiatCurrencyInfo, FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
+import { currencyKey } from 'utils/currencyKey'
+import { getFiatCurrencyComponents } from 'utils/formatNumbers'
 
 type FiatOnRampCurrencyInfo = {
   meldSupportedFiatCurrency: FiatCurrencyInfo
@@ -63,26 +59,54 @@ export function useMeldFiatCurrencyInfo(selectedCountry?: FORCountry): FiatOnRam
 
   return {
     meldSupportedFiatCurrency,
-    notAvailableInThisRegion: supportedFiatCurrencies?.fiatCurrencies?.length === 0,
+    // Only true once we have a successful payload with an empty list (not loading / not missing key).
+    notAvailableInThisRegion:
+      supportedFiatCurrencies != null &&
+      Array.isArray(supportedFiatCurrencies.fiatCurrencies) &&
+      supportedFiatCurrencies.fiatCurrencies.length === 0,
   }
 }
 
+/**
+ * Maps FOR `supportedTokens` to `CurrencyInfo` via `meldSupportedCurrencyToCurrencyInfo` (`graphql/data/types.ts`).
+ * On-ramp `rampDirection` defaults in `fiatOnRampAggregatorApi` when omitted (`packages/uniswap/.../fiatOnRamp/api.ts`).
+ * Buy passes `quoteCurrency.currencyInfo.currency` into `useUSDTokenUpdater` → `useUSDCPrice` / `useTrade`; wrong-chain
+ * mainnet USDC bytecode is corrected in `fiatOnRampToCurrency` (`graphql/data/util.tsx`).
+ */
 export function useFiatOnRampSupportedTokens(
   fiatCurrency: FiatCurrencyInfo,
   countryCode?: string,
-): FiatOnRampCurrency[] {
-  const { data: quoteCurrencyOptions } = useFiatOnRampAggregatorSupportedTokensQuery({
-    fiatCurrency: fiatCurrency.code,
-    countryCode: countryCode ?? 'US',
-  })
+): { supportedTokens: FiatOnRampCurrency[]; supportedTokensLoading: boolean } {
+  const { data: quoteCurrencyOptions, isLoading, isFetching } =
+    useFiatOnRampAggregatorSupportedTokensQuery({
+      fiatCurrency: fiatCurrency.code,
+      countryCode: countryCode ?? 'US',
+    })
 
-  return useMemo(() => {
-    return (
-      quoteCurrencyOptions?.supportedTokens?.map((currency) => {
-        const meldCurrencyCode = currency.cryptoCurrencyCode
-        const currencyInfo = meldSupportedCurrencyToCurrencyInfo(currency)
-        return { currencyInfo, meldCurrencyCode }
-      }) ?? []
-    )
+  const supportedTokens = useMemo(() => {
+    const raw = quoteCurrencyOptions?.supportedTokens
+    if (!raw?.length) {
+      return []
+    }
+    const seen = new Set<string>()
+    const out: FiatOnRampCurrency[] = []
+    for (const currency of raw) {
+      const currencyInfo = meldSupportedCurrencyToCurrencyInfo(currency)
+      if (!currencyInfo) {
+        continue
+      }
+      const key = currencyKey(currencyInfo.currency)
+      if (seen.has(key)) {
+        continue
+      }
+      seen.add(key)
+      out.push({ currencyInfo, meldCurrencyCode: currency.cryptoCurrencyCode })
+    }
+    return out
   }, [quoteCurrencyOptions?.supportedTokens])
+
+  return {
+    supportedTokens,
+    supportedTokensLoading: isLoading || isFetching,
+  }
 }

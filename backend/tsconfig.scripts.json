@@ -1,0 +1,17 @@
+// paths 与 backend/tsconfig.json 一致（@/*、uniswap/*）。全仓别名见 config/tsconfig/workspace-packages.json；
+// webpack/Jest 别名见 config/monorepo-webpack-sdk-aliases.cjs — 脚本侧一般只 import backend/src。
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Backend CLI scripts (typecheck only; pulls in src via imports)",
+  "extends": "../config/tsconfig/backend.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": "..",
+    "paths": {
+      "@/*": ["backend/src/*"],
+      "uniswap/*": ["packages/uniswap/src/*"]
+    }
+  },
+  "include": ["scripts/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -79,8 +79,7 @@ export function useHasMismatchCallback(): (input: {
 }
 
 /**
- * [private] useAllAcountChainMismatchMutation -- checks all account chain mismatch queries
- * @returns a mutation that checks all account chain mismatch queries
+ * [private] useShowMismatchToast -- toast when any chain reports smart-wallet mismatch (see packages/uniswap mismatch hooks)
  */
 export const useShowMismatchToast = () => {
   const isPermitMismatchUxEnabled = useFeatureFlag(FeatureFlags.EnablePermitMismatchUX)

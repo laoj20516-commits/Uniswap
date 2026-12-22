@@ -13,6 +13,7 @@ import { isAndroid } from 'utilities/src/platform'
 import { NftViewWithContextMenu } from 'wallet/src/components/nfts/NftViewWithContextMenu'
 import { NftsList } from 'wallet/src/components/nfts/NftsList'
 import { NFTItem } from 'wallet/src/features/nfts/types'
+import { Address } from 'viem'
 
 export const NFTS_TAB_DATA_DEPENDENCIES = [GQLQueries.NftsTab]
 
@@ -33,6 +34,7 @@ export const NftsTab = memo(
     const colors = useSporeColors()
     const insets = useAppInsets()
     const navigation = useAppStackNavigation()
+    const ownerAddress = owner as Address
 
     const { onContentSizeChange, footerHeight, adaptiveFooter } = useAdaptiveFooter(
       containerProps?.contentContainerStyle,
@@ -41,10 +43,14 @@ export const NftsTab = memo(
     const renderNFTItem = useCallback(
       (item: NFTItem, index: number) => {
         const onPressNft = (): void => {
+          if (!item.contractAddress || !item.tokenId) {
+            return
+          }
+
           navigation.navigate(MobileScreens.NFTItem, {
-            owner,
-            address: item.contractAddress ?? '',
-            tokenId: item.tokenId ?? '',
+            owner: ownerAddress,
+            address: item.contractAddress as Address,
+            tokenId: item.tokenId,
             isSpam: item.isSpam,
             fallbackData: item,
           })
@@ -52,11 +58,11 @@ export const NftsTab = memo(
 
         return (
           <Flex m="$spacing4">
-            <NftViewWithContextMenu index={index} item={item} owner={owner} onPress={onPressNft} />
+            <NftViewWithContextMenu index={index} item={item} owner={ownerAddress} onPress={onPressNft} />
           </Flex>
         )
       },
-      [owner, navigation],
+      [ownerAddress, navigation],
     )
 
     const refreshControl = useMemo(() => {
@@ -64,7 +70,7 @@ export const NftsTab = memo(
         <RefreshControl
           progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3.get()}
+          tintColor={colors.neutral3!.get()}
           onRefresh={onRefresh}
         />
       )
@@ -73,13 +79,13 @@ export const NftsTab = memo(
     return (
       <Flex grow px="$spacing12" testID={TestID.NFTsTab}>
         <NftsList
-          ref={ref}
+          ref={ref as any}
           ListFooterComponent={isExternalProfile ? null : adaptiveFooter}
           emptyStateStyle={containerProps?.emptyComponentStyle}
           errorStateStyle={containerProps?.emptyComponentStyle}
           footerHeight={footerHeight}
           isExternalProfile={isExternalProfile}
-          owner={owner}
+          owner={ownerAddress}
           refreshControl={refreshControl}
           refreshing={refreshing}
           renderNFTItem={renderNFTItem}

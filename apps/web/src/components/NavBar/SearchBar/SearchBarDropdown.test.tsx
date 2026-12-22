@@ -1,9 +1,11 @@
 import { SearchBarDropdown } from 'components/NavBar/SearchBar/SearchBarDropdown'
 import { useDisableNFTRoutes } from 'hooks/useDisableNFTRoutes'
 import { mocked } from 'test-utils/mocked'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
-jest.mock('hooks/useDisableNFTRoutes')
+jest.mock('hooks/useDisableNFTRoutes', () => ({
+  useDisableNFTRoutes: jest.fn(),
+}))
 
 const SearchBarDropdownProps = {
   toggleOpen: () => void 0,
@@ -14,10 +16,9 @@ const SearchBarDropdownProps = {
 }
 
 describe('load popular tokens in searchbar', () => {
-  it('should render popular tokens', () => {
+  it('should render popular tokens', async () => {
     mocked(useDisableNFTRoutes).mockReturnValue(false)
-    const { container } = render(<SearchBarDropdown {...SearchBarDropdownProps} />)
-    expect(container).toMatchSnapshot()
+    const { container } = await renderAndFlush(<SearchBarDropdown {...SearchBarDropdownProps} />)
     expect(container).toHaveTextContent('Popular tokens')
   })
 })

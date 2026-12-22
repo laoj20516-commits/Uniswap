@@ -3,7 +3,7 @@ import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useTokenBalances } from 'hooks/useTokenBalances'
 import { mocked } from 'test-utils/mocked'
-import { renderHook } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import {
   Chain,
   useQuickTokenBalancesWebQuery,
@@ -24,31 +24,39 @@ jest.mock('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hoo
 }))
 
 describe('useTokenBalances', () => {
-  it('should return empty balances when loading', () => {
+  it('should return empty balances when loading', async () => {
     mocked(useTokenBalancesQuery).mockReturnValueOnce({ data: undefined, loading: true } as any)
     mocked(useQuickTokenBalancesWebQuery).mockReturnValueOnce({
       data: undefined,
       loading: true,
     } as any)
 
-    const { loading, balanceList, balanceMap } = renderHook(() => useTokenBalances()).result.current
+    const {
+      result: {
+        current: { loading, balanceList, balanceMap },
+      },
+    } = await renderHookAndFlush(() => useTokenBalances())
     expect(balanceMap).toEqual({})
     expect(loading).toEqual(true)
     expect(balanceList).toEqual([])
   })
-  it('should return empty balances when user is not connected', () => {
+  it('should return empty balances when user is not connected', async () => {
     mocked(useWeb3React).mockReturnValueOnce({ account: undefined, chainId: undefined } as any)
     mocked(useTokenBalancesQuery).mockReturnValueOnce({ data: undefined, loading: false } as any)
     mocked(useQuickTokenBalancesWebQuery).mockReturnValueOnce({
       data: undefined,
       loading: false,
     } as any)
-    const { loading, balanceList, balanceMap } = renderHook(() => useTokenBalances()).result.current
+    const {
+      result: {
+        current: { loading, balanceList, balanceMap },
+      },
+    } = await renderHookAndFlush(() => useTokenBalances())
     expect(balanceMap).toEqual({})
     expect(loading).toEqual(false)
     expect(balanceList).toEqual([])
   })
-  it('should return balance map when user is connected', () => {
+  it('should return balance map when user is connected', async () => {
     mocked(useTokenBalancesQuery).mockReturnValueOnce({
       data: {
         portfolios: [
@@ -81,7 +89,11 @@ describe('useTokenBalances', () => {
       },
       loading: false,
     } as any)
-    const { balanceMap, loading } = renderHook(() => useTokenBalances()).result.current
+    const {
+      result: {
+        current: { balanceMap, loading },
+      },
+    } = await renderHookAndFlush(() => useTokenBalances())
     expect(balanceMap).toEqual({
       '1-0x123': {
         balance: 123,

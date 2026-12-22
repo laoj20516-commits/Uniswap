@@ -11,7 +11,7 @@
 
 import { performance } from 'node:perf_hooks'
 
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 /**
  * 内部唯一“系统时间”原语（毫秒）
@@ -118,7 +118,7 @@ export function clampTimestampToUnix(
   bounds: { min?: number; max?: number } = {}
 ): number | null {
   const num = typeof timestampUnix === 'number' && isFinite(timestampUnix) ? Math.floor(timestampUnix) : NaN
-  if (isNaN(num)) return null
+  if (isNaN(num)) {return null}
   const min = bounds.min ?? REASONABLE_UNIX_TIMESTAMP_BOUNDS.MIN
   const max = bounds.max ?? REASONABLE_UNIX_TIMESTAMP_BOUNDS.MAX
   return Math.max(min, Math.min(max, num))
@@ -131,16 +131,16 @@ export function clampTimestampToUnix(
  * @returns 毫秒时间戳，解析失败返回 null
  */
 export function parseToTimestampMs(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined) return null
+  if (value === null || value === undefined) {return null}
   if (typeof value === 'number' && isFinite(value)) {
-    if (value >= 1e12) return value // 已是毫秒
-    if (value >= 1e9) return value * 1000 // 秒
+    if (value >= 1e12) {return value} // 已是毫秒
+    if (value >= 1e9) {return value * 1000} // 秒
     const unix = normalizeTimestampToUnix(value)
     return unix !== null ? unixToMs(unix) : null
   }
   if (typeof value === 'string') {
     const parsed = parseInt(value, 10)
-    if (!isNaN(parsed)) return parseToTimestampMs(parsed)
+    if (!isNaN(parsed)) {return parseToTimestampMs(parsed)}
     const date = new Date(value)
     return Number.isNaN(date.getTime()) ? null : date.getTime()
   }
@@ -239,6 +239,37 @@ export const REASONABLE_UNIX_TIMESTAMP_BOUNDS = {
   /** 2100-01-01 00:00:00 UTC (秒) */
   MAX: 4102444800,
 } as const
+
+/**
+ * 将 `historicalProtocolStats.json`（及同类协议级历史）中的 `timestamp` 规范为 **日历 Unix 秒**，
+ * 用于与 `getPreviousDayTimestamp()` 等「真实时间窗口」比较。
+ *
+ * 数据源常见形态：
+ * - 已是秒且在 {@link REASONABLE_UNIX_TIMESTAMP_BOUNDS} 内 → 原样取整
+ * - 毫秒（除以 1000 后落入合理范围）→ 转为秒
+ * - 微秒（除以 1e6 后落入合理范围）→ 转为秒
+ * - 合成序号、过小/过大且无法映射到日历 → 返回 `null`，由调用方使用时间序 **序数回退**（如取排序后倒数第二点）
+ *
+ * 与 {@link normalizeTimestampToUnix} 区别：本函数不做「天数 × 86400」等启发式，避免误解释协议导出文件中的非标准刻度。
+ */
+export function normalizeProtocolHistoricalTimestampToUnixSeconds(raw: number): number | null {
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return null
+  }
+  const { MIN, MAX } = REASONABLE_UNIX_TIMESTAMP_BOUNDS
+  if (raw >= MIN && raw <= MAX) {
+    return Math.floor(raw)
+  }
+  const fromMs = raw / 1000
+  if (fromMs >= MIN && fromMs <= MAX) {
+    return Math.floor(fromMs)
+  }
+  const fromUs = raw / 1_000_000
+  if (fromUs >= MIN && fromUs <= MAX) {
+    return Math.floor(fromUs)
+  }
+  return null
+}
 
 /**
  * 毫秒转秒（Unix 时间戳）
@@ -505,7 +536,7 @@ class TimestampManager {
     if (enableTimeSync) {
       this.startNtpSync().catch((error) => {
         // 静默失败，不影响主流程
-        void logger.warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步启动失败', { error: String(error) })
+        void getLogger().warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步启动失败', { error: String(error) })
       })
     }
   }
@@ -554,14 +585,14 @@ class TimestampManager {
               if (Math.abs(offset) > MIN_OFFSET_THRESHOLD) {
                 this.timeOffset = offset
                 this.lastNtpSync = localTime
-                void logger.info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步成功', {
+                void getLogger().info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步成功', {
                   offset: `${offset}ms`,
                   serverTime: new Date(serverTime).toISOString(),
                   localTime: new Date(localTime).toISOString(),
                   threshold: `${MIN_OFFSET_THRESHOLD}ms`,
                 })
               } else {
-                void logger.info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步偏移过小，忽略', {
+                void getLogger().info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步偏移过小，忽略', {
                   offset: `${offset}ms`,
                   threshold: `${MIN_OFFSET_THRESHOLD}ms`,
                   note: '偏移可能由网络延迟导致，不应用校正',
@@ -576,9 +607,9 @@ class TimestampManager {
           }
         }
 
-        void logger.warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步失败：所有服务器不可用')
+        void getLogger().warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步失败：所有服务器不可用')
       } catch (error) {
-        void logger.warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步异常', { error: String(error) })
+        void getLogger().warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步异常', { error: String(error) })
       }
     }
 
@@ -684,7 +715,7 @@ class TimestampManager {
     // ✅ 如果启用时间同步，启动 NTP 同步
     if (config.enableTimeSync && !this.ntpSyncPromise) {
       this.startNtpSync().catch((error) => {
-        void logger.warn('time-helpers', 'TimestampManager', 'updateConfig', 'NTP 同步启动失败', { error: String(error) })
+        void getLogger().warn('time-helpers', 'TimestampManager', 'updateConfig', 'NTP 同步启动失败', { error: String(error) })
       })
     }
   }
@@ -934,10 +965,10 @@ export function formatDuration(
 
   if (shouldShowHours) {
     const parts: string[] = []
-    if (days > 0) parts.push(formatUnit(days, 'd', '天'))
-    if (hours > 0) parts.push(formatUnit(hours, 'h', '小时'))
-    if (minutes > 0 && days === 0) parts.push(formatUnit(minutes, 'm', '分钟'))
-    if (seconds > 0 && hours === 0 && days === 0) parts.push(formatUnit(seconds, 's', '秒'))
+    if (days > 0) {parts.push(formatUnit(days, 'd', '天'))}
+    if (hours > 0) {parts.push(formatUnit(hours, 'h', '小时'))}
+    if (minutes > 0 && days === 0) {parts.push(formatUnit(minutes, 'm', '分钟'))}
+    if (seconds > 0 && hours === 0 && days === 0) {parts.push(formatUnit(seconds, 's', '秒'))}
     const result = parts.filter(Boolean).join('')
     return result || (compact ? '0s' : '0秒')
   } else if (shouldShowMinutes) {

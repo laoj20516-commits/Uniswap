@@ -76,8 +76,10 @@ describe('createGroups', () => {
   })
 
   it('should use custom bucket config when provided', () => {
-    const now = Date.now()
-    const yesterdayMs = now - 86400000
+    // `createGroups` uses its own `Date.now()`; freeze time so rolling-window buckets match `yesterdayMs`.
+    const fixedNow = 1_704_000_000_000
+    const dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(fixedNow)
+    const yesterdayMs = fixedNow - 86400000
     const customBuckets: readonly TimeBucketDef[] = [
       {
         id: 'today',
@@ -94,8 +96,12 @@ describe('createGroups', () => {
       { timestamp: yesterdayMs / 1000, status: TransactionStatus.Confirmed },
     ] as Activity[]
 
-    const result = createGroups(mockActivities, false, customBuckets)
-    expect(result.some((g) => g.title === 'Today')).toBe(true)
-    expect(result.some((g) => g.transactions.some((a) => a.timestamp === yesterdayMs / 1000))).toBe(true)
+    try {
+      const result = createGroups(mockActivities, false, customBuckets)
+      expect(result.some((g) => g.title === 'Today')).toBe(true)
+      expect(result.some((g) => g.transactions.some((a) => a.timestamp === yesterdayMs / 1000))).toBe(true)
+    } finally {
+      dateNowSpy.mockRestore()
+    }
   })
 })

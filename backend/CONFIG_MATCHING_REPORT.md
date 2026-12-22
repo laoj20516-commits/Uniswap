@@ -22,7 +22,6 @@ export type ClassicAPIConfig = {
   permitExpiration?: number
   permitAmount?: string
   permitSigDeadline?: number
-  enableUniversalRouter?: boolean
   deadline?: number
   minSplits?: number
   forceCrossProtocol?: boolean
@@ -48,7 +47,6 @@ export interface ClassicAPIConfig {
   permitExpiration?: number
   permitAmount?: string
   permitSigDeadline?: number
-  enableUniversalRouter?: boolean
   deadline?: number
   minSplits?: number
   forceCrossProtocol?: boolean

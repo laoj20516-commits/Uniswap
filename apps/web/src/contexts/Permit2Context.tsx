@@ -1,22 +1,28 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  useWagmiAccount,
+  useWagmiChainId,
+  useWagmiPublicClient,
+  useWagmiWalletClient,
+} from 'hooks/wagmiHooks'
 import { Address } from 'types/permit2'
+import { PERMIT2_FLOW_PRECONDITION_MESSAGES } from 'utils/permit2FlowErrors'
 import { bigintReplacer, bigintReviver } from 'utils/serialization'
 import { Hash, getAddress } from 'viem'
-import { useAccount, useChainId, usePublicClient, useWalletClient } from 'wagmi'
 
 export interface Permit2ContextShape {
   address: Address | null
   chainId: number
   isConnected: boolean
-  walletClient: NonNullable<ReturnType<typeof useWalletClient>['data']> | null
-  publicClient: ReturnType<typeof usePublicClient>
+  walletClient: NonNullable<ReturnType<typeof useWagmiWalletClient>['data']> | null
+  publicClient: ReturnType<typeof useWagmiPublicClient>
   nonces: Map<Hash, bigint>
   updateNonce: (token: Address, spender: Address, nonce: bigint) => void
   getCachedNonce: (token: Address, spender: Address) => bigint | null
   assertReady: () => {
     address: Address
-    walletClient: NonNullable<ReturnType<typeof useWalletClient>['data']>
-    publicClient: ReturnType<typeof usePublicClient>
+    walletClient: NonNullable<ReturnType<typeof useWagmiWalletClient>['data']>
+    publicClient: ReturnType<typeof useWagmiPublicClient>
   }
 }
 
@@ -24,11 +30,33 @@ const Permit2Context = createContext<Permit2ContextShape | null>(null)
 const STORAGE_KEY = 'permit2-nonces-v2'
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000
 
+/**
+ * Invariant: `usePermit2Context` was called outside `<Permit2Provider>`.
+ * This is an app/test wiring mistake, not a user-facing Permit2 flow outcome — do not merge into
+ * `PERMIT2_FLOW_PRECONDITION_MESSAGES` / `isExpectedPermit2FlowBusinessError`.
+ */
+export class Permit2MissingProviderError extends Error {
+  override readonly name = 'Permit2MissingProviderError'
+  constructor(
+    message = 'usePermit2Context must be used inside <Permit2Provider> (see apps/web/src/index.tsx).',
+  ) {
+    super(message)
+  }
+}
+
+export function isPermit2MissingProviderError(err: unknown): err is Permit2MissingProviderError {
+  return err instanceof Permit2MissingProviderError
+}
+
 export function Permit2Provider({ children }: { readonly children: React.ReactNode }) {
-  const account = useAccount()
-  const chainId = useChainId()
-  const { data: walletClient } = useWalletClient({ account: account.address, chainId })
-  const publicClient = usePublicClient()
+  const account = useWagmiAccount()
+  const chainId = useWagmiChainId()
+  // 不传 { account, chainId }：wagmi 默认按当前连接器解析，显式传参会在同页多个
+  // useWalletClient 调用点间产生不同 query key，导致 hydration 时序分叉，出现
+  // `usePermitAfterConnect` 已就绪而 `Permit2Provider` 仍未就绪的竞态
+  // （表现为 `[Permit2] 预期内中断：WALLET_NOT_READY`）
+  const { data: walletClient } = useWagmiWalletClient()
+  const publicClient = useWagmiPublicClient()
   const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map())
 
   const makeKey = useCallback(
@@ -61,10 +89,10 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
 
   const assertReady = useCallback(() => {
     if (!account.address) {
-      throw new Error('WALLET_NOT_CONNECTED')
+      throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.WALLET_NOT_CONNECTED)
     }
     if (!walletClient) {
-      throw new Error('WALLET_NOT_READY')
+      throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.WALLET_NOT_READY)
     }
     return { address: account.address, walletClient, publicClient }
   }, [account.address, walletClient, publicClient])
@@ -125,7 +153,7 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
 export function usePermit2Context(): Permit2ContextShape {
   const ctx = useContext(Permit2Context)
   if (!ctx) {
-    throw new Error('usePermit2Context must be used inside <Permit2Provider>')
+    throw new Permit2MissingProviderError()
   }
   return ctx
 }

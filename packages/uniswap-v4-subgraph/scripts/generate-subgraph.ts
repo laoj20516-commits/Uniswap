@@ -168,7 +168,7 @@ function generateSubgraphConfig(network: string, networkConfig: NetworkConfig): 
 
   // For each contract in the network
   Object.entries(networkConfig).forEach(([contractName, contractConfig]) => {
-    if (!contractTemplates[contractName]) return
+    if (!contractTemplates[contractName]) {return}
     // Skip RewardsContract when address is 0x0 (optional; not deployed on this network)
     if (
       contractName === 'RewardsContract' &&

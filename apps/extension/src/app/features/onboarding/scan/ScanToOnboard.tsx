@@ -17,15 +17,14 @@ import { getScantasticUrl } from 'src/app/features/onboarding/scan/utils'
 import { OnboardingRoutes, TopLevelRoutes } from 'src/app/navigation/constants'
 import { navigate } from 'src/app/navigation/state'
 import UAParser from 'ua-parser-js'
-import { Flex, Image, Square, Text, TouchableArea, useSporeColors } from 'ui/src'
+import { Flex, FlexReanimated, Image, Square, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { DOT_GRID, UNISWAP_LOGO } from 'ui/src/assets'
 import { FileListLock, Mobile, RotatableChevron, Wifi } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes, zIndexes } from 'ui/src/theme'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ExtensionOnboardingFlow, ExtensionOnboardingScreens } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useTimeout } from 'utilities/src/time/timing'
 import { ScantasticParamsSchema } from 'wallet/src/features/scantastic/types'
@@ -85,7 +84,7 @@ export function ScanToOnboard(): JSX.Element {
       return getScantasticUrl(params)
     } catch (e) {
       const wrappedError = new Error('Failed to build scantastic params', { cause: e })
-      logger.error(wrappedError, {
+      getLogger().error(wrappedError, {
         tags: {
           file: 'ScanToOnboard.tsx',
           function: 'useMemo',
@@ -119,7 +118,9 @@ export function ScanToOnboard(): JSX.Element {
         throw new Error(`Scantastic OTP check response did not include the requested OTP state`)
       }
 
-      setExpirationTimestamp((current) => data?.expiresAtInSeconds * ONE_SECOND_MS ?? current)
+      setExpirationTimestamp((current) =>
+        typeof data.expiresAtInSeconds === 'number' ? data.expiresAtInSeconds * ONE_SECOND_MS : current,
+      )
 
       // mobile app has received the OTP and the user should input it into this UI
       if (otpState === 'ready') {
@@ -129,7 +130,7 @@ export function ScanToOnboard(): JSX.Element {
         resetScantastic()
       }
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: {
           file: 'ScanToOnboard.tsx',
           function: 'checkOTPState',
@@ -174,7 +175,7 @@ export function ScanToOnboard(): JSX.Element {
 
     return () => cancelAnimation(qrScale)
   }, [isLoadingUUID, qrScale])
-  // Using useAnimatedStyle and AnimatedFlex because tamagui scale animation not working
+  // Using useAnimatedStyle and FlexReanimated because Tamagui scale animation was not sufficient here
   const qrAnimatedStyle = useAnimatedStyle(() => {
     return {
       transform: `scale(${qrScale.value})`,
@@ -253,7 +254,7 @@ export function ScanToOnboard(): JSX.Element {
           <Flex
             alignContent="center"
             alignItems="center"
-            backgroundColor={colors.white.val}
+            backgroundColor={colors.white!.val}
             borderColor="$surface3"
             borderRadius="$rounded16"
             borderWidth="$spacing1"
@@ -275,7 +276,7 @@ export function ScanToOnboard(): JSX.Element {
                 {/*
                 NOTE: if you modify the style or colors of the QR code, make sure to thoroughly test how they perform when scanning them both on light and dark modes.
                */}
-                <AnimatedFlex
+                <FlexReanimated
                   alignItems="center"
                   backgroundColor={isLoadingUUID ? '$transparent' : '$surface1'}
                   borderRadius="$rounded12"
@@ -288,7 +289,7 @@ export function ScanToOnboard(): JSX.Element {
                   zIndex={zIndexes.default}
                 >
                   <Image height={iconSizes.icon40} source={UNISWAP_LOGO} width={iconSizes.icon40} />
-                </AnimatedFlex>
+                </FlexReanimated>
                 {isLoadingUUID ? (
                   <Image height={QR_CODE_SIZE} source={DOT_GRID} width={QR_CODE_SIZE} />
                 ) : (
@@ -301,7 +302,7 @@ export function ScanToOnboard(): JSX.Element {
                   >
                     <QRCode
                       bgColor="transparent"
-                      fgColor={colors.black.val}
+                      fgColor={colors.black!.val}
                       size={QR_CODE_SIZE}
                       value={scantasticValue}
                     />

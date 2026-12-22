@@ -1,4 +1,7 @@
-﻿# 修复循环依赖问题
+# 修复循环依赖问题
+$utf8NoBomModule = Join-Path $PSScriptRoot "scripts\powershell\Utf8NoBom.ps1"
+. $utf8NoBomModule
+
 Write-Host "正在修复循环依赖问题..." -ForegroundColor Green
 
 # 1. 修复 tsconfig 包
@@ -18,7 +21,7 @@ $tsconfigContent = @'
   "private": true
 }
 '@
-$tsconfigContent | Out-File -FilePath "config\tsconfig\package.json" -Encoding utf8
+Write-Utf8NoBomFile -Path "config\tsconfig\package.json" -Content $tsconfigContent
 Remove-Item -Path "config\tsconfig\package-lock.json" -Force -ErrorAction SilentlyContinue
 
 # 2. 修复 jest-presets 包
@@ -41,7 +44,7 @@ $jestPresetsContent = @'
   "private": true
 }
 '@
-$jestPresetsContent | Out-File -FilePath "config\jest-presets\package.json" -Encoding utf8
+Write-Utf8NoBomFile -Path "config\jest-presets\package.json" -Content $jestPresetsContent
 Remove-Item -Path "config\jest-presets\package-lock.json" -Force -ErrorAction SilentlyContinue
 
 # 3. 修复 mobile/src 包
@@ -51,7 +54,7 @@ $mobileSrcContent = @'
   "name": "src"
 }
 '@
-$mobileSrcContent | Out-File -FilePath "apps\mobile\src\package.json" -Encoding utf8
+Write-Utf8NoBomFile -Path "apps\mobile\src\package.json" -Content $mobileSrcContent
 Remove-Item -Path "apps\mobile\src\package-lock.json" -Force -ErrorAction SilentlyContinue
 
 Write-Host "修复完成! 建议执行以下命令重新安装依赖:" -ForegroundColor Green

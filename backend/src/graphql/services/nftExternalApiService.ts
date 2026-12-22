@@ -8,7 +8,7 @@
 
 import { Chain } from '../../types/chain.js'
 import type { NFTCollectionDataSourceStructure } from '../../types/dataSource.types.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 const RESERVOIR_BASE = 'https://api.reservoir.tools'
 
@@ -46,7 +46,7 @@ interface ReservoirCollectionsResponse {
 
 function toNftCollectionDataSource(
   item: ReservoirCollectionItem,
-  chain: Chain
+  _chain: Chain
 ): NFTCollectionDataSourceStructure {
   const floorValue = item.floorAsk?.price?.amount?.decimal
   const currency = item.floorAsk?.price?.currency?.symbol ?? 'ETH'
@@ -82,7 +82,7 @@ export async function fetchReservoirCollectionVolume(
   durationKey: '1day' | '7day' | '30day' | 'all'
 ): Promise<{ value: number; currency: string } | null> {
   const chainParam = CHAIN_TO_RESERVOIR[chain]
-  if (!chainParam || !collectionAddress) return null
+  if (!chainParam || !collectionAddress) {return null}
 
   const params = new URLSearchParams()
   params.set('limit', '1')
@@ -95,18 +95,18 @@ export async function fetchReservoirCollectionVolume(
     'Content-Type': 'application/json',
     'x-api-key': process.env.RESERVOIR_API_KEY ?? '',
   }
-  if (!headers['x-api-key']) delete headers['x-api-key']
+  if (!headers['x-api-key']) {delete headers['x-api-key']}
 
   try {
     const res = await fetch(url, {
       headers: Object.keys(headers).length ? headers : undefined,
       signal: AbortSignal.timeout(10000),
     })
-    if (!res.ok) return null
+    if (!res.ok) {return null}
     const json = (await res.json()) as ReservoirCollectionsResponse
     const item = json.collections?.[0]
     const vol = item?.volume
-    if (!vol) return null
+    if (!vol) {return null}
 
     const raw =
       durationKey === '1day'
@@ -117,7 +117,7 @@ export async function fetchReservoirCollectionVolume(
             ? vol['30day']
             : vol.all ?? vol['30day'] ?? vol['7day'] ?? vol['1day']
 
-    if (raw == null || typeof raw !== 'number' || isNaN(raw) || raw < 0) return null
+    if (raw == null || typeof raw !== 'number' || isNaN(raw) || raw < 0) {return null}
     return { value: raw, currency: 'USD' }
   } catch {
     return null
@@ -141,7 +141,7 @@ export async function fetchReservoirCollections(
 }> {
   const chainParam = CHAIN_TO_RESERVOIR[chain]
   if (!chainParam) {
-    logger.debug('nftExternalApi: Chain not supported by Reservoir', { chain })
+    getLogger().debug('nftExternalApi: Chain not supported by Reservoir', { chain })
     return { collections: [] }
   }
 
@@ -149,7 +149,7 @@ export async function fetchReservoirCollections(
   const params = new URLSearchParams()
   params.set('limit', String(limit))
   params.set('chain', chainParam)
-  if (options?.continuation) params.set('continuation', options.continuation)
+  if (options?.continuation) {params.set('continuation', options.continuation)}
   if (options?.addresses?.length) {
     params.set('id', options.addresses.join(','))
   }
@@ -164,7 +164,7 @@ export async function fetchReservoirCollections(
     'Content-Type': 'application/json',
     'x-api-key': process.env.RESERVOIR_API_KEY ?? '',
   }
-  if (!headers['x-api-key']) delete headers['x-api-key']
+  if (!headers['x-api-key']) {delete headers['x-api-key']}
 
   try {
     const res = await fetch(url, {
@@ -173,7 +173,7 @@ export async function fetchReservoirCollections(
     })
 
     if (!res.ok) {
-      logger.warn('nftExternalApi: Reservoir API error', {
+      getLogger().warn('nftExternalApi: Reservoir API error', {
         status: res.status,
         chain,
         url,
@@ -190,7 +190,7 @@ export async function fetchReservoirCollections(
       continuation: json.continuation,
     }
   } catch (error) {
-    logger.warn('nftExternalApi: Fetch failed', {
+    getLogger().warn('nftExternalApi: Fetch failed', {
       chain,
       error: error instanceof Error ? error.message : String(error),
     })

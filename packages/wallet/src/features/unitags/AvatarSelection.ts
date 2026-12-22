@@ -1,4 +1,4 @@
-import { ImageLibraryOptions, launchImageLibrary } from 'react-native-image-picker'
+import { ImageLibraryOptions, launchImageLibrary } from 'wallet/src/utils/imagePickerLaunch'
 import { useNftsTabQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { NUM_FIRST_NFTS } from 'wallet/src/components/nfts/NftsList'

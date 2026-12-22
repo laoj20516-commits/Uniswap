@@ -6,7 +6,7 @@ import ms from 'ms'
 import { useEffect, useMemo } from 'react'
 import { useGetPoolsRewards } from 'uniswap/src/data/rest/getPoolsRewards'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const FIVE_MINUTES_MS = ms('5m')
 
@@ -84,7 +84,7 @@ export function useLpIncentiveRewardsCard({
         isParseRewardsError: false,
       }
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'useLpIncentiveRewardsCard.ts', function: 'lpIncentiveRewards' },
       })
 

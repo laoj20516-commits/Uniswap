@@ -262,7 +262,7 @@ const RowRightContent = memo(
     }
 
     if (externalLink) {
-      return <Arrow color={colors.neutral3.val} direction="ne" size={iconSizes.icon24} />
+      return <Arrow color={colors.neutral3!.val} direction="ne" size={iconSizes.icon24} />
     }
 
     if (action) {

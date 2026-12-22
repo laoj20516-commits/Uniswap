@@ -11,7 +11,7 @@ import { TrashFilled } from 'ui/src/components/icons'
 import { setIsTestnetModeEnabled } from 'uniswap/src/features/settings/slice'
 import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -42,14 +42,14 @@ export function RemoveRecoveryPhraseVerify(): JSX.Element {
     const accAddress = accountsToRemove?.[0]?.address
 
     if (!accAddress) {
-      logger.error(new Error('No accounts to remove'), {
+      getLogger().error(new Error('No accounts to remove'), {
         tags: { file: 'RemoveRecoveryPhraseVerify', function: 'onRemove' },
       })
       return
     }
 
     if (!mnemonicId) {
-      logger.error(new Error('mnemonicId does not exist'), {
+      getLogger().error(new Error('mnemonicId does not exist'), {
         tags: { file: 'RemoveRecoveryPhraseVerify', function: 'onRemove' },
       })
       return

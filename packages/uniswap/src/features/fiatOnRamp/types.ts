@@ -65,6 +65,8 @@ export type FORQuote = {
   serviceProviderDetails: FORServiceProvider
   totalFee: number
   isMostRecentlyUsedProvider: boolean
+  /** When set by the gateway on `/Quote`, use this instead of calling `/WidgetUrl` (WEB-4417). */
+  widgetUrl?: string
 }
 
 export type FORQuoteResponse = {
@@ -87,6 +89,8 @@ export type FORServiceProvider = {
   logos: FORLogo
   paymentMethods: string[]
   supportUrl?: string
+  /** When set on `/TransferServiceProviders` items, open directly; skip `/TransferWidgetUrl` (WEB-4417). */
+  widgetUrl?: string
 }
 
 export type FORServiceProvidersResponse = {

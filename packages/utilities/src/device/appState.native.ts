@@ -13,7 +13,7 @@ export function useOnMobileAppState(expectedAppState: AppStateStatus, callback: 
       appState.current = nextAppState
     })
 
-    return () => {
+    return (): void => {
       subscription.remove()
     }
   }, [callback, expectedAppState])

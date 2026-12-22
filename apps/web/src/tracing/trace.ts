@@ -1,9 +1,19 @@
-import 'zone.js'
-
 import { TraceContext } from 'tracing/types'
 
-// @ts-expect-error Avoid logging unhandled errors - they're already logged by the browser and Sentry.
-Zone[Zone.__symbol__('ignoreConsoleErrorUncaughtError')] = true
+/**
+ * Zone.js patches timers and the microtask queue; in Jest that often leaves active handles and triggers
+ * "A worker process has failed to exit gracefully". Production / Cypress / browser builds still load it.
+ */
+const shouldLoadZoneJs =
+  typeof process === 'undefined' ||
+  (process.env.NODE_ENV !== 'test' && process.env.JEST_WORKER_ID === undefined)
+
+if (shouldLoadZoneJs) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- conditional CJS side effect; avoids zone in Jest
+  require('zone.js')
+  // @ts-expect-error Avoid logging unhandled errors - they're already logged by the browser and Sentry.
+  Zone[Zone.__symbol__('ignoreConsoleErrorUncaughtError')] = true
+}
 
 declare global {
   interface Zone {
@@ -20,6 +30,14 @@ interface TraceCallbackContext {
   now(): number
 }
 type TraceCallback<T> = (options: TraceCallbackContext) => Promise<T>
+
+type ZoneWithTrace = {
+  current: { get(key: 'trace'): TraceCallbackContext['child'] | undefined }
+}
+
+function getZoneGlobal(): ZoneWithTrace | undefined {
+  return (globalThis as unknown as { Zone?: ZoneWithTrace }).Zone
+}
 
 async function datadogAdaptor<T>(context: TraceContext, callback: TraceCallback<T>): Promise<T> {
   const start = performance.now()
@@ -43,9 +61,13 @@ async function datadogAdaptor<T>(context: TraceContext, callback: TraceCallback<
 
 /** Traces the callback. */
 export async function trace<T>(context: TraceContext, callback: TraceCallback<T>): Promise<T> {
-  const parentTrace = Zone.current.get('trace')
+  const ZoneGlobal = getZoneGlobal()
+  if (!ZoneGlobal) {
+    return datadogAdaptor(context, callback)
+  }
+  const parentTrace = ZoneGlobal.current.get('trace')
   if (parentTrace) {
-    return parentTrace?.(context, callback)
+    return parentTrace(context, callback)
   } else {
     return datadogAdaptor(context, callback)
   }

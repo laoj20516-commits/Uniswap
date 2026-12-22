@@ -29,7 +29,7 @@ import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { WindowEthereumRequestProperties } from 'uniswap/src/features/telemetry/types'
 import { extractBaseUrl } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { walletContextValue } from 'wallet/src/features/wallet/context'
 
@@ -56,7 +56,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 })
 
 async function lockWallet(): Promise<void> {
-  logger.debug('background', 'lockWallet', 'Locking wallet via background script')
+  getLogger().debug('background', 'lockWallet', 'Locking wallet via background script')
   sendAnalyticsEvent(ExtensionEventName.ChangeLockedState, { locked: true, location: 'background' })
   await Keyring.lock()
 }
@@ -105,7 +105,7 @@ export function initMessageBridge(): void {
     // Further down in the chain it will be opened in response to a message from the background script.
 
     if (sender?.tab?.id === undefined || sender?.tab?.url === undefined) {
-      logger.error(new Error('sender.tab id or url is not defined'), {
+      getLogger().error(new Error('sender.tab id or url is not defined'), {
         tags: {
           file: 'background/background.ts',
           function: 'dappMessageListener',
@@ -133,7 +133,7 @@ export function initMessageBridge(): void {
 
   contentScriptUtilityMessageChannel.addMessageListener(ContentScriptUtilityMessageType.ErrorLog, async (message) => {
     // Need to re-construct the error object from the message since the error object is not serializable
-    logger.error(new Error(message.message), {
+    getLogger().error(new Error(message.message), {
       tags: {
         file: message.fileName,
         function: message.functionName,
@@ -164,7 +164,7 @@ export function initMessageBridge(): void {
 
   contentScriptUtilityMessageChannel.addMessageListener(ContentScriptUtilityMessageType.FocusOnboardingTab, () => {
     focusOrCreateOnboardingTab().catch((error) =>
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'backgroundDappRequests.ts',
           function: 'contentScriptUtilityMessageListener',
@@ -286,7 +286,7 @@ async function handleSidebarRequest(
     entry.requests.push(message)
 
     if (!(error instanceof ExpectedNoPortError)) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'backgroundDappRequests.ts',
           function: 'handleSidebarRequest',

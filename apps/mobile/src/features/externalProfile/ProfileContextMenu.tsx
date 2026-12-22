@@ -20,7 +20,7 @@ import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { ShareableEntity } from 'uniswap/src/types/sharing'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { ExplorerDataType, getExplorerLink, openUri } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getProfileUrl } from 'wallet/src/utils/linking'
 
 type MenuAction = {
@@ -58,7 +58,7 @@ export function ProfileContextMenu({ address }: { address: Address }): JSX.Eleme
     params.append('tf_7005922218125', 'report_unitag') // Report Type Dropdown
     const prefilledRequestUrl = uniswapUrls.helpRequestUrl + '?' + params.toString()
     openUri(prefilledRequestUrl).catch((e) =>
-      logger.error(e, { tags: { file: 'ProfileContextMenu', function: 'reportProfileLink' } }),
+      getLogger().error(e, { tags: { file: 'ProfileContextMenu', function: 'reportProfileLink' } }),
     )
   }, [address])
 
@@ -76,7 +76,7 @@ export function ProfileContextMenu({ address }: { address: Address }): JSX.Eleme
         url,
       })
     } catch (error) {
-      logger.error(error, { tags: { file: 'ProfileContextMenu', function: 'onPressShare' } })
+      getLogger().error(error, { tags: { file: 'ProfileContextMenu', function: 'onPressShare' } })
     }
   }, [address])
 

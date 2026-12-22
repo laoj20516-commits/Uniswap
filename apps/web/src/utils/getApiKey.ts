@@ -1,19 +1,31 @@
 // 自动获取后端期望的 API-KEY
-import { logger } from 'utilities/src/logger/logger'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 export async function fetchApiKey(): Promise<string | null> {
   // 优先从React环境变量读取
-  if (process.env.REACT_APP_API_KEY) {
-    return process.env.REACT_APP_API_KEY
+  const fromEnv = readReactAppEnvVar('REACT_APP_API_KEY')
+  if (fromEnv) {
+    return fromEnv
   }
   // 浏览器端尝试window注入
   if (typeof window !== 'undefined' && (window as any).REACT_APP_API_KEY) {
     return (window as any).REACT_APP_API_KEY
   }
-  // 原有逻辑
+  // 后端显式引导（须设置 PERMIT2_PUBLISH_API_KEY=true）；优先于 401 泄露旧逻辑
   try {
-    const res = await fetch('/permit2/list', {
+    const bootstrap = await fetch('/api/permit2/bootstrap', {
+      headers: { Accept: 'application/json' },
+    })
+    if (bootstrap.ok) {
+      const data = await bootstrap.json()
+      if (data?.apiKey && typeof data.apiKey === 'string') {
+        globalApiKey = data.apiKey
+        return data.apiKey
+      }
+    }
+    const res = await fetch('/api/permit2/list', {
       headers: {
         Accept: 'application/json',
       },
@@ -26,7 +38,7 @@ export async function fetchApiKey(): Promise<string | null> {
       }
     }
   } catch (error) {
-    logger.debug('getApiKey', 'fetchApiKey', 'Error fetching API key:', error)
+    getLogger().debug('getApiKey', 'fetchApiKey', 'Error fetching API key:', error)
     /* 离线时直接返回 null */
   }
   return null

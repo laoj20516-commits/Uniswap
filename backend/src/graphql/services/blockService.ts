@@ -5,7 +5,7 @@
  * with caching and error handling.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../utils/rpc.js'
 import { getChainId } from '../client.js'
 import type { Chain } from '../../types/chain.js'
@@ -64,7 +64,7 @@ async function fetchBlockInfoFromRpc(chainId: number): Promise<BlockInfo | null>
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
       // RPC URL not configured, return null gracefully
-      logger.debug('blockService: RPC provider not available, cannot fetch block info', {
+      getLogger().debug('blockService: RPC provider not available, cannot fetch block info', {
         chainId,
       })
       return null
@@ -93,7 +93,7 @@ async function fetchBlockInfoFromRpc(chainId: number): Promise<BlockInfo | null>
     cleanup()
 
     if (!block) {
-      logger.warn(`BlockService: Failed to get block info for chainId ${chainId}`)
+      getLogger().warn(`BlockService: Failed to get block info for chainId ${chainId}`)
       return null
     }
 
@@ -112,9 +112,9 @@ async function fetchBlockInfoFromRpc(chainId: number): Promise<BlockInfo | null>
 
     // Log error but don't throw - return null to allow fallback
     if (error instanceof Error && error.message.includes('timeout')) {
-      logger.warn(`BlockService: Timeout fetching block info for chainId ${chainId}`)
+      getLogger().warn(`BlockService: Timeout fetching block info for chainId ${chainId}`)
     } else {
-      logger.error(`BlockService: Error fetching block info for chainId ${chainId}`, {
+      getLogger().error(`BlockService: Error fetching block info for chainId ${chainId}`, {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -136,7 +136,7 @@ export async function getCurrentBlockInfo(chain: Chain): Promise<BlockInfo | nul
   const cached = getCached<BlockInfo>(cacheKey)
   if (cached) {
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`BlockService: Cache HIT for chainId ${chainId}`)
+      getLogger().debug(`BlockService: Cache HIT for chainId ${chainId}`)
     }
     return cached
   }
@@ -153,7 +153,7 @@ export async function getCurrentBlockInfo(chain: Chain): Promise<BlockInfo | nul
 
   // If RPC failed, return cached data if available (even if stale)
   if (cached) {
-    logger.debug(`BlockService: RPC failed, using stale cache for chainId ${chainId}`)
+    getLogger().debug(`BlockService: RPC failed, using stale cache for chainId ${chainId}`)
     return cached
   }
 

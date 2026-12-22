@@ -10,10 +10,11 @@
  * - unified caching via `graphql/utils/graphQLcache`
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { ListPositionsConfig, DEFAULT_LIST_POSITIONS_CONFIG, loadListPositionsConfig } from './config/listPositionsConfig.js'
+import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
-import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
+import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getListPositionsTTLMs } from './routeCacheTTL.js'
 import type { ListPositionsRequest } from '../types/connectrpc.js'
 import { ListPositionsResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
@@ -27,7 +28,6 @@ import {
 } from '../graphql/services/listPositionsService.subgraph.js'
 import { buildV2PositionProto } from '../graphql/services/positionProtoBuilders.js'
 import { resolveTokenDisplayInfo } from '../graphql/services/tokenDisplayResolver.js'
-import { generateTimestamp } from './time-helpers/index.js'
 
 /**
  * Custom error for missing owner address
@@ -65,7 +65,7 @@ function isNetworkError(error: unknown): boolean {
  * Check if an error is a timeout error
  */
 function isTimeoutError(error: unknown): boolean {
-  if (!error) return false
+  if (!error) {return false}
   const errorMessage = error instanceof Error ? error.message : String(error)
   return (
     errorMessage.includes('timeout') ||
@@ -146,7 +146,7 @@ async function fetchPositionsFromLocalData(
   // V3/V4 positions are NFT-based and not stored in local data
   if (queryV3 || queryV4) {
     if (config.enableDetailedLogging) {
-      logger.debug('ListPositions: V3/V4 positions not available in local data (NFT-based)', {
+      getLogger().debug('ListPositions: V3/V4 positions not available in local data (NFT-based)', {
         owner,
         protocolVersions: protocolVersions.map((v) => ProtocolVersion[v]),
       })
@@ -156,7 +156,7 @@ async function fetchPositionsFromLocalData(
   // Only V2 positions can be constructed from local pool data
   if (!queryV2) {
     if (config.enableDetailedLogging) {
-      logger.debug('ListPositions: V2 not requested, skipping local data fetch', {
+      getLogger().debug('ListPositions: V2 not requested, skipping local data fetch', {
         owner,
         protocolVersions: protocolVersions.map((v) => ProtocolVersion[v]),
       })
@@ -172,7 +172,7 @@ async function fetchPositionsFromLocalData(
       const chain = getChainFromChainId(chainId)
       if (!chain) {
         if (config.enableDetailedLogging) {
-          logger.debug('ListPositions: Unsupported chainId for local data', { chainId })
+          getLogger().debug('ListPositions: Unsupported chainId for local data', { chainId })
         }
         continue
       }
@@ -180,7 +180,7 @@ async function fetchPositionsFromLocalData(
       // Filter testnets if configured
       if (config.filterTestnets && isTestnetChainId(chainId)) {
         if (config.enableDetailedLogging) {
-          logger.debug('ListPositions: Filtering out testnet chain', { chainId, chain })
+          getLogger().debug('ListPositions: Filtering out testnet chain', { chainId, chain })
         }
         continue
       }
@@ -190,7 +190,7 @@ async function fetchPositionsFromLocalData(
         const localPools = getLocalPoolsByChainId(chainId)
 
         if (config.enableDetailedLogging) {
-          logger.debug('ListPositions: Found local pools for chain', {
+          getLogger().debug('ListPositions: Found local pools for chain', {
             chainId,
             chain,
             poolCount: localPools.length,
@@ -258,7 +258,7 @@ async function fetchPositionsFromLocalData(
         }
       } catch (error) {
         if (config.enableDetailedLogging) {
-          logger.debug('ListPositions: Local data fetch error for chain', {
+          getLogger().debug('ListPositions: Local data fetch error for chain', {
             chainId,
             chain,
             owner,
@@ -269,7 +269,7 @@ async function fetchPositionsFromLocalData(
     }
   } catch (error) {
     if (config.enableDetailedLogging) {
-      logger.debug('ListPositions: Local data fetch error', {
+      getLogger().debug('ListPositions: Local data fetch error', {
         owner,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -285,7 +285,7 @@ async function fetchPositionsFromLocalData(
     })
 
     if (config.enableDetailedLogging) {
-      logger.debug('ListPositions: Filtered local positions by status', {
+      getLogger().debug('ListPositions: Filtered local positions by status', {
         totalPositions: allPositions.length,
         filteredPositions: filteredPositions.length,
         requestedStatuses: positionStatuses.map((s) => PositionStatus[s]),
@@ -299,7 +299,7 @@ async function fetchPositionsFromLocalData(
     filteredPositions = filteredPositions.filter((position) => !isPositionHidden(position))
 
     if (config.enableDetailedLogging && beforeHiddenFilter !== filteredPositions.length) {
-      logger.debug('ListPositions: Filtered out hidden positions from local data', {
+      getLogger().debug('ListPositions: Filtered out hidden positions from local data', {
         beforeFilter: beforeHiddenFilter,
         afterFilter: filteredPositions.length,
         hiddenCount: beforeHiddenFilter - filteredPositions.length,
@@ -312,7 +312,7 @@ async function fetchPositionsFromLocalData(
   const paginatedPositions = filteredPositions.slice(skip, skip + pageSize)
 
   if (config.enableDetailedLogging) {
-    logger.debug('ListPositions: Fetched positions from local data', {
+    getLogger().debug('ListPositions: Fetched positions from local data', {
       owner,
       chainIds,
       protocolVersions: protocolVersions.map((v) => ProtocolVersion[v]),
@@ -338,8 +338,9 @@ async function fetchPositionsFromLocalData(
 export async function getListPositions(
   request: Partial<ListPositionsRequest>,
   config?: Partial<ListPositionsConfig>,
-  clientOptions?: import('../graphql/client.js').ChainApolloClientOptions
+  clientOptions?: import('../graphql/chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<ListPositionsResponse> {
+  const t0 = Date.now()
   try {
     // Load configuration
     const fullConfig = config
@@ -356,10 +357,11 @@ export async function getListPositions(
       pageToken,
       includeHidden,
     } = validateRequest(request, fullConfig)
+    const tValidated = Date.now()
 
     // When owner/address missing (e.g. frontend fires request before wallet connected), return empty
     if (!owner || owner === '') {
-      logger.debug('getListPositions: No owner address provided, returning empty positions', {
+      getLogger().debug('getListPositions: No owner address provided, returning empty positions', {
         requestKeys: Object.keys(request),
       })
       return new ListPositionsResponse({ positions: [], nextPageToken: '' })
@@ -381,14 +383,21 @@ export async function getListPositions(
       const cached = getCached<ListPositionsResponse>(cacheKey)
       if (cached) {
         if (fullConfig.enableDetailedLogging) {
-          logger.debug('getListPositions: Cache HIT', { cacheKey, owner })
+          getLogger().debug('getListPositions: Cache HIT', { cacheKey, owner })
         }
+        getLogger().info('getListPositions: timing breakdown (cache hit)', {
+          owner,
+          totalMs: Date.now() - t0,
+          validateMs: tValidated - t0,
+          cacheLookupMs: Date.now() - tValidated,
+          returnedCount: cached.positions.length,
+        })
         return cached
       }
     }
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('getListPositions: Cache MISS, fetching positions', {
+      getLogger().debug('getListPositions: Cache MISS, fetching positions', {
         cacheKey,
         owner,
         chainIds,
@@ -402,6 +411,8 @@ export async function getListPositions(
 
     // 1) Local-first: always try local data first
     let positions: Position[] = []
+    let source: 'local' | 'subgraph' | 'empty' = 'empty'
+    const tBeforeLocal = Date.now()
       try {
       positions = await fetchPositionsFromLocalData(
             owner,
@@ -413,15 +424,25 @@ export async function getListPositions(
             includeHidden,
             fullConfig
             )
+      const tAfterLocal = Date.now()
 
       if (fullConfig.enableDetailedLogging && positions.length > 0) {
-        logger.debug('getListPositions: Fetched positions from local data', {
+        getLogger().debug('getListPositions: Fetched positions from local data', {
               owner,
               count: positions.length,
             })
           }
+      if (positions.length > 0) {
+        source = 'local'
+      }
+      getLogger().info('getListPositions: stage timing', {
+        owner,
+        stage: 'localData',
+        elapsedMs: tAfterLocal - tBeforeLocal,
+        count: positions.length,
+      })
     } catch (localError) {
-      logger.error('getListPositions: Local data fetch failed', {
+      getLogger().error('getListPositions: Local data fetch failed', {
             owner,
         error: localError,
       })
@@ -429,6 +450,7 @@ export async function getListPositions(
 
     // 2) If local returns empty and useSubgraph is enabled, fallback to subgraph
     if (positions.length === 0 && fullConfig.useSubgraph) {
+      const tBeforeSubgraph = Date.now()
       try {
         positions = await Promise.race([
           fetchPositionsFromSubgraph(
@@ -449,26 +471,45 @@ export async function getListPositions(
             )
           ),
         ])
+        const tAfterSubgraph = Date.now()
+        if (positions.length > 0) {
+          source = 'subgraph'
+        }
 
             if (fullConfig.enableDetailedLogging && positions.length > 0) {
-          logger.debug('getListPositions: Fetched positions from subgraph (fallback)', {
+          getLogger().debug('getListPositions: Fetched positions from subgraph (fallback)', {
                 owner,
                 count: positions.length,
               })
             }
+        getLogger().info('getListPositions: stage timing', {
+          owner,
+          stage: 'subgraphFallback',
+          elapsedMs: tAfterSubgraph - tBeforeSubgraph,
+          count: positions.length,
+          timeoutMs: fullConfig.subgraphTimeout,
+        })
       } catch (error) {
+        getLogger().info('getListPositions: stage timing', {
+          owner,
+          stage: 'subgraphFallback',
+          elapsedMs: Date.now() - tBeforeSubgraph,
+          count: 0,
+          timeoutMs: fullConfig.subgraphTimeout,
+          failed: true,
+        })
         if (isTimeoutError(error)) {
-          logger.debug('getListPositions: Subgraph timeout', {
+          getLogger().debug('getListPositions: Subgraph timeout', {
               owner,
             timeout: fullConfig.subgraphTimeout,
           })
         } else if (isNetworkError(error)) {
-          logger.debug('getListPositions: Subgraph network error', {
+          getLogger().debug('getListPositions: Subgraph network error', {
           owner,
             error: error instanceof Error ? error.message : String(error),
           })
         } else {
-          logger.error('getListPositions: Subgraph error', {
+          getLogger().error('getListPositions: Subgraph error', {
           owner,
             error,
         })
@@ -492,12 +533,10 @@ export async function getListPositions(
       positions = Array.from(positionsByChain.values()).flat()
     }
 
-    // Create response with proper pagination token
-    // Format: page_<timestamp>_<nextSkip>
-    // nextSkip = current skip + positions.length (if we have more data)
+    // Pagination token: `page_<ignored>_<skip>` — local/subgraph paths only use the last numeric segment as skip.
+    // Stable middle segment (0) keeps Connect fixture snapshots repeatable (see connectRestFixtures manifest page-2 ListPositions).
     let nextPageToken = ''
     if (positions.length >= pageSize) {
-      // Parse current pageToken to get skip
       let currentSkip = 0
       if (pageToken) {
         const match = pageToken.match(/page_(\d+)_(\d+)/)
@@ -506,30 +545,44 @@ export async function getListPositions(
         }
       }
       const nextSkip = currentSkip + positions.length
-      nextPageToken = `page_${generateTimestamp('unix')}_${nextSkip}`
+      nextPageToken = `page_0_${nextSkip}`
     }
 
+    const tBeforeBuildResponse = Date.now()
     const response = new ListPositionsResponse({
       positions,
       nextPageToken,
     })
+    const tBuiltResponse = Date.now()
 
     // Cache response
     if (fullConfig.enableCache) {
       setCached(cacheKey, response, getListPositionsTTLMs())
     }
+    const tAfterCacheWrite = Date.now()
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('getListPositions: Returning positions', {
+      getLogger().debug('getListPositions: Returning positions', {
         owner,
         count: positions.length,
         hasNextPage: response.nextPageToken !== '',
       })
     }
+    getLogger().info('getListPositions: timing breakdown', {
+      owner,
+      source,
+      totalMs: tAfterCacheWrite - t0,
+      validateMs: tValidated - t0,
+      fetchMs: tBeforeBuildResponse - tValidated,
+      responseBuildMs: tBuiltResponse - tBeforeBuildResponse,
+      cacheWriteMs: tAfterCacheWrite - tBuiltResponse,
+      returnedCount: response.positions.length,
+      hasNextPage: response.nextPageToken !== '',
+    })
 
     return response
   } catch (error) {
-    logger.error('Error in getListPositions:', error)
+    getLogger().error('Error in getListPositions:', error)
     // Return empty response on error
     return new ListPositionsResponse({
       positions: [],
@@ -543,13 +596,10 @@ export async function getListPositions(
  * Keys are cleared when age >= TTL (LIST_POSITIONS_CACHE_TTL, default 2min).
  */
 export function cleanupListPositionsCache(): void {
-  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
-    cleanupByCacheType: (cacheType: 'LIST_POSITIONS') => number
-  }
   const cleared = cleanupByCacheType('LIST_POSITIONS')
   const effectiveConfig = loadListPositionsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('ListPositions: Cleaned expired cache entries', { cleared })
+    getLogger().debug('ListPositions: Cleaned expired cache entries', { cleared })
   }
 }
 

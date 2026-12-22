@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from 'react'
-import { UseDisconnectReturnType, useDisconnect as useDisconnectWagmi } from 'wagmi'
+import { useWagmiDisconnect } from 'hooks/wagmiHooks'
+import { UseDisconnectReturnType } from 'wagmi'
 
 export function useDisconnect(): UseDisconnectReturnType {
-  const { connectors, disconnect, ...rest } = useDisconnectWagmi()
+  const { connectors, disconnect, ...rest } = useWagmiDisconnect()
   const disconnectAll = useCallback(() => {
     connectors.forEach((connector) => {
       disconnect({ connector })

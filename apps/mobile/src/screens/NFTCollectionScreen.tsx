@@ -25,6 +25,7 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { isIOS } from 'utilities/src/platform'
+import { Address } from 'viem'
 import { isError } from 'wallet/src/data/utils'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 import { NFTItem } from 'wallet/src/features/nfts/types'
@@ -38,8 +39,15 @@ const LOADING_ITEM = 'loading'
 const LOADING_BUFFER_AMOUNT = 9
 const LOADING_ITEMS_ARRAY: NFTItem[] = Array(LOADING_BUFFER_AMOUNT).fill(LOADING_ITEM)
 
-const keyExtractor = (item: NFTItem | string, index: number): string =>
-  typeof item === 'string' ? `${LOADING_ITEM}-${index}` : getNFTAssetKey(item.contractAddress ?? '', item.tokenId ?? '')
+const keyExtractor = (item: NFTItem | string, index: number): string => {
+  if (typeof item === 'string') {
+    return `${LOADING_ITEM}-${index}`
+  }
+  if (!item.contractAddress || !item.contractAddress.startsWith('0x') || !item.tokenId) {
+    return `${LOADING_ITEM}-${index}`
+  }
+  return getNFTAssetKey(item.contractAddress as Address, item.tokenId)
+}
 
 function gqlNFTAssetToNFTItem(data: NftCollectionScreenQuery | undefined): NFTItem[] | undefined {
   const items = data?.nftAssets?.edges?.flatMap((item) => item.node)
@@ -54,7 +62,7 @@ function gqlNFTAssetToNFTItem(data: NftCollectionScreenQuery | undefined): NFTIt
       tokenId: item?.tokenId ?? undefined,
       imageUrl: item?.image?.url ?? undefined,
       collectionName: item?.collection?.name ?? undefined,
-      ownerAddress: item.ownerAddress ?? undefined,
+      ownerAddress: item.ownerAddresses?.[0] ?? undefined,
       imageDimensions:
         item?.image?.dimensions?.height && item?.image?.dimensions?.width
           ? { width: item.image.dimensions.width, height: item.image.dimensions.height }
@@ -126,8 +134,13 @@ export function NFTCollectionScreen({
   )
 
   const onPressItem = (asset: NFTItem): void => {
+    const contractAddress =
+      asset.contractAddress && asset.contractAddress.startsWith('0x') ? asset.contractAddress : undefined
+    if (!contractAddress) {
+      return
+    }
     navigation.navigate(MobileScreens.NFTItem, {
-      address: asset.contractAddress ?? '',
+      address: contractAddress,
       tokenId: asset.tokenId ?? '',
       isSpam: asset.isSpam ?? false,
       fallbackData: asset,

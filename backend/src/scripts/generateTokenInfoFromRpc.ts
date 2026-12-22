@@ -16,6 +16,8 @@
  *       --report-missing：仅报告当前 tokenInfoFromRpc.json 相对数据源的缺失项，不写入文件。
  *       --fill-missing：读现有 tokenInfoFromRpc.json，只对缺失项拉 RPC（或 --from-list-only 时从 list 取）并合并写回，不覆盖已有条目。
  * Output: server/src/web/tokenInfoFromRpc.json
+ *
+ * 生成后可运行 yarn enrich:local-tokens-from-rpc，用本文件回写 localTokens.json 中的占位符 symbol/name/decimals。
  */
 
 import fs from 'fs'
@@ -69,16 +71,16 @@ function toKey(chainId: number, address: string): string {
 /** 从 chainAddresses（ERC20_ADDRESSES）收集 (chainId, address)，仅 EVM 0x 地址且非原生占位。 */
 function collectFromChainAddresses(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
-  if (!ERC20_ADDRESSES || typeof ERC20_ADDRESSES !== 'object') return entries
+  if (!ERC20_ADDRESSES || typeof ERC20_ADDRESSES !== 'object') {return entries}
   const nativeLower = (DEFAULT_NATIVE_ADDRESS ?? '').toLowerCase()
   for (const [chain, tokens] of Object.entries(ERC20_ADDRESSES)) {
     const chainId = mapGraphqlChainToTradingApiChainId(chain as Chain)
-    if (chainId == null || typeof chainId !== 'number') continue
-    if (!tokens || typeof tokens !== 'object') continue
+    if (chainId == null || typeof chainId !== 'number') {continue}
+    if (!tokens || typeof tokens !== 'object') {continue}
     for (const addr of Object.values(tokens)) {
       const address = (addr ?? '').trim().toLowerCase()
-      if (!address || address === nativeLower || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase()) continue
-      if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (!address || address === nativeLower || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase()) {continue}
+      if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       entries.push({ chainId, address })
     }
   }
@@ -93,16 +95,16 @@ const nativeLower = (DEFAULT_NATIVE_ADDRESS ?? '').toLowerCase()
 function collectFromLocalTokens(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
   const filePath = path.join(WEB_DIR, 'localTokens.json')
-  if (!fs.existsSync(filePath)) return entries
+  if (!fs.existsSync(filePath)) {return entries}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const arr = JSON.parse(raw) as Array<{ chainId?: number; address?: string; chain?: string }>
-    if (!Array.isArray(arr)) return entries
+    if (!Array.isArray(arr)) {return entries}
     for (const t of arr) {
       const chainId = typeof t.chainId === 'number' ? t.chainId : undefined
       const address = (t.address ?? '').trim().toLowerCase()
-      if (chainId == null || !address || address === zeroLower || address === nativeLower) continue
-      if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
+      if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       entries.push({ chainId, address })
     }
   } catch {
@@ -115,7 +117,7 @@ function collectFromLocalTokens(): { chainId: number; address: string }[] {
 function collectFromLocalPools(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
   const filePath = path.join(WEB_DIR, 'localPools.json')
-  if (!fs.existsSync(filePath)) return entries
+  if (!fs.existsSync(filePath)) {return entries}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const arr = JSON.parse(raw) as Array<{
@@ -123,15 +125,15 @@ function collectFromLocalPools(): { chainId: number; address: string }[] {
       token0?: { address?: string; standard?: string }
       token1?: { address?: string; standard?: string }
     }>
-    if (!Array.isArray(arr)) return entries
+    if (!Array.isArray(arr)) {return entries}
     for (const p of arr) {
       const chainId = typeof p.chainId === 'number' ? p.chainId : undefined
-      if (chainId == null) continue
+      if (chainId == null) {continue}
       for (const token of [p.token0, p.token1]) {
-        if (!token || token.standard === 'NATIVE') continue
+        if (!token || token.standard === 'NATIVE') {continue}
         const address = (token.address ?? '').trim().toLowerCase()
-        if (!address || address === zeroLower || address === nativeLower) continue
-        if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+        if (!address || address === zeroLower || address === nativeLower) {continue}
+        if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
         entries.push({ chainId, address })
       }
     }
@@ -145,17 +147,17 @@ function collectFromLocalPools(): { chainId: number; address: string }[] {
 function collectFromUnifiedDataSource(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
   const filePath = path.join(WEB_DIR, 'unifiedDataSource.json')
-  if (!fs.existsSync(filePath)) return entries
+  if (!fs.existsSync(filePath)) {return entries}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const data = JSON.parse(raw) as { tokens?: Array<{ chainId?: number; address?: string }> }
     const arr = data?.tokens
-    if (!Array.isArray(arr)) return entries
+    if (!Array.isArray(arr)) {return entries}
     for (const t of arr) {
       const chainId = typeof t.chainId === 'number' ? t.chainId : undefined
       const address = (t.address ?? '').trim().toLowerCase()
-      if (chainId == null || !address || address === zeroLower || address === nativeLower) continue
-      if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
+      if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       entries.push({ chainId, address })
     }
   } catch {
@@ -168,16 +170,16 @@ function collectFromUnifiedDataSource(): { chainId: number; address: string }[] 
 function collectFromStablecoins(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
   const filePath = path.join(WEB_DIR, 'stablecoins.json')
-  if (!fs.existsSync(filePath)) return entries
+  if (!fs.existsSync(filePath)) {return entries}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const arr = JSON.parse(raw) as Array<{ chainId?: number; address?: string }>
-    if (!Array.isArray(arr)) return entries
+    if (!Array.isArray(arr)) {return entries}
     for (const t of arr) {
       const chainId = typeof t.chainId === 'number' ? t.chainId : undefined
       const address = (t.address ?? '').trim().toLowerCase()
-      if (chainId == null || !address || address === zeroLower || address === nativeLower) continue
-      if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
+      if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       entries.push({ chainId, address })
     }
   } catch {
@@ -190,17 +192,17 @@ function collectFromStablecoins(): { chainId: number; address: string }[] {
 function collectFromForSupportedTokens(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
   const filePath = path.join(WEB_DIR, 'forSupportedTokens.json')
-  if (!fs.existsSync(filePath)) return entries
+  if (!fs.existsSync(filePath)) {return entries}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const arr = JSON.parse(raw) as Array<{ chainId?: number | string; address?: string }>
-    if (!Array.isArray(arr)) return entries
+    if (!Array.isArray(arr)) {return entries}
     for (const t of arr) {
       const chainId =
         typeof t.chainId === 'number' ? t.chainId : typeof t.chainId === 'string' ? parseInt(t.chainId, 10) : undefined
       const address = (t.address ?? '').trim().toLowerCase()
-      if (chainId == null || isNaN(chainId) || !address || address === zeroLower || address === nativeLower) continue
-      if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (chainId == null || isNaN(chainId) || !address || address === zeroLower || address === nativeLower) {continue}
+      if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       entries.push({ chainId, address })
     }
   } catch {
@@ -213,17 +215,17 @@ function collectFromForSupportedTokens(): { chainId: number; address: string }[]
 function collectFromV2SubgraphData(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
   const filePath = path.join(WEB_DIR, 'v2-ethereum-subgraph-data.json')
-  if (!fs.existsSync(filePath)) return entries
+  if (!fs.existsSync(filePath)) {return entries}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const data = JSON.parse(raw) as { tokens?: Array<{ id?: string }> }
     const arr = data?.tokens
-    if (!Array.isArray(arr)) return entries
+    if (!Array.isArray(arr)) {return entries}
     const chainId = 1
     for (const t of arr) {
       const address = (t.id ?? '').trim().toLowerCase()
-      if (!address || address === zeroLower || address === nativeLower) continue
-      if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (!address || address === zeroLower || address === nativeLower) {continue}
+      if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       entries.push({ chainId, address })
     }
   } catch {
@@ -236,19 +238,19 @@ function collectFromV2SubgraphData(): { chainId: number; address: string }[] {
 function collectFromRpcsJson(): Record<string, { decimals: number; symbol: string; name: string }> {
   const result: Record<string, { decimals: number; symbol: string; name: string }> = {}
   const filePath = path.join(WEB_DIR, 'rpcs.json')
-  if (!fs.existsSync(filePath)) return result
+  if (!fs.existsSync(filePath)) {return result}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const arr = JSON.parse(raw) as Array<{
       chainId?: number
       nativeCurrency?: { symbol?: string; name?: string; decimals?: number }
     }>
-    if (!Array.isArray(arr)) return result
+    if (!Array.isArray(arr)) {return result}
     const nativeAddr = '0x0000000000000000000000000000000000000000'
     for (const chain of arr) {
       const chainId = typeof chain.chainId === 'number' ? chain.chainId : undefined
       const nc = chain.nativeCurrency
-      if (chainId == null || !nc || !nc.symbol) continue
+      if (chainId == null || !nc || !nc.symbol) {continue}
       const key = toKey(chainId, nativeAddr)
       result[key] = {
         decimals: typeof nc.decimals === 'number' ? nc.decimals : 18,
@@ -272,7 +274,7 @@ function listWebPoolSourcesForChain196(): { pools: any[]; defaultChainId?: numbe
   if (fs.existsSync(localPath)) {
     try {
       const raw = JSON.parse(fs.readFileSync(localPath, 'utf-8'))
-      if (Array.isArray(raw)) sources.push({ pools: raw })
+      if (Array.isArray(raw)) {sources.push({ pools: raw })}
     } catch {
       // ignore
     }
@@ -281,7 +283,7 @@ function listWebPoolSourcesForChain196(): { pools: any[]; defaultChainId?: numbe
   if (fs.existsSync(unifiedPath)) {
     try {
       const data = JSON.parse(fs.readFileSync(unifiedPath, 'utf-8')) as { pools?: any[] }
-      if (Array.isArray(data.pools)) sources.push({ pools: data.pools })
+      if (Array.isArray(data.pools)) {sources.push({ pools: data.pools })}
     } catch {
       // ignore
     }
@@ -291,7 +293,7 @@ function listWebPoolSourcesForChain196(): { pools: any[]; defaultChainId?: numbe
     try {
       const data = JSON.parse(fs.readFileSync(legacy196, 'utf-8')) as { pools?: any[] } | any[]
       const arr = Array.isArray(data) ? data : data?.pools
-      if (Array.isArray(arr) && arr.length > 0) sources.push({ pools: arr, defaultChainId: XLAYER_CHAIN_ID })
+      if (Array.isArray(arr) && arr.length > 0) {sources.push({ pools: arr, defaultChainId: XLAYER_CHAIN_ID })}
     } catch {
       // ignore
     }
@@ -300,11 +302,11 @@ function listWebPoolSourcesForChain196(): { pools: any[]; defaultChainId?: numbe
 }
 
 function poolBelongsToXLayer196(p: { chainId?: number; chain?: string }, defaultChainId?: number): boolean {
-  if (typeof p?.chainId === 'number') return p.chainId === XLAYER_CHAIN_ID
+  if (typeof p?.chainId === 'number') {return p.chainId === XLAYER_CHAIN_ID}
   const c = String(p?.chain ?? '')
     .toUpperCase()
     .replace(/-/g, '_')
-  if (c === 'X_LAYER' || c === 'XLAYER') return true
+  if (c === 'X_LAYER' || c === 'XLAYER') {return true}
   return defaultChainId === XLAYER_CHAIN_ID
 }
 
@@ -314,12 +316,12 @@ function collectFromPools196(): { chainId: number; address: string }[] {
   const chainId = XLAYER_CHAIN_ID
   for (const src of listWebPoolSourcesForChain196()) {
     for (const p of src.pools) {
-      if (!poolBelongsToXLayer196(p, src.defaultChainId)) continue
+      if (!poolBelongsToXLayer196(p, src.defaultChainId)) {continue}
       for (const token of [p.token0, p.token1]) {
-        if (!token || token.standard === 'NATIVE') continue
+        if (!token || token.standard === 'NATIVE') {continue}
         const address = (token.address ?? '').trim().toLowerCase()
-        if (!address || address === zeroLower || address === nativeLower) continue
-        if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+        if (!address || address === zeroLower || address === nativeLower) {continue}
+        if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
         entries.push({ chainId, address })
       }
     }
@@ -334,14 +336,14 @@ function mergeChain196WebPoolTokensIntoResult(
   const chainId = XLAYER_CHAIN_ID
   for (const src of listWebPoolSourcesForChain196()) {
     for (const p of src.pools) {
-      if (!poolBelongsToXLayer196(p, src.defaultChainId)) continue
+      if (!poolBelongsToXLayer196(p, src.defaultChainId)) {continue}
       for (const token of [p.token0, p.token1]) {
-        if (!token || token.standard === 'NATIVE') continue
+        if (!token || token.standard === 'NATIVE') {continue}
         const address = (token.address ?? '').trim().toLowerCase()
-        if (!address || address === zeroLower || address === nativeLower) continue
-        if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+        if (!address || address === zeroLower || address === nativeLower) {continue}
+        if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
         const key = toKey(chainId, address)
-        if (result[key]) continue
+        if (result[key]) {continue}
         result[key] = {
           decimals: typeof token.decimals === 'number' ? token.decimals : 18,
           symbol: (token.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
@@ -353,16 +355,31 @@ function mergeChain196WebPoolTokensIntoResult(
 }
 
 function getErrorMessage(err: unknown): string {
-  if (err instanceof Error) return err.message
+  if (err instanceof Error) {return err.message}
   return String(err)
+}
+
+type TokenInfoTriple = { decimals: number; symbol: string; name: string }
+
+async function callOptional<T>(fn: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+  try {
+    const value = await fn()
+    return { ok: true, value }
+  } catch (err) {
+    return { ok: false, error: getErrorMessage(err) }
+  }
 }
 
 async function fetchTokenInfoFromRpc(
   _chainId: number,
   address: string,
-  provider: ReturnType<typeof getRpcProviderByChainId>
-): Promise<{ ok: true; data: { decimals: number; symbol: string; name: string } } | { ok: false; error: string }> {
+  provider: ReturnType<typeof getRpcProviderByChainId>,
+  fallback?: TokenInfoTriple
+): Promise<{ ok: true; data: TokenInfoTriple; source: 'rpc' | 'fallback' | 'mixed' } | { ok: false; error: string }> {
   if (!provider || !address) {
+    if (fallback) {
+      return { ok: true, data: fallback, source: 'fallback' }
+    }
     return { ok: false, error: !provider ? 'no provider' : 'no address' }
   }
   try {
@@ -375,8 +392,39 @@ async function fetchTokenInfoFromRpc(
     const d = typeof decimals === 'number' ? decimals : (decimals as { toNumber?: () => number })?.toNumber?.() ?? 18
     const s = (symbol ?? '').toString().trim() || 'UNKNOWN'
     const n = (name ?? '').toString().trim() || 'Unknown Token'
-    return { ok: true, data: { decimals: d, symbol: s, name: n } }
+    return { ok: true, data: { decimals: d, symbol: s, name: n }, source: 'rpc' }
   } catch (err) {
+    // Fallback: attempt each field independently so partial ABI failures don't become hard fails.
+    const contract = new Contract(address, ERC20_ABI, provider)
+    const [decimalsRes, symbolRes, nameRes] = await Promise.all([
+      callOptional(() => contract.decimals()),
+      callOptional(() => contract.symbol()),
+      callOptional(() => contract.name()),
+    ])
+
+    const onchainDecimals =
+      decimalsRes.ok
+        ? typeof decimalsRes.value === 'number'
+          ? decimalsRes.value
+          : (decimalsRes.value as { toNumber?: () => number })?.toNumber?.()
+        : undefined
+    const onchainSymbol = symbolRes.ok ? (symbolRes.value ?? '').toString().trim() : ''
+    const onchainName = nameRes.ok ? (nameRes.value ?? '').toString().trim() : ''
+
+    const resolvedDecimals = Number.isFinite(onchainDecimals as number) ? Number(onchainDecimals) : fallback?.decimals ?? 18
+    const resolvedSymbol = onchainSymbol || fallback?.symbol || 'UNKNOWN'
+    const resolvedName = onchainName || fallback?.name || 'Unknown Token'
+
+    const hasOnchainField = decimalsRes.ok || symbolRes.ok || nameRes.ok
+    const hasFallback = !!fallback
+    if (hasOnchainField || hasFallback) {
+      return {
+        ok: true,
+        data: { decimals: resolvedDecimals, symbol: resolvedSymbol, name: resolvedName },
+        source: hasOnchainField && hasFallback ? 'mixed' : hasOnchainField ? 'rpc' : 'fallback',
+      }
+    }
+
     return { ok: false, error: getErrorMessage(err) }
   }
 }
@@ -402,69 +450,69 @@ async function reportMissing(): Promise<void> {
     for (const t of tokens) {
       const chainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)
       const address = (t.address ?? '').trim().toLowerCase()
-      if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       const key = toKey(chainId, address)
-      if (seen.has(key)) continue
+      if (seen.has(key)) {continue}
       seen.add(key)
       expectedEntries.push({ chainId, address })
     }
   }
   for (const e of collectFromChainAddresses()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromLocalTokens()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromLocalPools()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromUnifiedDataSource()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromStablecoins()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromForSupportedTokens()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromV2SubgraphData()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   for (const e of collectFromPools196()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     expectedEntries.push(e)
   }
   // rpcs.json 的 nativeCurrency（chainId_0x0000...）
   const rpcsData = collectFromRpcsJson()
   for (const key of Object.keys(rpcsData)) {
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     const [chainIdStr, address] = key.split('_')
     const chainId = parseInt(chainIdStr ?? '0', 10)
-    if (!isNaN(chainId) && address) expectedEntries.push({ chainId, address })
+    if (!isNaN(chainId) && address) {expectedEntries.push({ chainId, address })}
   }
 
   const outputPath = process.env.TOKEN_INFO_FROM_RPC_OUTPUT ?? DEFAULT_OUTPUT_FILE
@@ -473,7 +521,7 @@ async function reportMissing(): Promise<void> {
     try {
       const raw = fs.readFileSync(outputPath, 'utf-8')
       const data = JSON.parse(raw) as Record<string, unknown>
-      if (data && typeof data === 'object') currentKeys = new Set(Object.keys(data))
+      if (data && typeof data === 'object') {currentKeys = new Set(Object.keys(data))}
     } catch {
       // ignore
     }
@@ -482,7 +530,7 @@ async function reportMissing(): Promise<void> {
   const missing: { chainId: number; address: string }[] = []
   for (const e of expectedEntries) {
     const key = toKey(e.chainId, e.address)
-    if (!currentKeys.has(key)) missing.push(e)
+    if (!currentKeys.has(key)) {missing.push(e)}
   }
 
   const byChain = new Map<number, number>()
@@ -522,7 +570,7 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
     for (const t of tokens) {
       const chainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)
       const address = (t.address ?? '').trim().toLowerCase()
-      if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       const key = toKey(chainId, address)
       result[key] = {
         decimals: typeof t.decimals === 'number' ? t.decimals : 18,
@@ -536,12 +584,12 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
     const zeroLower = (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase()
     for (const [chain, tokens] of Object.entries(ERC20_ADDRESSES)) {
       const chainId = mapGraphqlChainToTradingApiChainId(chain as Chain)
-      if (chainId == null || typeof chainId !== 'number' || !tokens) continue
+      if (chainId == null || typeof chainId !== 'number' || !tokens) {continue}
       for (const [symbolKey, addr] of Object.entries(tokens)) {
         const address = (addr ?? '').trim().toLowerCase()
-        if (!address || address === nativeLower || address === zeroLower || !/^0x[a-f0-9]{40}$/i.test(address)) continue
+        if (!address || address === nativeLower || address === zeroLower || !/^0x[a-f0-9]{40}$/i.test(address)) {continue}
         const key = toKey(chainId, address)
-        if (result[key]) continue
+        if (result[key]) {continue}
         result[key] = { decimals: 18, symbol: symbolKey, name: symbolKey }
       }
     }
@@ -556,10 +604,10 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
         for (const t of arr) {
           const chainId = typeof t.chainId === 'number' ? t.chainId : undefined
           const address = (t.address ?? '').trim().toLowerCase()
-          if (chainId == null || !address || address === zeroLower || address === nativeLower) continue
-          if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+          if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
+          if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) continue
+          if (result[key]) {continue}
           result[key] = {
             decimals: typeof t.decimals === 'number' ? t.decimals : 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
@@ -584,14 +632,14 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
       if (Array.isArray(arr)) {
         for (const p of arr) {
           const chainId = typeof p.chainId === 'number' ? p.chainId : undefined
-          if (chainId == null) continue
+          if (chainId == null) {continue}
           for (const token of [p.token0, p.token1]) {
-            if (!token || token.standard === 'NATIVE') continue
+            if (!token || token.standard === 'NATIVE') {continue}
             const address = (token.address ?? '').trim().toLowerCase()
-            if (!address || address === zeroLower || address === nativeLower) continue
-            if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+            if (!address || address === zeroLower || address === nativeLower) {continue}
+            if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
             const key = toKey(chainId, address)
-            if (result[key]) continue
+            if (result[key]) {continue}
             result[key] = {
               decimals: typeof token.decimals === 'number' ? token.decimals : 18,
               symbol: (token.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
@@ -615,10 +663,10 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
         for (const t of arr) {
           const chainId = typeof t.chainId === 'number' ? t.chainId : undefined
           const address = (t.address ?? '').trim().toLowerCase()
-          if (chainId == null || !address || address === zeroLower || address === nativeLower) continue
-          if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+          if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
+          if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) continue
+          if (result[key]) {continue}
           result[key] = {
             decimals: typeof t.decimals === 'number' ? t.decimals : 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
@@ -640,10 +688,10 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
         for (const t of arr) {
           const chainId = typeof t.chainId === 'number' ? t.chainId : undefined
           const address = (t.address ?? '').trim().toLowerCase()
-          if (chainId == null || !address || address === zeroLower || address === nativeLower) continue
-          if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+          if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
+          if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) continue
+          if (result[key]) {continue}
           result[key] = {
             decimals: typeof t.decimals === 'number' ? t.decimals : 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
@@ -666,10 +714,10 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
           const chainId =
             typeof t.chainId === 'number' ? t.chainId : typeof t.chainId === 'string' ? parseInt(t.chainId, 10) : undefined
           const address = (t.address ?? '').trim().toLowerCase()
-          if (chainId == null || isNaN(chainId) || !address || address === zeroLower || address === nativeLower) continue
-          if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+          if (chainId == null || isNaN(chainId) || !address || address === zeroLower || address === nativeLower) {continue}
+          if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) continue
+          if (result[key]) {continue}
           result[key] = {
             decimals: 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
@@ -692,10 +740,10 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
         const chainId = 1
         for (const t of arr) {
           const address = (t.id ?? '').trim().toLowerCase()
-          if (!address || address === zeroLower || address === nativeLower) continue
-          if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+          if (!address || address === zeroLower || address === nativeLower) {continue}
+          if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) continue
+          if (result[key]) {continue}
           const dec = t.decimals != null ? (typeof t.decimals === 'number' ? t.decimals : parseInt(String(t.decimals), 10)) : 18
           result[key] = {
             decimals: Number.isNaN(dec) ? 18 : dec,
@@ -713,7 +761,7 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
   // rpcs.json 的 nativeCurrency（chainId + 0x0000 占位地址）
   const rpcsData = collectFromRpcsJson()
   for (const [key, info] of Object.entries(rpcsData)) {
-    if (!result[key]) result[key] = info
+    if (!result[key]) {result[key] = info}
   }
   return result
 }
@@ -728,7 +776,7 @@ async function generateFromListOnly(): Promise<void> {
   const result = await getListOnlyData()
   const outputPath = process.env.TOKEN_INFO_FROM_RPC_OUTPUT ?? DEFAULT_OUTPUT_FILE
   const outDir = path.dirname(outputPath)
-  if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true })
+  if (!fs.existsSync(outDir)) {fs.mkdirSync(outDir, { recursive: true })}
   fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
   console.log(`   Output: ${outputPath}`)
   console.log(`   Entries: ${Object.keys(result).length} (from list only, no RPC)`)
@@ -758,7 +806,7 @@ async function main(): Promise<void> {
     try {
       const raw = fs.readFileSync(outputPath, 'utf-8')
       const parsed = JSON.parse(raw) as Record<string, { decimals: number; symbol: string; name: string }>
-      if (parsed && typeof parsed === 'object') result = { ...parsed }
+      if (parsed && typeof parsed === 'object') {result = { ...parsed }}
     } catch (e) {
       console.error('❌ 读取现有 tokenInfoFromRpc.json 失败:', e instanceof Error ? e.message : e)
       process.exit(1)
@@ -794,9 +842,9 @@ async function main(): Promise<void> {
     for (const t of tokens) {
       const chainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)
       const address = (t.address ?? '').trim().toLowerCase()
-      if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) continue
+      if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       const key = toKey(chainId, address)
-      if (seen.has(key)) continue
+      if (seen.has(key)) {continue}
       seen.add(key)
       uniqueEntries.push({ chainId, address })
     }
@@ -808,7 +856,7 @@ async function main(): Promise<void> {
   let addedFromChainAddresses = 0
   for (const e of fromChainAddresses) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
     addedFromChainAddresses += 1
@@ -820,7 +868,7 @@ async function main(): Promise<void> {
   let addedFromLocalTokens = 0
   for (const e of fromLocalTokens) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
     addedFromLocalTokens += 1
@@ -832,7 +880,7 @@ async function main(): Promise<void> {
   let addedFromLocalPools = 0
   for (const e of fromLocalPools) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
     addedFromLocalPools += 1
@@ -842,31 +890,31 @@ async function main(): Promise<void> {
   }
   for (const e of collectFromUnifiedDataSource()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
   }
   for (const e of collectFromStablecoins()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
   }
   for (const e of collectFromForSupportedTokens()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
   }
   for (const e of collectFromV2SubgraphData()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
   }
   for (const e of collectFromPools196()) {
     const key = toKey(e.chainId, e.address)
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     uniqueEntries.push(e)
   }
@@ -896,7 +944,7 @@ async function main(): Promise<void> {
         }
       }
       const outDir = path.dirname(outputPath)
-      if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true })
+      if (!fs.existsSync(outDir)) {fs.mkdirSync(outDir, { recursive: true })}
       fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
       console.log(`   从 list 补齐: +${added} 条`)
       console.log(`   Output: ${outputPath}`)
@@ -909,36 +957,78 @@ async function main(): Promise<void> {
   }
   let done = 0
   let failed = 0
+  let fallbackOnly = 0
+  let fallbackMixed = 0
+  let skippedByNoProvider = 0
   const maxLoggedFailures = 5
   let loggedFailures = 0
 
-  for (let i = 0; i < entriesToFetch.length; i += CONCURRENCY) {
-    const batch = entriesToFetch.slice(i, i + CONCURRENCY)
-    const providerByChain = new Map<number, ReturnType<typeof getRpcProviderByChainId>>()
-    for (const { chainId } of batch) {
-      if (!providerByChain.has(chainId)) {
-        providerByChain.set(chainId, getRpcProviderByChainId(chainId))
+  // Build provider whitelist before processing batches (entry-level pre-filter).
+  const fallbackInfoByKey = await getListOnlyData()
+  const uniqueChainIds = Array.from(new Set(entriesToFetch.map((e) => e.chainId)))
+  const providerByChain = new Map<number, ReturnType<typeof getRpcProviderByChainId>>()
+  for (const chainId of uniqueChainIds) {
+    providerByChain.set(chainId, getRpcProviderByChainId(chainId))
+  }
+  const allowedChainIds = new Set<number>(
+    uniqueChainIds.filter((chainId) => !!providerByChain.get(chainId))
+  )
+  const disallowedChainIds = uniqueChainIds.filter((chainId) => !allowedChainIds.has(chainId))
+  if (disallowedChainIds.length > 0) {
+    console.log(`   RPC 白名单链过滤: 跳过无 provider 的链 ${disallowedChainIds.join(', ')}`)
+  }
+
+  const preFilteredEntries: { chainId: number; address: string }[] = []
+  for (const entry of entriesToFetch) {
+    if (allowedChainIds.has(entry.chainId)) {
+      preFilteredEntries.push(entry)
+      continue
+    }
+    const key = toKey(entry.chainId, entry.address)
+    const fallback = fallbackInfoByKey[key]
+    if (fallback) {
+      result[key] = fallback
+      done += 1
+      fallbackOnly += 1
+      skippedByNoProvider += 1
+    } else {
+      failed += 1
+      skippedByNoProvider += 1
+      if (loggedFailures < maxLoggedFailures) {
+        console.error(`   [fail] chainId=${entry.chainId} address=${entry.address} error=no provider (no fallback)`)
+        loggedFailures += 1
       }
     }
+  }
+  entriesToFetch = preFilteredEntries
+
+  for (let i = 0; i < entriesToFetch.length; i += CONCURRENCY) {
+    const batch = entriesToFetch.slice(i, i + CONCURRENCY)
     const outcomes = await Promise.all(
       batch.map(async ({ chainId, address }) => {
         const provider = providerByChain.get(chainId) ?? getRpcProviderByChainId(chainId)
-        const res = await fetchTokenInfoFromRpc(chainId, address, provider)
+        const key = toKey(chainId, address)
+        const fallback = fallbackInfoByKey[key]
+        const res = await fetchTokenInfoFromRpc(chainId, address, provider, fallback)
         if (res.ok) {
-          result[toKey(chainId, address)] = res.data
-          return { status: 'ok' as const }
+          result[key] = res.data
+          return { status: 'ok' as const, source: res.source }
         }
         if (loggedFailures < maxLoggedFailures) {
           console.error(`   [fail] chainId=${chainId} address=${address} error=${res.error}`)
           loggedFailures += 1
         }
-        return { status: 'fail' as const }
+        return { status: 'fail' as const, source: 'rpc' as const }
       })
     )
     done += outcomes.filter((o) => o.status === 'ok').length
     failed += outcomes.filter((o) => o.status === 'fail').length
+    fallbackOnly += outcomes.filter((o) => o.status === 'ok' && o.source === 'fallback').length
+    fallbackMixed += outcomes.filter((o) => o.status === 'ok' && o.source === 'mixed').length
     if ((i + CONCURRENCY) % 80 === 0 || i + CONCURRENCY >= entriesToFetch.length) {
-      console.log(`   Progress: ${Math.min(i + CONCURRENCY, entriesToFetch.length)}/${entriesToFetch.length} (ok: ${done}, fail: ${failed})`)
+      console.log(
+        `   Progress: ${Math.min(i + CONCURRENCY, entriesToFetch.length)}/${entriesToFetch.length} (ok: ${done}, fail: ${failed}, fallbackOnly: ${fallbackOnly}, fallbackMixed: ${fallbackMixed})`
+      )
     }
     if (i + CONCURRENCY < entriesToFetch.length) {
       await new Promise((r) => setTimeout(r, DELAY_MS_BETWEEN_BATCHES))
@@ -961,7 +1051,7 @@ async function main(): Promise<void> {
       console.error('   若需仅从 list 生成，请运行: yarn generate:token-info-from-list\n')
     } else {
       const outDir = path.dirname(outputPath)
-      if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true })
+      if (!fs.existsSync(outDir)) {fs.mkdirSync(outDir, { recursive: true })}
       fs.writeFileSync(outputPath, '{}', 'utf-8')
       console.log(`   Output: ${outputPath} (empty, 0 entries)`)
     }
@@ -973,7 +1063,9 @@ async function main(): Promise<void> {
   }
   fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
   console.log(`   Output: ${outputPath}`)
-  console.log(`   Entries: ${entryCount} (failed: ${failed})`)
+  console.log(
+    `   Entries: ${entryCount} (failed: ${failed}, fallbackOnly: ${fallbackOnly}, fallbackMixed: ${fallbackMixed}, skippedNoProvider: ${skippedByNoProvider})`
+  )
   console.log('\n✅ Done. 运行时 getTokenInfo 将优先使用此文件。\n')
 }
 

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { InMemoryCache, Resolvers } from '@apollo/client'
+import { InMemoryCache } from '@apollo/client'
 import type { EnhancedStore, PreloadedState } from '@reduxjs/toolkit'
 import { configureStore } from '@reduxjs/toolkit'
 import {
@@ -11,21 +11,27 @@ import {
   RenderResult,
 } from '@testing-library/react-native'
 import { ParsedQs } from 'qs'
-import { PropsWithChildren } from 'react'
+import { type PropsWithChildren, type ReactElement } from 'react'
 import { Provider as ReduxProvider } from 'react-redux'
-import { TamaguiProvider as OGTamaguiProvider, TamaguiProviderProps } from 'ui/src'
+// Import Tamagui from `tamagui`, not `ui/src`. The `ui/src` barrel re-exports Unicon → `@shopify/react-native-skia`
+// (ESM in node_modules); Jest does not transform it → "Cannot use import statement outside a module".
+import { TamaguiProvider as OGTamaguiProvider, type TamaguiProviderProps } from 'tamagui'
 import { config } from 'ui/src/tamagui.config'
 import { UrlContext } from 'uniswap/src/contexts/UrlContext'
 import { SharedPersistQueryClientProvider } from 'uniswap/src/data/apiClients/SharedPersistQueryClientProvider'
 import 'uniswap/src/i18n'
+import type { Resolvers } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniswapState, uniswapReducer } from 'uniswap/src/state/uniswapReducer'
+import { flushAsyncQueryUpdates } from 'uniswap/src/test/flushAsyncQueryUpdates'
 import { AutoMockedApolloProvider } from 'uniswap/src/test/mocks'
+import { TestUniswapProvider } from 'uniswap/src/test/TestUniswapProvider'
 
 // This type extends the default options for render from RTL, as well
 // as allows the user to specify other things such as initialState, store.
 type ExtendedRenderOptions = RenderOptions & {
   cache?: InMemoryCache
-  resolvers?: Resolvers
+  /** Shallow-merged with default schema mocks inside {@link AutoMockedApolloProvider} (`mergeResolvers`). */
+  resolvers?: Partial<Resolvers>
   preloadedState?: PreloadedState<UniswapState>
   store?: EnhancedStore<UniswapState>
 }
@@ -38,7 +44,7 @@ type ExtendedRenderOptions = RenderOptions & {
  * @returns `ui` wrapped with providers
  */
 export function renderWithProviders(
-  ui: React.ReactElement,
+  ui: ReactElement,
   {
     cache,
     resolvers,
@@ -68,11 +74,25 @@ export function renderWithProviders(
   return { store, ...RNRender(ui, { wrapper: Wrapper, ...renderOptions }) }
 }
 
+/**
+ * Same as {@link renderWithProviders}, then {@link flushAsyncQueryUpdates} so Apollo / React Query /
+ * Tamagui async work settles before assertions (mirrors `apps/web` `renderAndFlush` +
+ * `flushProviderAsyncState`).
+ */
+export async function renderWithProvidersAndFlush(
+  ui: ReactElement,
+  options?: ExtendedRenderOptions,
+): Promise<ReturnType<typeof renderWithProviders>> {
+  const result = renderWithProviders(ui, options)
+  await flushAsyncQueryUpdates()
+  return result
+}
+
 // This type extends the default options for render from RTL, as well
 // as allows the user to specify other things such as initialState, store.
 type ExtendedRenderHookOptions<P> = RenderHookOptions<P> & {
   cache?: InMemoryCache
-  resolvers?: Resolvers
+  resolvers?: Partial<Resolvers>
   preloadedState?: PreloadedState<UniswapState>
   store?: EnhancedStore<UniswapState>
 }
@@ -125,7 +145,9 @@ export function renderHookWithProviders<P extends any[], R>(
     return (
       <AutoMockedApolloProvider cache={cache} resolvers={resolvers}>
         <ReduxProvider store={store}>
-          <SharedUniswapProvider>{children}</SharedUniswapProvider>
+          <TestUniswapProvider>
+            <SharedUniswapProvider>{children}</SharedUniswapProvider>
+          </TestUniswapProvider>
         </ReduxProvider>
       </AutoMockedApolloProvider>
     )
@@ -146,6 +168,7 @@ export function renderHookWithProviders<P extends any[], R>(
   }
 }
 
+/** Url / React Query / Tamagui shell; wrapped by {@link TestUniswapProvider} for `useUniswapContext`. */
 function SharedUniswapProvider({ children }: Pick<TamaguiProviderProps, 'children'>): JSX.Element {
   return (
     <UrlContext.Provider value={{ useParsedQueryString: () => ({}) as ParsedQs, usePathname: () => '' }}>

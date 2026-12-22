@@ -37,6 +37,7 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { TokenWarningCard } from 'uniswap/src/features/tokens/TokenWarningCard'
 import TokenWarningModal from 'uniswap/src/features/tokens/TokenWarningModal'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { areCurrenciesEqual, currencyId } from 'uniswap/src/utils/currencyId'
 import { addressesAreEquivalent } from 'utils/addressesAreEquivalent'
 import { getInitialLogoUrl } from 'utils/getInitialLogoURL'
@@ -233,12 +234,11 @@ export default function TokenDetails() {
           </Flex>
           <TokenDescription />
         </RightPanel>
-        <MobileBottomBar hide={isTouchDevice && scrollDirection === ScrollDirection.DOWN}>
-          {/* TODO(WEB-4800): data-testid is not passed to ui/src elements when animation is set */}
-          {/* Remove this extra div when WEB-4800 is fixed */}
-          <Flex data-testid="tdp-mobile-bottom-bar">
-            <TDPActionTabs />
-          </Flex>
+        <MobileBottomBar
+          hide={isTouchDevice && scrollDirection === ScrollDirection.DOWN}
+          testID={TestID.TokenDetailsMobileBottomBar}
+        >
+          <TDPActionTabs />
         </MobileBottomBar>
       </TokenDetailsLayout>
     </TDPAnalytics>

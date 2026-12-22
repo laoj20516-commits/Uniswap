@@ -19,7 +19,7 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 type Maybe<T> = T | null | undefined
@@ -106,7 +106,7 @@ export function* refetchGQLQueriesViaBackendPollVariant({
 
   // Log how many iterations it took to get the balances, and the currencyIds that were being compared
   if (i >= 10) {
-    logger.info('refetchGQLQueriesSaga', 'refetchGQLQueries', 'Large balance freshness lag', {
+    getLogger().info('refetchGQLQueriesSaga', 'refetchGQLQueries', 'Large balance freshness lag', {
       iterations: i,
       startingBalances: currencyIdToStartingBalance,
       lastUpdatedBalances,
@@ -149,7 +149,7 @@ function readBalancesFromCache({
   })
 
   if (!cachedBalancesData) {
-    logger.info('refetchGQLQueriesSaga', 'readBalancesFromCache', 'No cached balances data', {
+    getLogger().info('refetchGQLQueriesSaga', 'readBalancesFromCache', 'No cached balances data', {
       currencyIds: currencyIdsToUpdate,
     })
   }

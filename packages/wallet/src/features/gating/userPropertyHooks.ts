@@ -4,7 +4,7 @@ import { useENSName } from 'uniswap/src/features/ens/api'
 import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useActiveAccount } from 'wallet/src/features/wallet/hooks'
 
 export function useGatingUserPropertyUsernames(): void {
@@ -28,7 +28,7 @@ export function useGatingUserPropertyUsernames(): void {
           },
         })
         .catch((error) => {
-          logger.warn(
+          getLogger().warn(
             'userPropertyHooks',
             'useGatingUserPropertyUsernames',
             'Failed to set usernames for gating',

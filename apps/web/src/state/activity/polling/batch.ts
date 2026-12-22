@@ -6,7 +6,7 @@ import { OnActivityUpdate } from 'state/activity/types'
 import { usePendingTransactions } from 'state/transactions/hooks'
 import { PendingTransactionDetails } from 'state/transactions/types'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 
 type PendingBatchDetails = Required<Pick<PendingTransactionDetails, 'batchInfo'>> &
@@ -96,7 +96,7 @@ export function usePollPendingBatchTransactions(onActivityUpdate: OnActivityUpda
           (FAILURE_COUNT_MAP[transaction.batchInfo.batchId] ?? 0) + 1
         if (FAILURE_COUNT_MAP[transaction.batchInfo.batchId] >= FAILURE_COUNT_THRESHOLD) {
           const connectorId = transaction.batchInfo.connectorId
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'batch.ts', function: 'pollAllPendingBatches' },
             extra: { connectorId },
           })

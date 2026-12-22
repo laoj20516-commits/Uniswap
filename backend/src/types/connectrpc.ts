@@ -47,6 +47,8 @@ import type {
 import type {
   GetPairRequest,
   GetPairResponse,
+  GetPoolRequest,
+  GetPoolResponse,
   GetPositionRequest,
   GetPositionResponse,
   GetRewardsRequest,
@@ -80,6 +82,8 @@ export type { ExploreStatsResponse };
 export type { ExportSeedPhraseResponse };
 export type { GetPairRequest };
 export type { GetPairResponse };
+export type { GetPoolRequest };
+export type { GetPoolResponse };
 export type { GetPositionRequest };
 export type { GetPositionResponse };
 export type { GetRewardsRequest };

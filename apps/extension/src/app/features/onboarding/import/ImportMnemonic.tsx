@@ -1,5 +1,5 @@
 import { wordlists } from '@ethersproject/wordlists'
-import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useState, type ElementRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   NativeSyntheticEvent,
@@ -24,7 +24,7 @@ import { EditAccountAction, editAccountActions } from 'wallet/src/features/walle
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 import { isValidMnemonicWord, validateMnemonic } from 'wallet/src/utils/mnemonics'
 
-const inputRefs: Array<Input | null> = Array(24).fill(null)
+const inputRefs: Array<ElementRef<typeof Input> | null> = Array(24).fill(null)
 
 export function ImportMnemonic(): JSX.Element {
   const { t } = useTranslation()
@@ -275,7 +275,7 @@ export function ImportMnemonic(): JSX.Element {
 }
 
 const RecoveryPhraseWord = forwardRef<
-  Input,
+  ElementRef<typeof Input>,
   {
     word: string
     index: number

@@ -15,6 +15,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { SearchResultType, TokenSearchResult } from 'uniswap/src/features/search/SearchResult'
+import { Address } from 'viem'
 
 function tokenStatsToTokenSearchResult(token: Maybe<TokenRankingsStat>): TokenSearchResult | null {
   if (!token) {
@@ -31,7 +32,7 @@ function tokenStatsToTokenSearchResult(token: Maybe<TokenRankingsStat>): TokenSe
   return {
     type: SearchResultType.Token,
     chainId,
-    address: address ?? null,
+    address: (address as Address | null) ?? null,
     name,
     symbol,
     logoUrl: logo ?? null,

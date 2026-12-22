@@ -1,0 +1,377 @@
+diff --git a/dist/esm/src/utils/ThemeUtil.js b/dist/esm/src/utils/ThemeUtil.js
+index 2f0d2369c6ddba4a27ec0ed52b9a51a094fb81b6..4e448b79256b702dffb8c1c45ca73e8404759702 100644
+--- a/dist/esm/src/utils/ThemeUtil.js
++++ b/dist/esm/src/utils/ThemeUtil.js
+@@ -1,5 +1,10 @@
+ import { css, unsafeCSS } from 'lit';
+ import { getW3mThemeVariables } from '@reown/appkit-common';
++/** Optional overrides from dapp `ThemeController.setThemeVariables` (Uniswap: interface tokens). */
++function wuiVar(themeVariables, key, fallback) {
++    const v = themeVariables?.[key];
++    return unsafeCSS(v != null && v !== '' ? v : fallback);
++}
+ let themeTag = undefined;
+ let darkModeTag = undefined;
+ let lightModeTag = undefined;
+@@ -226,10 +231,10 @@ function createRootStyles(themeVariables) {
+ 
+         --wui-color-inherit: inherit;
+ 
+-        --wui-color-inverse-100: #fff;
+-        --wui-color-inverse-000: #000;
++        --wui-color-inverse-100: ${wuiVar(themeVariables, '--wui-color-inverse-100', '#fff')};
++        --wui-color-inverse-000: ${wuiVar(themeVariables, '--wui-color-inverse-000', '#000')};
+ 
+-        --wui-cover: rgba(20, 20, 20, 0.8);
++        --wui-cover: ${wuiVar(themeVariables, '--wui-cover', 'rgba(20, 20, 20, 0.8)')};
+ 
+         --wui-color-modal-bg: var(--wui-color-modal-bg-base);
+ 
+@@ -528,76 +533,76 @@ function createRootStyles(themeVariables) {
+         --w3m-accent: ${unsafeCSS(getW3mThemeVariables(themeVariables, 'dark')['--w3m-accent'])};
+         --w3m-default: #fff;
+ 
+-        --wui-color-modal-bg-base: ${unsafeCSS(getW3mThemeVariables(themeVariables, 'dark')['--w3m-background'])};
++        --wui-color-modal-bg-base: ${wuiVar(themeVariables, '--wui-color-modal-bg-base', getW3mThemeVariables(themeVariables, 'dark')['--w3m-background'])};
+         --wui-color-accent-base-100: var(--w3m-accent);
+ 
+-        --wui-color-blueberry-100: hsla(230, 100%, 67%, 1);
+-        --wui-color-blueberry-090: hsla(231, 76%, 61%, 1);
+-        --wui-color-blueberry-080: hsla(230, 59%, 55%, 1);
+-        --wui-color-blueberry-050: hsla(231, 100%, 70%, 0.1);
+-
+-        --wui-color-fg-100: #e4e7e7;
+-        --wui-color-fg-125: #d0d5d5;
+-        --wui-color-fg-150: #a8b1b1;
+-        --wui-color-fg-175: #a8b0b0;
+-        --wui-color-fg-200: #949e9e;
+-        --wui-color-fg-225: #868f8f;
+-        --wui-color-fg-250: #788080;
+-        --wui-color-fg-275: #788181;
+-        --wui-color-fg-300: #6e7777;
+-        --wui-color-fg-325: #9a9a9a;
+-        --wui-color-fg-350: #363636;
+-
+-        --wui-color-bg-100: #141414;
+-        --wui-color-bg-125: #191a1a;
+-        --wui-color-bg-150: #1e1f1f;
+-        --wui-color-bg-175: #222525;
+-        --wui-color-bg-200: #272a2a;
+-        --wui-color-bg-225: #2c3030;
+-        --wui-color-bg-250: #313535;
+-        --wui-color-bg-275: #363b3b;
+-        --wui-color-bg-300: #3b4040;
+-        --wui-color-bg-325: #252525;
+-        --wui-color-bg-350: #ffffff;
+-
+-        --wui-color-success-base-100: #26d962;
+-        --wui-color-success-base-125: #30a46b;
+-
+-        --wui-color-warning-base-100: #f3a13f;
+-
+-        --wui-color-error-base-100: #f25a67;
+-        --wui-color-error-base-125: #df4a34;
+-
+-        --wui-color-blue-base-100: rgba(102, 125, 255, 1);
+-        --wui-color-blue-base-90: rgba(102, 125, 255, 0.9);
+-
+-        --wui-color-success-glass-001: rgba(38, 217, 98, 0.01);
+-        --wui-color-success-glass-002: rgba(38, 217, 98, 0.02);
+-        --wui-color-success-glass-005: rgba(38, 217, 98, 0.05);
+-        --wui-color-success-glass-010: rgba(38, 217, 98, 0.1);
+-        --wui-color-success-glass-015: rgba(38, 217, 98, 0.15);
+-        --wui-color-success-glass-020: rgba(38, 217, 98, 0.2);
+-        --wui-color-success-glass-025: rgba(38, 217, 98, 0.25);
+-        --wui-color-success-glass-030: rgba(38, 217, 98, 0.3);
+-        --wui-color-success-glass-060: rgba(38, 217, 98, 0.6);
+-        --wui-color-success-glass-080: rgba(38, 217, 98, 0.8);
+-
+-        --wui-color-success-glass-reown-020: rgba(48, 164, 107, 0.2);
+-
+-        --wui-color-warning-glass-reown-020: rgba(243, 161, 63, 0.2);
+-
+-        --wui-color-error-glass-001: rgba(242, 90, 103, 0.01);
+-        --wui-color-error-glass-002: rgba(242, 90, 103, 0.02);
+-        --wui-color-error-glass-005: rgba(242, 90, 103, 0.05);
+-        --wui-color-error-glass-010: rgba(242, 90, 103, 0.1);
+-        --wui-color-error-glass-015: rgba(242, 90, 103, 0.15);
+-        --wui-color-error-glass-020: rgba(242, 90, 103, 0.2);
+-        --wui-color-error-glass-025: rgba(242, 90, 103, 0.25);
+-        --wui-color-error-glass-030: rgba(242, 90, 103, 0.3);
+-        --wui-color-error-glass-060: rgba(242, 90, 103, 0.6);
+-        --wui-color-error-glass-080: rgba(242, 90, 103, 0.8);
+-
+-        --wui-color-error-glass-reown-020: rgba(223, 74, 52, 0.2);
++        --wui-color-blueberry-100: ${wuiVar(themeVariables, '--wui-color-blueberry-100', 'hsla(230, 100%, 67%, 1)')};
++        --wui-color-blueberry-090: ${wuiVar(themeVariables, '--wui-color-blueberry-090', 'hsla(231, 76%, 61%, 1)')};
++        --wui-color-blueberry-080: ${wuiVar(themeVariables, '--wui-color-blueberry-080', 'hsla(230, 59%, 55%, 1)')};
++        --wui-color-blueberry-050: ${wuiVar(themeVariables, '--wui-color-blueberry-050', 'hsla(231, 100%, 70%, 0.1)')};
++
++        --wui-color-fg-100: ${wuiVar(themeVariables, '--wui-color-fg-100', '#e4e7e7')};
++        --wui-color-fg-125: ${wuiVar(themeVariables, '--wui-color-fg-125', '#d0d5d5')};
++        --wui-color-fg-150: ${wuiVar(themeVariables, '--wui-color-fg-150', '#a8b1b1')};
++        --wui-color-fg-175: ${wuiVar(themeVariables, '--wui-color-fg-175', '#a8b0b0')};
++        --wui-color-fg-200: ${wuiVar(themeVariables, '--wui-color-fg-200', '#949e9e')};
++        --wui-color-fg-225: ${wuiVar(themeVariables, '--wui-color-fg-225', '#868f8f')};
++        --wui-color-fg-250: ${wuiVar(themeVariables, '--wui-color-fg-250', '#788080')};
++        --wui-color-fg-275: ${wuiVar(themeVariables, '--wui-color-fg-275', '#788181')};
++        --wui-color-fg-300: ${wuiVar(themeVariables, '--wui-color-fg-300', '#6e7777')};
++        --wui-color-fg-325: ${wuiVar(themeVariables, '--wui-color-fg-325', '#9a9a9a')};
++        --wui-color-fg-350: ${wuiVar(themeVariables, '--wui-color-fg-350', '#363636')};
++
++        --wui-color-bg-100: ${wuiVar(themeVariables, '--wui-color-bg-100', '#141414')};
++        --wui-color-bg-125: ${wuiVar(themeVariables, '--wui-color-bg-125', '#191a1a')};
++        --wui-color-bg-150: ${wuiVar(themeVariables, '--wui-color-bg-150', '#1e1f1f')};
++        --wui-color-bg-175: ${wuiVar(themeVariables, '--wui-color-bg-175', '#222525')};
++        --wui-color-bg-200: ${wuiVar(themeVariables, '--wui-color-bg-200', '#272a2a')};
++        --wui-color-bg-225: ${wuiVar(themeVariables, '--wui-color-bg-225', '#2c3030')};
++        --wui-color-bg-250: ${wuiVar(themeVariables, '--wui-color-bg-250', '#313535')};
++        --wui-color-bg-275: ${wuiVar(themeVariables, '--wui-color-bg-275', '#363b3b')};
++        --wui-color-bg-300: ${wuiVar(themeVariables, '--wui-color-bg-300', '#3b4040')};
++        --wui-color-bg-325: ${wuiVar(themeVariables, '--wui-color-bg-325', '#252525')};
++        --wui-color-bg-350: ${wuiVar(themeVariables, '--wui-color-bg-350', '#ffffff')};
++
++        --wui-color-success-base-100: ${wuiVar(themeVariables, '--wui-color-success-base-100', '#26d962')};
++        --wui-color-success-base-125: ${wuiVar(themeVariables, '--wui-color-success-base-125', '#30a46b')};
++
++        --wui-color-warning-base-100: ${wuiVar(themeVariables, '--wui-color-warning-base-100', '#f3a13f')};
++
++        --wui-color-error-base-100: ${wuiVar(themeVariables, '--wui-color-error-base-100', '#f25a67')};
++        --wui-color-error-base-125: ${wuiVar(themeVariables, '--wui-color-error-base-125', '#df4a34')};
++
++        --wui-color-blue-base-100: ${wuiVar(themeVariables, '--wui-color-blue-base-100', 'rgba(102, 125, 255, 1)')};
++        --wui-color-blue-base-90: ${wuiVar(themeVariables, '--wui-color-blue-base-90', 'rgba(102, 125, 255, 0.9)')};
++
++        --wui-color-success-glass-001: ${wuiVar(themeVariables, '--wui-color-success-glass-001', 'rgba(38, 217, 98, 0.01)')};
++        --wui-color-success-glass-002: ${wuiVar(themeVariables, '--wui-color-success-glass-002', 'rgba(38, 217, 98, 0.02)')};
++        --wui-color-success-glass-005: ${wuiVar(themeVariables, '--wui-color-success-glass-005', 'rgba(38, 217, 98, 0.05)')};
++        --wui-color-success-glass-010: ${wuiVar(themeVariables, '--wui-color-success-glass-010', 'rgba(38, 217, 98, 0.1)')};
++        --wui-color-success-glass-015: ${wuiVar(themeVariables, '--wui-color-success-glass-015', 'rgba(38, 217, 98, 0.15)')};
++        --wui-color-success-glass-020: ${wuiVar(themeVariables, '--wui-color-success-glass-020', 'rgba(38, 217, 98, 0.2)')};
++        --wui-color-success-glass-025: ${wuiVar(themeVariables, '--wui-color-success-glass-025', 'rgba(38, 217, 98, 0.25)')};
++        --wui-color-success-glass-030: ${wuiVar(themeVariables, '--wui-color-success-glass-030', 'rgba(38, 217, 98, 0.3)')};
++        --wui-color-success-glass-060: ${wuiVar(themeVariables, '--wui-color-success-glass-060', 'rgba(38, 217, 98, 0.6)')};
++        --wui-color-success-glass-080: ${wuiVar(themeVariables, '--wui-color-success-glass-080', 'rgba(38, 217, 98, 0.8)')};
++
++        --wui-color-success-glass-reown-020: ${wuiVar(themeVariables, '--wui-color-success-glass-reown-020', 'rgba(48, 164, 107, 0.2)')};
++
++        --wui-color-warning-glass-reown-020: ${wuiVar(themeVariables, '--wui-color-warning-glass-reown-020', 'rgba(243, 161, 63, 0.2)')};
++
++        --wui-color-error-glass-001: ${wuiVar(themeVariables, '--wui-color-error-glass-001', 'rgba(242, 90, 103, 0.01)')};
++        --wui-color-error-glass-002: ${wuiVar(themeVariables, '--wui-color-error-glass-002', 'rgba(242, 90, 103, 0.02)')};
++        --wui-color-error-glass-005: ${wuiVar(themeVariables, '--wui-color-error-glass-005', 'rgba(242, 90, 103, 0.05)')};
++        --wui-color-error-glass-010: ${wuiVar(themeVariables, '--wui-color-error-glass-010', 'rgba(242, 90, 103, 0.1)')};
++        --wui-color-error-glass-015: ${wuiVar(themeVariables, '--wui-color-error-glass-015', 'rgba(242, 90, 103, 0.15)')};
++        --wui-color-error-glass-020: ${wuiVar(themeVariables, '--wui-color-error-glass-020', 'rgba(242, 90, 103, 0.2)')};
++        --wui-color-error-glass-025: ${wuiVar(themeVariables, '--wui-color-error-glass-025', 'rgba(242, 90, 103, 0.25)')};
++        --wui-color-error-glass-030: ${wuiVar(themeVariables, '--wui-color-error-glass-030', 'rgba(242, 90, 103, 0.3)')};
++        --wui-color-error-glass-060: ${wuiVar(themeVariables, '--wui-color-error-glass-060', 'rgba(242, 90, 103, 0.6)')};
++        --wui-color-error-glass-080: ${wuiVar(themeVariables, '--wui-color-error-glass-080', 'rgba(242, 90, 103, 0.8)')};
++
++        --wui-color-error-glass-reown-020: ${wuiVar(themeVariables, '--wui-color-error-glass-reown-020', 'rgba(223, 74, 52, 0.2)')};
+ 
+         --wui-color-gray-glass-001: rgba(255, 255, 255, 0.01);
+         --wui-color-gray-glass-002: rgba(255, 255, 255, 0.02);
+@@ -613,20 +618,20 @@ function createRootStyles(themeVariables) {
+ 
+         --wui-color-dark-glass-100: rgba(42, 42, 42, 1);
+ 
+-        --wui-icon-box-bg-error-base-100: #3c2426;
+-        --wui-icon-box-bg-blue-base-100: #20303f;
+-        --wui-icon-box-bg-success-base-100: #1f3a28;
+-        --wui-icon-box-bg-inverse-base-100: #243240;
++        --wui-icon-box-bg-error-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-error-base-100', '#3c2426')};
++        --wui-icon-box-bg-blue-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-blue-base-100', '#20303f')};
++        --wui-icon-box-bg-success-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-success-base-100', '#1f3a28')};
++        --wui-icon-box-bg-inverse-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-inverse-base-100', '#243240')};
+ 
+-        --wui-all-wallets-bg-100: #222b35;
++        --wui-all-wallets-bg-100: ${wuiVar(themeVariables, '--wui-all-wallets-bg-100', '#222b35')};
+ 
+-        --wui-avatar-border-base: #252525;
++        --wui-avatar-border-base: ${wuiVar(themeVariables, '--wui-avatar-border-base', '#252525')};
+ 
+-        --wui-thumbnail-border-base: #252525;
++        --wui-thumbnail-border-base: ${wuiVar(themeVariables, '--wui-thumbnail-border-base', '#252525')};
+ 
+         --wui-wallet-button-bg-base: var(--wui-color-bg-125);
+ 
+-        --w3m-card-embedded-shadow-color: rgb(17 17 18 / 25%);
++        --w3m-card-embedded-shadow-color: ${wuiVar(themeVariables, '--w3m-card-embedded-shadow-color', 'rgb(17 17 18 / 25%)')};
+       }
+     `,
+         dark: css `
+@@ -635,86 +640,86 @@ function createRootStyles(themeVariables) {
+         --w3m-accent: ${unsafeCSS(getW3mThemeVariables(themeVariables, 'light')['--w3m-accent'])};
+         --w3m-default: #000;
+ 
+-        --wui-color-modal-bg-base: ${unsafeCSS(getW3mThemeVariables(themeVariables, 'light')['--w3m-background'])};
++        --wui-color-modal-bg-base: ${wuiVar(themeVariables, '--wui-color-modal-bg-base', getW3mThemeVariables(themeVariables, 'light')['--w3m-background'])};
+         --wui-color-accent-base-100: var(--w3m-accent);
+ 
+-        --wui-color-blueberry-100: hsla(231, 100%, 70%, 1);
+-        --wui-color-blueberry-090: hsla(231, 97%, 72%, 1);
+-        --wui-color-blueberry-080: hsla(231, 92%, 74%, 1);
+-
+-        --wui-color-fg-100: #141414;
+-        --wui-color-fg-125: #2d3131;
+-        --wui-color-fg-150: #474d4d;
+-        --wui-color-fg-175: #636d6d;
+-        --wui-color-fg-200: #798686;
+-        --wui-color-fg-225: #828f8f;
+-        --wui-color-fg-250: #8b9797;
+-        --wui-color-fg-275: #95a0a0;
+-        --wui-color-fg-300: #9ea9a9;
+-        --wui-color-fg-325: #9a9a9a;
+-        --wui-color-fg-350: #d0d0d0;
+-
+-        --wui-color-bg-100: #ffffff;
+-        --wui-color-bg-125: #f5fafa;
+-        --wui-color-bg-150: #f3f8f8;
+-        --wui-color-bg-175: #eef4f4;
+-        --wui-color-bg-200: #eaf1f1;
+-        --wui-color-bg-225: #e5eded;
+-        --wui-color-bg-250: #e1e9e9;
+-        --wui-color-bg-275: #dce7e7;
+-        --wui-color-bg-300: #d8e3e3;
+-        --wui-color-bg-325: #f3f3f3;
+-        --wui-color-bg-350: #202020;
+-
+-        --wui-color-success-base-100: #26b562;
+-        --wui-color-success-base-125: #30a46b;
+-
+-        --wui-color-warning-base-100: #f3a13f;
+-
+-        --wui-color-error-base-100: #f05142;
+-        --wui-color-error-base-125: #df4a34;
+-
+-        --wui-color-blue-base-100: rgba(102, 125, 255, 1);
+-        --wui-color-blue-base-90: rgba(102, 125, 255, 0.9);
+-
+-        --wui-color-success-glass-001: rgba(38, 181, 98, 0.01);
+-        --wui-color-success-glass-002: rgba(38, 181, 98, 0.02);
+-        --wui-color-success-glass-005: rgba(38, 181, 98, 0.05);
+-        --wui-color-success-glass-010: rgba(38, 181, 98, 0.1);
+-        --wui-color-success-glass-015: rgba(38, 181, 98, 0.15);
+-        --wui-color-success-glass-020: rgba(38, 181, 98, 0.2);
+-        --wui-color-success-glass-025: rgba(38, 181, 98, 0.25);
+-        --wui-color-success-glass-030: rgba(38, 181, 98, 0.3);
+-        --wui-color-success-glass-060: rgba(38, 181, 98, 0.6);
+-        --wui-color-success-glass-080: rgba(38, 181, 98, 0.8);
+-
+-        --wui-color-success-glass-reown-020: rgba(48, 164, 107, 0.2);
+-
+-        --wui-color-warning-glass-reown-020: rgba(243, 161, 63, 0.2);
+-
+-        --wui-color-error-glass-001: rgba(240, 81, 66, 0.01);
+-        --wui-color-error-glass-002: rgba(240, 81, 66, 0.02);
+-        --wui-color-error-glass-005: rgba(240, 81, 66, 0.05);
+-        --wui-color-error-glass-010: rgba(240, 81, 66, 0.1);
+-        --wui-color-error-glass-015: rgba(240, 81, 66, 0.15);
+-        --wui-color-error-glass-020: rgba(240, 81, 66, 0.2);
+-        --wui-color-error-glass-025: rgba(240, 81, 66, 0.25);
+-        --wui-color-error-glass-030: rgba(240, 81, 66, 0.3);
+-        --wui-color-error-glass-060: rgba(240, 81, 66, 0.6);
+-        --wui-color-error-glass-080: rgba(240, 81, 66, 0.8);
+-
+-        --wui-color-error-glass-reown-020: rgba(223, 74, 52, 0.2);
+-
+-        --wui-icon-box-bg-error-base-100: #f4dfdd;
+-        --wui-icon-box-bg-blue-base-100: #d9ecfb;
+-        --wui-icon-box-bg-success-base-100: #daf0e4;
+-        --wui-icon-box-bg-inverse-base-100: #dcecfc;
+-
+-        --wui-all-wallets-bg-100: #e8f1fa;
+-
+-        --wui-avatar-border-base: #f3f4f4;
+-
+-        --wui-thumbnail-border-base: #eaefef;
++        --wui-color-blueberry-100: ${wuiVar(themeVariables, '--wui-color-blueberry-100', 'hsla(231, 100%, 70%, 1)')};
++        --wui-color-blueberry-090: ${wuiVar(themeVariables, '--wui-color-blueberry-090', 'hsla(231, 97%, 72%, 1)')};
++        --wui-color-blueberry-080: ${wuiVar(themeVariables, '--wui-color-blueberry-080', 'hsla(231, 92%, 74%, 1)')};
++
++        --wui-color-fg-100: ${wuiVar(themeVariables, '--wui-color-fg-100', '#141414')};
++        --wui-color-fg-125: ${wuiVar(themeVariables, '--wui-color-fg-125', '#2d3131')};
++        --wui-color-fg-150: ${wuiVar(themeVariables, '--wui-color-fg-150', '#474d4d')};
++        --wui-color-fg-175: ${wuiVar(themeVariables, '--wui-color-fg-175', '#636d6d')};
++        --wui-color-fg-200: ${wuiVar(themeVariables, '--wui-color-fg-200', '#798686')};
++        --wui-color-fg-225: ${wuiVar(themeVariables, '--wui-color-fg-225', '#828f8f')};
++        --wui-color-fg-250: ${wuiVar(themeVariables, '--wui-color-fg-250', '#8b9797')};
++        --wui-color-fg-275: ${wuiVar(themeVariables, '--wui-color-fg-275', '#95a0a0')};
++        --wui-color-fg-300: ${wuiVar(themeVariables, '--wui-color-fg-300', '#9ea9a9')};
++        --wui-color-fg-325: ${wuiVar(themeVariables, '--wui-color-fg-325', '#9a9a9a')};
++        --wui-color-fg-350: ${wuiVar(themeVariables, '--wui-color-fg-350', '#d0d0d0')};
++
++        --wui-color-bg-100: ${wuiVar(themeVariables, '--wui-color-bg-100', '#ffffff')};
++        --wui-color-bg-125: ${wuiVar(themeVariables, '--wui-color-bg-125', '#f5fafa')};
++        --wui-color-bg-150: ${wuiVar(themeVariables, '--wui-color-bg-150', '#f3f8f8')};
++        --wui-color-bg-175: ${wuiVar(themeVariables, '--wui-color-bg-175', '#eef4f4')};
++        --wui-color-bg-200: ${wuiVar(themeVariables, '--wui-color-bg-200', '#eaf1f1')};
++        --wui-color-bg-225: ${wuiVar(themeVariables, '--wui-color-bg-225', '#e5eded')};
++        --wui-color-bg-250: ${wuiVar(themeVariables, '--wui-color-bg-250', '#e1e9e9')};
++        --wui-color-bg-275: ${wuiVar(themeVariables, '--wui-color-bg-275', '#dce7e7')};
++        --wui-color-bg-300: ${wuiVar(themeVariables, '--wui-color-bg-300', '#d8e3e3')};
++        --wui-color-bg-325: ${wuiVar(themeVariables, '--wui-color-bg-325', '#f3f3f3')};
++        --wui-color-bg-350: ${wuiVar(themeVariables, '--wui-color-bg-350', '#202020')};
++
++        --wui-color-success-base-100: ${wuiVar(themeVariables, '--wui-color-success-base-100', '#26b562')};
++        --wui-color-success-base-125: ${wuiVar(themeVariables, '--wui-color-success-base-125', '#30a46b')};
++
++        --wui-color-warning-base-100: ${wuiVar(themeVariables, '--wui-color-warning-base-100', '#f3a13f')};
++
++        --wui-color-error-base-100: ${wuiVar(themeVariables, '--wui-color-error-base-100', '#f05142')};
++        --wui-color-error-base-125: ${wuiVar(themeVariables, '--wui-color-error-base-125', '#df4a34')};
++
++        --wui-color-blue-base-100: ${wuiVar(themeVariables, '--wui-color-blue-base-100', 'rgba(102, 125, 255, 1)')};
++        --wui-color-blue-base-90: ${wuiVar(themeVariables, '--wui-color-blue-base-90', 'rgba(102, 125, 255, 0.9)')};
++
++        --wui-color-success-glass-001: ${wuiVar(themeVariables, '--wui-color-success-glass-001', 'rgba(38, 181, 98, 0.01)')};
++        --wui-color-success-glass-002: ${wuiVar(themeVariables, '--wui-color-success-glass-002', 'rgba(38, 181, 98, 0.02)')};
++        --wui-color-success-glass-005: ${wuiVar(themeVariables, '--wui-color-success-glass-005', 'rgba(38, 181, 98, 0.05)')};
++        --wui-color-success-glass-010: ${wuiVar(themeVariables, '--wui-color-success-glass-010', 'rgba(38, 181, 98, 0.1)')};
++        --wui-color-success-glass-015: ${wuiVar(themeVariables, '--wui-color-success-glass-015', 'rgba(38, 181, 98, 0.15)')};
++        --wui-color-success-glass-020: ${wuiVar(themeVariables, '--wui-color-success-glass-020', 'rgba(38, 181, 98, 0.2)')};
++        --wui-color-success-glass-025: ${wuiVar(themeVariables, '--wui-color-success-glass-025', 'rgba(38, 181, 98, 0.25)')};
++        --wui-color-success-glass-030: ${wuiVar(themeVariables, '--wui-color-success-glass-030', 'rgba(38, 181, 98, 0.3)')};
++        --wui-color-success-glass-060: ${wuiVar(themeVariables, '--wui-color-success-glass-060', 'rgba(38, 181, 98, 0.6)')};
++        --wui-color-success-glass-080: ${wuiVar(themeVariables, '--wui-color-success-glass-080', 'rgba(38, 181, 98, 0.8)')};
++
++        --wui-color-success-glass-reown-020: ${wuiVar(themeVariables, '--wui-color-success-glass-reown-020', 'rgba(48, 164, 107, 0.2)')};
++
++        --wui-color-warning-glass-reown-020: ${wuiVar(themeVariables, '--wui-color-warning-glass-reown-020', 'rgba(243, 161, 63, 0.2)')};
++
++        --wui-color-error-glass-001: ${wuiVar(themeVariables, '--wui-color-error-glass-001', 'rgba(240, 81, 66, 0.01)')};
++        --wui-color-error-glass-002: ${wuiVar(themeVariables, '--wui-color-error-glass-002', 'rgba(240, 81, 66, 0.02)')};
++        --wui-color-error-glass-005: ${wuiVar(themeVariables, '--wui-color-error-glass-005', 'rgba(240, 81, 66, 0.05)')};
++        --wui-color-error-glass-010: ${wuiVar(themeVariables, '--wui-color-error-glass-010', 'rgba(240, 81, 66, 0.1)')};
++        --wui-color-error-glass-015: ${wuiVar(themeVariables, '--wui-color-error-glass-015', 'rgba(240, 81, 66, 0.15)')};
++        --wui-color-error-glass-020: ${wuiVar(themeVariables, '--wui-color-error-glass-020', 'rgba(240, 81, 66, 0.2)')};
++        --wui-color-error-glass-025: ${wuiVar(themeVariables, '--wui-color-error-glass-025', 'rgba(240, 81, 66, 0.25)')};
++        --wui-color-error-glass-030: ${wuiVar(themeVariables, '--wui-color-error-glass-030', 'rgba(240, 81, 66, 0.3)')};
++        --wui-color-error-glass-060: ${wuiVar(themeVariables, '--wui-color-error-glass-060', 'rgba(240, 81, 66, 0.6)')};
++        --wui-color-error-glass-080: ${wuiVar(themeVariables, '--wui-color-error-glass-080', 'rgba(240, 81, 66, 0.8)')};
++
++        --wui-color-error-glass-reown-020: ${wuiVar(themeVariables, '--wui-color-error-glass-reown-020', 'rgba(223, 74, 52, 0.2)')};
++
++        --wui-icon-box-bg-error-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-error-base-100', '#f4dfdd')};
++        --wui-icon-box-bg-blue-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-blue-base-100', '#d9ecfb')};
++        --wui-icon-box-bg-success-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-success-base-100', '#daf0e4')};
++        --wui-icon-box-bg-inverse-base-100: ${wuiVar(themeVariables, '--wui-icon-box-bg-inverse-base-100', '#dcecfc')};
++
++        --wui-all-wallets-bg-100: ${wuiVar(themeVariables, '--wui-all-wallets-bg-100', '#e8f1fa')};
++
++        --wui-avatar-border-base: ${wuiVar(themeVariables, '--wui-avatar-border-base', '#f3f4f4')};
++
++        --wui-thumbnail-border-base: ${wuiVar(themeVariables, '--wui-thumbnail-border-base', '#eaefef')};
+ 
+         --wui-wallet-button-bg-base: var(--wui-color-bg-125);
+ 
+@@ -732,7 +737,7 @@ function createRootStyles(themeVariables) {
+ 
+         --wui-color-dark-glass-100: rgba(233, 233, 233, 1);
+ 
+-        --w3m-card-embedded-shadow-color: rgb(224 225 233 / 25%);
++        --w3m-card-embedded-shadow-color: ${wuiVar(themeVariables, '--w3m-card-embedded-shadow-color', 'rgb(224 225 233 / 25%)')};
+       }
+     `
+     };

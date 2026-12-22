@@ -1,23 +1,23 @@
 import { LiquidityPositionInfoBadges } from 'components/Liquidity/LiquidityPositionInfoBadges'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('LiquidityPositionInfoBadges', () => {
-  it('should render with default size', () => {
-    const { getByText } = render(
+  it('should render with default size', async () => {
+    const { getByText } = await renderAndFlush(
       <LiquidityPositionInfoBadges versionLabel="2" feeTier="100" size="default" />,
     )
     expect(getByText('2')).toBeInTheDocument()
   })
 
-  it('should render with small size', () => {
-    const { getByText } = render(
+  it('should render with small size', async () => {
+    const { getByText } = await renderAndFlush(
       <LiquidityPositionInfoBadges versionLabel="2" feeTier="100" size="small" />,
     )
     expect(getByText('2')).toBeInTheDocument()
   })
 
-  it('should render with multiple badges', () => {
-    const { getByText } = render(
+  it('should render with multiple badges', async () => {
+    const { getByText } = await renderAndFlush(
       <LiquidityPositionInfoBadges versionLabel="2" feeTier="100" size="default" />,
     )
     expect(getByText('2')).toBeInTheDocument()

@@ -1,7 +1,7 @@
 import { ExploreTab } from 'pages/Explore/constants'
 import { capitalize } from 'tsafe/capitalize'
 import i18n from 'uniswap/src/i18n'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isChainUrlParam } from 'utils/chainParams'
 
 export const getExploreTitle = (path?: string) => {
@@ -26,7 +26,7 @@ export const getExploreTitle = (path?: string) => {
         network,
       })
     default:
-      logger.error(`Unavailable explore title for tab ${tab}`, {
+      getLogger().error(`Unavailable explore title for tab ${tab}`, {
         tags: {
           file: 'getExploreTitle',
           function: 'getExploreTitle',

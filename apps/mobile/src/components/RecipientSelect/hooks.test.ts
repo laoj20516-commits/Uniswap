@@ -16,6 +16,7 @@ import {
 import { useRecipients } from 'wallet/src/components/RecipientSearch/hooks'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
+import { Address } from 'viem'
 
 expect.extend({ toIncludeSameMembers })
 
@@ -72,7 +73,7 @@ const validatedAddressRecipient: SearchableRecipient = {
   address: SAMPLE_SEED_ADDRESS_1,
 }
 
-const watchedAddresses = [SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]
+const watchedAddresses: Address[] = [SAMPLE_SEED_ADDRESS_1 as Address, SAMPLE_SEED_ADDRESS_2 as Address]
 
 const searchSectionResult = {
   title: 'Search results',

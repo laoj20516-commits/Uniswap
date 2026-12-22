@@ -2,7 +2,7 @@
 
 exports[`LearnMoreLink renders without error 1`] = `
 <Text
-  allowFontScaling={true}
+  allowFontScaling={false}
   cancelable={true}
   disabled={false}
   focusable={true}

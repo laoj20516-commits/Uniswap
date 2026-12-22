@@ -1,9 +1,11 @@
 import { Signer } from '@ethersproject/abstract-signer'
 import { BigNumber } from '@ethersproject/bignumber'
 import { id } from '@ethersproject/hash'
+import type { Networkish } from '@ethersproject/networks'
 import { resolveProperties } from '@ethersproject/properties'
 import { BlockTag, JsonRpcProvider } from '@ethersproject/providers'
 import { ConnectionInfo, fetchJson } from '@ethersproject/web'
+import type { Address } from 'viem'
 import { sleep } from 'utilities/src/time/timing'
 import { z } from 'zod'
 
@@ -13,8 +15,8 @@ import { z } from 'zod'
 class AuthenticatedJsonRpcProvider extends JsonRpcProvider {
   protected readonly signer?: Signer
 
-  constructor(url: string, signer?: Signer) {
-    super(url)
+  constructor(url: string, signer?: Signer, network?: Networkish) {
+    super(url, network)
     this.signer = signer
   }
 }
@@ -48,7 +50,148 @@ export type SignerInfo = {
   address: Address
 }
 
-export const FLASHBOTS_RPC_URL = 'https://rpc.flashbots.net/fast?originId=uniswapwallet'
+/**
+ * Hint values for the Protect RPC `hint` query parameter (repeatable).
+ * @see {@link https://docs.flashbots.net/flashbots-protect/settings-guide#hints}
+ */
+export type FlashbotsProtectHint =
+  | 'calldata'
+  | 'logs'
+  | 'default_logs'
+  | 'function_selector'
+  | 'contract_address'
+  | 'hash'
+  | 'tx_hash'
+  | 'full'
+
+/**
+ * One MEV refund recipient for the repeatable Protect `refund=address:percent` query param.
+ * @see {@link https://docs.flashbots.net/flashbots-protect/settings-guide#refunds}
+ */
+export type FlashbotsMevRefundEntry = {
+  address: string
+  /** Share of MEV refund for this address (0 &lt; percent &lt;= 100). */
+  percent: number
+}
+
+/**
+ * Optional Protect RPC query parameters (Fast endpoint).
+ * @see {@link https://docs.flashbots.net/flashbots-protect/settings-guide}
+ */
+export type FlashbotsProtectRpcOptions = {
+  /** Identifies your app in Protect analytics; appended as `originId`. */
+  originId?: string
+  /** Each entry becomes a `hint=` query pair (repeatable). */
+  hints?: FlashbotsProtectHint[]
+  /** Builder names; each becomes `builder=` (repeatable). Flashbots builder is always included. */
+  builders?: string[]
+  /** When true, adds `useMempool=true`. */
+  useMempool?: boolean
+  /** Custom public mempool RPC when using mempool mode (`mempoolRpc=`). */
+  mempoolRpc?: string
+  /** When true, adds `canRevert=true` so reverted txs may land on-chain. */
+  canRevert?: boolean
+  /** Target inclusion window in blocks (`blockRange=`). */
+  blockRange?: number
+  /**
+   * Custom JSON-RPC URL for **read** methods only; writes still use Protect (`url=`).
+   * Encoded automatically.
+   */
+  readRpcUrl?: string
+  /** Milliseconds (`auctionTimeout=`); defers txs arriving near slot end to the next slot. */
+  auctionTimeoutMs?: number
+  /**
+   * MEV refund splits: each becomes `refund=address:percent` (repeatable).
+   * The **sum of all `percent` values must be strictly less than 100**; the remainder goes to the validator.
+   * When non-empty, these replace the constructor’s legacy single `refundPercent` + signer address.
+   */
+  refunds?: FlashbotsMevRefundEntry[]
+}
+
+const FLASHBOTS_PROTECT_FAST_URL = 'https://rpc.flashbots.net/fast'
+
+/**
+ * Validates MEV refund recipients per Flashbots Protect: each percent in (0, 100], sum &lt; 100.
+ * @throws Error if any entry is invalid or the total share is not strictly below 100.
+ */
+export function validateFlashbotsMevRefunds(refunds: FlashbotsMevRefundEntry[]): void {
+  if (refunds.length === 0) {
+    return
+  }
+  let sum = 0
+  for (const entry of refunds) {
+    const addr = entry.address?.trim()
+    if (!addr) {
+      throw new Error('Flashbots MEV refunds: empty address')
+    }
+    const { percent } = entry
+    if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+      throw new Error(
+        `Flashbots MEV refunds: percent must be in (0, 100], got ${String(percent)} for ${addr}`,
+      )
+    }
+    sum += percent
+  }
+  if (sum >= 100) {
+    throw new Error(
+      `Flashbots MEV refunds: sum of percents (${sum}) must be strictly less than 100`,
+    )
+  }
+}
+
+/**
+ * Builds the Flashbots Protect **Fast** RPC URL with query parameters per the settings guide.
+ * When `options.refunds` is non-empty, validated `refund=` pairs are included; otherwise legacy
+ * single `refund=` is appended by {@link FlashbotsRpcProvider}.
+ */
+function encodeQueryPair(key: string, value: string): string {
+  return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+}
+
+/**
+ * Build query string without `URL` / `URLSearchParams`: React Native's Jest polyfill omits
+ * `URLSearchParams#set`, and module-scope URL building must not depend on it.
+ */
+export function buildFlashbotsProtectRpcUrl(options: FlashbotsProtectRpcOptions = {}): string {
+  const pairs: string[] = []
+  pairs.push(encodeQueryPair('originId', options.originId ?? 'uniswapwallet'))
+  for (const hint of options.hints ?? []) {
+    pairs.push(encodeQueryPair('hint', hint))
+  }
+  for (const builder of options.builders ?? []) {
+    pairs.push(encodeQueryPair('builder', builder))
+  }
+  if (options.useMempool) {
+    pairs.push(encodeQueryPair('useMempool', 'true'))
+  }
+  if (options.mempoolRpc) {
+    pairs.push(encodeQueryPair('mempoolRpc', options.mempoolRpc))
+  }
+  if (options.canRevert) {
+    pairs.push(encodeQueryPair('canRevert', 'true'))
+  }
+  if (options.blockRange !== undefined) {
+    pairs.push(encodeQueryPair('blockRange', String(options.blockRange)))
+  }
+  if (options.readRpcUrl) {
+    pairs.push(encodeQueryPair('url', options.readRpcUrl))
+  }
+  if (options.auctionTimeoutMs !== undefined) {
+    pairs.push(encodeQueryPair('auctionTimeout', String(options.auctionTimeoutMs)))
+  }
+  if (options.refunds?.length) {
+    validateFlashbotsMevRefunds(options.refunds)
+    for (const { address, percent } of options.refunds) {
+      pairs.push(encodeQueryPair('refund', `${address.trim()}:${percent}`))
+    }
+  }
+  const q = pairs.join('&')
+  return q ? `${FLASHBOTS_PROTECT_FAST_URL}?${q}` : FLASHBOTS_PROTECT_FAST_URL
+}
+
+/** Default Fast Protect URL (originId only). Kept for callers that need a string constant. */
+export const FLASHBOTS_RPC_URL = buildFlashbotsProtectRpcUrl()
+
 export const FLASHBOTS_DEFAULT_REFUND_PERCENT = 50 // Default for fast mode
 
 /**
@@ -59,15 +202,26 @@ export class FlashbotsRpcProvider extends AuthenticatedJsonRpcProvider {
 
   /**
    * Create a Flashbots RPC provider.
-   * @param signer - The signer to use for authenticated requests.
-   * @param refundPercent - The percentage of the transaction fee to refund to the user. 0 <= refundPercent <= 100
-   *    @default 50
+   * @param signerInfo - Optional signer for authenticated `pending` nonce requests.
+   * @param refundPercent - Percentage of refunds to the user address (`refund=`). 0 &lt; refundPercent &lt;= 100
+   *    @default 50 when passed explicitly from caller; omitted from URL when undefined.
    *    @see {@link https://docs.flashbots.net/flashbots-protect/settings-guide#refunds}
+   * @param protectOptions - Optional Protect settings (`hint`, `builder`, `readRpcUrl`, `refunds`, etc.).
+   * @param network - Optional ethers {@link Networkish}. When set, {@link JsonRpcProvider} uses a fixed chain
+   *    instead of scheduling an initial remote `eth_chainId` probe (faster in tests; production usually omits this).
    */
-  constructor(signerInfo?: SignerInfo, refundPercent?: number) {
-    const refundString = getRefundString(signerInfo?.address, refundPercent)
-    const url = `${FLASHBOTS_RPC_URL}${refundString}`
-    super(url, signerInfo?.signer)
+  constructor(
+    signerInfo?: SignerInfo,
+    refundPercent?: number,
+    protectOptions?: FlashbotsProtectRpcOptions,
+    network?: Networkish,
+  ) {
+    const baseUrl = buildFlashbotsProtectRpcUrl(protectOptions)
+    const useMultiRefunds = Boolean(protectOptions?.refunds?.length)
+    const refundString = useMultiRefunds
+      ? ''
+      : getLegacySingleRefundString(signerInfo?.address, refundPercent)
+    super(`${baseUrl}${refundString}`, signerInfo?.signer, network)
   }
 
   /**
@@ -149,7 +303,8 @@ export class FlashbotsRpcProvider extends AuthenticatedJsonRpcProvider {
   }
 }
 
-function getRefundString(address?: Address, refundPercent?: number): string {
+/** Legacy single `refund=` from signer address + percent (gas-style single recipient). */
+function getLegacySingleRefundString(address?: Address, refundPercent?: number): string {
   if (!address || !refundPercent || refundPercent < 0 || refundPercent > 100) {
     return ''
   }

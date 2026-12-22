@@ -5,15 +5,8 @@ exports[`TokenItem renders without error 1`] = `
   actions={[]}
   onPress={[MockFunction]}
 >
-  <View
-    collapsable={false}
+  <RCTView
     focusVisibleStyle={{}}
-    forwardedRef={[Function]}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     onBlur={[Function]}
     onClick={[Function]}
     onFocus={[Function]}
@@ -26,36 +19,33 @@ exports[`TokenItem renders without error 1`] = `
     onStartShouldSetResponder={[Function]}
     role="button"
     style={
-      {
-        "backgroundColor": "transparent",
-        "borderBottomLeftRadius": 12,
-        "borderBottomRightRadius": 12,
-        "borderTopLeftRadius": 12,
-        "borderTopRightRadius": 12,
-        "flexDirection": "column",
-        "opacity": 1,
-        "transform": [
-          {
-            "scale": 1,
-          },
-        ],
-      }
+      [
+        {
+          "backgroundColor": "transparent",
+          "borderBottomLeftRadius": 12,
+          "borderBottomRightRadius": 12,
+          "borderTopLeftRadius": 12,
+          "borderTopRightRadius": 12,
+          "flexDirection": "column",
+          "opacity": 1,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
+        },
+        {},
+      ]
     }
     testID="token-item-tkn"
   >
-    <View
-      collapsable={false}
+    <RCTView
       onBlur={[Function]}
       onFocus={[Function]}
       style={
         {
           "alignItems": "center",
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#222222",
-            },
-          },
+          "color": "#222222",
           "flexDirection": "row",
           "flexGrow": 1,
           "gap": 12,
@@ -66,7 +56,7 @@ exports[`TokenItem renders without error 1`] = `
         }
       }
     >
-      <View
+      <RCTView
         onBlur={[Function]}
         onFocus={[Function]}
         style={
@@ -78,7 +68,7 @@ exports[`TokenItem renders without error 1`] = `
           }
         }
       >
-        <View
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           style={
@@ -89,31 +79,29 @@ exports[`TokenItem renders without error 1`] = `
             }
           }
         >
-          <Text
-            allowFontScaling={true}
+          <RCTText
+            accessible={true}
+            allowFontScaling={false}
+            ellipsizeMode="tail"
+            isHighlighted={false}
             maxFontSizeMultiplier={1.4}
             onBlur={[Function]}
             onFocus={[Function]}
+            selectionColor={null}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "rgba(255, 255, 255, 0.65)",
-                    "light": "rgba(19, 19, 19, 0.63)",
-                  },
-                },
+                "color": "rgba(19, 19, 19, 0.63)",
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 15,
                 "fontWeight": "400",
                 "lineHeight": 19.5,
               }
             }
-            suppressHighlighting={true}
           >
             1
-          </Text>
-        </View>
-        <View
+          </RCTText>
+        </RCTView>
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           pointerEvents="auto"
@@ -129,7 +117,7 @@ exports[`TokenItem renders without error 1`] = `
           }
           testID="token-logo"
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             style={
@@ -150,29 +138,49 @@ exports[`TokenItem renders without error 1`] = `
               }
             }
           />
-          <Image
-            height={40}
+          <RCTImageView
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            internal_analyticTag={null}
             onError={[Function]}
             onLoad={[Function]}
+            resizeMode="cover"
             source={
-              {
-                "uri": "https://loremflickr.com/640/480",
-              }
+              [
+                {
+                  "uri": "https://loremflickr.com/640/480",
+                },
+              ]
             }
             style={
-              {
-                "aspectRatio": undefined,
-                "borderRadius": 20,
-                "flex": undefined,
-                "zIndex": 1,
-              }
+              [
+                {
+                  "height": 40,
+                  "width": 40,
+                },
+                {
+                  "overflow": "hidden",
+                },
+                {
+                  "aspectRatio": undefined,
+                  "borderRadius": 20,
+                  "flex": undefined,
+                  "zIndex": 1,
+                },
+              ]
             }
             testID="img-token-image"
-            width={40}
           />
-        </View>
-      </View>
-      <View
+        </RCTView>
+      </RCTView>
+      <RCTView
         onBlur={[Function]}
         onFocus={[Function]}
         style={
@@ -184,55 +192,51 @@ exports[`TokenItem renders without error 1`] = `
           }
         }
       >
-        <Text
-          allowFontScaling={true}
+        <RCTText
+          accessible={true}
+          allowFontScaling={false}
+          ellipsizeMode="tail"
+          isHighlighted={false}
           maxFontSizeMultiplier={1.4}
           numberOfLines={1}
           onBlur={[Function]}
           onFocus={[Function]}
+          selectionColor={null}
           style={
             {
-              "color": {
-                "dynamic": {
-                  "dark": "#FFFFFF",
-                  "light": "#131313",
-                },
-              },
+              "color": "#131313",
               "fontFamily": "Basel Grotesk",
               "fontSize": 19,
               "fontWeight": "400",
               "lineHeight": 24.7,
             }
           }
-          suppressHighlighting={true}
         >
           tkn
-        </Text>
-        <Text
-          allowFontScaling={true}
+        </RCTText>
+        <RCTText
+          accessible={true}
+          allowFontScaling={false}
+          ellipsizeMode="tail"
+          isHighlighted={false}
           maxFontSizeMultiplier={1.4}
           numberOfLines={1}
           onBlur={[Function]}
           onFocus={[Function]}
+          selectionColor={null}
           style={
             {
-              "color": {
-                "dynamic": {
-                  "dark": "rgba(255, 255, 255, 0.65)",
-                  "light": "rgba(19, 19, 19, 0.63)",
-                },
-              },
+              "color": "rgba(19, 19, 19, 0.63)",
               "fontFamily": "Basel Grotesk",
               "fontSize": 17,
               "fontWeight": "400",
               "lineHeight": 20,
             }
           }
-          suppressHighlighting={true}
           testID="token-item/metadata-subtitle"
         />
-      </View>
-      <View
+      </RCTView>
+      <RCTView
         onBlur={[Function]}
         onFocus={[Function]}
         onLayout={[Function]}
@@ -244,7 +248,7 @@ exports[`TokenItem renders without error 1`] = `
           }
         }
       >
-        <View
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           style={
@@ -253,7 +257,7 @@ exports[`TokenItem renders without error 1`] = `
             }
           }
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             style={
@@ -265,31 +269,29 @@ exports[`TokenItem renders without error 1`] = `
               }
             }
           >
-            <Text
-              allowFontScaling={true}
+            <RCTText
+              accessible={true}
+              allowFontScaling={false}
+              ellipsizeMode="tail"
+              isHighlighted={false}
               maxFontSizeMultiplier={1.4}
               onBlur={[Function]}
               onFocus={[Function]}
+              selectionColor={null}
               style={
                 {
-                  "color": {
-                    "dynamic": {
-                      "dark": "#FFFFFF",
-                      "light": "#131313",
-                    },
-                  },
+                  "color": "#131313",
                   "fontFamily": "Basel Grotesk",
                   "fontSize": 19,
                   "fontWeight": "400",
                   "lineHeight": 24.7,
                 }
               }
-              suppressHighlighting={true}
               testID="token-item/price"
             >
               -
-            </Text>
-            <View
+            </RCTText>
+            <RCTView
               onBlur={[Function]}
               onFocus={[Function]}
               style={
@@ -302,7 +304,7 @@ exports[`TokenItem renders without error 1`] = `
               }
               testID="relative-change"
             >
-              <View
+              <RCTView
                 onBlur={[Function]}
                 onFocus={[Function]}
                 style={
@@ -311,36 +313,34 @@ exports[`TokenItem renders without error 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={true}
+                <RCTText
+                  accessible={true}
+                  allowFontScaling={false}
+                  ellipsizeMode="tail"
+                  isHighlighted={false}
                   maxFontSizeMultiplier={1.4}
                   onBlur={[Function]}
                   onFocus={[Function]}
+                  selectionColor={null}
                   style={
                     {
-                      "color": {
-                        "dynamic": {
-                          "dark": "rgba(255, 255, 255, 0.65)",
-                          "light": "rgba(19, 19, 19, 0.63)",
-                        },
-                      },
+                      "color": "rgba(19, 19, 19, 0.63)",
                       "fontFamily": "Basel Grotesk",
                       "fontSize": 17,
                       "fontWeight": "400",
                       "lineHeight": 22.1,
                     }
                   }
-                  suppressHighlighting={true}
                   testID="portfolio-relative-change"
                 >
                   -
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-      </View>
-    </View>
-  </View>
+                </RCTText>
+              </RCTView>
+            </RCTView>
+          </RCTView>
+        </RCTView>
+      </RCTView>
+    </RCTView>
+  </RCTView>
 </View>
 `;

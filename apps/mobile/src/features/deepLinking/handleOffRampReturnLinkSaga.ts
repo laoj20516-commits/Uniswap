@@ -14,7 +14,8 @@ import i18n from 'uniswap/src/i18n'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 import { fetchOffRampTransferDetails } from 'wallet/src/features/fiatOnRamp/api'
 
 export function* handleOffRampReturnLink(url: URL) {
@@ -36,7 +37,7 @@ function* _handleOffRampReturnLink(url: URL) {
   try {
     offRampTransferDetails = yield* call(fetchOffRampTransferDetails, sessionId)
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'handleOffRampReturnLinkSaga', function: 'handleOffRampReturnLink' },
       extra: { url: url.toString() },
     })
@@ -67,7 +68,7 @@ function* _handleOffRampReturnLink(url: URL) {
   sendAnalyticsEvent(FiatOffRampEventName.FiatOffRampWidgetCompleted, analyticsProperties)
 
   const currencyTradeableAsset: TradeableAsset = {
-    address: tokenAddress,
+    address: tokenAddress as Address,
     chainId: Number(chainId) as UniverseChainId,
     type: AssetType.Currency,
   }

@@ -1,47 +1,66 @@
-import styled from 'lib/styled-components'
+import type { ComponentProps, HTMLAttributes } from 'react'
 import { useEffect } from 'react'
-import { Z_INDEX } from 'theme/zIndex'
+import { Flex, styled } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
-import { breakpoints } from 'ui/src/theme'
+import { breakpoints, zIndexes } from 'ui/src/theme'
 
-// TODO(WEB-6717): Replace with Tamagui Overlay
-const ScrimBackground = styled.div<{ $open: boolean; $maxWidth?: number; $zIndex?: number }>`
-  z-index: ${({ $zIndex }) => $zIndex ?? Z_INDEX.modalBackdrop};
-  overflow: hidden;
-  top: 0;
-  left: 0;
-  position: fixed;
-  width: 100%;
-  height: 100%;
-  background-color: ${({ theme }) => theme.scrim};
+/**
+ * Full-viewport scrim (modal backdrop–style) on Tamagui `Flex`.
+ * Uses window width vs `$maxWidth` (default `breakpoints.md`) so behavior matches the former
+ * `max-width` media query. Not `Dialog.Overlay`: callers are outside `Dialog` (e.g. sheets, swap chrome).
+ */
+const ScrimFrame = styled(Flex, {
+  overflow: 'hidden',
+  backgroundColor: '$scrim',
+  '$platform-web': {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    transition: 'opacity 250ms ease-in-out',
+  },
+})
 
-  opacity: 0;
-  pointer-events: none;
-  @media only screen and (max-width: ${({ theme, $maxWidth }) =>
-      `${$maxWidth ?? theme.breakpoint.md}px`}) {
-    opacity: ${({ $open }) => ($open ? 1 : 0)};
-    pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
-    transition: opacity ${({ theme }) => theme.transition.duration.medium} ease-in-out;
-  }
-`
-
-interface ScrimBackgroundProps extends React.ComponentPropsWithRef<'div'> {
+/** Tamagui `Flex` typings omit DOM `onClick`; callers use web handlers on this overlay. */
+type ScrimProps = Omit<
+  ComponentProps<typeof ScrimFrame>,
+  'opacity' | 'pointerEvents' | 'zIndex'
+> & {
   $open: boolean
   $maxWidth?: number
   $zIndex?: number
+} & Pick<
+  HTMLAttributes<HTMLDivElement>,
+  'onClick' | 'onKeyDown' | 'onPointerDown' | 'role' | 'tabIndex' | 'id' | 'className' | 'style' | 'children'
+> & {
+  'data-testid'?: string
 }
 
-export const Scrim = (props: ScrimBackgroundProps) => {
+export function Scrim({ $open, $maxWidth, $zIndex, ...rest }: ScrimProps) {
   const { fullWidth: width } = useDeviceDimensions()
+  const threshold = $maxWidth ?? breakpoints.md
+  const isCompact = width <= threshold
+  const visible = isCompact && $open
 
   useEffect(() => {
-    if (width && width < breakpoints.md && props.$open) {
+    if (width < breakpoints.md && $open) {
       document.body.style.overflow = 'hidden'
     }
     return () => {
       document.body.style.overflow = 'visible'
     }
-  }, [props.$open, width])
+  }, [$open, width])
 
-  return <ScrimBackground {...props} />
+  return (
+    <ScrimFrame
+      aria-hidden={!visible}
+      opacity={visible ? 1 : 0}
+      pointerEvents={visible ? 'auto' : 'none'}
+      zIndex={$zIndex ?? zIndexes.modalBackdrop}
+      {...rest}
+    />
+  )
 }

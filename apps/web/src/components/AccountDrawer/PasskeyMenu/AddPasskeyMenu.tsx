@@ -8,7 +8,7 @@ import { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Flex, Loader, Text, TouchableArea } from 'ui/src'
-import { Chevron } from 'ui/src/components/icons/Chevron'
+import { ChevronLeft } from 'ui/src/components/icons/ChevronLeft'
 import { Cloud } from 'ui/src/components/icons/Cloud'
 import { Mobile } from 'ui/src/components/icons/Mobile'
 import { Passkey } from 'ui/src/components/icons/Passkey'
@@ -109,7 +109,7 @@ export function AddPasskeyMenu({
                     {t('account.passkey.type.platform')}
                   </Text>
                 </Flex>
-                <Chevron size="$icon.16" color="$neutral2" rotate="180deg" ml="auto" />
+                <ChevronLeft size="$icon.16" color="$neutral2" ml="auto" />
               </Flex>
             )}
           </TouchableArea>
@@ -145,7 +145,7 @@ export function AddPasskeyMenu({
                     {t('account.passkey.type.crossplatform')}
                   </Text>
                 </Flex>
-                <Chevron size="$icon.16" color="$neutral2" rotate="180deg" ml="auto" />
+                <ChevronLeft size="$icon.16" color="$neutral2" ml="auto" />
               </Flex>
             )}
           </TouchableArea>

@@ -1,5 +1,5 @@
 import { Hero } from 'pages/Landing/sections/Hero'
-import { Suspense, lazy, memo, useRef } from 'react'
+import { Suspense, lazy, memo, useEffect, useRef, useState } from 'react'
 import { Flex, styled } from 'ui/src'
 import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme'
 
@@ -19,6 +19,13 @@ const Grain = styled(Flex, {
 
 function LandingV2({ transition }: { transition?: boolean }) {
   const scrollAnchor = useRef<HTMLDivElement | null>(null)
+  const [showGrain, setShowGrain] = useState(false)
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setShowGrain(true), 0)
+    return () => window.clearTimeout(id)
+  }, [])
+
   const scrollToRef = () => {
     if (scrollAnchor.current) {
       window.scrollTo({
@@ -36,7 +43,7 @@ function LandingV2({ transition }: { transition?: boolean }) {
       minWidth="100vw"
       data-testid="landing-page"
     >
-      <Grain />
+      {showGrain ? <Grain aria-hidden /> : null}
       <Hero scrollToRef={scrollToRef} transition={transition} />
       <Suspense>
         <Rive />

@@ -5,10 +5,9 @@ import { useTranslation } from 'react-i18next'
 import type { LayoutChangeEvent } from 'react-native'
 import { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import type { ComponentRef } from 'react'
-import { AnimatePresence, Button, Flex, FlexProps, Input, Text, TouchableArea } from 'ui/src'
+import { AnimatePresence, Button, Flex, FlexProps, FlexReanimated, Input, Text, TouchableArea } from 'ui/src'
 import { CheckmarkCircle } from 'ui/src/components/icons/CheckmarkCircle'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDynamicFontSizing } from 'ui/src/hooks/useDynamicFontSizing'
 import { fonts, imageSizes, spacing } from 'ui/src/theme'
 import { TextInput } from 'uniswap/src/components/input/TextInput'
@@ -28,7 +27,7 @@ import {
 } from 'uniswap/src/types/screens/mobile'
 import { shortenAddress } from 'utilities/src/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp, isWeb } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
@@ -88,6 +87,10 @@ export function ClaimUnitagContent({
       opacity: addressViewOpacity.value,
     }
   }, [addressViewOpacity])
+
+  const unitagContainerAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: animateY ? unitagInputContainerTranslateY.value : 0 }],
+  }), [animateY, unitagInputContainerTranslateY])
 
   const debouncedInputValue = useDebounce(unitagInputValue, VERIFICATION_DEBOUNCE_MS)
   const { error: canClaimUnitagNameError, loading: isCheckingUnitag } = useCanClaimUnitagName(
@@ -215,7 +218,7 @@ export function ClaimUnitagContent({
       // If unitagError or addressError is defined, it's rendered in UI
       if (entryPoint === OnboardingScreens.Landing && !unitagAddress) {
         const err = new Error('unitagAddress should always be defined')
-        logger.error(err, {
+        getLogger().error(err, {
           tags: { file: 'ClaimUnitagScreen', function: 'navigateWithAnimation' },
         })
         setAddressError(t('unitags.claim.error.default'))
@@ -276,17 +279,17 @@ export function ClaimUnitagContent({
         centered
         gap="$spacing12"
         mt="$spacing24"
-        onLayout={(event): void => {
+        onLayout={(event: LayoutChangeEvent): void => {
           onLayout(event)
           onSetFontSize(inputPlaceholder + UNITAG_SUFFIX_CHARS_ONLY)
         }}
       >
         {/* Fixed text that animates in when TextInput is animated out */}
-        <AnimatedFlex
+        <FlexReanimated
           centered
           width="100%"
           height={fonts.heading2.lineHeight}
-          style={{ transform: [{ translateY: animateY ? unitagInputContainerTranslateY : 0 }] }}
+          style={unitagContainerAnimatedStyle}
         >
           {!showTextInputView && (
             <Flex position="absolute">
@@ -351,9 +354,9 @@ export function ClaimUnitagContent({
               </Flex>
             )}
           </AnimatePresence>
-        </AnimatedFlex>
+        </FlexReanimated>
         {unitagAddress && (
-          <AnimatedFlex
+          <FlexReanimated
             row
             alignItems="center"
             gap="$spacing8"
@@ -366,7 +369,7 @@ export function ClaimUnitagContent({
             <TouchableArea onPress={onPressAddressTooltip}>
               <InfoCircleFilled color="$neutral3" size="$icon.20" />
             </TouchableArea>
-          </AnimatedFlex>
+          </FlexReanimated>
         )}
 
         <AvailabilityStatus

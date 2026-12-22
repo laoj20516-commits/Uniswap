@@ -4,8 +4,14 @@ import { PERMIT2_TYPE, getPermit2Address } from 'constants/permit2'
 import { usePermit2Builder } from 'hooks/usePermit2Builder'
 import { usePermit2Context } from 'hooks/usePermit2Context'
 import { useCallback, useState } from 'react'
-import type { Address } from 'types/permit2'
-import { logger } from 'utilities/src/logger/logger'
+import type { Address, EnhancedPermitSingle, SerializablePermitSingle } from 'types/permit2'
+import { getLogger } from 'utilities/src/logger/logger'
+import {
+  PERMIT2_FLOW_PRECONDITION_MESSAGES,
+  getPermit2FlowErrorMessageOnly,
+  isExpectedPermit2FlowBusinessError,
+  isUserRejectedWalletError,
+} from 'utils/permit2FlowErrors'
 import { Hash, WalletClient, getAddress, isAddress } from 'viem'
 
 /**
@@ -15,6 +21,20 @@ import { Hash, WalletClient, getAddress, isAddress } from 'viem'
  * - 4 参数版本：sign(token, spender, amount, deadline)
  * - 使用本地常量文件，避免与 uniswap 包冲突
  */
+function toSerializablePermit(message: EnhancedPermitSingle): SerializablePermitSingle {
+  return {
+    details: {
+      token: message.details.token,
+      amount: message.details.amount.toString(),
+      expiration: message.details.expiration.toString(),
+      nonce: message.details.nonce.toString(),
+    },
+    spender: message.spender,
+    sigDeadline: message.sigDeadline.toString(),
+    chainId: message.chainId,
+  }
+}
+
 export function usePermit2Sign() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
@@ -27,8 +47,8 @@ export function usePermit2Sign() {
       spender: Address,
       amount: bigint,
       deadline?: bigint,
-    ): Promise<{ signature: Hash; nonce: bigint }> => {
-      logger.debug('usePermit2Sign', 'sign', '[DEBUG] <sign> called', {
+    ): Promise<{ signature: Hash; nonce: bigint; serializedPermit: SerializablePermitSingle }> => {
+      getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> called', {
         token,
         spender,
         amount,
@@ -40,13 +60,13 @@ export function usePermit2Sign() {
       try {
         // ----- 参数验证 -----
         if (!isAddress(getAddress(token))) {
-          throw new Error('INVALID_TOKEN_ADDRESS')
+          throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_TOKEN_ADDRESS)
         }
         if (!isAddress(getAddress(spender))) {
-          throw new Error('INVALID_SPENDER_ADDRESS')
+          throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_SPENDER_ADDRESS)
         }
         if (amount <= 0n) {
-          throw new Error('INVALID_AMOUNT')
+          throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_AMOUNT)
         }
 
         // ----- 钱包准备 -----
@@ -67,18 +87,18 @@ export function usePermit2Sign() {
           args: [walletAddress, getAddress(token), getAddress(spender)],
         })
         let nonce: bigint | null = null
-        if (typeof result === 'object' && result !== null) {
-          const resultObj = result as unknown as { nonce?: number }
-          nonce = resultObj.nonce
-            ? BigInt(resultObj.nonce)
-            : Array.isArray(result)
-            ? result[2]
-            : null
-        } else if (Array.isArray(result)) {
-          nonce = result[2]
+        if (Array.isArray(result)) {
+          nonce = typeof result[2] === 'bigint' ? result[2] : null
+        } else if (typeof result === 'object' && result !== null) {
+          const maybeNonce = (result as { nonce?: unknown }).nonce
+          if (typeof maybeNonce === 'bigint') {
+            nonce = maybeNonce
+          } else if (typeof maybeNonce === 'number') {
+            nonce = BigInt(maybeNonce)
+          }
         }
         if (nonce === null) {
-          throw new Error('FAILED_TO_FETCH_NONCE')
+          throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.FAILED_TO_FETCH_NONCE)
         }
 
         // ----- 默认 7 天后失效 -----
@@ -91,10 +111,10 @@ export function usePermit2Sign() {
           deadline: deadline ?? expiration,
           nonce,
         })
-        logger.debug('usePermit2Sign', 'sign', '[DEBUG] <sign> built permit', permit)
+        getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> built permit', permit)
 
         // ----- 直接 BigInt 签名 -----
-        logger.debug('usePermit2Sign', 'sign', '[DEBUG] will call signTypedData', {
+        getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] will call signTypedData', {
           account: walletAddress,
           domain: permit.domain,
           message: permit.message,
@@ -113,11 +133,25 @@ export function usePermit2Sign() {
             },
           },
         })
-        logger.debug('usePermit2Sign', 'sign', '[DEBUG] got signature', signature)
+        getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] got signature', signature)
 
-        return { signature, nonce }
+        return {
+          signature,
+          nonce,
+          serializedPermit: toSerializablePermit(permit.message),
+        }
       } catch (err: unknown) {
-        logger.debug('usePermit2Sign', 'sign', '[DEBUG] sign error', err)
+        if (isUserRejectedWalletError(err)) {
+          getLogger().info('usePermit2Sign', 'sign', '[Permit2] 用户在钱包内取消了 EIP-712 签名请求')
+        } else if (isExpectedPermit2FlowBusinessError(err)) {
+          getLogger().info(
+            'usePermit2Sign',
+            'sign',
+            `[Permit2] 预期内中断：${getPermit2FlowErrorMessageOnly(err)}`,
+          )
+        } else {
+          getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] sign error', err)
+        }
         setError(err instanceof Error ? err : new Error('UNKNOWN_ERROR'))
         throw err
       } finally {

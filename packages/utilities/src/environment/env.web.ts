@@ -1,6 +1,14 @@
 import { TRUSTED_CHROME_EXTENSION_IDS } from 'utilities/src/environment/extensionId'
-import { logger } from 'utilities/src/logger/logger'
-import { isExtension, isInterface } from 'utilities/src/platform'
+import { getLogger } from 'utilities/src/logger/logger'
+import { isExtension, isInterface, isMobileApp } from 'utilities/src/platform'
+
+declare const __RUNTIME_REACT_APP_ENV__: Record<string, string> | undefined
+
+function isWebInterfaceRuntime(): boolean {
+  // Web runtime should behave like interface unless we are explicitly inside extension.
+  // This avoids hard failures when build pipelines miss REACT_APP_IS_UNISWAP_INTERFACE injection.
+  return !isExtension && !isMobileApp
+}
 
 export function isTestEnv(): boolean {
   return (
@@ -16,7 +24,7 @@ export function isPlaywrightEnv(): boolean {
 }
 
 export function isDevEnv(): boolean {
-  if (isInterface) {
+  if (isInterface || isWebInterfaceRuntime()) {
     return process.env.NODE_ENV === 'development'
   } else if (isExtension) {
     if (!chrome.runtime) {
@@ -42,7 +50,7 @@ export function isDevEnv(): boolean {
 }
 
 export function isBetaEnv(): boolean {
-  if (isInterface) {
+  if (isInterface || isWebInterfaceRuntime()) {
     // This is set in vercel builds for all pre-production envs, including `web/staging` and all other branches.
     return Boolean(process.env.REACT_APP_STAGING)
   } else if (isExtension) {
@@ -65,7 +73,7 @@ export function isBetaEnv(): boolean {
 }
 
 export function isProdEnv(): boolean {
-  if (isInterface) {
+  if (isInterface || isWebInterfaceRuntime()) {
     return process.env.NODE_ENV === 'production' && !isBetaEnv()
   } else if (isExtension) {
     if (!chrome.runtime) {
@@ -88,7 +96,7 @@ export function isProdEnv(): boolean {
 
 function createAndLogError(funcName: string): Error {
   const e = new Error('Unsupported app environment that failed all checks')
-  logger.error(e, {
+  getLogger().error(e, {
     tags: {
       file: 'utilities/src/environment/env.web.ts',
       function: funcName,
@@ -177,4 +185,22 @@ export function isBrowserRouterEnabled(): boolean {
  */
 export function isRemoteReportingEnabled(): boolean {
   return process.env.REACT_APP_ANALYTICS_ENABLED === 'true'
+}
+
+/**
+ * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
+ * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ */
+export function readReactAppEnvVar(key: string): string | undefined {
+  // Storybook injects this constant at compile time for web preview bundles.
+  if (typeof __RUNTIME_REACT_APP_ENV__ !== 'undefined' && key in __RUNTIME_REACT_APP_ENV__) {
+    return __RUNTIME_REACT_APP_ENV__[key]
+  }
+
+  // Storybook iframe / some browser contexts may omit a global `process` polyfill.
+  if (typeof process === 'undefined' || !process.env) {
+    return undefined
+  }
+
+  return (process.env as Record<string, string | undefined>)[key]
 }

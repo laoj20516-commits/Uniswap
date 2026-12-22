@@ -9,6 +9,7 @@ import {
 import { computeRoutes, isExactInput } from 'state/routing/utils'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { NATIVE_ADDRESS_FOR_TRADING_API } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 
 const USDC = new Token(1, '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 6, 'USDC', undefined, false)
 const USDC_IN_ROUTE = toTokenInRoute(USDC)
@@ -19,6 +20,8 @@ const MKR_IN_ROUTE = toTokenInRoute(MKR)
 
 const ETH = nativeOnChain(UniverseChainId.Mainnet)
 const WETH_IN_ROUTE = toTokenInRoute(ETH.wrapped)
+/** Matches `parseToken(WETH_IN_ROUTE)` — serialized pool tokens omit `name` unlike `nativeOnChain().wrapped`. */
+const WETH_FROM_POOL = new Token(1, ETH.wrapped.address, 18, 'WETH')
 
 // helper function to make amounts more readable
 const amount = (raw: TemplateStringsArray) => (parseInt(raw[0]) * 1e6).toString()
@@ -55,7 +58,7 @@ function toTokenInRoute(token: Token): TokenInRoute {
   return {
     address: token.address,
     chainId: token.chainId,
-    symbol: token.symbol,
+    symbol: token.symbol ?? '',
     decimals: token.decimals,
     buyFeeBps: token.buyFeeBps?.toString(),
     sellFeeBps: token.sellFeeBps?.toString(),
@@ -282,7 +285,7 @@ describe('#useRoute', () => {
   })
 
   describe('with ETH', () => {
-    it('outputs native ETH as input currency', () => {
+    it('aligns native ETH request to WETH on the route when classic pools use WETH (v3 in)', () => {
       const WETH = ETH.wrapped
 
       const result = computeRoutes(constructArgs(ETH, USDC, URAQuoteType.CLASSIC), [
@@ -304,14 +307,47 @@ describe('#useRoute', () => {
 
       expect(result).toBeDefined()
       expect(result?.length).toBe(1)
-      expect(result?.[0].routev3?.input).toStrictEqual(ETH)
+      expect(result?.[0].routev3?.input).toStrictEqual(WETH)
       expect(result?.[0].routev3?.output).toStrictEqual(USDC)
       expect(result?.[0].routev3?.tokenPath).toStrictEqual([WETH, USDC])
       expect(result && result[0].outputAmount.toSignificant()).toBe('5')
     })
 
-    it('outputs native ETH as output currency', () => {
-      const WETH = new Token(1, ETH.wrapped.address, 18, 'WETH')
+    it('aligns native ETH when classic route echoes Trading API native sentinel (0x0000…) as pool tokenIn (v3 in)', () => {
+      const WETH = ETH.wrapped
+      const NATIVE_SENTINEL_IN_ROUTE: TokenInRoute = {
+        address: NATIVE_ADDRESS_FOR_TRADING_API,
+        chainId: 1,
+        symbol: 'ETH',
+        decimals: 18,
+      }
+
+      const result = computeRoutes(constructArgs(ETH, USDC, URAQuoteType.CLASSIC), [
+        [
+          {
+            type: 'v3-pool',
+            address: '0x1f8F72aA9304c8B593d555F12eF6589cC3A579A2',
+            amountIn: (1e18).toString(),
+            amountOut: amount`5`,
+            fee: '500',
+            sqrtRatioX96: '2437312313659959819381354528',
+            liquidity: '10272714736694327408',
+            tickCurrent: '-69633',
+            tokenIn: NATIVE_SENTINEL_IN_ROUTE,
+            tokenOut: USDC_IN_ROUTE,
+          },
+        ],
+      ])
+
+      expect(result?.length).toBe(1)
+      expect(result?.[0].routev3).not.toBeNull()
+      expect(result?.[0].routev3?.input?.equals(WETH)).toBe(true)
+      expect(result?.[0].routev3?.output?.equals(USDC)).toBe(true)
+      expect(result && result[0].outputAmount.toSignificant()).toBe('5')
+    })
+
+    it('aligns native ETH output request to WETH on the route when classic pools use WETH (v3 out)', () => {
+      const WETH = ETH.wrapped
       const result = computeRoutes(constructArgs(USDC, ETH, URAQuoteType.CLASSIC), [
         [
           {
@@ -331,12 +367,12 @@ describe('#useRoute', () => {
 
       expect(result?.length).toBe(1)
       expect(result?.[0].routev3?.input).toStrictEqual(USDC)
-      expect(result?.[0].routev3?.output).toStrictEqual(ETH)
-      expect(result?.[0].routev3?.tokenPath).toStrictEqual([USDC, WETH])
+      expect(result?.[0].routev3?.output).toStrictEqual(WETH)
+      expect(result?.[0].routev3?.tokenPath).toStrictEqual([USDC, WETH_FROM_POOL])
       expect(result?.[0].outputAmount.toSignificant()).toBe('1')
     })
 
-    it('outputs native ETH as input currency for v2 routes', () => {
+    it('aligns native ETH request to WETH on the route when classic pools use WETH (v2 in)', () => {
       const WETH = ETH.wrapped
 
       const result = computeRoutes(constructArgs(ETH, USDC, URAQuoteType.CLASSIC), [
@@ -362,14 +398,14 @@ describe('#useRoute', () => {
 
       expect(result).toBeDefined()
       expect(result?.length).toBe(1)
-      expect(result?.[0].routev2?.input).toStrictEqual(ETH)
+      expect(result?.[0].routev2?.input).toStrictEqual(WETH)
       expect(result?.[0].routev2?.output).toStrictEqual(USDC)
       expect(result?.[0].routev2?.path).toStrictEqual([WETH, USDC])
       expect(result && result[0].outputAmount.toSignificant()).toBe('5')
     })
 
-    it('outputs native ETH as output currency for v2 routes', () => {
-      const WETH = new Token(1, ETH.wrapped.address, 18, 'WETH')
+    it('aligns native ETH output request to WETH on the route when classic pools use WETH (v2 out)', () => {
+      const WETH = ETH.wrapped
       const result = computeRoutes(constructArgs(USDC, ETH, URAQuoteType.CLASSIC), [
         [
           {
@@ -393,8 +429,8 @@ describe('#useRoute', () => {
 
       expect(result?.length).toBe(1)
       expect(result?.[0].routev2?.input).toStrictEqual(USDC)
-      expect(result?.[0].routev2?.output).toStrictEqual(ETH)
-      expect(result?.[0].routev2?.path).toStrictEqual([USDC, WETH])
+      expect(result?.[0].routev2?.output).toStrictEqual(WETH)
+      expect(result?.[0].routev2?.path).toStrictEqual([USDC, WETH_FROM_POOL])
       expect(result?.[0].outputAmount.toSignificant()).toBe('1')
     })
   })
@@ -620,7 +656,7 @@ describe('#useRoute X v2', () => {
   })
 
   describe('with ETH', () => {
-    it('outputs native ETH as input currency', () => {
+    it('aligns native ETH request to WETH on the route when classic pools use WETH (v3 in)', () => {
       const WETH = ETH.wrapped
 
       const result = computeRoutes(constructArgs(ETH, USDC, URAQuoteType.DUTCH_V2), [
@@ -642,14 +678,14 @@ describe('#useRoute X v2', () => {
 
       expect(result).toBeDefined()
       expect(result?.length).toBe(1)
-      expect(result?.[0].routev3?.input).toStrictEqual(ETH)
+      expect(result?.[0].routev3?.input).toStrictEqual(WETH)
       expect(result?.[0].routev3?.output).toStrictEqual(USDC)
       expect(result?.[0].routev3?.tokenPath).toStrictEqual([WETH, USDC])
       expect(result && result[0].outputAmount.toSignificant()).toBe('5')
     })
 
-    it('outputs native ETH as output currency', () => {
-      const WETH = new Token(1, ETH.wrapped.address, 18, 'WETH')
+    it('aligns native ETH output request to WETH on the route when classic pools use WETH (v3 out)', () => {
+      const WETH = ETH.wrapped
       const result = computeRoutes(constructArgs(USDC, ETH, URAQuoteType.DUTCH_V2), [
         [
           {
@@ -669,12 +705,12 @@ describe('#useRoute X v2', () => {
 
       expect(result?.length).toBe(1)
       expect(result?.[0].routev3?.input).toStrictEqual(USDC)
-      expect(result?.[0].routev3?.output).toStrictEqual(ETH)
-      expect(result?.[0].routev3?.tokenPath).toStrictEqual([USDC, WETH])
+      expect(result?.[0].routev3?.output).toStrictEqual(WETH)
+      expect(result?.[0].routev3?.tokenPath).toStrictEqual([USDC, WETH_FROM_POOL])
       expect(result?.[0].outputAmount.toSignificant()).toBe('1')
     })
 
-    it('outputs native ETH as input currency for v2 routes', () => {
+    it('aligns native ETH request to WETH on the route when classic pools use WETH (v2 in)', () => {
       const WETH = ETH.wrapped
 
       const result = computeRoutes(constructArgs(ETH, USDC, URAQuoteType.DUTCH_V2), [
@@ -700,14 +736,14 @@ describe('#useRoute X v2', () => {
 
       expect(result).toBeDefined()
       expect(result?.length).toBe(1)
-      expect(result?.[0].routev2?.input).toStrictEqual(ETH)
+      expect(result?.[0].routev2?.input).toStrictEqual(WETH)
       expect(result?.[0].routev2?.output).toStrictEqual(USDC)
       expect(result?.[0].routev2?.path).toStrictEqual([WETH, USDC])
       expect(result && result[0].outputAmount.toSignificant()).toBe('5')
     })
 
-    it('outputs native ETH as output currency for v2 routes', () => {
-      const WETH = new Token(1, ETH.wrapped.address, 18, 'WETH')
+    it('aligns native ETH output request to WETH on the route when classic pools use WETH (v2 out)', () => {
+      const WETH = ETH.wrapped
       const result = computeRoutes(constructArgs(USDC, ETH, URAQuoteType.DUTCH_V2), [
         [
           {
@@ -731,8 +767,8 @@ describe('#useRoute X v2', () => {
 
       expect(result?.length).toBe(1)
       expect(result?.[0].routev2?.input).toStrictEqual(USDC)
-      expect(result?.[0].routev2?.output).toStrictEqual(ETH)
-      expect(result?.[0].routev2?.path).toStrictEqual([USDC, WETH])
+      expect(result?.[0].routev2?.output).toStrictEqual(WETH)
+      expect(result?.[0].routev2?.path).toStrictEqual([USDC, WETH_FROM_POOL])
       expect(result?.[0].outputAmount.toSignificant()).toBe('1')
     })
   })

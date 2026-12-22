@@ -1,24 +1,16 @@
-import {
-  getBackendMetaApiOrigin,
-  getDataFromBackend,
-} from '../../utils/getDataFromBackend'
 import getToken from '../../utils/getToken'
 import { transformResponse } from '../../utils/transformResponse'
 
-export const onRequest: PagesFunction = async ({ params, request, next, env }) => {
+export const onRequest: PagesFunction = async ({ params, request, next }) => {
   const response = next()
   try {
     const { index } = params
     const networkName = index[0]?.toString()
     const tokenAddress = index[1]?.toString()
     if (!tokenAddress) {
-      return transformResponse(request, await response, undefined)
+      return response
     }
-    const backendOrigin = getBackendMetaApiOrigin(env as Record<string, unknown>)
-    const getData = backendOrigin
-      ? () => getDataFromBackend(request.url, backendOrigin)
-      : () => getToken(networkName, tokenAddress, request.url, env)
-    return transformResponse(request, await response, getData)
+    return transformResponse(request, await response, () => getToken(networkName, tokenAddress, request.url))
   } catch (e) {
     return response
   }

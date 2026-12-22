@@ -105,7 +105,7 @@ interface ConvertedTransaction {
  * Normalize address for comparison (lowercase)
  */
 function normalizeAddress(address: string | undefined | null): string {
-  if (!address) return ''
+  if (!address) {return ''}
   return address.toLowerCase()
 }
 
@@ -116,8 +116,8 @@ function normalizeAddress(address: string | undefined | null): string {
 function compareAddresses(a: string, b: string): number {
   const addrA = normalizeAddress(a)
   const addrB = normalizeAddress(b)
-  if (addrA < addrB) return -1
-  if (addrA > addrB) return 1
+  if (addrA < addrB) {return -1}
+  if (addrA > addrB) {return 1}
   return 0
 }
 

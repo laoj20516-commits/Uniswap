@@ -5,6 +5,16 @@ node_modules
 .pnp
 .pnp.js
 
+# SWC (downloaded native plugins + cache; machine-local, should not be committed)
+.swc/
+
+# TypeScript incremental build info (generated)
+*.tsbuildinfo
+
+# ESLint cache (often under package dirs or repo root)
+.eslintcache
+**/.eslintcache
+
 # testing
 coverage
 
@@ -19,6 +29,9 @@ build
 # web build copy / token images cache (long paths on Windows)
 apps/web/public/web/
 backend/src/web/
+
+# Local unitags JSON store (dev persistence)
+backend/data/unitags-local.json
 
 # misc
 .DS_Store
@@ -37,6 +50,8 @@ yarn-error.log*
 .env.production
 .env.local
 .env.defaults
+# 本地 Anvil 充值地址列表（run-anvil-local-mainnet.mjs 可选读取）
+.anvil-extra-funded-addresses
 # turbo
 .turbo
 

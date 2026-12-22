@@ -1,11 +1,13 @@
+import { getLogger } from './logger.js'
+
 // 封装统一的优雅关机逻辑
 export function setupGracefulShutdown(cleanup: () => Promise<void>) {
   let isShuttingDown = false;
 
   const handle = async (sig: NodeJS.Signals | 'uncaught' | 'unhandled') => {
-    if (isShuttingDown) return;
+    if (isShuttingDown) {return;}
     isShuttingDown = true;
-    console.log(`[server] ${sig} received, shutting down…`);
+    getLogger().info(`[server] ${sig} received, shutting down…`)
     try {
       await cleanup();
     } finally {
@@ -18,11 +20,17 @@ export function setupGracefulShutdown(cleanup: () => Promise<void>) {
   );
 
   process.on('uncaughtException', (err) => {
-    console.error('[server] uncaughtException:', err);
+    getLogger().error('[server] uncaughtException', {
+      message: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined,
+    })
     handle('uncaught');
   });
   process.on('unhandledRejection', (reason) => {
-    console.error('[server] unhandledRejection:', reason);
+    getLogger().error('[server] unhandledRejection', {
+      reason: reason instanceof Error ? reason.message : String(reason),
+      stack: reason instanceof Error ? reason.stack : undefined,
+    })
     handle('unhandled');
   });
 }

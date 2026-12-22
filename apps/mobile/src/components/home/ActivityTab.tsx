@@ -67,7 +67,7 @@ export const ActivityTab = memo(
         <RefreshControl
           progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3.get()}
+          tintColor={colors.neutral3!.get()}
           onRefresh={onRefresh}
         />
       )

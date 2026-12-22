@@ -156,10 +156,10 @@ function loadDynamicConfigOverrides(): Record<string, Record<string, unknown>> {
           parsedValue = jsonParsed
         } else {
           // Not JSON, use as string or try to parse as number/boolean
-          if (value === 'true') parsedValue = true
-          else if (value === 'false') parsedValue = false
-          else if (!isNaN(Number(value))) parsedValue = Number(value)
-          else parsedValue = value
+          if (value === 'true') {parsedValue = true}
+          else if (value === 'false') {parsedValue = false}
+          else if (!isNaN(Number(value))) {parsedValue = Number(value)}
+          else {parsedValue = value}
         }
 
         overrides[configName][lastPart.toLowerCase()] = parsedValue
@@ -242,7 +242,7 @@ const NUMERIC_KEYS: Record<string, string[]> = {
 
 function ensureNumericConfigValues(configName: string, config: Record<string, unknown>): Record<string, unknown> {
   const keys = NUMERIC_KEYS[configName]
-  if (!keys?.length) return config
+  if (!keys?.length) {return config}
 
   const result = { ...config }
   for (const key of keys) {

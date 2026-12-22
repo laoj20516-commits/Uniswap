@@ -2,7 +2,11 @@ import 'test-utils/tokens/mocks'
 
 import Error, { PendingModalError } from 'components/ConfirmSwapModal/Error'
 import { LIMIT_ORDER_TRADE, TEST_TRADE_EXACT_INPUT } from 'test-utils/constants'
-import { render, screen } from 'test-utils/render'
+import { renderInterfaceUI, screen } from 'test-utils/renderInterfaceUI'
+
+jest.mock('components/ConfirmSwapModal/TradeSummary', () => ({
+  TradeSummary: () => <div data-testid="trade-summary-stub" />,
+}))
 
 describe('ConfirmSwapModal/Error', () => {
   it.each([
@@ -22,11 +26,12 @@ describe('ConfirmSwapModal/Error', () => {
     ['classic trade', PendingModalError.WRAP_ERROR, TEST_TRADE_EXACT_INPUT, 'Wrap failed'],
     ['limit order', PendingModalError.CONFIRMATION_ERROR, LIMIT_ORDER_TRADE, 'Limit failed'],
     ['limit order', PendingModalError.WRAP_ERROR, LIMIT_ORDER_TRADE, 'Wrap failed'],
-  ])('renders %p correctly, with error= %p', async (_, errorType, trade, expectedError) => {
-    const { asFragment } = render(
-      <Error errorType={errorType} trade={trade} onRetry={jest.fn()} showTrade={true} />,
-    )
-    expect(asFragment()).toMatchSnapshot()
-    expect(screen.getByText(expectedError)).toBeInTheDocument()
+  ])('renders %p correctly, with error= %p', (_, errorType, trade, expectedError) => {
+    renderInterfaceUI(<Error errorType={errorType} trade={trade} onRetry={jest.fn()} showTrade={true} />)
+
+    expect(screen.getByTestId('pending-modal-failure-icon')).toBeInTheDocument()
+    expect(screen.getByTestId('trade-summary-stub')).toBeInTheDocument()
+    expect(screen.getByText(expectedError)).toBeVisible()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeEnabled()
   })
 })

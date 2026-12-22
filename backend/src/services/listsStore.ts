@@ -1,17 +1,18 @@
 /**
  * Lists store: serves token lists for the frontend (e.g. GET /api/lists/default).
- * Single data source: server/src/web/tokenlist.json.
- * Interface allows swapping in Redis or another backend later.
+ * 默认：backend/src/web/tokenlist.json；由 `yarn build:tokenlist`（合并与 apps/web `LOCAL_WEB_TOKEN_LIST_PATHS` 一致的 web 镜像 + workspace 默认列表 → chainify）生成。
+ * TOKENLIST_JSON_PATH 可覆盖路径，与 swappable / localDataService 对齐。
  */
 
 import fs from 'fs'
 import path from 'path'
 import { parseSafe } from '../types/scalars.js'
-import logger from '../utils/logger.js'
-import { getBackendWebDir } from '../utils/runtimePaths.js'
+import { getLogger } from '../utils/logger.js'
+import { getDefaultWebTokenListPath, resolveOptionalTokenListJsonPathFromEnv } from '../utils/tokenListCommitPath.js'
 
-const WEB_DATA_DIR = getBackendWebDir()
-const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
+function resolvedTokenListPath(): string {
+  return resolveOptionalTokenListJsonPathFromEnv() ?? getDefaultWebTokenListPath()
+}
 
 /** TokenList-compatible shape (name, timestamp, version, tokens) for frontend @uniswap/token-lists */
 export type TokenListPayload = {
@@ -24,10 +25,10 @@ export type TokenListPayload = {
 let fileCache: TokenListPayload | null = null
 
 function readTokenListFromFile(): TokenListPayload | null {
-  if (fileCache) return fileCache
+  if (fileCache) {return fileCache}
   try {
-    const resolved = path.resolve(TOKENLIST_PATH)
-    if (!fs.existsSync(resolved)) return null
+    const resolved = path.resolve(resolvedTokenListPath())
+    if (!fs.existsSync(resolved)) {return null}
     const raw = fs.readFileSync(resolved, 'utf-8')
     const data = parseSafe(raw)
     if (
@@ -49,7 +50,7 @@ function readTokenListFromFile(): TokenListPayload | null {
       return payload
     }
   } catch (err) {
-    logger.debug('listsStore: Failed to read tokenlist.json', { path: TOKENLIST_PATH, err })
+    getLogger().debug('listsStore: Failed to read tokenlist.json', { path: resolvedTokenListPath(), err })
   }
   return null
 }
@@ -83,7 +84,7 @@ export type DefaultListTokenAsLocal = {
  */
 export function getDefaultListTokensAsLocal(): DefaultListTokenAsLocal[] {
   const list = readTokenListFromFile()
-  if (!list?.tokens?.length) return []
+  if (!list?.tokens?.length) {return []}
 
   return list.tokens.map((t) => {
     const row = t as Record<string, unknown>

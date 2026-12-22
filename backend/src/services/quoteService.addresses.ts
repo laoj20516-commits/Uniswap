@@ -19,7 +19,7 @@
  * - 支持的链与 chainAddresses.ALL_CHAIN_IDS 一致，另加 chainId 143（Wormhole 桥接代币虚拟链，需按 token 解析实际链）
  */
 
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { ChainId } from '../types/tradingApi.js'
 import {
   getWrappedNativeAddressByChainId,
@@ -73,7 +73,7 @@ export async function getActualChainIdForWormholeToken(tokenAddress?: string): P
     })
 
     if (!token) {
-      logger.debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Token not found in chainified list', {
+      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Token not found in chainified list', {
         chainId: 143,
         tokenAddress,
       })
@@ -84,7 +84,7 @@ export async function getActualChainIdForWormholeToken(tokenAddress?: string): P
     const bridgeInfo = (token.extensions as Record<string, unknown>)?.['bridgeInfo'] as Record<string, { tokenAddress: string }> | undefined
 
     if (!bridgeInfo || typeof bridgeInfo !== 'object') {
-      logger.debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'No bridgeInfo found', {
+      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'No bridgeInfo found', {
         chainId: 143,
         tokenAddress,
         tokenSymbol: token.symbol,
@@ -95,7 +95,7 @@ export async function getActualChainIdForWormholeToken(tokenAddress?: string): P
     // 获取 bridgeInfo 中的第一个链 ID（通常是实际链）
     const bridgedChainId = Object.keys(bridgeInfo)[0]
     if (!bridgedChainId) {
-      logger.debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'No bridged chainId found in bridgeInfo', {
+      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'No bridged chainId found in bridgeInfo', {
         chainId: 143,
         tokenAddress,
         bridgeInfo,
@@ -105,7 +105,7 @@ export async function getActualChainIdForWormholeToken(tokenAddress?: string): P
 
     const actualChainId = parseInt(bridgedChainId, 10)
     if (isNaN(actualChainId)) {
-      logger.debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Invalid bridged chainId', {
+      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Invalid bridged chainId', {
         chainId: 143,
         tokenAddress,
         bridgedChainId,
@@ -113,7 +113,7 @@ export async function getActualChainIdForWormholeToken(tokenAddress?: string): P
       return null
     }
 
-    logger.debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Found actual chainId from bridgeInfo', {
+    getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Found actual chainId from bridgeInfo', {
       virtualChainId: 143,
       tokenAddress,
       actualChainId,
@@ -122,7 +122,7 @@ export async function getActualChainIdForWormholeToken(tokenAddress?: string): P
 
     return actualChainId
   } catch (error) {
-    logger.debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Failed to get actual chainId from bridgeInfo', {
+    getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Failed to get actual chainId from bridgeInfo', {
       tokenAddress,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -206,7 +206,7 @@ function validateAndLogAddress(
   address: string
 ): void {
   if (!isValidAddress(address)) {
-    logger.warn('quoteService.addresses', functionName, `Invalid ${addressType} address for chain ${chainId}`, {
+    getLogger().warn('quoteService.addresses', functionName, `Invalid ${addressType} address for chain ${chainId}`, {
       chainId,
       addressType,
       address,
@@ -261,7 +261,7 @@ async function normalizeTradingApiChainId(
     if (tokenAddress) {
       const actualChainId = await getActualChainIdForWormholeToken(tokenAddress)
       if (actualChainId !== null) {
-        logger.debug('quoteService.addresses', functionName,
+        getLogger().debug('quoteService.addresses', functionName,
           `Mapping chainId 143 to actual chainId ${actualChainId} from bridgeInfo`, {
           originalChainId: chainIdEnum,
           tokenAddress,
@@ -272,7 +272,7 @@ async function normalizeTradingApiChainId(
     }
 
     // 如果无法确定实际链，记录警告并返回 null
-    logger.warn('quoteService.addresses', functionName,
+    getLogger().warn('quoteService.addresses', functionName,
       'chainId 143 (Wormhole bridged tokens) cannot be mapped without token address. ' +
       'Different bridged tokens may point to different actual chains via bridgeInfo. ' +
       'Please provide tokenAddress to get the correct actual chainId.', {
@@ -332,7 +332,7 @@ export async function getChainAddresses(chainId: number | ChainId, tokenAddress?
 
   // 使用公共验证函数
   if (!isValidChainId(actualChainId)) {
-    logger.warn('quoteService.addresses', 'getChainAddresses', 'Invalid or unsupported chain ID', {
+    getLogger().warn('quoteService.addresses', 'getChainAddresses', 'Invalid or unsupported chain ID', {
       chainId: chainIdEnum,
       actualChainId,
       supportedChainIds: SUPPORTED_CHAIN_IDS,
@@ -399,7 +399,7 @@ export async function getChainAddressesV2(chainId: number | ChainId, tokenAddres
 
   // 使用公共验证函数
   if (!isValidChainId(actualChainId)) {
-    logger.warn('quoteService.addresses', 'getChainAddressesV2', 'Invalid or unsupported chain ID', {
+    getLogger().warn('quoteService.addresses', 'getChainAddressesV2', 'Invalid or unsupported chain ID', {
       chainId: chainIdEnum,
       actualChainId,
       supportedChainIds: SUPPORTED_CHAIN_IDS,
@@ -453,7 +453,7 @@ export async function getChainAddressesV3(chainId: number | ChainId, tokenAddres
 
   // 输入验证
   if (!isValidChainId(actualChainId)) {
-    logger.warn('quoteService.addresses', 'getChainAddressesV3', 'Unsupported chain ID', {
+    getLogger().warn('quoteService.addresses', 'getChainAddressesV3', 'Unsupported chain ID', {
       chainId: chainIdEnum,
       actualChainId,
       supportedChainIds: SUPPORTED_CHAIN_IDS,
@@ -504,7 +504,7 @@ export async function isDutchV3Enabled(
 
   // 输入验证
   if (!isValidChainId(actualChainId)) {
-    logger.warn('quoteService.addresses', 'isDutchV3Enabled', 'Unsupported chain ID, using default behavior', {
+    getLogger().warn('quoteService.addresses', 'isDutchV3Enabled', 'Unsupported chain ID, using default behavior', {
       chainId: chainIdEnum,
       actualChainId,
       supportedChainIds: SUPPORTED_CHAIN_IDS,
@@ -517,7 +517,7 @@ export async function isDutchV3Enabled(
     // Arbitrum 默认启用 DUTCH_V3（除非明确禁用）
     const isEnabled = isDutchV3EnabledFlag !== false
     if (!isEnabled) {
-      logger.debug('quoteService.addresses', 'isDutchV3Enabled', 'DUTCH_V3 explicitly disabled for Arbitrum', {
+      getLogger().debug('quoteService.addresses', 'isDutchV3Enabled', 'DUTCH_V3 explicitly disabled for Arbitrum', {
         chainId: chainIdEnum,
         actualChainId,
         isDutchV3EnabledFlag,
@@ -528,7 +528,7 @@ export async function isDutchV3Enabled(
 
   // 其他链需要明确启用标志
   if (isDutchV3EnabledFlag === true) {
-    logger.debug('quoteService.addresses', 'isDutchV3Enabled', 'DUTCH_V3 explicitly enabled for non-Arbitrum chain', {
+    getLogger().debug('quoteService.addresses', 'isDutchV3Enabled', 'DUTCH_V3 explicitly enabled for non-Arbitrum chain', {
       chainId: chainIdEnum,
       actualChainId,
       isDutchV3EnabledFlag,
@@ -537,7 +537,7 @@ export async function isDutchV3Enabled(
   }
 
   // 默认情况下，非 Arbitrum 链不支持 DUTCH_V3
-  logger.debug('quoteService.addresses', 'isDutchV3Enabled', 'DUTCH_V3 not enabled for non-Arbitrum chain', {
+  getLogger().debug('quoteService.addresses', 'isDutchV3Enabled', 'DUTCH_V3 not enabled for non-Arbitrum chain', {
     chainId: chainIdEnum,
     actualChainId,
     isDutchV3EnabledFlag,
@@ -590,7 +590,7 @@ export async function getWrappedNativeAddress(chainId: number | ChainId, tokenAd
   const actualChainIdEnum = await normalizeTradingApiChainId(chainIdEnum, 'getWrappedNativeAddress', tokenAddress)
 
   if (!actualChainIdEnum) {
-    logger.warn('quoteService.addresses', 'getWrappedNativeAddress',
+    getLogger().warn('quoteService.addresses', 'getWrappedNativeAddress',
       'Cannot determine actual chainId for chainId 143 without tokenAddress', {
       chainId: chainIdEnum,
       tokenAddress: tokenAddress || 'not provided',
@@ -604,14 +604,14 @@ export async function getWrappedNativeAddress(chainId: number | ChainId, tokenAd
   // ✅ 使用 chainAddresses.ts 的统一函数获取包装原生代币地址
   const address = await getWrappedNativeAddressByChainId(actualChainId)
   if (!address) {
-    logger.warn('quoteService.addresses', 'getWrappedNativeAddress', 'Wrapped native address not found for chain', {
+    getLogger().warn('quoteService.addresses', 'getWrappedNativeAddress', 'Wrapped native address not found for chain', {
       chainId: chainIdEnum,
       actualChainId,
     })
     return null
   }
 
-  logger.debug('quoteService.addresses', 'getWrappedNativeAddress', 'Found wrapped native address', {
+  getLogger().debug('quoteService.addresses', 'getWrappedNativeAddress', 'Found wrapped native address', {
     chainId: chainIdEnum,
     actualChainId,
     address,
@@ -642,13 +642,13 @@ const V4_CHAIN_CONFIG: Record<number, V4ChainConfig> = {
 function getV4EnvKey(chainId: number, key: string): string | undefined {
   const envKey = `V4_${chainId}_${key}`.toUpperCase().replace(/-/g, '_')
   const val = process.env[envKey]
-  if (val && typeof val === 'string' && val.startsWith('0x')) return val
+  if (val && typeof val === 'string' && val.startsWith('0x')) {return val}
   return process.env[`V4_${key}`] as string | undefined
 }
 
 export function getV4ChainConfig(chainId: number): V4ChainConfig | null {
   const base = V4_CHAIN_CONFIG[chainId]
-  if (!base) return null
+  if (!base) {return null}
   return {
     poolManager: getV4EnvKey(chainId, 'POOL_MANAGER') ?? base.poolManager,
     weth9: getV4EnvKey(chainId, 'WETH9') ?? base.weth9,

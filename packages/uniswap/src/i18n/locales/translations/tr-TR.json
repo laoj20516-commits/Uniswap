@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Ad bulunamadı",
   "tdp.noInfoAvailable": "Token bilgisi mevcut değil",
   "tdp.noTestnetSupportDescription": "Bazı test ağları token'ların swap, gönderme veya alım işlemlerini desteklemez.",
-  "tdp.stats.unsupportedChainDescription": "{{chain}} için token istatistikleri ve grafikleri {{infoLink}} adresinde mevcuttur",
+  "tdp.stats.unsupportedChainDescription": "{{chain}} için token istatistikleri ve grafikleri <infoLink>info.uniswap.org</infoLink> adresinde mevcuttur",
   "tdp.symbolNotFound": "Sembol bulunamadı",
   "testnet.modal.swapDeepLink.description.toProdMode": "Bu işlem için test ağı modunun devre dışı bırakılması gerekiyor. Test ağı modunu dilediğin zaman ayarlardan yeniden etkinleştirebilirsin.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Bu işlem için test ağı modunun etkinleştirilmesi gerekiyor. Test ağlarındaki token'lar gerçek bir değere sahip değildir. Test ağı modunu dilediğin zaman ayarlardan devre dışı bırakabilirsin.",

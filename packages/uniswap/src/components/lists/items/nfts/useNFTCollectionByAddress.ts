@@ -45,7 +45,7 @@ export function useNFTCollectionByAddress(
       const contract = node?.nftContracts?.find(
         (c) => c?.address?.toLowerCase() === address.toLowerCase() && fromGraphQLChain(c.chain) === chainId,
       )
-      if (contract) return nodeToOption(node, chainId, address)
+      if (contract) {return nodeToOption(node, chainId, address)}
     }
     return null
   }, [data, chainId, address])
@@ -69,9 +69,9 @@ export function useNFTCollectionsByAddresses(
     for (const { node } of edges) {
       const contracts = node?.nftContracts ?? []
       for (const contract of contracts) {
-        if (!contract?.address) continue
+        if (!contract?.address) {continue}
         const chainId = fromGraphQLChain(contract.chain)
-        if (chainId == null) continue
+        if (chainId == null) {continue}
         const key = `${chainId}:${contract.address.toLowerCase()}`
         if (!optionMap.has(key)) {
           optionMap.set(key, nodeToOption(node, chainId, contract.address as Address))

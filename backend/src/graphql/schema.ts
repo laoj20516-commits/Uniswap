@@ -55,6 +55,10 @@ strings.  Invalid JSON strings like "**{a: 1}**", "**{'a': 1}**" and "**Unquoted
 string**" will throw GraphQL validation errors."""
 scalar AWSJSON
 
+    """EVM 合约地址：\0x\ 前缀 + 40 位十六进制（与后端 \EthereumAddress\ 标量一致）。
+用于 Uniswap 协议池/对等多为 EVM 的入参。**不**用于 \token(chain, …)\、\ContractInput\、Solana 等需 base58 或非 0x 形态的字段（那些保持 \String\）。"""
+scalar EthereumAddress
+
     """ Enums (alphabetized):
 deprecated and replaced with TransactionType, please do not use this"""
 enum ActivityType {
@@ -225,6 +229,7 @@ enum HistoryDuration {
     SUBGRAPH_V2
     SUBGRAPH_V3
     SUBGRAPH_V4
+    UNISWAP_X
   }
 
   enum ProtectionAttackType {
@@ -280,6 +285,7 @@ enum HistoryDuration {
     DUTCH
     LIMIT
     DUTCH_V2
+    DUTCH_V3
     PRIORITY
   }
 
@@ -402,6 +408,16 @@ interface IAmount {
     assetChanges: [AssetChange]! @deprecated(reason: "use assetChanges field in details")
     details: ActivityDetails!
     addresses: [String!]
+  }
+
+  type AssetActivityConnection {
+    pageInfo: PageInfo!
+    edges: [AssetActivityEdge!]!
+  }
+
+  type AssetActivityEdge {
+    cursor: String!
+    node: AssetActivity!
   }
 
   type BlockaidFees {
@@ -856,6 +872,7 @@ type NftAssetOwner {
     tokenBalances: [TokenBalance]
     nftBalances(chain: Chain, filter: NftBalancesFilterInput, after: String, first: Int, before: String, last: Int): NftBalanceConnection
     assetActivities(page: Int, pageSize: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], offRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): [AssetActivity]
+    assetActivitiesConnection(after: String, first: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], offRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): AssetActivityConnection
   }
 
   type ProtectionInfo {
@@ -878,14 +895,14 @@ type NftAssetOwner {
     dailyProtocolTvl(chain: Chain!, version: ProtocolVersion!): [TimestampedAmount!]
     topV3Pools(chain: Chain!, first: Int!, tvlCursor: Float, tokenFilter: String): [V3Pool!]
     topV4Pools(chain: Chain!, first: Int!, tvlCursor: Float, tokenFilter: String): [V4Pool!]
-    v3Pool(chain: Chain!, address: String!): V3Pool
+    v3Pool(chain: Chain!, address: EthereumAddress!): V3Pool
     v4Pool(chain: Chain!, poolId: String!): V4Pool
-    v3PoolsForTokenPair(chain: Chain!, token0: String!, token1: String!): [V3Pool!]
-    v4PoolsForTokenPair(chain: Chain!, token0: String!, token1: String!): [V4Pool!]
+    v3PoolsForTokenPair(chain: Chain!, token0: EthereumAddress!, token1: EthereumAddress!): [V3Pool!]
+    v4PoolsForTokenPair(chain: Chain!, token0: EthereumAddress!, token1: EthereumAddress!): [V4Pool!]
     v3Transactions(chain: Chain!, first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction!]
     v4Transactions(chain: Chain!, first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction!]
     topV2Pairs(chain: Chain!, first: Int!, tvlCursor: Float, tokenFilter: String): [V2Pair!]
-    v2Pair(chain: Chain!, address: String!): V2Pair
+    v2Pair(chain: Chain!, address: EthereumAddress!): V2Pair
     v2Transactions(chain: Chain!, first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
     convert(fromAmount: CurrencyAmountInput!, toCurrency: Currency!): Amount
     tokens(contracts: [ContractInput!]!): [Token]
@@ -1008,8 +1025,8 @@ type NftAssetOwner {
     token: Token!
     price: Amount
     priceSource: PriceSource!
-    totalValueLocked: Amount
-    fullyDilutedValuation: Amount
+    totalValueLocked(currency: Currency): Amount
+    fullyDilutedValuation(currency: Currency): Amount
     historicalVolume(duration: HistoryDuration!): [TimestampedAmount]
     historicalTvl(duration: HistoryDuration!): [TimestampedAmount]
     priceHistory(duration: HistoryDuration!, maxLength: Int): [TimestampedAmount]
@@ -1223,6 +1240,8 @@ type NftAssetOwner {
   input CurrencyAmountInput {
     currency: Currency!
     value: Float!
+    chain: Chain
+    address: String
   }
 
   input DimensionsInput {

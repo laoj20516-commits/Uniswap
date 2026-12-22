@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
-import { logger } from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
 import { getBackendWorkerDir } from '../utils/runtimePaths.js';
 
@@ -25,7 +25,7 @@ class DashboardWorker {
 
         // 保存服务器实例以便后续关闭
         this.server = this.app.listen(this.port, () => {
-            logger.info(`监控面板启动成功，访问地址: http://localhost:${this.port}`);
+            getLogger().info(`监控面板启动成功，访问地址: http://localhost:${this.port}`);
         });
     }
 
@@ -68,7 +68,7 @@ class DashboardWorker {
 
         // 错误处理
         this.app.use((err, req, res, next) => {
-            logger.error('Dashboard error:', err);
+            getLogger().error('Dashboard error:', err);
             res.status(500).json({ error: 'Internal server error' });
         });
     }
@@ -141,7 +141,7 @@ class DashboardWorker {
             });
             callback(recentLogs);
         } catch (error) {
-            logger.error('Error reading logs:', error);
+            getLogger().error('Error reading logs:', error);
             callback([]);
         }
     }
@@ -383,7 +383,7 @@ class DashboardWorker {
         return new Promise((resolve) => {
             if (this.server) {
                 this.server.close(() => {
-                    logger.info('监控面板已关闭');
+                    getLogger().info('监控面板已关闭');
                     resolve();
                 });
             } else {

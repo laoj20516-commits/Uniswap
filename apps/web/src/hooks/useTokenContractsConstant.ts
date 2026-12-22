@@ -1,13 +1,15 @@
+import { useWagmiChainId, useWagmiReadContracts } from 'hooks/wagmiHooks'
 import { assume0xAddress } from 'utils/wagmi'
 import { erc20Abi } from 'viem'
-import { useReadContracts } from 'wagmi'
 
 export function useTokenContractsConstant(
   tokens: string[],
   field: 'name' | 'symbol' | 'decimals' | 'totalSupply',
 ): { result?: string | number | bigint }[] | undefined {
-  return useReadContracts({
+  const chainId = useWagmiChainId()
+  return useWagmiReadContracts({
     contracts: tokens.map((token) => ({
+      chainId,
       address: assume0xAddress(token),
       abi: erc20Abi,
       functionName: field,

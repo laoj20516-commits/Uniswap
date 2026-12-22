@@ -1,5 +1,9 @@
 import { CurrencyAmount } from '@uniswap/sdk-core'
-import { applyNativeTokenPercentageBuffer, hasSufficientFundsIncludingGas } from 'uniswap/src/features/gas/utils'
+import {
+  applyNativeTokenPercentageBuffer,
+  combineSequentialGasFeeResults,
+  hasSufficientFundsIncludingGas,
+} from 'uniswap/src/features/gas/utils'
 import { DAI, MAINNET_CURRENCY } from 'uniswap/src/test/fixtures'
 
 const ZERO_ETH = CurrencyAmount.fromRawAmount(MAINNET_CURRENCY, 0)
@@ -69,5 +73,44 @@ describe(hasSufficientFundsIncludingGas, () => {
     }
 
     expect(hasSufficientFundsIncludingGas(mockParams)).toBe(false)
+  })
+})
+
+describe(combineSequentialGasFeeResults.name, () => {
+  it('sums values when every result is ready with params', () => {
+    const combined = combineSequentialGasFeeResults([
+      {
+        value: '100',
+        displayValue: '10',
+        params: { gasLimit: '21000', gasPrice: '1' },
+        isLoading: false,
+        error: null,
+      },
+      {
+        value: '200',
+        displayValue: '20',
+        params: { gasLimit: '30000', gasPrice: '1' },
+        isLoading: false,
+        error: null,
+      },
+    ])
+    expect(combined.value).toBe('300')
+    expect(combined.displayValue).toBe('30')
+    expect(combined.isLoading).toBe(false)
+    expect(combined.error).toBeNull()
+  })
+
+  it('returns no value while any estimate is loading', () => {
+    const combined = combineSequentialGasFeeResults([
+      {
+        value: '100',
+        params: { gasLimit: '1', gasPrice: '1' },
+        isLoading: false,
+        error: null,
+      },
+      { isLoading: true, error: null },
+    ])
+    expect(combined.value).toBeUndefined()
+    expect(combined.isLoading).toBe(true)
   })
 })

@@ -59,6 +59,18 @@ export class SwapEventTimestampTracker {
     }
     return endTime - startTime
   }
+
+  /**
+   * Jest-only: clears recorded marks so singleton state does not leak across suites.
+   * Refreshes `createdAt` to the current (possibly fake) clock.
+   */
+  resetForTesting(): void {
+    if (process.env.NODE_ENV !== 'test') {
+      return
+    }
+    this.timestamps.clear()
+    this.createdAt = Date.now()
+  }
 }
 
 export const timestampTracker = SwapEventTimestampTracker.getInstance()

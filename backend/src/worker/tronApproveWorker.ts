@@ -10,7 +10,7 @@ async function checkPendingTronApproves() {
   // 只查 status=pending 的记录
   const pendings = await repo.find({ where: { network: 'tron', status: 'pending' }, order: { id: 'DESC' } });
   for (const item of pendings) {
-    if (!item.txHash) continue;
+    if (!item.txHash) {continue;}
     try {
       const txInfo = await tronWebMainnet.trx.getTransactionInfo(item.txHash.startsWith('0x') ? item.txHash : '0x' + item.txHash);
       if (txInfo && Array.isArray(txInfo.contractResult) && txInfo.contractResult.length > 0 && txInfo.contractResult[0] === 'SUCCESS') {

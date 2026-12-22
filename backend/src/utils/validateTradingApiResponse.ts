@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { QuoteAmountSchema, QuoteChainIdSchema, QuoteSlippageToleranceSchema } from './quoteQueryParamsSchema.js';
-import { logger } from './logger.js';
+import { getLogger } from './logger.js';
 import { isNativeTokenAddress } from '../graphql/utils/validation.js';
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js';
 import { BNB_CHAIN_ID, BNB_BRIDGED_WETH_ADDRESS } from '../routes/tradingApi/config/swappableTokensConfig.js';
@@ -78,9 +78,9 @@ const TokenProjectSchema = z.object({
  * Uses types/tradingApi.js (CHAIN_ID_TO_NATIVE_SWAP_SYMBOL / SwapRouterNativeAssetsSymbols / isNativeAssetSymbol); isNativeTokenAddress from graphql/utils/validation.
  */
 function isValidAddressFormat(val: string): boolean {
-  if (/^0x[a-fA-F0-9]{40}$/.test(val)) return true;
-  if (isNativeTokenAddress(val)) return true;
-  if (isNativeAssetSymbol(val)) return true;
+  if (/^0x[a-fA-F0-9]{40}$/.test(val)) {return true;}
+  if (isNativeTokenAddress(val)) {return true;}
+  if (isNativeAssetSymbol(val)) {return true;}
   return false;
 }
 
@@ -170,6 +170,8 @@ const QuoteRequestSchema = z.object({
   permitAmount: z.enum(['FULL', 'EXACT']).optional(),
   hooksOptions: z.enum(['V4_HOOKS_INCLUSIVE', 'V4_HOOKS_ONLY', 'V4_NO_HOOKS']).optional(),
   spreadOptimization: z.enum(['EXECUTION', 'PRICE']).optional(),
+  /** Fork extension: matches `packages/uniswap` OpenAPI `QuoteRequest.isUSDQuote` (USD-denominated reference quote). */
+  isUSDQuote: z.boolean().optional(),
 }).refine(
   (data) => !(data.slippageTolerance !== undefined && data.autoSlippage !== undefined),
   { message: 'slippageTolerance and autoSlippage cannot both be defined' }
@@ -422,6 +424,13 @@ const QuoteResponseSchema = z.object({
     }),
     pricePerBaseUnitRaw: z.string(),
   }).optional(),
+  /** Dev/test/local diagnostics; omitted in production HTTP unless QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS */
+  localFirstShortcuts: z
+    .object({
+      skippedGasProbe: z.boolean(),
+      skippedOnChainRefresh: z.boolean(),
+    })
+    .optional(),
 });
 
 const ApprovalResponseSchema = z.object({
@@ -533,6 +542,40 @@ const CreateSwap7702ResponseSchema = z.object({
 });
 
 /**
+ * POST /v1/screen 响应体：与 `trmService.TrmScreenResponse` / 路由 `res.json` 一致（仅 `block`）。
+ * 使用 `.strict()` 防止误加字段破坏前端契约。
+ */
+const ScreenResponseSchema = z
+  .object({
+    block: z.boolean(),
+  })
+  .strict();
+
+export type ScreenResponse = z.infer<typeof ScreenResponseSchema>;
+
+/** GET /v1/bridging/chains：{ requestId, chains } */
+const BridgingChainsResponseSchema = z.object({
+  requestId: z.string().min(1),
+  chains: z.array(z.unknown()),
+});
+
+export type BridgingChainsResponse = z.infer<typeof BridgingChainsResponseSchema>;
+
+/** GET /v1/chains：{ chains }（与 getAllSupportedChainsInfo 列表同源） */
+const ChainsListResponseSchema = z.object({
+  chains: z.array(z.unknown()),
+});
+
+export type ChainsListResponse = z.infer<typeof ChainsListResponseSchema>;
+
+/** GET /v1/chains/:chainId：{ chain }（单链 Partial<UniverseChainInfo> 镜像） */
+const ChainByIdResponseSchema = z.object({
+  chain: z.record(z.string(), z.any()),
+});
+
+export type ChainByIdResponse = z.infer<typeof ChainByIdResponseSchema>;
+
+/**
  * Validates a GetSwappableTokensResponse against the OpenAPI schema.
  * Request params (tokenIn, tokenInChainId) are parsed in routes/tradingApi via parseSwappableTokensParams.
  * @param response The response object to validate
@@ -549,7 +592,7 @@ export function validateGetSwappableTokensResponse(
       const tokenErrors = error.issues.filter(issue => issue.path[0] === 'tokens')
       const otherErrors = error.issues.filter(issue => issue.path[0] !== 'tokens')
 
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         totalIssues: error.issues.length,
         tokenErrors: tokenErrors.length,
         otherErrors: otherErrors.length,
@@ -595,7 +638,7 @@ export function validateSwappableTokensOrdering(
 ): { valid: true } | { valid: false; errors: string[] } {
   const errors: string[] = [];
   const tokens = response.tokens ?? [];
-  if (tokens.length === 0) return { valid: true };
+  if (tokens.length === 0) {return { valid: true };}
 
   // Actual order of chainIds as they appear in response (first occurrence)
   const actualOrder: number[] = [];
@@ -622,17 +665,17 @@ export function validateSwappableTokensOrdering(
   for (const chainId of actualOrder) {
     const chainTokens = tokens.filter((t) => Number(t.chainId) === chainId);
     const first = chainTokens[0];
-    if (!first) continue;
+    if (!first) {continue;}
     const addrLower = String(first.address).toLowerCase();
-    if (addrLower === NATIVE_ADDR) continue;
+    if (addrLower === NATIVE_ADDR) {continue;}
     // BNB (56): when tokenIn is mainnet native, we return Binance-Peg WETH as first token for that chain (no native BNB in list)
-    if (chainId === BNB_CHAIN_ID && addrLower === BNB_BRIDGED_WETH_LOWER) continue;
+    if (chainId === BNB_CHAIN_ID && addrLower === BNB_BRIDGED_WETH_LOWER) {continue;}
     errors.push(
       `Chain ${chainId}: first token should be native (address ${NATIVE_ADDRESS_FOR_TRADING_API}), got ${first.address} (${first.symbol})`
     );
   }
 
-  if (errors.length > 0) return { valid: false, errors };
+  if (errors.length > 0) {return { valid: false, errors };}
   return { valid: true };
 }
 
@@ -648,7 +691,7 @@ export function validateQuoteRequest(
     return QuoteRequestSchema.parse(request) as QuoteRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -670,7 +713,7 @@ export function validateQuoteResponse(
     return QuoteResponseSchema.parse(response) as QuoteResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -692,7 +735,7 @@ export function validateCreateSwapRequest(
     return CreateSwapRequestSchema.parse(request) as CreateSwapRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -714,7 +757,7 @@ export function validateCreateSwapResponse(
     return CreateSwapResponseSchema.parse(response) as CreateSwapResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -736,7 +779,7 @@ export function validateOrderRequest(
     return OrderRequestSchema.parse(request) as OrderRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -758,7 +801,7 @@ export function validateOrderResponse(
     return OrderResponseSchema.parse(response) as OrderResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -928,6 +971,92 @@ export function safeValidateOrderResponse(response: unknown): {
 }
 
 /**
+ * Safely validates POST /v1/screen 响应（`{ block: boolean }`）。
+ */
+export function safeValidateScreenResponse(response: unknown): {
+  success: boolean;
+  data?: ScreenResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = ScreenResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid ScreenResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: result.error.issues.map((i) => ({
+        path: i.path.length > 0 ? i.path.join('.') : 'root',
+        message: i.message,
+        code: i.code,
+      })),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+function issuesFromZodError(issues: z.ZodIssue[]): Array<{ path: string; message: string; code?: string }> {
+  return issues.map((i) => ({
+    path: i.path.length > 0 ? i.path.join('.') : 'root',
+    message: i.message,
+    code: i.code,
+  }));
+}
+
+/** GET /v1/bridging/chains */
+export function safeValidateBridgingChainsResponse(response: unknown): {
+  success: boolean;
+  data?: BridgingChainsResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = BridgingChainsResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid BridgingChainsResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: issuesFromZodError(result.error.issues),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+/** GET /v1/chains */
+export function safeValidateChainsListResponse(response: unknown): {
+  success: boolean;
+  data?: ChainsListResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = ChainsListResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid ChainsListResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: issuesFromZodError(result.error.issues),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+/** GET /v1/chains/:chainId */
+export function safeValidateChainByIdResponse(response: unknown): {
+  success: boolean;
+  data?: ChainByIdResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = ChainByIdResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid ChainByIdResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: issuesFromZodError(result.error.issues),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+/**
  * Type guard to check if a value is a valid GetSwappableTokensResponse
  * @param value The value to check
  * @returns True if the value is a valid GetSwappableTokensResponse
@@ -1016,7 +1145,7 @@ export function validateApprovalRequest(
     return ApprovalRequestSchema.parse(request) as ApprovalRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -1038,7 +1167,7 @@ export function validateApprovalResponse(
     return ApprovalResponseSchema.parse(response) as ApprovalResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -1060,7 +1189,7 @@ export function validateCreateSendRequest(
     return CreateSendRequestSchema.parse(request) as CreateSendRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -1082,7 +1211,7 @@ export function validateCreateSendResponse(
     return CreateSendResponseSchema.parse(response) as CreateSendResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -1260,7 +1389,7 @@ export function validateResponse(response: unknown, responseType: string): {
           ? (response as { tokens: unknown[] }).tokens
           : []
 
-        logger.error('GetSwappableTokensResponse validation failed:', {
+        getLogger().error('GetSwappableTokensResponse validation failed:', {
           error: validation.error,
           issuesCount: validation.issues?.length || 0,
           issues: validation.issues || [],
@@ -1403,6 +1532,38 @@ export function validateResponse(response: unknown, responseType: string): {
           error: `Invalid CreateSwap7702Response: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
         };
       }
+    } else if (responseType === 'ScreenResponse') {
+      const result = ScreenResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid ScreenResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
+    } else if (responseType === 'BridgingChainsResponse') {
+      const result = BridgingChainsResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid BridgingChainsResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
+    } else if (responseType === 'ChainsListResponse') {
+      const result = ChainsListResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid ChainsListResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
+    } else if (responseType === 'ChainByIdResponse') {
+      const result = ChainByIdResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid ChainByIdResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
     }
 
     return { success: true };
@@ -1427,13 +1588,13 @@ export function validateAndLogResponse(
 ): void {
   const validation = validateResponse(response, responseType);
   if (!validation.success) {
-    logger.error(`Response validation failed for ${operationId}:`, {
+    getLogger().error(`Response validation failed for ${operationId}:`, {
       responseType,
       error: validation.error,
       response: JSON.stringify(response, null, 2),
     });
   } else {
-    logger.debug(`Response validation passed for ${operationId} (${responseType})`);
+    getLogger().debug(`Response validation passed for ${operationId} (${responseType})`);
   }
 }
 
@@ -1630,9 +1791,13 @@ export type ParseRequestBodyResult<T> =
   | { success: false; error: string };
 
 /**
- * Parses and validates raw request body with the schema for the given request type.
- * Returns { success, data } with typed data on success, or { success, error } on failure.
- * Use in routes: const parsed = parseRequestBody(req.body, 'QuoteRequest'); if (!parsed.success) return res.status(400).json({..., detail: parsed.error }); const requestBody = parsed.data;
+ * Parses and validates raw request payload with the Zod schema for the given Trading API request type.
+ * Returns { success, data } or { success, error }.
+ *
+ * Express 路由请优先使用 `routes/tradingApi/parseTradingApiRequest.parseTradingApiPostBody`（内部
+ * `parseRequest(req, { apiType: 'TradingAPI', requestType, mergeOrder: ['body'] })`），与
+ * `unwrapRequestBody`、网关 `{ body: string }` 包装一致；400 响应用 `toValidationErrorResponse`。
+ * 本函数适用于已合并好的 plain object（单测、非 Express、或自定义 merge 后的数据）。
  */
 export function parseRequestBody(raw: unknown, requestType: 'QuoteRequest'): ParseRequestBodyResult<QuoteRequest>;
 export function parseRequestBody(raw: unknown, requestType: 'ApprovalRequest'): ParseRequestBodyResult<ApprovalRequest>;
@@ -1756,14 +1921,14 @@ export function validateAndLogRequest(
 ): boolean {
   const validation = validateRequest(request, requestType);
   if (!validation.success) {
-    logger.error(`Request validation failed for ${operationId}:`, {
+    getLogger().error(`Request validation failed for ${operationId}:`, {
       requestType,
       error: validation.error,
       request: JSON.stringify(request, null, 2),
     });
     return false;
   } else {
-    logger.debug(`Request validation passed for ${operationId} (${requestType})`);
+    getLogger().debug(`Request validation passed for ${operationId} (${requestType})`);
     return true;
   }
 }

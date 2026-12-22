@@ -38,7 +38,7 @@ type TokenList = {
 }
 
 function normalizeAddress(addr: string, chainId: number): string {
-  if (!addr || typeof addr !== 'string') return ''
+  if (!addr || typeof addr !== 'string') {return ''}
   if (addr.startsWith('0x') && addr.length === 42) {
     return addr.toLowerCase()
   }
@@ -46,9 +46,9 @@ function normalizeAddress(addr: string, chainId: number): string {
 }
 
 function isValidLogoUrl(url: string): boolean {
-  if (!url || typeof url !== 'string') return false
-  if (url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) return false
-  if (url.startsWith('data:')) return false
+  if (!url || typeof url !== 'string') {return false}
+  if (url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) {return false}
+  if (url.startsWith('data:')) {return false}
   return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('ipfs://')
 }
 
@@ -87,13 +87,13 @@ function main() {
   for (const t of tokens) {
     const rawChainId = t.chainId
     const chainId = toSystemChainId(rawChainId)
-    if (!isSystemChainId(chainId)) continue
+    if (!isSystemChainId(chainId)) {continue}
 
     const address = normalizeAddress(t.address, chainId)
-    if (!address) continue
+    if (!address) {continue}
 
     const logoURI = t.logoURI
-    if (!logoURI || !isValidLogoUrl(logoURI)) continue
+    if (!logoURI || !isValidLogoUrl(logoURI)) {continue}
 
     const key = `${chainId}_${address}`
     if (!result[key]) {
@@ -103,9 +103,9 @@ function main() {
     if (t.extensions?.bridgeInfo) {
       for (const [rawBridged, info] of Object.entries(t.extensions.bridgeInfo)) {
         const bridgedChainId = toSystemChainId(Number(rawBridged))
-        if (!isSystemChainId(bridgedChainId)) continue
+        if (!isSystemChainId(bridgedChainId)) {continue}
         const bridgedAddr = normalizeAddress(info?.tokenAddress ?? '', bridgedChainId)
-        if (!bridgedAddr) continue
+        if (!bridgedAddr) {continue}
         const bridgedKey = `${bridgedChainId}_${bridgedAddr}`
         if (!result[bridgedKey]) {
           result[bridgedKey] = logoURI

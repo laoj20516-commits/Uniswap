@@ -3,23 +3,16 @@ import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getRouteAnalyticsData, logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { ClassicTrade, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
+import { timestampTracker } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
+import { setupFakeTimersWithStubbedPerformanceMark } from 'uniswap/src/test/utils'
 
 jest.mock('uniswap/src/features/telemetry/send', () => ({
   sendAnalyticsEvent: jest.fn(),
 }))
 
-jest.mock('uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker', () => ({
-  ...jest.requireActual('uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'),
-  timestampTracker: {
-    hasTimestamp: (): boolean => false,
-    setElapsedTime: (): number => 100,
-    getElapsedTime: (): number => 100,
-  },
-}))
-
-// Mock the @uniswap/v2-sdk package to provide Pair.getAddress
-jest.mock('@uniswap/v2-sdk', () => {
-  const originalModule = jest.requireActual('@uniswap/v2-sdk')
+// Mock the @laotl5342/v2-sdk package to provide Pair.getAddress
+jest.mock('@laotl5342/v2-sdk', () => {
+  const originalModule = jest.requireActual('@laotl5342/v2-sdk')
   originalModule.Pair.getAddress = (): string => {
     return `0xv2PoolAddress`
   }
@@ -31,7 +24,7 @@ const mockV2Pool = {
   token0: { address: 'token0Address' },
   token1: { address: 'token1Address' },
 }
-const { Pair: V2Pool } = jest.requireActual('@uniswap/v2-sdk')
+const { Pair: V2Pool } = jest.requireActual('@laotl5342/v2-sdk')
 Object.setPrototypeOf(mockV2Pool, V2Pool.prototype)
 
 jest.mock('@uniswap/v3-sdk', () => {
@@ -58,8 +51,17 @@ Object.setPrototypeOf(mockV4Pool, V4Pool.prototype)
 // const mockIsClassic = isClassic as unknown as jest.Mock
 
 describe('analytics', () => {
+  let fakeTimers: ReturnType<typeof setupFakeTimersWithStubbedPerformanceMark>
+
   beforeEach(() => {
     jest.clearAllMocks()
+    fakeTimers = setupFakeTimersWithStubbedPerformanceMark()
+    timestampTracker.resetForTesting()
+    jest.advanceTimersByTime(100)
+  })
+
+  afterEach(() => {
+    fakeTimers.restore()
   })
 
   it('logSwapQuoteRequest calls sendAnalyticsEvent with correct parameters', () => {

@@ -12,7 +12,7 @@
  *   getGraphPoolCacheTTLMs → quoteService.multihop（graphPoolCache）；
  *   getInfuraGasCacheTTLMs / getInfuraGasBackoffMs → infuraGasService（Infura Gas API 缓存与限流退避）。
  * - 独立业务（与各 config.cacheTTL 或 CacheTTL 一致，env 可覆盖）：getListPoolsTTLMs / getListPositionsTTLMs / getProtocolStatsTTLMs /
- *   getTokenRankingsTTLMs / getSearchTokensTTLMs / getSwappableTokensTTLMs / getGetPositionTTLMs / getGetPairTTLMs / getGetRewardsTTLMs → 对应 service。
+ *   getTokenRankingsTTLMs / getSearchTokensTTLMs / getSwappableTokensTTLMs / getGetPositionTTLMs / getGetPairTTLMs / getGetPoolTTLMs / getGetRewardsTTLMs → 对应 service。
  *
  * 时间单位：msToSeconds / secondsToMs 来自 time-helpers，供 API timeout、Redis 等使用。graphQLcache.setCached 要求 TTL 为 ms。
  *
@@ -33,7 +33,7 @@ import { CACHE_TTL, getTTLByKeySync } from '../graphql/utils/CacheTTL.js'
 
 function parseEnvTTLMs(envKey: string, fallbackMs: number): number {
   const v = process.env[envKey]
-  if (v === undefined || v === '') return fallbackMs
+  if (v === undefined || v === '') {return fallbackMs}
   const n = parseInt(v, 10)
   return Number.isNaN(n) || n < 0 ? fallbackMs : n
 }
@@ -53,6 +53,7 @@ import { loadTokenRankingsConfig } from './config/tokenRankingsConfig.js'
 import { loadSearchTokensConfig } from './config/searchTokensConfig.js'
 import { loadGetPositionConfig } from './config/getPositionConfig.js'
 import { loadGetPairConfig } from './config/getPairConfig.js'
+import { loadGetPoolConfig } from './config/getPoolConfig.js'
 import { loadGetRewardsConfig } from './config/getRewardsConfig.js'
 
 const MIN_TTL_MS = 1000
@@ -170,6 +171,11 @@ export function getGetPositionTTLMs(): number {
 /** GetPair 缓存 TTL（ms），与 getPairService 使用同一配置。 */
 export function getGetPairTTLMs(): number {
   return Math.max(MIN_TTL_MS, loadGetPairConfig().cacheTTL)
+}
+
+/** GetPool 缓存 TTL（ms），与 getPoolService 使用同一配置。 */
+export function getGetPoolTTLMs(): number {
+  return Math.max(MIN_TTL_MS, loadGetPoolConfig().cacheTTL)
 }
 
 /** GetRewards 缓存 TTL（ms），与 getRewardsService 使用同一配置。 */

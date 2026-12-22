@@ -1,0 +1,14 @@
+diff --git a/dist/esm/src/utils/StorageUtil.js b/dist/esm/src/utils/StorageUtil.js
+index 9b13a852270f62e1be8085605c0efa32dd538ae9..808527d1d80f251f2a96433ba4ebd9aeddf94858 100644
+--- a/dist/esm/src/utils/StorageUtil.js
++++ b/dist/esm/src/utils/StorageUtil.js
+@@ -492,6 +492,9 @@ export const StorageUtil = {
+     getPreferredAccountTypes() {
+         try {
+             const result = SafeLocalStorage.getItem(SafeLocalStorageKeys.PREFERRED_ACCOUNT_TYPES);
++            if (result == null || result === '') {
++                return undefined;
++            }
+             return JSON.parse(result);
+         }
+         catch {

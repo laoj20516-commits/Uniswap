@@ -51,7 +51,7 @@ export function isTokenExcludedFromQuickSelect(
   address: Address | string | undefined,
   excludedTokens: QuickSelectExcludedTokenItem[],
 ): boolean {
-  if (!address || typeof address !== 'string') return false
+  if (!address || typeof address !== 'string') {return false}
   return excludedTokens.some(
     (excluded) => excluded.chainId === chainId && areAddressesEqual(excluded.address as Address, address as Address),
   )

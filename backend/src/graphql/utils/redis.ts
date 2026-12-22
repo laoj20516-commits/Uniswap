@@ -45,12 +45,66 @@ interface RedisReadWriteManager {
   getWriteClient(): Redis
 }
 
+type RedisClientLike = Redis | Cluster
+type RedisAvailabilityChecker = (client: RedisClientLike | null) => Promise<boolean>
+
 let redisClient: Redis | null = null
 let redisClusterClient: Cluster | null = null // ✅ 优化：使用 Cluster 类型
+let redisReadReplicaClient: Redis | null = null
+let redisWritePrimaryClient: Redis | null = null
 let redisKeyPrefix: string = ''
 // ✅ 读写分离管理器（如果启用）
 let redisReadWriteManager: RedisReadWriteManager | null = null
 let redisReadWriteManagerInitialized = false
+const internalTimeoutHandles = new Set<ReturnType<typeof setTimeout>>()
+let redisClosing = false
+let redisConsecutiveUnavailableCount = 0
+let redisDegradedUntil = 0
+let redisRecoveryLoopRunning = false
+let redisUnavailableLastLogAt = 0
+let redisUnavailableLastLoggedWindowUntil = 0
+let redisRecoveryStableSuccessCount = Number.MAX_SAFE_INTEGER
+let redisDeferredFailedLogLastAt = 0
+let redisDeferredFailedMetricLastAt = 0
+let redisDeferredFailedMinuteBucket = 0
+let redisDeferredFailedMinuteCount = 0
+let redisAvailabilityCheckerOverride: RedisAvailabilityChecker | null = null
+
+function scheduleInternalTimeout(fn: () => void, delayMs: number): ReturnType<typeof setTimeout> {
+  const handle = setTimeout(() => {
+    internalTimeoutHandles.delete(handle)
+    if (!redisClosing) {
+      fn()
+    }
+  }, delayMs)
+  internalTimeoutHandles.add(handle)
+  return handle
+}
+
+function clearInternalTimeouts(): void {
+  for (const handle of internalTimeoutHandles) {
+    clearTimeout(handle)
+  }
+  internalTimeoutHandles.clear()
+}
+
+function randomJitterMs(maxJitterMs: number): number {
+  return Math.floor(Math.random() * Math.max(1, maxJitterMs))
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let handle: ReturnType<typeof setTimeout> | null = null
+  try {
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      handle = setTimeout(() => reject(new Error(message)), timeoutMs)
+    })
+    return await Promise.race([promise, timeoutPromise])
+  } finally {
+    if (handle) {
+      clearTimeout(handle)
+    }
+  }
+}
 
 /**
  * ✅ 格式化 Redis 键名用于日志（同时显示完整键和截断版本）
@@ -121,6 +175,43 @@ function getRedisConfig(): { host: string; port: number; db: number; password?: 
   }
 }
 
+function isRedisClusterEnabled(): boolean {
+  return process.env.REDIS_CLUSTER_ENABLED === '1' || process.env.REDIS_CLUSTER_ENABLED === 'true'
+}
+
+function isRedisReadWriteSplitEnabled(): boolean {
+  const env = (process.env.REDIS_READ_WRITE_SPLIT_ENABLED || '').toLowerCase()
+  return env === 'true' || env === '1'
+}
+
+function createManagedRedisClient(host: string, port: number, db: number, password?: string): Redis | null {
+  if (!host || host.trim() === '' || !port || port <= 0) {return null}
+  const connectTimeout = Number(
+    process.env.REDIS_CONNECT_TIMEOUT || (process.env.NODE_ENV === 'production' ? 10000 : 5000)
+  )
+  const commandTimeout = Number(process.env.REDIS_COMMAND_TIMEOUT || 120000)
+  const maxRetriesPerRequest = Number(process.env.REDIS_MAX_RETRIES || 5)
+  const retryDelay = Number(process.env.REDIS_RETRY_DELAY || 1000)
+  const redisConfig: RedisConfig = {
+    host,
+    port,
+    db,
+    maxRetriesPerRequest,
+    lazyConnect: true,
+    connectTimeout,
+    commandTimeout,
+    retryDelayOnFailover: retryDelay,
+    enableOfflineQueue: true,
+    retryStrategy: (times: number): number | null => {
+      const maxRetries = Number(process.env.REDIS_MAX_RECONNECT_RETRIES || 15)
+      if (times > maxRetries) {return null}
+      return Math.min(100 * Math.pow(2, times - 1), 5000)
+    },
+  }
+  if (password && password.trim() !== '') {redisConfig.password = password}
+  return new Redis(redisConfig)
+}
+
 // 全局标志，确保日志只输出一次
 let skipMessageLogged = false
 
@@ -133,7 +224,7 @@ let skipMessageLogged = false
  * - 当 `REDIS_CACHE_ENABLED` 为 '1' 或 'true' 时显式启用
  */
 function isRedisCacheEnabled(): boolean {
-  if (process.env.DISABLE_CACHE === 'true') return false
+  if (process.env.DISABLE_CACHE === 'true') {return false}
   const value = (process.env.REDIS_CACHE_ENABLED || '').toLowerCase()
   return value === '1' || value === 'true'
 }
@@ -149,13 +240,22 @@ function getKeyWithPrefix(key: string, namespace?: string): string {
   return `${ns}${prefix}${key}`
 }
 
+function initializeRedisKeyPrefix(): void {
+  const nextPrefix = (process.env.REDIS_KEY_PREFIX || '').trim()
+  if (redisKeyPrefix !== nextPrefix) {
+    redisKeyPrefix = nextPrefix
+    if (redisKeyPrefix) {
+      void logInfo('[Redis] Using key prefix', { prefix: redisKeyPrefix })
+    }
+  }
+}
+
 /**
  * 🚀 创建 Redis 集群客户端（如果启用集群模式）
  */
 export async function createRedisClusterClientIfEnabled(): Promise<Cluster | null> {
   // 检查是否启用集群模式
-  const clusterEnabled = process.env.REDIS_CLUSTER_ENABLED === '1' || process.env.REDIS_CLUSTER_ENABLED === 'true'
-  if (!clusterEnabled) {
+  if (!isRedisClusterEnabled()) {
     return null
   }
 
@@ -165,6 +265,7 @@ export async function createRedisClusterClientIfEnabled(): Promise<Cluster | nul
   }
 
   try {
+    initializeRedisKeyPrefix()
     const { createRedisClusterClient } = await import('./redis-cluster.js')
     redisClusterClient = createRedisClusterClient()
 
@@ -185,8 +286,7 @@ export async function createRedisClusterClientIfEnabled(): Promise<Cluster | nul
 
 export async function createRedisClient(): Promise<Redis | null> {
   // 🚀 如果启用集群模式，优先使用集群客户端
-  const clusterEnabled = process.env.REDIS_CLUSTER_ENABLED === '1' || process.env.REDIS_CLUSTER_ENABLED === 'true'
-  if (clusterEnabled && redisClusterClient) {
+  if (isRedisClusterEnabled() && redisClusterClient) {
     return null // 集群模式下不使用单节点客户端
   }
 
@@ -227,10 +327,7 @@ export async function createRedisClient(): Promise<Redis | null> {
     }
 
     // 读取 Key 前缀（可用于按环境隔离：如 "dev", "staging", "prod"）
-    redisKeyPrefix = (process.env.REDIS_KEY_PREFIX || '').trim()
-    if (redisKeyPrefix) {
-      void logInfo('[Redis] Using key prefix', { prefix: redisKeyPrefix })
-    }
+    initializeRedisKeyPrefix()
 
     // 🚀 优化：Redis 连接配置（增加超时时间和连接池配置）
     // 从环境变量读取配置，提供合理的默认值
@@ -454,16 +551,13 @@ export function updateRedisConfig(
  */
 export async function reconnectRedis(): Promise<{ connected: boolean; host?: string; port?: number; db?: number }> {
   await closeRedisConnection()
-  const client = await createRedisClient()
+  const client = await getRedisWriteClient()
   let ok = false
   if (client) {
     try {
-      const timeoutPromise = new Promise((_, reject) => {
-        // 🚀 优化启动时间：缩短超时（开发环境2秒，生产环境5秒）
-        const pingTimeout = process.env.NODE_ENV === 'production' ? 5000 : 2000
-        setTimeout(() => reject(new Error('Redis ping timeout')), pingTimeout)
-      })
-      await Promise.race([client.ping(), timeoutPromise])
+      // 🚀 优化启动时间：缩短超时（开发环境2秒，生产环境5秒）
+      const pingTimeout = process.env.NODE_ENV === 'production' ? 5000 : 2000
+      await withTimeout(client.ping(), pingTimeout, 'Redis ping timeout')
       ok = true
     } catch {
       ok = false
@@ -486,24 +580,48 @@ async function getRedisReadWriteManager(): Promise<RedisReadWriteManager | null>
     return redisReadWriteManager
   }
 
-  // 检查是否启用了 Redis 读写分离
-  const env = (process.env.REDIS_READ_WRITE_SPLIT_ENABLED || '').toLowerCase()
-  const enabled = env === 'true' || env === '1'
-
-  if (!enabled) {
+  if (!isRedisReadWriteSplitEnabled()) {
     redisReadWriteManagerInitialized = true
     return null
   }
 
   try {
-    // ✅ Fix: 如果启用了读写分离，但目前没有实现，直接返回 null
-    // 避免无限递归调用
-    // TODO: 如果需要实现读写分离，应该从 redis-cluster 模块导入管理器
-    logDebug('[Redis] Read-write split is enabled but not implemented, using single client', {
-      note: 'Read-write split feature requires implementation in redis-cluster module',
-    })
+    const envConfig = getRedisConfig()
+    const readHost = process.env.REDIS_READ_HOST || envConfig.host
+    const readPort = parseInt(process.env.REDIS_READ_PORT || String(envConfig.port), 10)
+    const readDb = parseInt(process.env.REDIS_READ_DB || String(envConfig.db), 10)
+    const writeHost = process.env.REDIS_WRITE_HOST || envConfig.host
+    const writePort = parseInt(process.env.REDIS_WRITE_PORT || String(envConfig.port), 10)
+    const writeDb = parseInt(process.env.REDIS_WRITE_DB || String(envConfig.db), 10)
+    const password = process.env.REDIS_PASSWORD || process.env.REDIS_PASS || process.env['redis_password'] || undefined
+
+    redisReadReplicaClient = createManagedRedisClient(readHost, readPort, readDb, password)
+    redisWritePrimaryClient = createManagedRedisClient(writeHost, writePort, writeDb, password)
+    if (!redisReadReplicaClient || !redisWritePrimaryClient) {
+      logWarn('[Redis] Read-write split config invalid, fallback to single client', {
+        readHost,
+        readPort,
+        writeHost,
+        writePort,
+      })
+      redisReadReplicaClient = null
+      redisWritePrimaryClient = null
+      redisReadWriteManagerInitialized = true
+      return null
+    }
+
+    redisReadWriteManager = {
+      getReadClient: () => redisReadReplicaClient as Redis,
+      getWriteClient: () => redisWritePrimaryClient as Redis,
+    }
     redisReadWriteManagerInitialized = true
-    return null
+    logInfo('[Redis] Read-write split manager initialized', {
+      readHost,
+      readPort,
+      writeHost,
+      writePort,
+    })
+    return redisReadWriteManager
   } catch (error) {
     logDebug('[Redis] Failed to get read write manager, using single client', {
       error: String(error),
@@ -517,7 +635,42 @@ async function getRedisReadWriteManager(): Promise<RedisReadWriteManager | null>
  * ✅ 获取 Redis 读客户端（优先使用从库）
  * 🚀 与 redis-service-helpers.ts 保持一致
  */
-async function getRedisReadClient(): Promise<Redis | null> {
+async function ensureSingleRedisClientReady(client: Redis): Promise<void> {
+  if (client.status === 'wait' || client.status === 'end' || client.status === 'close') {
+    try {
+      await client.connect().catch(() => {
+        // 连接失败，允许后续重试
+      })
+    } catch {
+      // 连接失败，允许后续重试
+    }
+  }
+  let currentStatus = client.status as string
+  if (currentStatus === 'connecting' || currentStatus === 'wait' || currentStatus === 'connect') {
+    const maxWaitTime = 2000
+    const startTime = getCurrentTimestamp()
+    while (
+      (currentStatus === 'connecting' || currentStatus === 'wait' || currentStatus === 'connect') &&
+      getCurrentTimestamp() - startTime < maxWaitTime
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      currentStatus = client.status as string
+      if (currentStatus === 'ready') {break}
+    }
+  }
+}
+
+async function getRedisReadClient(): Promise<RedisClientLike | null> {
+  // 关闭缓存时不应再建 Cluster/单节点连接，否则 REDIS_CLUSTER_ENABLED=true 会一直刷 ioredis 重连日志
+  if (!isRedisCacheEnabled()) {
+    return null
+  }
+
+  if (isRedisClusterEnabled()) {
+    const clusterClient = await createRedisClusterClientIfEnabled()
+    if (clusterClient) {return clusterClient}
+  }
+
   const manager = await getRedisReadWriteManager()
   if (manager) {
     try {
@@ -529,37 +682,9 @@ async function getRedisReadClient(): Promise<Redis | null> {
     }
   }
 
-  // 🚀 统一：与 redis-service-helpers.ts 保持一致，直接创建新客户端
-  // 这样可以确保每次调用都返回有效的客户端，而不是依赖全局 redisClient
   const client = await createRedisClient()
-
-  // ✅ 确保客户端已连接（如果使用 lazyConnect）
   if (client) {
-    if (client.status === 'wait' || client.status === 'end' || client.status === 'close') {
-      try {
-        await client.connect().catch(() => {
-          // 连接失败，返回客户端（允许后续重试）
-        })
-      } catch {
-        // 连接失败，返回客户端（允许后续重试）
-      }
-    }
-
-    // ✅ 如果客户端正在连接中，等待连接完成（最多等待 2 秒）
-    // 注意：ioredis 的 status 可能是 'wait'、'connecting'、'ready'、'connect' 等
-    let currentStatus = client.status as string
-    if (currentStatus === 'connecting' || currentStatus === 'wait' || currentStatus === 'connect') {
-      const maxWaitTime = 2000 // 2 秒
-      const startTime = getCurrentTimestamp()
-      while ((currentStatus === 'connecting' || currentStatus === 'wait' || currentStatus === 'connect') && (getCurrentTimestamp() - startTime) < maxWaitTime) {
-        await new Promise((resolve) => setTimeout(resolve, 100)) // 等待 100ms
-        currentStatus = client.status as string
-        // 如果已连接，退出循环
-        if (currentStatus === 'ready') {
-          break
-        }
-      }
-    }
+    await ensureSingleRedisClientReady(client)
   }
 
   return client
@@ -569,7 +694,16 @@ async function getRedisReadClient(): Promise<Redis | null> {
  * ✅ 获取 Redis 写客户端（始终使用主库）
  * 🚀 与 redis-service-helpers.ts 保持一致
  */
-async function getRedisWriteClient(): Promise<Redis | null> {
+async function getRedisWriteClient(): Promise<RedisClientLike | null> {
+  if (!isRedisCacheEnabled()) {
+    return null
+  }
+
+  if (isRedisClusterEnabled()) {
+    const clusterClient = await createRedisClusterClientIfEnabled()
+    if (clusterClient) {return clusterClient}
+  }
+
   const manager = await getRedisReadWriteManager()
   if (manager) {
     try {
@@ -581,37 +715,9 @@ async function getRedisWriteClient(): Promise<Redis | null> {
     }
   }
 
-  // 🚀 统一：与 redis-service-helpers.ts 保持一致，直接创建新客户端
-  // 这样可以确保每次调用都返回有效的客户端，而不是依赖全局 redisClient
   const client = await createRedisClient()
-
-  // ✅ 确保客户端已连接（如果使用 lazyConnect）
   if (client) {
-    if (client.status === 'wait' || client.status === 'end' || client.status === 'close') {
-      try {
-        await client.connect().catch(() => {
-          // 连接失败，返回客户端（允许后续重试）
-        })
-      } catch {
-        // 连接失败，返回客户端（允许后续重试）
-      }
-    }
-
-    // ✅ 如果客户端正在连接中，等待连接完成（最多等待 2 秒）
-    // 注意：ioredis 的 status 可能是 'wait'、'connecting'、'ready'、'connect' 等
-    let currentStatus = client.status as string
-    if (currentStatus === 'connecting' || currentStatus === 'wait' || currentStatus === 'connect') {
-      const maxWaitTime = 2000 // 2 秒
-      const startTime = getCurrentTimestamp()
-      while ((currentStatus === 'connecting' || currentStatus === 'wait' || currentStatus === 'connect') && (getCurrentTimestamp() - startTime) < maxWaitTime) {
-        await new Promise((resolve) => setTimeout(resolve, 100)) // 等待 100ms
-        currentStatus = client.status as string
-        // 如果已连接，退出循环
-        if (currentStatus === 'ready') {
-          break
-        }
-      }
-    }
+    await ensureSingleRedisClientReady(client)
   }
 
   return client
@@ -653,41 +759,42 @@ function shouldLogAvailabilityCheck(status: string): boolean {
   return false
 }
 
-async function isRedisClientAvailable(client: Redis | null): Promise<boolean> {
+async function isRedisClientAvailable(client: RedisClientLike | null): Promise<boolean> {
+  if (redisAvailabilityCheckerOverride) {
+    return redisAvailabilityCheckerOverride(client)
+  }
   if (!client) {
     return false
   }
 
   try {
-    // ✅ 确保客户端已连接（如果使用 lazyConnect）
-    if (client.status !== 'ready' && client.status !== 'connect') {
-      // 如果客户端未连接，尝试连接
-      if (client.status === 'end' || client.status === 'close') {
-        // 客户端已关闭，需要重新连接
-        await client.connect().catch(() => {
-          // 连接失败，返回 false（不记录日志，由调用方处理）
-        })
+    if (client instanceof Redis) {
+      if (client.status !== 'ready' && client.status !== 'connect') {
+        if (client.status === 'end' || client.status === 'close') {
+          await client.connect().catch(() => {
+            // 连接失败，返回 false（不记录日志，由调用方处理）
+          })
+        }
       }
+      const pingTimeout = 2000
+      await withTimeout(client.ping(), pingTimeout, 'Redis ping timeout')
+      return true
     }
 
-    // ✅ 增加 ping 超时时间到 2 秒，给连接更多时间
-    // 如果客户端正在连接中，等待连接完成
-    const pingTimeout = 2000 // 2 秒
-    const pingPromise = client.ping()
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error('Redis ping timeout')), pingTimeout)
-    })
-    await Promise.race([pingPromise, timeoutPromise])
+    // Cluster path
+    const pingTimeout = 3000
+    await withTimeout(client.ping(), pingTimeout, 'Redis ping timeout')
     return true
   } catch (error) {
     // ✅ 限流日志输出：只在首次失败或重要操作失败时记录
     // 避免在缓存预热期间产生大量重复日志
     const errorMessage = error instanceof Error ? error.message : String(error)
-    if (shouldLogAvailabilityCheck(client.status)) {
+    const status = 'status' in client ? String(client.status) : 'unknown'
+    if (shouldLogAvailabilityCheck(status)) {
       // 仅在详细日志模式下记录，或首次失败时记录
       if (process.env.VERBOSE_LOGS === 'true' || availabilityCheckLogThrottle.size === 1) {
         void logDebug('[Redis] Client availability check failed', {
-          status: client.status,
+          status,
           error: errorMessage,
           note: '此错误消息已限流，60秒内不会重复记录',
         })
@@ -695,6 +802,10 @@ async function isRedisClientAvailable(client: Redis | null): Promise<boolean> {
     }
     return false
   }
+}
+
+export function __setRedisAvailabilityCheckerForTests(checker: RedisAvailabilityChecker | null): void {
+  redisAvailabilityCheckerOverride = checker
 }
 
 /**
@@ -736,8 +847,8 @@ export async function diagnoseRedisConnection(): Promise<{
       }
     }
 
-    // 创建客户端
-    const client = await createRedisClient()
+    // 创建客户端（单节点/集群）
+    const client = await getRedisReadClient()
     if (!client) {
       return {
         success: false,
@@ -749,16 +860,16 @@ export async function diagnoseRedisConnection(): Promise<{
       }
     }
 
-    details.clientStatus = client.status
+    details.clientStatus = 'status' in client ? String(client.status) : 'unknown'
 
     // 测试连接
     try {
       const connectionTimeout = 5000 // 5 秒
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error('连接超时')), connectionTimeout)
-      })
-
-      await Promise.race([client.connect(), timeoutPromise])
+      if (client instanceof Redis) {
+        await withTimeout(client.connect(), connectionTimeout, '连接超时')
+      } else {
+        await withTimeout(client.ping(), connectionTimeout, '连接超时')
+      }
       details.connectionTest = true
     } catch (error) {
       details.connectionTest = false
@@ -773,12 +884,7 @@ export async function diagnoseRedisConnection(): Promise<{
     // 测试 ping
     try {
       const pingTimeout = 2000 // 2 秒
-      const pingPromise = client.ping()
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error('Ping 超时')), pingTimeout)
-      })
-
-      await Promise.race([pingPromise, timeoutPromise])
+      await withTimeout(client.ping(), pingTimeout, 'Ping 超时')
       details.pingTest = true
       details.clientStatus = client.status
 
@@ -837,7 +943,7 @@ export async function initializeRedis(): Promise<{ success: boolean; message: st
 
   try {
     // 创建 Redis 客户端（集群或单节点）
-    const clusterEnabled = process.env.REDIS_CLUSTER_ENABLED === '1' || process.env.REDIS_CLUSTER_ENABLED === 'true'
+    const clusterEnabled = isRedisClusterEnabled()
 
     if (clusterEnabled) {
       // 初始化集群客户端
@@ -859,12 +965,7 @@ export async function initializeRedis(): Promise<{ success: boolean; message: st
         const connectionTimeout = Number(
           process.env.REDIS_CONNECT_TIMEOUT || (process.env.NODE_ENV === 'production' ? 5000 : 3000)
         )
-
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          setTimeout(() => reject(new Error(`Redis connection timeout (${connectionTimeout}ms)`)), connectionTimeout)
-        })
-
-        await Promise.race([client.ping(), timeoutPromise])
+        await withTimeout(client.ping(), connectionTimeout, `Redis connection timeout (${connectionTimeout}ms)`)
 
         void logInfo('[Redis] Client initialized and connected successfully', {
           host: envConfig.host,
@@ -879,6 +980,10 @@ export async function initializeRedis(): Promise<{ success: boolean; message: st
     void logWarn(`[Redis] ${message}`, {
       host: envConfig.host,
       port: envConfig.port,
+      clusterEnabled,
+      suggestion: clusterEnabled
+        ? '集群：确认 REDIS_CLUSTER_NODES 与实例一致、各节点已 join 且可 ping；核对 REDIS_PASSWORD 与 redis.conf 一致；本机可执行 redis-cli -c -p 7000 CLUSTER INFO。若实际只有单机 6379，再把 REDIS_CLUSTER_ENABLED=false。'
+        : '确认 REDIS_HOST/REDIS_PORT 与 REDIS_PASSWORD 与实例一致，且服务已启动。',
     })
     return { success: false, message }
   } catch (error) {
@@ -922,12 +1027,7 @@ export async function testRedisConnection(): Promise<boolean> {
     )
 
     // 统一的连接测试：所有环境都使用相同的超时机制
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error(`Redis connection timeout (${connectionTimeout}ms)`)), connectionTimeout)
-    })
-
-    const pingPromise = client.ping()
-    await Promise.race([pingPromise, timeoutPromise])
+    await withTimeout(client.ping(), connectionTimeout, `Redis connection timeout (${connectionTimeout}ms)`)
 
     void logDebug('[Redis] Connection test successful')
     return true
@@ -991,14 +1091,14 @@ export async function waitForRedisReady(options?: {
 /**
  * 清理无效的缓存键（辅助函数，降低复杂度）
  */
-async function cleanupInvalidCache(key: string, client: Redis, reason: string): Promise<void> {
+async function cleanupInvalidCache(key: string, client: RedisClientLike, reason: string): Promise<void> {
   try {
     await client.del(getKeyWithPrefix(key))
     void logDebug('[Redis] Cleaned invalid cache data', {
       key: formatKeyForLog(key),
       note: reason,
     })
-  } catch (delError) {
+  } catch {
     // Deletion failure does not affect the main process
   }
 }
@@ -1042,7 +1142,7 @@ function isDoubleEncoded(value: string): boolean {
  */
 async function handleDoubleEncodedValue<T>(key: string, value: string): Promise<T | null> {
   const firstParse = parseSafe(value)
-  if (firstParse === null) return null
+  if (firstParse === null) {return null}
   if (typeof firstParse === 'string') {
     const secondParse = parseSafe(firstParse)
     if (secondParse !== null) {
@@ -1068,7 +1168,7 @@ async function handleDoubleEncodedValue<T>(key: string, value: string): Promise<
  * 注意：由于 serializeValue 现在统一使用 JSON.stringify 序列化所有值，
  * 理论上所有值都应该是有效的 JSON 格式。此函数主要用于处理旧数据或异常情况。
  */
-async function handleNonJsonLikeValue<T>(key: string, value: string, client: Redis): Promise<T | null> {
+async function handleNonJsonLikeValue<T>(key: string, value: string, client: RedisClientLike): Promise<T | null> {
   const parsed = parseSafe(value)
   if (parsed === null) {
     // ✅ JSON parsing failed - 这可能是旧数据（在统一序列化之前写入的）
@@ -1103,7 +1203,7 @@ async function handleNonJsonLikeValue<T>(key: string, value: string, client: Red
  * 这是标准的 JSON 解析流程，用于处理使用 JSON.stringify 序列化的值。
  * 与 serializeValue 函数完全匹配。
  */
-async function handleNormalJsonParsing<T>(key: string, value: string, client: Redis): Promise<T | null> {
+async function handleNormalJsonParsing<T>(key: string, value: string, client: RedisClientLike): Promise<T | null> {
   const parsed = parseSafe(value)
   if (parsed === null) {
     const envConfig = getRedisConfig()
@@ -1152,6 +1252,11 @@ function handleCacheGetError(key: string, error: unknown): void {
 }
 
 export async function cacheGet<T>(key: string): Promise<T | null> {
+  const readInDegraded = (process.env.REDIS_READ_IN_DEGRADED_WINDOW || '').toLowerCase() === 'true'
+  if (!readInDegraded && isRedisInDegradedWindow()) {
+    return null
+  }
+
   const client = await getRedisReadClient()
   if (!client) {
     return null
@@ -1195,16 +1300,35 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
 }
 
 // ✅ Async write queue (for batching, reducing timeout)
-let writeQueue: Array<{ key: string; value: string; ttl: number; resolve: () => void; reject: (err: Error) => void }> =
-  []
+let writeQueue: Array<{
+  key: string
+  value: string
+  ttl: number
+  attempts: number
+  resolve: () => void
+  reject: (err: Error) => void
+}> = []
 let writeQueueProcessing = false
 const MAX_QUEUE_SIZE = Number(process.env.REDIS_MAX_QUEUE_SIZE || 2000) // 队列容量，预热时吸收更多写入
 const BATCH_SIZE = Math.min(Number(process.env.REDIS_PIPELINE_BATCH_SIZE || 50) || 50, 200) // 单次 pipeline 批大小，越小越不易超时
 const BATCH_WRITE_INTERVAL = 100 // Batch write interval (milliseconds)
+const MAX_QUEUE_RETRY_ATTEMPTS = Number(process.env.REDIS_QUEUE_RETRY_ATTEMPTS || 4) || 4
 /** When queue is full, wait for it to drain below this before enqueueing (avoids direct-write storm in warmup). */
 const QUEUE_DRAIN_TARGET = Math.floor(MAX_QUEUE_SIZE * 0.8)
 const QUEUE_WAIT_TIMEOUT_MS = 90000 // 90s，给队列更多时间排空
 const QUEUE_WAIT_POLL_MS = 100
+const CACHE_SET_MAX_RETRIES = Number(process.env.REDIS_CACHESET_MAX_RETRIES || 2) || 2
+const CACHE_SET_RETRY_BASE_DELAY_MS = Number(process.env.REDIS_CACHESET_RETRY_BASE_DELAY_MS || 120) || 120
+const CACHE_SET_RETRY_JITTER_MS = Number(process.env.REDIS_CACHESET_RETRY_JITTER_MS || 120) || 120
+const REDIS_UNAVAILABLE_THRESHOLD = Number(process.env.REDIS_UNAVAILABLE_THRESHOLD || 2) || 2
+const REDIS_DEGRADED_COOLDOWN_MS = Number(process.env.REDIS_DEGRADED_COOLDOWN_MS || 3000) || 3000
+const REDIS_RECOVERY_POLL_MS = Number(process.env.REDIS_RECOVERY_POLL_MS || 1200) || 1200
+const REDIS_UNAVAILABLE_LOG_SAMPLE_MS = Number(process.env.REDIS_UNAVAILABLE_LOG_SAMPLE_MS || 30000) || 30000
+const REDIS_DEFERRED_FAILED_LOG_SAMPLE_MS =
+  Number(process.env.REDIS_DEFERRED_FAILED_LOG_SAMPLE_MS || 30000) || 30000
+const REDIS_DEFERRED_FAILED_METRIC_INTERVAL_MS =
+  Number(process.env.REDIS_DEFERRED_FAILED_METRIC_INTERVAL_MS || 60000) || 60000
+const REDIS_RECOVERY_STABLE_PINGS = Math.max(1, Number(process.env.REDIS_RECOVERY_STABLE_PINGS || 2) || 2)
 
 /** 限制 direct write 并发，避免队列满时大量并发 setex 导致超时 */
 const MAX_DIRECT_WRITE_CONCURRENCY = Number(process.env.REDIS_MAX_DIRECT_WRITE_CONCURRENCY || 8) || 8
@@ -1230,6 +1354,192 @@ function releaseDirectWriteSlot(): void {
   }
 }
 
+function isRetryableRedisError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return (
+    message.includes('timeout') ||
+    message.includes('timed out') ||
+    message.includes('ECONN') ||
+    message.includes('EPIPE') ||
+    message.includes('READONLY') ||
+    message.includes('TRYAGAIN') ||
+    message.includes('CLUSTERDOWN')
+  )
+}
+
+function isRedisInDegradedWindow(): boolean {
+  return getCurrentTimestamp() < redisDegradedUntil
+}
+
+function getMinuteBucket(ts: number): number {
+  return Math.floor(ts / 60000)
+}
+
+function flushDeferredFailedMetricIfDue(now: number): void {
+  if (redisDeferredFailedMinuteCount <= 0) {
+    return
+  }
+  if (
+    now - redisDeferredFailedMetricLastAt >= REDIS_DEFERRED_FAILED_METRIC_INTERVAL_MS ||
+    getMinuteBucket(now) !== redisDeferredFailedMinuteBucket
+  ) {
+    redisDeferredFailedMetricLastAt = now
+    void logInfo('[Redis] Cache set deferred/failed metric', {
+      deferredFailedPerMinute: redisDeferredFailedMinuteCount,
+      minuteBucket: redisDeferredFailedMinuteBucket,
+    })
+  }
+}
+
+function recordDeferredFailedSample(
+  originalKeyForLog: string,
+  errorMessage: string,
+  context: 'queue-full-drain' | 'queue-normal' | 'redis-unavailable'
+): void {
+  const now = getCurrentTimestamp()
+  const bucket = getMinuteBucket(now)
+  if (redisDeferredFailedMinuteBucket === 0) {
+    redisDeferredFailedMinuteBucket = bucket
+  }
+  if (bucket !== redisDeferredFailedMinuteBucket) {
+    flushDeferredFailedMetricIfDue(now)
+    redisDeferredFailedMinuteBucket = bucket
+    redisDeferredFailedMinuteCount = 0
+  }
+  redisDeferredFailedMinuteCount++
+  flushDeferredFailedMetricIfDue(now)
+
+  const sampled = now - redisDeferredFailedLogLastAt >= REDIS_DEFERRED_FAILED_LOG_SAMPLE_MS
+  if (!sampled) {
+    return
+  }
+  redisDeferredFailedLogLastAt = now
+  const envConfig = getRedisConfig()
+  void logDebug('[Redis] Cache set deferred/failed (memory cache remains available)', {
+    key: formatKeyForLog(originalKeyForLog),
+    error: errorMessage,
+    host: envConfig.host,
+    port: envConfig.port,
+    context,
+    deferredFailedPerMinute: redisDeferredFailedMinuteCount,
+    sampled,
+  })
+}
+
+function isRedisRecoveryStable(): boolean {
+  return (
+    redisConsecutiveUnavailableCount === 0 &&
+    redisDegradedUntil === 0 &&
+    redisRecoveryStableSuccessCount >= REDIS_RECOVERY_STABLE_PINGS
+  )
+}
+
+function markRedisUnavailable(reason: string): void {
+  const now = getCurrentTimestamp()
+  const previousDegradedUntil = redisDegradedUntil
+  redisConsecutiveUnavailableCount++
+  redisRecoveryStableSuccessCount = 0
+  if (redisConsecutiveUnavailableCount >= REDIS_UNAVAILABLE_THRESHOLD) {
+    // 仅在「尚未处于降级窗口」或「窗口已过期」时开启新窗口；避免每次失败都把
+    // redisDegradedUntil 滑到 now+cooldown（会导致 enteredNewWindow 恒真、日志刷屏）。
+    if (now >= redisDegradedUntil) {
+      redisDegradedUntil = now + REDIS_DEGRADED_COOLDOWN_MS
+    }
+  }
+  if (redisDegradedUntil <= now) {
+    return
+  }
+
+  const enteredNewWindow = redisDegradedUntil !== previousDegradedUntil
+  const sampled = now - redisUnavailableLastLogAt >= REDIS_UNAVAILABLE_LOG_SAMPLE_MS
+  const firstForWindow = redisUnavailableLastLoggedWindowUntil !== redisDegradedUntil
+  if (enteredNewWindow || firstForWindow || sampled) {
+    redisUnavailableLastLogAt = now
+    redisUnavailableLastLoggedWindowUntil = redisDegradedUntil
+    void logDebug('[Redis] Marked unavailable (degrade window active)', {
+      reason,
+      redisConsecutiveUnavailableCount,
+      redisDegradedUntil,
+      sampled,
+    })
+  }
+}
+
+function markRedisRecovered(): void {
+  const wasUnavailable = redisConsecutiveUnavailableCount > 0 || redisDegradedUntil > 0
+  redisConsecutiveUnavailableCount = 0
+  redisDegradedUntil = 0
+  redisRecoveryLoopRunning = false
+  redisUnavailableLastLoggedWindowUntil = 0
+  redisRecoveryStableSuccessCount = REDIS_RECOVERY_STABLE_PINGS
+  if (wasUnavailable) {
+    void logInfo('[Redis] Recovered from temporary unavailable state')
+  }
+  if (!writeQueueProcessing && writeQueue.length > 0) {
+    scheduleInternalTimeout(() => {
+      void processWriteQueue()
+    }, 0)
+  }
+}
+
+async function sleepForRetry(attempt: number): Promise<void> {
+  const base = CACHE_SET_RETRY_BASE_DELAY_MS * Math.max(1, attempt)
+  const delay = base + randomJitterMs(CACHE_SET_RETRY_JITTER_MS)
+  await new Promise((resolve) => setTimeout(resolve, delay))
+}
+
+function startRedisRecoveryLoop(): void {
+  if (redisRecoveryLoopRunning || redisClosing) {
+    return
+  }
+  redisRecoveryLoopRunning = true
+  const runRecoveryCheckOnce = async (): Promise<boolean> => {
+    const client = await getRedisWriteClient()
+    const available = await isRedisClientAvailable(client)
+    if (available) {
+      redisRecoveryStableSuccessCount++
+      if (redisRecoveryStableSuccessCount >= REDIS_RECOVERY_STABLE_PINGS) {
+        markRedisRecovered()
+        return true
+      }
+      return false
+    }
+    redisRecoveryStableSuccessCount = 0
+    return false
+  }
+  const tick = () => {
+    if (redisClosing) {
+      redisRecoveryLoopRunning = false
+      return
+    }
+    void (async () => {
+      const recovered = await runRecoveryCheckOnce()
+      if (!recovered) {
+        scheduleInternalTimeout(tick, REDIS_RECOVERY_POLL_MS)
+      }
+    })()
+  }
+  scheduleInternalTimeout(tick, REDIS_RECOVERY_POLL_MS)
+}
+
+export async function __runRedisRecoveryCheckForTests(): Promise<boolean> {
+  if (redisClosing) {
+    return false
+  }
+  const client = await getRedisWriteClient()
+  const available = await isRedisClientAvailable(client)
+  if (!available) {
+    redisRecoveryStableSuccessCount = 0
+    return false
+  }
+  redisRecoveryStableSuccessCount++
+  if (redisRecoveryStableSuccessCount >= REDIS_RECOVERY_STABLE_PINGS) {
+    markRedisRecovered()
+    return true
+  }
+  return false
+}
+
 /**
  * Wait for write queue to drain below QUEUE_DRAIN_TARGET so new items can be enqueued instead of direct write.
  * Used when queue is full to avoid many concurrent direct setex calls (which can cause timeouts for warmup).
@@ -1238,6 +1548,10 @@ function waitForQueueDrain(): Promise<boolean> {
   return new Promise((resolve) => {
     const deadline = getCurrentTimestamp() + QUEUE_WAIT_TIMEOUT_MS
     const tick = () => {
+      if (redisClosing) {
+        resolve(false)
+        return
+      }
       if (writeQueue.length < QUEUE_DRAIN_TARGET) {
         resolve(true)
         return
@@ -1246,9 +1560,40 @@ function waitForQueueDrain(): Promise<boolean> {
         resolve(false)
         return
       }
-      setTimeout(tick, QUEUE_WAIT_POLL_MS)
+      scheduleInternalTimeout(tick, QUEUE_WAIT_POLL_MS)
     }
     tick()
+  })
+}
+
+function enqueueWrite(
+  key: string,
+  value: string,
+  ttl: number,
+  originalKeyForLog: string,
+  context: 'queue-full-drain' | 'queue-normal' | 'redis-unavailable'
+): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    writeQueue.push({
+      key,
+      value,
+      ttl,
+      attempts: 0,
+      resolve: () => resolve(true),
+      reject: (err) => {
+        const errorMessage = err.message
+        const isTimeout = errorMessage.includes('timeout') || errorMessage.includes('timed out')
+        if (isTimeout || context === 'redis-unavailable') {
+          recordDeferredFailedSample(originalKeyForLog, errorMessage, context)
+        }
+        resolve(false)
+      },
+    })
+    if (!writeQueueProcessing) {
+      scheduleInternalTimeout(() => {
+        void processWriteQueue()
+      }, 0)
+    }
   })
 }
 
@@ -1264,16 +1609,52 @@ async function processWriteQueue(): Promise<void> {
   // ✅ Fix: use write client (always use master library)
   const client = await getRedisWriteClient()
   if (!client) {
-    // If there is no client, clear the queue and reject all promises
-    writeQueue.forEach((item) => item.reject(new Error('Redis client not available')))
-    writeQueue = []
+    // 保留队列，等待 Redis 恢复后补刷
+    markRedisUnavailable('processWriteQueue:no-client')
     writeQueueProcessing = false
+    startRedisRecoveryLoop()
+    if (!redisClosing && writeQueue.length > 0) {
+      scheduleInternalTimeout(() => {
+        void processWriteQueue()
+      }, BATCH_WRITE_INTERVAL)
+    }
     return
   }
 
+  const available = await isRedisClientAvailable(client)
+  if (!available) {
+    markRedisUnavailable('processWriteQueue:unavailable')
+    writeQueueProcessing = false
+    startRedisRecoveryLoop()
+    if (!redisClosing && writeQueue.length > 0) {
+      scheduleInternalTimeout(() => {
+        void processWriteQueue()
+      }, BATCH_WRITE_INTERVAL)
+    }
+    return
+  }
+  if (!isRedisRecoveryStable()) {
+    redisRecoveryStableSuccessCount = Math.min(
+      REDIS_RECOVERY_STABLE_PINGS,
+      redisRecoveryStableSuccessCount + 1
+    )
+    if (!isRedisRecoveryStable()) {
+      writeQueueProcessing = false
+      startRedisRecoveryLoop()
+      if (!redisClosing && writeQueue.length > 0) {
+        scheduleInternalTimeout(() => {
+          void processWriteQueue()
+        }, BATCH_WRITE_INTERVAL)
+      }
+      return
+    }
+  }
+  markRedisRecovered()
+
+  let batch: typeof writeQueue = []
   try {
     // Batch process write operations in the queue (smaller batches = less pipeline timeout risk)
-    const batch = writeQueue.splice(0, BATCH_SIZE)
+    batch = writeQueue.splice(0, BATCH_SIZE)
     if (batch.length === 0) {
       writeQueueProcessing = false
       return
@@ -1292,27 +1673,64 @@ async function processWriteQueue(): Promise<void> {
       for (let i = 0; i < batch.length; i++) {
         const [err] = results[i] || [null]
         if (err) {
-          batch[i].reject(err)
+          if (isRetryableRedisError(err) && batch[i].attempts < MAX_QUEUE_RETRY_ATTEMPTS) {
+            writeQueue.push({ ...batch[i], attempts: batch[i].attempts + 1 })
+          } else {
+            batch[i].reject(err)
+          }
         } else {
           batch[i].resolve()
         }
       }
     } else {
-      // All operations failed
-      batch.forEach((item) => item.reject(new Error('Pipeline execution failed')))
+      // All operations failed：重试可恢复错误
+      for (const item of batch) {
+        if (item.attempts < MAX_QUEUE_RETRY_ATTEMPTS) {
+          writeQueue.push({ ...item, attempts: item.attempts + 1 })
+        } else {
+          item.reject(new Error('Pipeline execution failed'))
+        }
+      }
     }
   } catch (error) {
-    // Batch write failed, reject all promises
-    const batch = writeQueue.splice(0, BATCH_SIZE)
-    batch.forEach((item) => item.reject(error instanceof Error ? error : new Error(String(error))))
+    const err = error instanceof Error ? error : new Error(String(error))
+    if (isRetryableRedisError(err)) {
+      markRedisUnavailable(`processWriteQueue:batch-error:${err.message}`)
+      for (const item of batch) {
+        if (item.attempts < MAX_QUEUE_RETRY_ATTEMPTS) {
+          writeQueue.push({ ...item, attempts: item.attempts + 1 })
+        } else {
+          item.reject(err)
+        }
+      }
+      startRedisRecoveryLoop()
+    } else {
+      batch.forEach((item) => item.reject(err))
+    }
   } finally {
     writeQueueProcessing = false
 
     // If there is data in the queue, continue processing
-    if (writeQueue.length > 0) {
-      setTimeout(() => processWriteQueue(), BATCH_WRITE_INTERVAL)
+    if (!redisClosing && writeQueue.length > 0) {
+      scheduleInternalTimeout(() => {
+        void processWriteQueue()
+      }, BATCH_WRITE_INTERVAL)
     }
   }
+}
+
+export async function flushRedisWriteQueueOnRecovery(): Promise<void> {
+  if (writeQueue.length === 0 || writeQueueProcessing || redisClosing) {
+    return
+  }
+  const client = await getRedisWriteClient()
+  const available = await isRedisClientAvailable(client)
+  if (!available) {
+    startRedisRecoveryLoop()
+    return
+  }
+  markRedisRecovered()
+  await processWriteQueue()
 }
 
 export async function cacheSet<T>(
@@ -1321,20 +1739,6 @@ export async function cacheSet<T>(
   ttlSeconds?: number,
   useQueue: boolean = true
 ): Promise<boolean> {
-  // ✅ Fix: use write client (always use master library)
-  const client = await getRedisWriteClient()
-  if (!client) {
-    return false
-  }
-
-  // ✅ Check if Redis client is truly available
-  const isAvailable = await isRedisClientAvailable(client)
-  if (!isAvailable) {
-    const envConfig = getRedisConfig()
-    logRedisUnavailable(key, envConfig)
-    return false
-  }
-
   try {
     // ✅ Validate and normalize TTL
     // 🚀 优化：如果未提供 TTL，会自动从缓存键推断（使用统一的 CacheTTL 配置）
@@ -1344,78 +1748,100 @@ export async function cacheSet<T>(
     const serializedValue = serializeValue(value, key)
     const prefixedKey = getKeyWithPrefix(key)
 
+    // warmup gate: Redis 未就绪时先走内存层，避免启动阶段大量噪音失败日志
+    if (process.env.REDIS_WARMUP_GATE_CLOSED === 'true') {
+      return false
+    }
+
+    // 处于降级窗口时，优先入队等待恢复补刷（避免热路径反复 ping + fail）
+    if (useQueue && isRedisInDegradedWindow()) {
+      return enqueueWrite(prefixedKey, serializedValue, validTtl, key, 'redis-unavailable')
+    }
+
+    // ✅ Fix: use write client (always use master library)
+    let client = await getRedisWriteClient()
+    if (!client) {
+      markRedisUnavailable('cacheSet:no-client')
+      startRedisRecoveryLoop()
+      if (useQueue && writeQueue.length < MAX_QUEUE_SIZE) {
+        return enqueueWrite(prefixedKey, serializedValue, validTtl, key, 'redis-unavailable')
+      }
+      return false
+    }
+
+    // ✅ Check if Redis client is truly available
+    let isAvailable = await isRedisClientAvailable(client)
+    if (!isAvailable) {
+      markRedisUnavailable('cacheSet:unavailable')
+      startRedisRecoveryLoop()
+      if (useQueue && writeQueue.length < MAX_QUEUE_SIZE) {
+        return enqueueWrite(prefixedKey, serializedValue, validTtl, key, 'redis-unavailable')
+      }
+      // direct-write path: jitter retry on transient failures
+      for (let attempt = 1; attempt <= CACHE_SET_MAX_RETRIES; attempt++) {
+        await sleepForRetry(attempt)
+        client = await getRedisWriteClient()
+        if (!client) {
+          continue
+        }
+        isAvailable = await isRedisClientAvailable(client)
+        if (!isAvailable) {
+          continue
+        }
+        try {
+          await acquireDirectWriteSlot()
+          try {
+            await client.setex(prefixedKey, validTtl, serializedValue)
+            markRedisRecovered()
+            return true
+          } finally {
+            releaseDirectWriteSlot()
+          }
+        } catch (retryError) {
+          if (!isRetryableRedisError(retryError)) {
+            break
+          }
+        }
+      }
+      const envConfig = getRedisConfig()
+      logRedisUnavailable(key, envConfig)
+      return false
+    }
+    if (!isRedisRecoveryStable()) {
+      if (useQueue && writeQueue.length < MAX_QUEUE_SIZE) {
+        return enqueueWrite(prefixedKey, serializedValue, validTtl, key, 'redis-unavailable')
+      }
+      return false
+    }
+    markRedisRecovered()
+
     // ✅ When queue is full, wait for drain so we can enqueue instead of direct-write storm (avoids warmup "0 in Redis")
     if (useQueue && writeQueue.length >= MAX_QUEUE_SIZE) {
       const drained = await waitForQueueDrain()
       if (drained && writeQueue.length < MAX_QUEUE_SIZE) {
-        return new Promise<boolean>((resolve) => {
-          writeQueue.push({
-            key: prefixedKey,
-            value: serializedValue,
-            ttl: validTtl,
-            resolve: () => resolve(true),
-            reject: (err) => {
-              const errorMessage = err.message
-              const isTimeout = errorMessage.includes('timeout') || errorMessage.includes('timed out')
-              if (isTimeout) {
-                const envConfig = getRedisConfig()
-                void logDebug('[Redis] Cache set timeout (data remains in memory cache)', {
-                  key: formatKeyForLog(key),
-                  error: errorMessage,
-                  host: envConfig.host,
-                  port: envConfig.port,
-                  note: 'Redis write timeout, data remains in memory cache',
-                })
-              }
-              resolve(false)
-            },
-          })
-          if (!writeQueueProcessing) {
-            setTimeout(() => processWriteQueue(), 0)
-          }
-        })
+        return enqueueWrite(prefixedKey, serializedValue, validTtl, key, 'queue-full-drain')
       }
     }
 
     // ✅ Enqueue if queue is enabled and has space; otherwise direct write
     if (useQueue && writeQueue.length < MAX_QUEUE_SIZE) {
-      return new Promise<boolean>((resolve) => {
-        writeQueue.push({
-          key: prefixedKey,
-          value: serializedValue,
-          ttl: validTtl,
-          resolve: () => resolve(true),
-          reject: (err) => {
-            const errorMessage = err.message
-            const isTimeout = errorMessage.includes('timeout') || errorMessage.includes('timed out')
-            if (isTimeout) {
-              const envConfig = getRedisConfig()
-              void logDebug('[Redis] Cache set timeout (data remains in memory cache)', {
-                key: formatKeyForLog(key),
-                error: errorMessage,
-                host: envConfig.host,
-                port: envConfig.port,
-                note: 'Redis write timeout, data remains in memory cache',
-              })
-            }
-            resolve(false)
-          },
-        })
-        if (!writeQueueProcessing) {
-          setTimeout(() => processWriteQueue(), 0)
-        }
-      })
+      return enqueueWrite(prefixedKey, serializedValue, validTtl, key, 'queue-normal')
     }
 
     // ✅ Direct write (queue disabled or wait timed out)，限制并发避免 setex 风暴
     await acquireDirectWriteSlot()
     try {
       await client.setex(prefixedKey, validTtl, serializedValue)
+      markRedisRecovered()
       return true
     } finally {
       releaseDirectWriteSlot()
     }
   } catch (error) {
+    if (isRetryableRedisError(error)) {
+      markRedisUnavailable(`cacheSet:direct-error:${error instanceof Error ? error.message : String(error)}`)
+      startRedisRecoveryLoop()
+    }
     const envConfig = getRedisConfig()
     logCacheSetError(key, error, envConfig)
     return false
@@ -1460,6 +1886,35 @@ export async function cacheDelete(key: string): Promise<boolean> {
   }
 }
 
+async function scanKeysByPattern(
+  client: RedisClientLike,
+  scanPattern: string,
+  count: number
+): Promise<string[]> {
+  if (!(client instanceof Redis)) {
+    const clusterNodes = client.nodes('master')
+    const allKeys = new Set<string>()
+    for (const node of clusterNodes) {
+      let cursor = '0'
+      do {
+        const [nextCursor, keys] = await node.scan(cursor, 'MATCH', scanPattern, 'COUNT', count)
+        cursor = nextCursor
+        for (const key of keys) {allKeys.add(key)}
+      } while (cursor !== '0')
+    }
+    return Array.from(allKeys)
+  }
+
+  const result: string[] = []
+  let cursor = '0'
+  do {
+    const [nextCursor, keys] = await client.scan(cursor, 'MATCH', scanPattern, 'COUNT', count)
+    cursor = nextCursor
+    result.push(...keys)
+  } while (cursor !== '0')
+  return result
+}
+
 /**
  * ✅ 按模式删除 Redis 缓存键（用于智能失效 invalidateRelatedCache）
  *
@@ -1487,35 +1942,19 @@ export async function deleteRedisKeysByPattern(
       ? getKeyWithPrefix(pattern)
       : getKeyWithPrefix(`${pattern}*`)
 
-    const writeClient = await getRedisWriteClient()
-    if (!writeClient) {
-      return 0
-    }
-
     const prefix = redisKeyPrefix ? `${redisKeyPrefix}:` : ''
-    let cursor = '0'
     let totalDeleted = 0
-    let scannedKeys = 0
-
-    do {
-      const [nextCursor, keys] = await client.scan(cursor, 'MATCH', scanPattern, 'COUNT', 100)
-      cursor = nextCursor
-      scannedKeys += keys.length
-
-      for (const key of keys) {
-        if (scannedKeys > maxKeys || totalDeleted >= maxKeys) {
-          break
-        }
-        try {
-          const originalKey = prefix && key.startsWith(prefix) ? key.substring(prefix.length) : key
-          const deleted = await cacheDelete(originalKey)
-          if (deleted) totalDeleted++
-        } catch {
-          // 单键删除失败不中断
-        }
+    const keys = await scanKeysByPattern(client, scanPattern, 100)
+    for (const key of keys) {
+      if (totalDeleted >= maxKeys) {break}
+      try {
+        const originalKey = prefix && key.startsWith(prefix) ? key.substring(prefix.length) : key
+        const deleted = await cacheDelete(originalKey)
+        if (deleted) {totalDeleted++}
+      } catch {
+        // 单键删除失败不中断
       }
-      if (totalDeleted >= maxKeys) break
-    } while (cursor !== '0')
+    }
 
     if (totalDeleted > 0) {
       void logDebug('[Redis] Invalidated keys by pattern', {
@@ -1573,67 +2012,26 @@ export async function cleanupExpiredRedisCache(
       scanPattern = getKeyWithPrefix('*')
     }
 
-    let cursor = '0'
     let totalCleared = 0
-    let scannedKeys = 0
-
-    // 使用 SCAN 命令迭代扫描键（避免阻塞 Redis）
-    do {
-      const [nextCursor, keys] = await client.scan(
-        cursor,
-        'MATCH',
-        scanPattern,
-        'COUNT',
-        100 // 每次扫描 100 个键
-      )
-
-      cursor = nextCursor
-      scannedKeys += keys.length
-
-      // 检查每个键的 TTL
-      for (const key of keys) {
-        // 在处理键之前检查是否达到最大扫描数
-        if (scannedKeys > maxKeys) {
-          // 达到最大扫描数，停止扫描（这是正常行为，避免一次性扫描过多键导致 Redis 阻塞）
-          void logDebug('[Redis] 达到最大扫描数，停止清理', {
-            maxKeys,
-            scannedKeys,
-            cleared: totalCleared,
-            note: '这是正常行为，避免一次性扫描过多键。下次清理会继续处理剩余的键。Redis 会自动清理过期键。',
-          })
-          break
+    const keys = await scanKeysByPattern(client, scanPattern, 100)
+    const limitedKeys = keys.slice(0, Math.max(0, maxKeys))
+    const scannedKeys = limitedKeys.length
+    for (const key of limitedKeys) {
+      try {
+        const ttl = await client.ttl(key)
+        if (ttl === 0) {
+          const prefix = redisKeyPrefix ? `${redisKeyPrefix}:` : ''
+          const originalKey = prefix && key.startsWith(prefix) ? key.substring(prefix.length) : key
+          await cacheDelete(originalKey)
+          totalCleared++
         }
-
-        try {
-          const ttl = await client.ttl(key)
-          // TTL = -1 表示键存在但没有设置过期时间（不应该清理，但可以记录）
-          // TTL = -2 表示键不存在（已经过期或不存在，Redis 会自动清理）
-          // TTL = 0 表示键已过期但还未被删除（应该清理）
-          // TTL > 0 表示键还有剩余时间（不应该清理）
-          if (ttl === 0) {
-            // 键已过期但还未被删除，主动删除它
-            // 移除前缀以获取原始键（key 已经包含前缀，需要移除）
-            // 获取前缀（不包含命名空间）
-            const prefix = redisKeyPrefix ? `${redisKeyPrefix}:` : ''
-            const originalKey = prefix && key.startsWith(prefix) ? key.substring(prefix.length) : key
-            await cacheDelete(originalKey)
-            totalCleared++
-          }
-          // 注意：TTL = -2 的键已经被 Redis 自动清理，不需要手动删除
-        } catch (keyError) {
-          // 单个键处理失败不影响整体清理
-          void logDebug('[Redis] 检查键 TTL 失败', {
-            key: key.length > 50 ? `${key.substring(0, 50)}...` : key,
-            error: keyError instanceof Error ? keyError.message : String(keyError),
-          })
-        }
+      } catch (keyError) {
+        void logDebug('[Redis] 检查键 TTL 失败', {
+          key: key.length > 50 ? `${key.substring(0, 50)}...` : key,
+          error: keyError instanceof Error ? keyError.message : String(keyError),
+        })
       }
-
-      // 如果达到最大扫描数，停止扫描（避免继续扫描导致阻塞）
-      if (scannedKeys > maxKeys) {
-        break
-      }
-    } while (cursor !== '0')
+    }
 
     if (totalCleared > 0) {
       void logDebug('[Redis] 清理过期缓存完成', {
@@ -1689,10 +2087,10 @@ export async function cleanupRedisCacheByLayer(
 
   // 根据缓存层级构建匹配模式
   // 优化：按链和类型分组，使用更精确的模式匹配，减少扫描范围
-  let patterns: string[] = []
+  const patterns: string[] = []
 
   switch (layer) {
-    case 'LAYER1':
+    case 'LAYER1': {
       // Layer1: token:*, tokenProject:*
       // 优化：按链分组清理，减少每次扫描的键数
       // 优先清理高频链（ETHEREUM, POLYGON, ARBITRUM, BASE, ARBITRUM）
@@ -1703,7 +2101,8 @@ export async function cleanupRedisCacheByLayer(
       // 其他链使用通配符（较少使用，分配较少配额）
       patterns.push('token:*', 'tokenProject:*')
       break
-    case 'LAYER2':
+    }
+    case 'LAYER2': {
       // Layer2: 查询结果缓存（Pool列表、Token列表、Transactions等）
       // 优化：优先清理最常用的类型，减少模式数量
       const layer2PriorityTypes = [
@@ -1723,7 +2122,8 @@ export async function cleanupRedisCacheByLayer(
         patterns.push(`${type}:*`)
       }
       break
-    case 'LAYER3':
+    }
+    case 'LAYER3': {
       // Layer3: tokenMarket:*, price:*, tokenFeeData:*
       // 优化：按链分组清理短期缓存（price, tokenMarket），减少扫描范围
       const layer3Chains = mainChains.slice(0, 6) // 优先清理前6个高频链
@@ -1734,6 +2134,7 @@ export async function cleanupRedisCacheByLayer(
       // 其他类型和链使用通配符（分配较少配额）
       patterns.push('price:*', 'tokenMarket:*', 'tokenFeeData:*', 'priceHistory:*')
       break
+    }
     default:
       // 默认清理所有
       return await cleanupExpiredRedisCache(undefined, maxKeys)
@@ -1846,8 +2247,30 @@ export async function cleanupRedisCacheByType(
 }
 
 export async function closeRedisConnection(): Promise<void> {
+  redisClosing = true
+  clearInternalTimeouts()
+  if (writeQueue.length > 0) {
+    writeQueue.forEach((item) => item.reject(new Error('Redis is closing')))
+    writeQueue = []
+  }
+  directWriteWaiters.splice(0, directWriteWaiters.length)
+  directWriteInFlight = 0
+  writeQueueProcessing = false
+  redisRecoveryLoopRunning = false
+  redisConsecutiveUnavailableCount = 0
+  redisDegradedUntil = 0
+  redisRecoveryStableSuccessCount = REDIS_RECOVERY_STABLE_PINGS
+  redisUnavailableLastLogAt = 0
+  redisUnavailableLastLoggedWindowUntil = 0
+  redisDeferredFailedLogLastAt = 0
+  redisDeferredFailedMetricLastAt = 0
+  redisDeferredFailedMinuteBucket = 0
+  redisDeferredFailedMinuteCount = 0
+  redisAvailabilityCheckerOverride = null
+
   if (redisClient) {
     try {
+      redisClient.removeAllListeners()
       await redisClient.quit()
       void logInfo('[Redis] Connection closed successfully')
     } catch (error) {
@@ -1856,5 +2279,39 @@ export async function closeRedisConnection(): Promise<void> {
       redisClient = null
     }
   }
+  if (redisClusterClient) {
+    try {
+      redisClusterClient.removeAllListeners()
+      await redisClusterClient.quit()
+      void logInfo('[Redis] Cluster connection closed successfully')
+    } catch (error) {
+      void logError('[Redis] Error closing cluster connection', { error: String(error) })
+    } finally {
+      redisClusterClient = null
+    }
+  }
+  if (redisReadReplicaClient) {
+    try {
+      redisReadReplicaClient.removeAllListeners()
+      await redisReadReplicaClient.quit()
+    } catch {
+      // ignore
+    } finally {
+      redisReadReplicaClient = null
+    }
+  }
+  if (redisWritePrimaryClient) {
+    try {
+      redisWritePrimaryClient.removeAllListeners()
+      await redisWritePrimaryClient.quit()
+    } catch {
+      // ignore
+    } finally {
+      redisWritePrimaryClient = null
+    }
+  }
+  redisReadWriteManager = null
+  redisReadWriteManagerInitialized = false
+  redisClosing = false
 }
 

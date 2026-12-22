@@ -15,7 +15,7 @@ import DarkModeQueryParamReader from 'theme/components/DarkModeQueryParamReader'
 import { Flex, useSporeColors } from 'ui/src'
 import { EXTENSION_PASSKEY_AUTH_PATH } from 'uniswap/src/features/passkey/constants'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isPathBlocked } from 'utils/blockedPaths'
 import { MICROSITE_LINK } from 'utils/openDownloadApp'
 import { getCurrentPageFromLocation } from 'utils/urlRoutes'
@@ -74,7 +74,7 @@ export default function App() {
           (typeof args[1].body === 'object' &&
             JSON.stringify(args[1].body).includes('eth_signTypedData_v4')))
       ) {
-        logger.debug('App', 'useEffect', '[DevCheck] eth_signTypedData_v4 RPC 请求:', args)
+        getLogger().debug('App', 'useEffect', '[DevCheck] eth_signTypedData_v4 RPC 请求:', args)
       }
       return origFetch.apply(this, args as [RequestInfo, RequestInit?])
     }
@@ -84,7 +84,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    logger.debug('App', 'useEffect', '[App] useConnect context:', connectCtx)
+    getLogger().debug('App', 'useEffect', '[App] useConnect context:', connectCtx)
   }, [connectCtx])
 
   const hasData =
@@ -107,17 +107,17 @@ export default function App() {
       return
     }
     // 1. 检查 MetaMask 注入
-    logger.debug('App', 'useEffect', '[DevCheck] window.ethereum:', window.ethereum)
-    logger.debug('App', 'useEffect', '[DevCheck] isMetaMask:', window.ethereum?.isMetaMask)
+    getLogger().debug('App', 'useEffect', '[DevCheck] window.ethereum:', window.ethereum)
+    getLogger().debug('App', 'useEffect', '[DevCheck] isMetaMask:', window.ethereum?.isMetaMask)
     // 2. 检查 walletClient
-    logger.debug('App', 'useEffect', '[DevCheck] walletClient:', walletClient)
-    logger.debug(
+    getLogger().debug('App', 'useEffect', '[DevCheck] walletClient:', walletClient)
+    getLogger().debug(
       'App',
       'useEffect',
       '[DevCheck] signTypedData:',
       typeof walletClient?.signTypedData,
     )
-    logger.debug('App', 'useEffect', '[DevCheck] walletClient.transport:', walletClient?.transport)
+    getLogger().debug('App', 'useEffect', '[DevCheck] walletClient.transport:', walletClient?.transport)
   }, [walletClient])
 
   if (shouldRedirectToAppInstall) {
@@ -154,10 +154,10 @@ export default function App() {
             <meta key={tag.name || tag.property || JSON.stringify(tag)} {...tag} />
           ))}
           <style>{`
+            html::-webkit-scrollbar-thumb {
+              background-color: ${colors.surface3.val};
+            }
             html {
-              ::-webkit-scrollbar-thumb {
-                background-color: ${colors.surface3.val};
-              }
               scrollbar-color: ${colors.surface3.val} ${colors.surface1.val};
             }
           `}</style>

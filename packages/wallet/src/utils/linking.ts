@@ -5,7 +5,7 @@ import { toUniswapWebAppLink } from 'uniswap/src/features/chains/utils'
 import { BACKEND_NATIVE_CHAIN_ADDRESS_STRING } from 'uniswap/src/features/search/utils'
 import { ServiceProviderInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { currencyIdToChain, currencyIdToGraphQLAddress } from 'uniswap/src/utils/currencyId'
-import { ExplorerDataType, getExplorerLink, openUri } from 'uniswap/src/utils/linking'
+import { ExplorerDataType, getExplorerLink, getPoolDetailsURL, openUri } from 'uniswap/src/utils/linking'
 
 export async function openTransactionLink(hash: string | undefined, chainId: UniverseChainId): Promise<void> {
   if (!hash) {
@@ -52,6 +52,11 @@ export function getProfileUrl(walletAddress: string): string {
 
 const UTM_TAGS_MOBILE = 'utm_medium=mobile&utm_source=share-tdp'
 
+/** Full Uniswap web URL for a pool’s explore page (extension / mobile deep links). */
+export function getPoolOpenUrl(poolId: string, chainId: UniverseChainId): string {
+  return `${uniswapUrls.requestOriginUrl}${getPoolDetailsURL(poolId.toLowerCase(), chainId)}`
+}
+
 export function getTokenUrl(currencyId: string, addMobileUTMTags: boolean = false): string | undefined {
   const chainId = currencyIdToChain(currencyId) as UniverseChainId
   if (!chainId) {
@@ -67,7 +72,7 @@ export function getTokenUrl(currencyId: string, addMobileUTMTags: boolean = fals
     }
     const tokenUrl = `${uniswapUrls.webInterfaceTokensUrl}/${network}/${tokenAddress}`
     return addMobileUTMTags ? tokenUrl + `?${UTM_TAGS_MOBILE}` : tokenUrl
-  } catch (_) {
+  } catch {
     return undefined
   }
 }

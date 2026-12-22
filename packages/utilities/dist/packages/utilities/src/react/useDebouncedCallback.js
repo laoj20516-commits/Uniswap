@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { logger } from 'utilities/src/logger/logger';
+import { getLogger } from 'utilities/src/logger/logger';
 import { useEvent } from 'utilities/src/react/hooks';
 import { ONE_SECOND_MS } from 'utilities/src/time/time';
 /**
@@ -31,7 +31,7 @@ export function useDebouncedCallback(callback, debounceTimeMs = ONE_SECOND_MS) {
             await callback(...args);
         }
         catch (e) {
-            logger.error(e, { tags: { file: 'useButtonDebounce', function: 'debouncedCallback' } });
+            getLogger().error(e, { tags: { file: 'useButtonDebounce', function: 'debouncedCallback' } });
         }
         finally {
             timeoutRef.current = setTimeout(() => {

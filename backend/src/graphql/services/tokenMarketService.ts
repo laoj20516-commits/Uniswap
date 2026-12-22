@@ -23,11 +23,19 @@
  *     priceHighLow(...): Amount                 // resolver
  *   }
  *
- * ✅ 仅使用本地数据源，不请求外部 API（CoinGecko/Jupiter 等）
+ * ✅ 默认：本地 JSON / `localDataService`（historicalPrice、historicalVolume、historicalTVL、localTokens 等），满足 TDP 与 Explore 读盘约定。
+ * 可选上游：`TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED` 且本地点数 < minPoints 时，`upstreamTokenPriceGateway` 请求与 app 同源的 interface GraphQL `TokenPrice`（见 env.ts / .env.defaults）。
+ * 可选外部：`getTokenPriceHistory(..., { allowGraphQLFallback: true })` 在仍无数据时可回退 CoinGecko `market_chart`（非代币列表 `all.json`——该文件只有元数据，无行情序列）。
+ * `fetchPriceHistoryFromCoinGecko` 同时供离线脚本（如 `generateHistoricalPriceData`）拉数。
+ *
+ * ## 与前端 Token 详情（TDP）图表约定
+ * - `priceHistory` 与 `ohlc` 同源：`fetchPriceHistoryFromLocalData` → `historicalPrice.json`（及 localTokens 等）。
+ * - `getTokenOHLC` 聚合蜡烛时须避免 `toFixed(2)` 把小币价打成 0；否则 Web 端 `useTDPPriceChartData` 会判定无效 OHLC 并走 `priceHistory` fallback（与 Apollo 缓存叠加时曾出现「缺图」）。
+ * - 前端 `checkDataQuality` 要求折线至少 3 个点；生成脚本 `minDataPointsRequired` 建议保持 ≥3。
  */
 
 import axios from 'axios'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getChainId, isValidChainId, isTestnetChainId } from '../client.js'
 import { currencyFromChainIdAndAddress, currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 // Import types from frontend generated types (auto-generated from GraphQL schema)
@@ -60,11 +68,36 @@ import { CACHE_TTL } from '../utils/CacheTTL.js'
 import { getCurrentTimestamp, normalizeTimestampToUnix, TIME_INTERVALS } from '../../services/time-helpers/index.js'
 import { NativeCurrencyName, getWrappedNativeAddressByChain } from '../../constants/chainAddresses.js'
 import { getCoinGeckoPlatform, getCoinGeckoNativeTokenId } from '../../constants/coingeckoChains.js'
+import { fetchPriceHistoryPointsFromUpstreamGateway } from './upstreamTokenPriceGateway.js'
 
 /**
  * Token Duration type (alias for HistoryDuration for backward compatibility)
  */
 export type TokenDuration = HistoryDuration
+
+const HISTORICAL_FALLBACK_WARN_WINDOW_MS = 5 * 60 * 1000
+const HISTORICAL_FALLBACK_WARN_EVERY_N = 25
+const historicalFallbackWarnStats = new Map<string, { windowStartMs: number; count: number }>()
+
+function logHistoricalFallbackAggregated(chain: Chain, chainId: number, tokenAddress: string, duration: TokenDuration): void {
+  const nowMs = getCurrentTimestamp()
+  const key = `${chainId}:${duration}`
+  const stats = historicalFallbackWarnStats.get(key)
+  if (!stats || nowMs - stats.windowStartMs > HISTORICAL_FALLBACK_WARN_WINDOW_MS) {
+    historicalFallbackWarnStats.set(key, { windowStartMs: nowMs, count: 1 })
+    getLogger().warn(
+      `TokenMarket: historical price fallback is stale; using outdated data for ${chain} (chainId: ${chainId}) over ${duration}. sample=${tokenAddress}`
+    )
+    return
+  }
+
+  stats.count += 1
+  if (stats.count % HISTORICAL_FALLBACK_WARN_EVERY_N === 0) {
+    getLogger().warn(
+      `TokenMarket: historical price fallback still stale for ${chain} (chainId: ${chainId}) over ${duration}. aggregatedCount=${stats.count}`
+    )
+  }
+}
 
 /**
  * Helper function to create Amount object compatible with frontend generated types
@@ -75,11 +108,44 @@ export type TokenDuration = HistoryDuration
  * Returns null if value is invalid (NaN/Infinity) instead of throwing
  * This prevents GraphQL Float type errors
  */
+/**
+ * GraphQL Float OHLC：禁止滥用 toFixed(2)，否则低价资产会落成 0，前端 TDP 将判定「蜡烛无效」并强制走 priceHistory fallback。
+ */
+export function roundPriceForOhlcField(price: number): number {
+  if (!Number.isFinite(price)) {return 0}
+  if (price === 0) {return 0}
+  const abs = Math.abs(price)
+  if (abs >= 1) {return Number(price.toFixed(4))}
+  if (abs >= 0.01) {return Number(price.toFixed(6))}
+  return Number(price.toPrecision(8))
+}
+
+/**
+ * 将历史序列里的 0 / 舍入损失用上一根收盘价填平，避免 OHLC close 大面积为 0。
+ */
+function forwardFillZeroOhlcCandles(
+  candles: Array<{ timestamp: number; open: number; high: number; low: number; close: number }>
+): void {
+  let prevClose = 0
+  for (const c of candles) {
+    if (c.close === 0 && prevClose > 0) {
+      c.open = c.open || prevClose
+      c.high = c.high || prevClose
+      c.low = c.low || prevClose
+      c.close = prevClose
+    }
+    if (c.open === 0 && c.close > 0) {c.open = c.close}
+    if (c.high === 0 && c.close > 0) {c.high = c.close}
+    if (c.low === 0 && c.close > 0) {c.low = c.close}
+    if (c.close > 0) {prevClose = c.close}
+  }
+}
+
 export function createAmountSafe(value: number | string | null | undefined, currency: Currency | undefined = CurrencyEnum.Usd, id?: string): Amount | null {
   // Validate value before creating Amount object
   const numValue = typeof value === 'number' ? value : safeParseFloat(value) ?? undefined
   if (numValue === null || numValue === undefined || isNaN(numValue) || !isFinite(numValue)) {
-    logger.debug(`TokenMarketService.createAmountSafe: Invalid value (NaN/Infinity) for currency ${currency || CurrencyEnum.Usd}, returning null`)
+    getLogger().debug(`TokenMarketService.createAmountSafe: Invalid value (NaN/Infinity) for currency ${currency || CurrencyEnum.Usd}, returning null`)
     return null
   }
 
@@ -143,7 +209,7 @@ function normalizeCurrency(currency: Currency | string | undefined, defaultCurre
  * and should not be retried as they won't resolve with retries
  */
 function isSSLError(error: unknown): boolean {
-  if (!error) return false
+  if (!error) {return false}
   const errorMessage = error instanceof Error ? error.message : String(error)
   const lowerMessage = errorMessage.toLowerCase()
   return (
@@ -273,14 +339,14 @@ export async function fetchPriceHistoryFromCoinGecko(
   // Check cache first
   const cached = priceHistoryCache.get(cacheKey)
   if (cached && getCurrentTimestamp() - cached.timestamp < CACHE_TTL.TOKEN_PRICE_HISTORY) {
-    logger.debug(`TokenMarket: Price history cache HIT for ${cacheKey}`)
+    getLogger().debug(`TokenMarket: Price history cache HIT for ${cacheKey}`)
     return cached.data
   }
 
   // Check if there's already an in-flight request for this data
   const inFlightRequest = inFlightPriceHistoryRequests.get(cacheKey)
   if (inFlightRequest) {
-    logger.debug(`TokenMarket: Reusing in-flight price history request for ${cacheKey}`)
+    getLogger().debug(`TokenMarket: Reusing in-flight price history request for ${cacheKey}`)
     return inFlightRequest
   }
 
@@ -300,12 +366,12 @@ export async function fetchPriceHistoryFromCoinGecko(
       if (isNative && nativeTokenId) {
         // For native tokens, use the native token ID endpoint
         url = `https://api.coingecko.com/api/v3/coins/${nativeTokenId}/market_chart${apiKeyParam}vs_currency=usd&days=${days}`
-        logger.debug(`TokenMarket: Fetching native token price history for ${chain} using CoinGecko ID: ${nativeTokenId}`)
+        getLogger().debug(`TokenMarket: Fetching native token price history for ${chain} using CoinGecko ID: ${nativeTokenId}`)
       } else {
         // For ERC20 tokens, use the contract address endpoint
         const platform = getCoinGeckoPlatform(chain)
         if (!platform) {
-          logger.debug(`TokenMarket: Unsupported chain ${chain} (chainId: ${chainId}) for CoinGecko price history`)
+          getLogger().debug(`TokenMarket: Unsupported chain ${chain} (chainId: ${chainId}) for CoinGecko price history`)
           return null
         }
         url = `https://api.coingecko.com/api/v3/coins/${platform}/contract/${lowerAddress}/market_chart${apiKeyParam}vs_currency=usd&days=${days}`
@@ -313,7 +379,7 @@ export async function fetchPriceHistoryFromCoinGecko(
 
       // For testnets, CoinGecko may have limited historical data
       if (isTestnetChainId(chainId)) {
-        logger.debug(`TokenMarket: Chain ${chain} (chainId: ${chainId}) is a testnet, price history may be limited`)
+        getLogger().debug(`TokenMarket: Chain ${chain} (chainId: ${chainId}) is a testnet, price history may be limited`)
       }
 
       // Custom retry logic for 429 errors with longer backoff
@@ -340,7 +406,7 @@ export async function fetchPriceHistoryFromCoinGecko(
 
           // SSL errors should not be retried (they won't resolve with retries)
           if (isSSLError(error)) {
-            logger.debug(`TokenMarket: SSL certificate error for CoinGecko price history ${chain} (chainId: ${chainId}):${tokenAddress}, skipping retry`, {
+            getLogger().debug(`TokenMarket: SSL certificate error for CoinGecko price history ${chain} (chainId: ${chainId}):${tokenAddress}, skipping retry`, {
               error: error instanceof Error ? error.message : String(error),
             })
             throw error
@@ -357,14 +423,14 @@ export async function fetchPriceHistoryFromCoinGecko(
 
           // If rate limited and we have stale cache, use it instead of retrying
           if (isRateLimit && cached && (getCurrentTimestamp() - cached.timestamp < CACHE_TTL.TOKEN_PRICE_HISTORY_STALE)) {
-            logger.debug(`TokenMarket: CoinGecko rate limited, using stale cache for ${cacheKey} (age: ${Math.round((getCurrentTimestamp() - cached.timestamp) / 1000)}s)`)
+            getLogger().debug(`TokenMarket: CoinGecko rate limited, using stale cache for ${cacheKey} (age: ${Math.round((getCurrentTimestamp() - cached.timestamp) / 1000)}s)`)
             return cached.data
           }
 
           if (!isRetryable || attempt >= 2) {
             // Before throwing, check if we have stale cache to use
             if (cached && (getCurrentTimestamp() - cached.timestamp < CACHE_TTL.TOKEN_PRICE_HISTORY_STALE)) {
-              logger.debug(`TokenMarket: API failed, using stale cache for ${cacheKey} (age: ${Math.round((getCurrentTimestamp() - cached.timestamp) / 1000)}s)`)
+              getLogger().debug(`TokenMarket: API failed, using stale cache for ${cacheKey} (age: ${Math.round((getCurrentTimestamp() - cached.timestamp) / 1000)}s)`)
               return cached.data
             }
             throw error
@@ -372,7 +438,7 @@ export async function fetchPriceHistoryFromCoinGecko(
 
           // Use longer delay for rate limits (2-5 seconds)
           const delay = isRateLimit ? 2000 + Math.random() * 3000 : 500
-          logger.debug(`TokenMarket: Retrying CoinGecko price history fetch (attempt ${attempt}/2)`, {
+          getLogger().debug(`TokenMarket: Retrying CoinGecko price history fetch (attempt ${attempt}/2)`, {
             chain,
             tokenAddress,
             duration,
@@ -395,7 +461,7 @@ export async function fetchPriceHistoryFromCoinGecko(
 
       const data = response.data
       if (!data?.prices || data.prices.length === 0) {
-        logger.debug(`TokenMarket: No price history data for ${chain} (chainId: ${chainId}):${tokenAddress}`)
+        getLogger().debug(`TokenMarket: No price history data for ${chain} (chainId: ${chainId}):${tokenAddress}`)
         return null
       }
 
@@ -416,16 +482,16 @@ export async function fetchPriceHistoryFromCoinGecko(
       const chainId = getChainId(chain)
       if (isSSLError(error)) {
         // SSL errors are typically network/proxy issues, log as debug
-        logger.debug(`TokenMarket: CoinGecko SSL certificate error for price history ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`TokenMarket: CoinGecko SSL certificate error for price history ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}`)
       } else if (axios.isAxiosError(error)) {
         // For 429 errors, don't log as error (it's expected with rate limits)
         if (error.response?.status === 429) {
-          logger.debug(`TokenMarket: CoinGecko rate limit (429) for price history ${chain} (chainId: ${chainId}):${tokenAddress}`)
+          getLogger().debug(`TokenMarket: CoinGecko rate limit (429) for price history ${chain} (chainId: ${chainId}):${tokenAddress}`)
         } else {
-          logger.debug(`TokenMarket: CoinGecko price history error for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error.message}`)
+          getLogger().debug(`TokenMarket: CoinGecko price history error for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error.message}`)
         }
       } else {
-        logger.debug(`TokenMarket: CoinGecko price history error for ${chain} (chainId: ${chainId}):${tokenAddress}: ${String(error)}`)
+        getLogger().debug(`TokenMarket: CoinGecko price history error for ${chain} (chainId: ${chainId}):${tokenAddress}: ${String(error)}`)
       }
       return null
     } finally {
@@ -464,7 +530,7 @@ async function fetchPriceHistoryFromLocalData(
         const cutoffTimestamp = now - (days * 86400)
         const filtered = historicalPriceData.filter((item) => item.timestamp >= cutoffTimestamp)
         if (filtered.length >= 2) {
-          logger.debug(`TokenMarket: Solana price history from local (${filtered.length} points) for ${tokenAddress} over ${duration}`)
+          getLogger().debug(`TokenMarket: Solana price history from local (${filtered.length} points) for ${tokenAddress} over ${duration}`)
           return filtered
         }
       }
@@ -506,7 +572,7 @@ async function fetchPriceHistoryFromLocalData(
             price: Number(price.toFixed(2)),
           })
         }
-        logger.debug(`TokenMarket: Solana price history from current price (${dataPoints.length} points) for ${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Solana price history from current price (${dataPoints.length} points) for ${tokenAddress} over ${duration}`)
         return dataPoints as HistoricalPriceDataPointStructure[]
       }
       return null
@@ -523,13 +589,13 @@ async function fetchPriceHistoryFromLocalData(
       const filteredData = historicalPriceData.filter((item) => item.timestamp >= cutoffTimestamp)
 
       if (filteredData.length >= 2) {
-        logger.debug(`TokenMarket: Fetched ${filteredData.length} historical price data points from historicalPrice.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration} (cutoff: ${new Date(cutoffTimestamp * 1000).toISOString()}, now: ${new Date().toISOString()})`)
+        getLogger().debug(`TokenMarket: Fetched ${filteredData.length} historical price data points from historicalPrice.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration} (cutoff: ${new Date(cutoffTimestamp * 1000).toISOString()}, now: ${new Date().toISOString()})`)
         return filteredData
       } else if (filteredData.length === 1) {
         // If only one data point, we can still use it but log a warning
         // Only log in verbose mode to reduce log noise - this is expected when data is slightly outdated
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug(`TokenMarket: Only 1 historical price data point found in historicalPrice.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}, may need more data for chart display. Run 'yarn generate:historical-price-data' to update.`)
+          getLogger().debug(`TokenMarket: Only 1 historical price data point found in historicalPrice.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}, may need more data for chart display. Run 'yarn generate:historical-price-data' to update.`)
         }
         return filteredData
       } else {
@@ -537,7 +603,7 @@ async function fetchPriceHistoryFromLocalData(
         // If we have data but it's too old, still use it as fallback (better than nothing)
         // But only if we have at least 2 points
         if (historicalPriceData.length >= 2) {
-          logger.debug(`TokenMarket: Historical price data is too old (oldest: ${new Date(historicalPriceData[0].timestamp * 1000).toISOString()}, newest: ${new Date(historicalPriceData[historicalPriceData.length - 1].timestamp * 1000).toISOString()}, cutoff: ${new Date(cutoffTimestamp * 1000).toISOString()}), but using it as fallback for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+          logHistoricalFallbackAggregated(chain, chainId, tokenAddress, duration)
           // Update the newest data point to current time to make it more relevant
           const updatedData = [...historicalPriceData]
           updatedData[updatedData.length - 1] = {
@@ -547,7 +613,7 @@ async function fetchPriceHistoryFromLocalData(
           } as HistoricalPriceDataPointStructure
           return updatedData
         } else {
-          logger.debug(`TokenMarket: No historical price data points within ${duration} duration for ${chain} (chainId: ${chainId}):${tokenAddress} (cutoff: ${new Date(cutoffTimestamp * 1000).toISOString()}, total data points: ${historicalPriceData.length}, oldest: ${historicalPriceData.length > 0 ? new Date(historicalPriceData[0].timestamp * 1000).toISOString() : 'N/A'}, newest: ${historicalPriceData.length > 0 ? new Date(historicalPriceData[historicalPriceData.length - 1].timestamp * 1000).toISOString() : 'N/A'})`)
+          getLogger().debug(`TokenMarket: No historical price data points within ${duration} duration for ${chain} (chainId: ${chainId}):${tokenAddress} (cutoff: ${new Date(cutoffTimestamp * 1000).toISOString()}, total data points: ${historicalPriceData.length}, oldest: ${historicalPriceData.length > 0 ? new Date(historicalPriceData[0].timestamp * 1000).toISOString() : 'N/A'}, newest: ${historicalPriceData.length > 0 ? new Date(historicalPriceData[historicalPriceData.length - 1].timestamp * 1000).toISOString() : 'N/A'})`)
         }
       }
     }
@@ -593,18 +659,21 @@ async function fetchPriceHistoryFromLocalData(
         const priceStr = priceValue.toString().trim()
 
         if (priceStr === '') {
-          logger.debug(`TokenMarket: Empty price string after trimming for ${chain} (chainId: ${chainId}):${tokenAddress}`)
+          getLogger().debug(`TokenMarket: Empty price string after trimming for ${chain} (chainId: ${chainId}):${tokenAddress}`)
           return null
         }
 
         const price = parseFloat(priceStr)
 
-        if (isNaN(price) || !isFinite(price) || price < 0) {
-          logger.debug(`TokenMarket: Invalid price value in local data source for ${chain} (chainId: ${chainId}):${tokenAddress} (source: ${priceSource}, value: ${priceValue})`)
+        // Align with fetchPriceFromLocalData: zero/negative is not a valid spot price — do not synthesize flat history
+        if (isNaN(price) || !isFinite(price) || price <= 0) {
+          getLogger().debug(
+            `TokenMarket: Skipping synthetic price history from local data for ${chain} (chainId: ${chainId}):${tokenAddress} (source: ${priceSource}, value: ${priceValue}); need positive price or historicalPrice.json`,
+          )
           return null
         }
 
-        logger.debug(`TokenMarket: Using price from local data source for ${chain} (chainId: ${chainId}):${tokenAddress} (source: ${priceSource}, value: ${price})`)
+        getLogger().debug(`TokenMarket: Using price from local data source for ${chain} (chainId: ${chainId}):${tokenAddress} (source: ${priceSource}, value: ${price})`)
 
         // Generate multiple data points using current price (for chart display)
         const now = Math.floor(getCurrentTimestamp() / 1000)
@@ -638,12 +707,12 @@ async function fetchPriceHistoryFromLocalData(
           })
         }
 
-        logger.debug(`TokenMarket: Generated ${dataPoints.length} price history data points from current price for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Generated ${dataPoints.length} price history data points from current price for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
         return dataPoints
       }
     }
   } catch (localError) {
-    logger.debug(`TokenMarket: Local data source fallback failed for price history: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(`TokenMarket: Local data source fallback failed for price history: ${localError instanceof Error ? localError.message : String(localError)}`)
   }
 
   return null
@@ -684,7 +753,7 @@ async function fetchPriceFromLocalData(
             const priceInEth = priceUSD / ethPriceUSD
             const amount = createAmountSafe(priceInEth, CurrencyEnum.Eth, `${chain}:${tokenAddress}:price:ETH`)
             if (amount) {
-              logger.debug(`TokenMarket: Fetched price in ETH (${priceInEth}) from USD price ${priceUSD} / ethPriceUSD ${ethPriceUSD} for ${chain}:${tokenAddress}`)
+              getLogger().debug(`TokenMarket: Fetched price in ETH (${priceInEth}) from USD price ${priceUSD} / ethPriceUSD ${ethPriceUSD} for ${chain}:${tokenAddress}`)
               return amount
             }
           }
@@ -698,9 +767,9 @@ async function fetchPriceFromLocalData(
       // Skip price 0: treat as invalid (missing/stale data), fall through to historicalPrice
       if (price !== null && price !== undefined && !isNaN(price) && isFinite(price) && price > 0) {
         const chainId = getChainId(chain)
-        logger.debug(`TokenMarket: Fetched price ${price} (${currency}) from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
+        getLogger().debug(`TokenMarket: Fetched price ${price} (${currency}) from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
         const amount = createAmountSafe(price, currency, `${chain}:${tokenAddress}:price:${currency}`)
-        if (amount) return amount
+        if (amount) {return amount}
       }
     }
 
@@ -716,7 +785,7 @@ async function fetchPriceFromLocalData(
           const amount = createAmountSafe(latestPrice, currency, `${chain}:${tokenAddress}:price:${currency}`)
           if (amount) {
             if (process.env.VERBOSE_LOGS === 'true') {
-              logger.debug(`TokenMarket: Using latest price from historicalPrice.json for ${chain}:${tokenAddress}: ${latestPrice}`)
+              getLogger().debug(`TokenMarket: Using latest price from historicalPrice.json for ${chain}:${tokenAddress}: ${latestPrice}`)
             }
             return amount
           }
@@ -741,7 +810,7 @@ async function fetchPriceFromLocalData(
             const amount = createAmountSafe(priceInEth, CurrencyEnum.Eth, `${chain}:${tokenAddress}:price:ETH`)
             if (amount) {
               if (process.env.VERBOSE_LOGS === 'true') {
-                logger.debug(`TokenMarket: ETH price from historicalPrice.json (USD ${priceUSD} / ethPriceUSD ${ethPriceUSD}) for ${chain}:${tokenAddress}: ${priceInEth}`)
+                getLogger().debug(`TokenMarket: ETH price from historicalPrice.json (USD ${priceUSD} / ethPriceUSD ${ethPriceUSD}) for ${chain}:${tokenAddress}: ${priceInEth}`)
               }
               return amount
             }
@@ -750,7 +819,7 @@ async function fetchPriceFromLocalData(
       }
     }
   } catch (localError) {
-    logger.debug(`TokenMarket: Local data source fallback failed for price: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(`TokenMarket: Local data source fallback failed for price: ${localError instanceof Error ? localError.message : String(localError)}`)
   }
 
   return null
@@ -831,23 +900,23 @@ async function fetchTVLFromLocalData(
     if (tvl === null || tvl === 0) {
       // 仅当存在 TVL 字段但值无效时打日志，避免对“本地无 TVL 数据”的 token 刷屏
       if (process.env.VERBOSE_LOGS === 'true' && rawTvl !== undefined && rawTvl !== null) {
-        logger.debug(`TokenMarket: Invalid or zero TVL in local data for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${rawTvl}`)
+        getLogger().debug(`TokenMarket: Invalid or zero TVL in local data for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${rawTvl}`)
       }
       return null
     }
 
     const chainId = getChainId(chain)
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`TokenMarket: Fetched TVL ${tvl} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
+      getLogger().debug(`TokenMarket: Fetched TVL ${tvl} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
     }
     const amount = createAmountSafe(tvl, CurrencyEnum.Usd, `${chain}:${tokenAddress}:tvl`)
     if (!amount) {
-      logger.debug(`TokenMarket: Failed to create Amount object for TVL ${tvl} from local data source`)
+      getLogger().debug(`TokenMarket: Failed to create Amount object for TVL ${tvl} from local data source`)
       return null
     }
     return amount
   } catch (localError) {
-    logger.debug(`TokenMarket: Local data source fallback failed for TVL: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(`TokenMarket: Local data source fallback failed for TVL: ${localError instanceof Error ? localError.message : String(localError)}`)
   }
 
   return null
@@ -865,7 +934,7 @@ async function fetchTVL(
 
   // Validate chain ID before proceeding (with chain parameter for accurate validation)
   if (!isValidChainId(chainId, chain)) {
-    logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch TVL`)
+    getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch TVL`)
     return null
   }
 
@@ -874,14 +943,14 @@ async function fetchTVL(
     const localTvl = await fetchTVLFromLocalData(chain, tokenAddress)
     if (localTvl !== null) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenMarket: Fetched TVL ${localTvl.value} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
+        getLogger().debug(`TokenMarket: Fetched TVL ${localTvl.value} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
       }
       return localTvl
     }
   } catch (localError) {
     // Only log in verbose mode to reduce log noise
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`TokenMarket: Local data source failed for TVL ${chain} (chainId: ${chainId}):${tokenAddress}: ${localError instanceof Error ? localError.message : String(localError)}`)
+      getLogger().debug(`TokenMarket: Local data source failed for TVL ${chain} (chainId: ${chainId}):${tokenAddress}: ${localError instanceof Error ? localError.message : String(localError)}`)
     }
   }
 
@@ -909,17 +978,17 @@ async function fetchVolumeFromLocalData(
 
       if (volumeValue !== null && volumeValue !== undefined && typeof volumeValue === 'number') {
         const volumeStr = volumeValue.toString().trim()
-        if (volumeStr === '') return null
+        if (volumeStr === '') {return null}
         const volume = parseFloat(volumeStr)
         if (isNaN(volume) || !isFinite(volume) || volume < 0) {
-          logger.debug(`TokenMarket: Invalid volume value in local data source for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${volumeValue}`)
+          getLogger().debug(`TokenMarket: Invalid volume value in local data source for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${volumeValue}`)
           return null
         }
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug(`TokenMarket: Fetched volume ${volume} from local data source for ${chain}:${tokenAddress} over ${duration}`)
+          getLogger().debug(`TokenMarket: Fetched volume ${volume} from local data source for ${chain}:${tokenAddress} over ${duration}`)
         }
         const amount = createAmountSafe(volume, currency, `${chain}:${tokenAddress}:volume:${duration}`)
-        if (!amount) return null
+        if (!amount) {return null}
         return amount
       }
       return null
@@ -934,7 +1003,7 @@ async function fetchVolumeFromLocalData(
     ) {
       const { getLocalHistoricalVolume } = await import('./localDataService.js')
       const historicalVolumeData = getLocalHistoricalVolume(chain, tokenAddress)
-      if (!historicalVolumeData || historicalVolumeData.length === 0) return null
+      if (!historicalVolumeData || historicalVolumeData.length === 0) {return null}
 
       const days = durationToDays(duration)
       const now = Math.floor(getCurrentTimestamp() / 1000)
@@ -946,14 +1015,14 @@ async function fetchVolumeFromLocalData(
         const ts = normalizeTs(item.timestamp)
         if (ts >= cutoffTimestamp) {
           const v = typeof item.value === 'number' ? item.value : parseFloat(String(item.value ?? 0))
-          if (!isNaN(v) && isFinite(v) && v >= 0) sum += v
+          if (!isNaN(v) && isFinite(v) && v >= 0) {sum += v}
         }
       }
-      if (sum <= 0) return null
+      if (sum <= 0) {return null}
       const amount = createAmountSafe(sum, currency, `${chain}:${tokenAddress}:volume:${duration}`)
-      if (!amount) return null
+      if (!amount) {return null}
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenMarket: Aggregated volume ${sum} from historicalVolume.json for ${chain}:${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Aggregated volume ${sum} from historicalVolume.json for ${chain}:${tokenAddress} over ${duration}`)
       }
       return amount
     }
@@ -961,7 +1030,7 @@ async function fetchVolumeFromLocalData(
     // FIVE_MINUTE / HOUR: 本地无对应聚合，返回 null
     return null
   } catch (localError) {
-    logger.debug(`TokenMarket: Local data source fallback failed for volume: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(`TokenMarket: Local data source fallback failed for volume: ${localError instanceof Error ? localError.message : String(localError)}`)
   }
   return null
 }
@@ -982,7 +1051,7 @@ async function fetchVolume(
 
   // Validate chain ID before proceeding (with chain parameter for accurate validation)
   if (!isValidChainId(chainId, chain)) {
-    logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch volume`)
+    getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch volume`)
     return null
   }
 
@@ -991,14 +1060,14 @@ async function fetchVolume(
     const localVolume = await fetchVolumeFromLocalData(chain, tokenAddress, duration, currency, localTokenPreloaded)
     if (localVolume !== null) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenMarket: Fetched volume ${localVolume.value} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Fetched volume ${localVolume.value} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
       }
       return localVolume
     }
   } catch (localError) {
     // Only log in verbose mode to reduce log noise
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`TokenMarket: Local data source failed for volume ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}: ${localError instanceof Error ? localError.message : String(localError)}`)
+      getLogger().debug(`TokenMarket: Local data source failed for volume ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}: ${localError instanceof Error ? localError.message : String(localError)}`)
     }
   }
 
@@ -1043,7 +1112,7 @@ function calculatePricePercentChange(
 
   const amount = createAmountSafe(percentChange, CurrencyEnum.Usd, `percentChange:${percentChange}`)
   if (!amount) {
-    logger.debug(`TokenMarket: Failed to create Amount object for percentChange ${percentChange}`)
+    getLogger().debug(`TokenMarket: Failed to create Amount object for percentChange ${percentChange}`)
     return null
   }
   return amount
@@ -1054,6 +1123,7 @@ const VALID_PRICE_SOURCES = [
   PriceSourceEnum.SubgraphV2,
   PriceSourceEnum.SubgraphV3,
   PriceSourceEnum.SubgraphV4,
+  PriceSourceEnum.UniswapX,
 ] as const
 
 /**
@@ -1099,7 +1169,7 @@ export async function getTokenMarketData(
 
   // Validate chain ID early (with chain parameter for accurate validation)
   if (!isValidChainId(chainId, chain)) {
-    logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, returning empty market data`)
+    getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, returning empty market data`)
     return {
       id: `${chain}:${lowerAddress}:${currency}`,
       price: null,
@@ -1113,7 +1183,7 @@ export async function getTokenMarketData(
   // Check cache
   const cached = marketCache.get(cacheKey)
   if (cached && getCurrentTimestamp() - cached.timestamp < CACHE_TTL.TOKEN_MARKET) {
-    logger.debug(`TokenMarket: Cache HIT for ${cacheKey} (chainId: ${chainId})`)
+    getLogger().debug(`TokenMarket: Cache HIT for ${cacheKey} (chainId: ${chainId})`)
     return cached.data
   }
 
@@ -1138,7 +1208,7 @@ export async function getTokenMarketData(
       price = (await fetchPriceFromLocalData(chain, priceLookupAddress, currency, localTokenForPrice))?.value ?? null
       tvl = null
       if (price !== null) {
-        logger.debug(`TokenMarket: Fetched Solana price from local data: ${price} for ${tokenAddress}`)
+        getLogger().debug(`TokenMarket: Fetched Solana price from local data: ${price} for ${tokenAddress}`)
       }
     } else {
       price = (await fetchPriceFromLocalData(chain, lowerAddress, currency, localToken))?.value ?? null
@@ -1175,7 +1245,7 @@ export async function getTokenMarketData(
       const bundle = await getBundle()
       if (bundle?.ethPriceUSD != null) {
         const parsed = parseFloat(String(bundle.ethPriceUSD))
-        if (parsed > 0 && isFinite(parsed)) ethPriceUSD = parsed
+        if (parsed > 0 && isFinite(parsed)) {ethPriceUSD = parsed}
       }
     }
 
@@ -1212,10 +1282,10 @@ export async function getTokenMarketData(
       timestamp: getCurrentTimestamp(),
     })
 
-    logger.debug(`TokenMarket: Fetched and cached data for ${cacheKey} (chainId: ${chainId})`)
+    getLogger().debug(`TokenMarket: Fetched and cached data for ${cacheKey} (chainId: ${chainId})`)
     return marketData
   } catch (error) {
-    logger.error(`TokenMarket: Error fetching market data for ${chain} (chainId: ${chainId}):${lowerAddress}:`, error)
+    getLogger().error(`TokenMarket: Error fetching market data for ${chain} (chainId: ${chainId}):${lowerAddress}:`, error)
 
     return {
       id: `${chain}:${lowerAddress}:${currency}`,
@@ -1253,7 +1323,7 @@ export async function getTokenVolume(
   try {
     // Validate chain ID (with chain parameter for accurate validation)
     if (!isValidChainId(chainId, chain)) {
-      logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch volume`)
+      getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch volume`)
       return null
     }
 
@@ -1265,16 +1335,16 @@ export async function getTokenVolume(
     if (volume !== null && !isNaN(volume) && isFinite(volume) && volume >= 0) {
       const amount = createAmountSafe(volume, currency, `${chain}:${tokenAddress}:volume:${duration}`)
       if (!amount) {
-        logger.debug(`TokenMarket: Failed to create Amount object for volume ${volume} (${currency})`)
+        getLogger().debug(`TokenMarket: Failed to create Amount object for volume ${volume} (${currency})`)
         return null
       }
       return amount
     }
 
-    logger.debug(`TokenMarket: No volume data available for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
+    getLogger().debug(`TokenMarket: No volume data available for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
     return null
   } catch (error) {
-    logger.error(`TokenMarket: Error fetching volume for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
+    getLogger().error(`TokenMarket: Error fetching volume for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
     return null
   }
 }
@@ -1306,7 +1376,7 @@ export async function getTokenPricePercentChange(
   try {
     // Validate chain ID (with chain parameter for accurate validation)
     if (!isValidChainId(chainId, chain)) {
-      logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch price percent change`)
+      getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch price percent change`)
       return null
     }
 
@@ -1316,7 +1386,7 @@ export async function getTokenPricePercentChange(
       const priceValue = await getSolanaTokenPrice(tokenAddress)
 
       if (priceValue === null) {
-        logger.debug(`TokenMarket: No current price for Solana token ${tokenAddress}, cannot calculate percent change`)
+        getLogger().debug(`TokenMarket: No current price for Solana token ${tokenAddress}, cannot calculate percent change`)
         return null
       }
 
@@ -1330,11 +1400,11 @@ export async function getTokenPricePercentChange(
         }
         if (priceChange != null && !isNaN(priceChange) && isFinite(priceChange)) {
           const amount = createAmountSafe(priceChange, currency, `${chain}:${tokenAddress}:percentChange`)
-          if (amount) return amount
+          if (amount) {return amount}
         }
       }
 
-      logger.debug(`TokenMarket: Solana price percent change: no local priceChange, returning 0% for ${tokenAddress}`)
+      getLogger().debug(`TokenMarket: Solana price percent change: no local priceChange, returning 0% for ${tokenAddress}`)
       const amount = createAmountSafe(0, currency, `${chain}:${tokenAddress}:percentChange`)
       return amount ?? null
     }
@@ -1373,21 +1443,21 @@ export async function getTokenPricePercentChange(
             const amount = createAmountSafe(parsedPrice, CurrencyEnum.Usd, `${chain}:${lowerAddress}:price`)
             if (amount) {
               currentPrice = amount
-              logger.debug(`TokenMarket: Using local data price fallback for percent change calculation: ${chain} (chainId: ${chainId}):${lowerAddress} (source: ${priceSource}, value: ${parsedPrice})`)
+              getLogger().debug(`TokenMarket: Using local data price fallback for percent change calculation: ${chain} (chainId: ${chainId}):${lowerAddress} (source: ${priceSource}, value: ${parsedPrice})`)
             } else {
-              logger.debug(`TokenMarket: Failed to create Amount object for price fallback: ${chain} (chainId: ${chainId}):${lowerAddress} (source: ${priceSource}, value: ${parsedPrice})`)
+              getLogger().debug(`TokenMarket: Failed to create Amount object for price fallback: ${chain} (chainId: ${chainId}):${lowerAddress} (source: ${priceSource}, value: ${parsedPrice})`)
             }
           } else {
-            logger.debug(`TokenMarket: Invalid price value from local data source for percent change: ${chain} (chainId: ${chainId}):${lowerAddress} (source: ${priceSource}, value: ${priceValue})`)
+            getLogger().debug(`TokenMarket: Invalid price value from local data source for percent change: ${chain} (chainId: ${chainId}):${lowerAddress} (source: ${priceSource}, value: ${priceValue})`)
           }
         }
       } catch (error) {
-        logger.debug(`TokenMarket: Local data price fallback failed for percent change: ${chain} (chainId: ${chainId}):${lowerAddress}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`TokenMarket: Local data price fallback failed for percent change: ${chain} (chainId: ${chainId}):${lowerAddress}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
 
     if (currentPrice === null) {
-      logger.debug(`TokenMarket: No current price available from any source for ${chain} (chainId: ${chainId}):${lowerAddress}, cannot calculate percent change`)
+      getLogger().debug(`TokenMarket: No current price available from any source for ${chain} (chainId: ${chainId}):${lowerAddress}, cannot calculate percent change`)
       return null
     }
 
@@ -1411,17 +1481,17 @@ export async function getTokenPricePercentChange(
         }
 
         if (priceChange !== null && !isNaN(priceChange) && isFinite(priceChange)) {
-          logger.debug(`TokenMarket: Using priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} from local data source for ${chain} (chainId: ${chainId}):${lowerAddress}: ${priceChange}%`)
+          getLogger().debug(`TokenMarket: Using priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} from local data source for ${chain} (chainId: ${chainId}):${lowerAddress}: ${priceChange}%`)
           const amount = createAmountSafe(priceChange, currency, `${chain}:${lowerAddress}:percentChange:${duration}`)
           if (!amount) {
-            logger.debug(`TokenMarket: Failed to create Amount object for priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'}: ${chain} (chainId: ${chainId}):${lowerAddress}`)
+            getLogger().debug(`TokenMarket: Failed to create Amount object for priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'}: ${chain} (chainId: ${chainId}):${lowerAddress}`)
             return null
           }
           return amount
         }
       }
     } catch (error) {
-      logger.debug(`TokenMarket: Failed to check local data for priceChange: ${chain} (chainId: ${chainId}):${lowerAddress}: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().debug(`TokenMarket: Failed to check local data for priceChange: ${chain} (chainId: ${chainId}):${lowerAddress}: ${error instanceof Error ? error.message : String(error)}`)
     }
 
     // ✅ 3. 不再查询 subgraph 价格历史，统一使用本地数据源
@@ -1454,13 +1524,13 @@ export async function getTokenPricePercentChange(
             // Avoid division by zero: if priceChange is -100, historical would be infinity
             const denominator = 1 + priceChange / 100
             if (denominator === 0 || !isFinite(denominator)) {
-              logger.debug(`TokenMarket: Invalid priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} value (${priceChange}%) would cause division by zero, skipping calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+              getLogger().debug(`TokenMarket: Invalid priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} value (${priceChange}%) would cause division by zero, skipping calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
             } else {
               const historicalPrice = currentPrice.value / denominator
 
               // Validate calculated historical price
               if (isNaN(historicalPrice) || !isFinite(historicalPrice) || historicalPrice <= 0) {
-                logger.debug(`TokenMarket: Calculated invalid historical price (${historicalPrice}) from priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} for ${chain} (chainId: ${chainId}):${lowerAddress}, skipping`)
+                getLogger().debug(`TokenMarket: Calculated invalid historical price (${historicalPrice}) from priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} for ${chain} (chainId: ${chainId}):${lowerAddress}, skipping`)
               } else {
                 const now = Math.floor(getCurrentTimestamp() / 1000)
                 const historicalTimestamp = duration === HistoryDurationEnum.Day ? now - 86400 : now - 3600
@@ -1470,13 +1540,13 @@ export async function getTokenPricePercentChange(
                   { timestamp: now, price: currentPrice.value },
                 ]
 
-                logger.debug(`TokenMarket: Calculated price history from current price and priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+                getLogger().debug(`TokenMarket: Calculated price history from current price and priceChange${duration === HistoryDurationEnum.Day ? '24h' : '1h'} for ${chain} (chainId: ${chainId}):${lowerAddress}`)
               }
             }
           }
         }
       } catch (error) {
-        logger.debug(`TokenMarket: Failed to calculate price history from priceChange: ${chain} (chainId: ${chainId}):${lowerAddress}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`TokenMarket: Failed to calculate price history from priceChange: ${chain} (chainId: ${chainId}):${lowerAddress}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
 
@@ -1484,16 +1554,16 @@ export async function getTokenPricePercentChange(
       // If we have current price but no history, we can't calculate percent change
       // But we can log a more helpful message
       if (currentPrice !== null) {
-        logger.debug(`TokenMarket: Have current price (${currentPrice.value}) but insufficient price history data for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, cannot calculate percent change`)
+        getLogger().debug(`TokenMarket: Have current price (${currentPrice.value}) but insufficient price history data for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, cannot calculate percent change`)
       } else {
-        logger.debug(`TokenMarket: No price history data available from any source for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: No price history data available from any source for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
       }
       return null
     }
 
     // 7. Calculate percent change
     if (currentPrice === null) {
-      logger.debug(`TokenMarket: No current price available for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, cannot calculate percent change`)
+      getLogger().debug(`TokenMarket: No current price available for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, cannot calculate percent change`)
       return null
     }
 
@@ -1501,24 +1571,24 @@ export async function getTokenPricePercentChange(
 
     // Validate result before returning (ensure no NaN or Infinity)
     if (percentChange === null) {
-      logger.debug(`TokenMarket: Calculated invalid percent change for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, returning null`)
+      getLogger().debug(`TokenMarket: Calculated invalid percent change for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, returning null`)
       return null
     }
 
     if (isNaN(percentChange.value) || !isFinite(percentChange.value)) {
-      logger.debug(`TokenMarket: Calculated invalid percent change (${percentChange.value}) for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, returning null`)
+      getLogger().debug(`TokenMarket: Calculated invalid percent change (${percentChange.value}) for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}, returning null`)
       return null
     }
 
-    logger.debug(`TokenMarket: Calculated price percent change ${percentChange.value}% for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
+    getLogger().debug(`TokenMarket: Calculated price percent change ${percentChange.value}% for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
     const amount = createAmountSafe(percentChange.value, (percentChange.currency || currency) as Currency, `${chain}:${lowerAddress}:percentChange:${duration}`)
     if (!amount) {
-      logger.debug(`TokenMarket: Failed to create Amount object for calculated percent change: ${chain} (chainId: ${chainId}):${lowerAddress}`)
+      getLogger().debug(`TokenMarket: Failed to create Amount object for calculated percent change: ${chain} (chainId: ${chainId}):${lowerAddress}`)
       return null
     }
     return amount
   } catch (error) {
-    logger.error(`TokenMarket: Error fetching price percent change for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
+    getLogger().error(`TokenMarket: Error fetching price percent change for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
     return null
   }
 }
@@ -1557,7 +1627,7 @@ async function fetchHistoricalVolumeFromLocalData(
       }
 
       const normalizeCurrency = (curr: Currency | string | undefined, defaultCurrency: Currency): Currency => {
-        if (!curr) return defaultCurrency
+        if (!curr) {return defaultCurrency}
         if (typeof curr === 'string') {
           // Try to match string to Currency enum
           const upperCurr = curr.toUpperCase()
@@ -1596,7 +1666,7 @@ async function fetchHistoricalVolumeFromLocalData(
           })
         }
 
-        logger.debug(`TokenMarket: Fetched ${dataPoints.length} historical volume data points from historicalVolume.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Fetched ${dataPoints.length} historical volume data points from historicalVolume.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
         return dataPoints
       }
     }
@@ -1622,7 +1692,7 @@ async function fetchHistoricalVolumeFromLocalData(
         const now = Math.floor(getCurrentTimestamp() / 1000) // Current timestamp in seconds
         const chainId = getChainId(chain)
 
-        logger.debug(`TokenMarket: Fetched historical volume ${volume} from local token data source for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Fetched historical volume ${volume} from local token data source for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
 
         return [
           {
@@ -1635,7 +1705,7 @@ async function fetchHistoricalVolumeFromLocalData(
       }
     }
   } catch (localError) {
-    logger.debug(`TokenMarket: Local data source fallback failed for historical volume: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(`TokenMarket: Local data source fallback failed for historical volume: ${localError instanceof Error ? localError.message : String(localError)}`)
   }
 
   return []
@@ -1659,19 +1729,19 @@ export async function getTokenHistoricalVolume(
     // These durations are too short for meaningful historical volume data
     // Historical data is typically available at daily granularity from local data sources
     if (duration === HistoryDurationEnum.FiveMinute || duration === HistoryDurationEnum.Hour) {
-      logger.debug(`TokenMarket: Duration ${duration} is not supported for historical volume (only DAY, WEEK, MONTH, YEAR, MAX are supported)`)
+      getLogger().debug(`TokenMarket: Duration ${duration} is not supported for historical volume (only DAY, WEEK, MONTH, YEAR, MAX are supported)`)
       return []
     }
 
     // For Solana, return empty array (not supported yet)
     if (chain === ChainEnum.Solana) {
-      logger.debug(`TokenMarket: Solana historical volume not fully implemented for ${tokenAddress}`)
+      getLogger().debug(`TokenMarket: Solana historical volume not fully implemented for ${tokenAddress}`)
       return []
     }
 
     // Validate chain ID
     if (!isValidChainId(chainId, chain)) {
-      logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch historical volume`)
+      getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch historical volume`)
       return []
     }
 
@@ -1683,7 +1753,7 @@ export async function getTokenHistoricalVolume(
     return []
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.debug(`TokenMarket: Error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().debug(`TokenMarket: Error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}`)
     return []
   }
 }
@@ -1749,7 +1819,7 @@ async function fetchHistoricalTVLFromLocalData(
           })
         }
 
-        logger.debug(`TokenMarket: Fetched ${dataPoints.length} historical TVL data points from historicalTVL.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+        getLogger().debug(`TokenMarket: Fetched ${dataPoints.length} historical TVL data points from historicalTVL.json for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
         return dataPoints
       }
     }
@@ -1776,7 +1846,7 @@ async function fetchHistoricalTVLFromLocalData(
 
       // Validate that the parsed value is a valid number (not NaN or Infinity)
       if (tvl === null || tvl === undefined || isNaN(tvl) || !isFinite(tvl)) {
-        logger.debug(`TokenMarket: Invalid TVL value in local data source for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${tvl}`)
+        getLogger().debug(`TokenMarket: Invalid TVL value in local data source for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${tvl}`)
         return []
       }
 
@@ -1817,12 +1887,12 @@ async function fetchHistoricalTVLFromLocalData(
       // This is critical for frontend chart rendering - frontend expects chronological order
       dataPoints.sort((a, b) => a.timestamp - b.timestamp)
 
-      logger.debug(`TokenMarket: Fetched historical TVL ${tvl} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration} (generated ${dataPoints.length} data points matching ${days} days)`)
+      getLogger().debug(`TokenMarket: Fetched historical TVL ${tvl} from local data source for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration} (generated ${dataPoints.length} data points matching ${days} days)`)
 
       return dataPoints
     }
   } catch (localError) {
-    logger.debug(`TokenMarket: Local data source fallback failed for historical TVL: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(`TokenMarket: Local data source fallback failed for historical TVL: ${localError instanceof Error ? localError.message : String(localError)}`)
   }
 
   return []
@@ -1844,19 +1914,19 @@ export async function getTokenHistoricalTVL(
     // These durations are too short for meaningful historical TVL data
     // Historical data is typically available at daily granularity from local data sources
     if (duration === HistoryDurationEnum.FiveMinute || duration === HistoryDurationEnum.Hour) {
-      logger.debug(`TokenMarket: Duration ${duration} is not supported for historical TVL (only DAY, WEEK, MONTH, YEAR, MAX are supported)`)
+      getLogger().debug(`TokenMarket: Duration ${duration} is not supported for historical TVL (only DAY, WEEK, MONTH, YEAR, MAX are supported)`)
       return []
     }
 
     // For Solana, return empty array (not supported yet)
     if (chain === ChainEnum.Solana) {
-      logger.debug(`TokenMarket: Solana historical TVL not fully implemented for ${tokenAddress}`)
+      getLogger().debug(`TokenMarket: Solana historical TVL not fully implemented for ${tokenAddress}`)
       return []
     }
 
     // Validate chain ID
     if (!isValidChainId(chainId, chain)) {
-      logger.warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch historical TVL`)
+      getLogger().warn(`TokenMarket: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch historical TVL`)
       return []
     }
 
@@ -1868,9 +1938,83 @@ export async function getTokenHistoricalTVL(
     return []
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.debug(`TokenMarket: Error fetching historical TVL for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().debug(`TokenMarket: Error fetching historical TVL for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}`)
     return []
   }
+}
+
+/** 与 `backend/src/config/env.ts` 中 `tokenMarketUpstream` 语义一致；此处读 process.env 避免 Jest 与 tokenMarketService 循环加载 config。 */
+function readTokenMarketUpstreamEnv(): {
+  fallbackEnabled: boolean
+  graphqlUrl: string
+  minPoints: number
+  origin: string
+} {
+  // Jest 仅在 NODE_ENV 未预设时设为 test；开发者 shell 若固定 NODE_ENV=development，仍应禁用上游以免单测打网关。
+  if (
+    process.env.NODE_ENV === 'test' ||
+    process.env.JEST_WORKER_ID != null ||
+    process.env.VITEST === 'true' ||
+    process.env.npm_lifecycle_event === 'test'
+  ) {
+    return { fallbackEnabled: false, graphqlUrl: '', minPoints: 40, origin: 'https://app.uniswap.org' }
+  }
+  const fallbackEnabled =
+    process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === 'true' ||
+    process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === '1'
+  const raw = (process.env.TOKEN_MARKET_UPSTREAM_GRAPHQL_URL || '').trim()
+  const graphqlUrl =
+    raw || (fallbackEnabled ? 'https://graphql.interface.gateway.uniswap.org/v1/graphql' : '')
+  const mp = parseInt(String(process.env.TOKEN_MARKET_UPSTREAM_MIN_POINTS || '40'), 10)
+  const minPoints = Number.isFinite(mp) && mp >= 0 ? mp : 40
+  const origin =
+    (process.env.TOKEN_MARKET_UPSTREAM_ORIGIN || '').trim() || 'https://app.uniswap.org'
+  return { fallbackEnabled, graphqlUrl, minPoints, origin }
+}
+
+/**
+ * When local historicalPrice rows are fewer than minPoints, try interface GraphQL (same as apps/web).
+ */
+async function maybeEnrichPriceHistoryFromUpstream(
+  chain: Chain,
+  tokenAddress: string,
+  duration: HistoryDuration,
+  local: HistoricalPriceDataPointStructure[] | null | undefined,
+): Promise<HistoricalPriceDataPointStructure[]> {
+  const localArr = Array.isArray(local) ? local : []
+  const { fallbackEnabled, graphqlUrl, minPoints, origin } = readTokenMarketUpstreamEnv()
+  if (!fallbackEnabled || !graphqlUrl) {
+    return localArr
+  }
+  if (localArr.length >= minPoints) {
+    return localArr
+  }
+  try {
+    const raw = await fetchPriceHistoryPointsFromUpstreamGateway({
+      graphqlUrl,
+      origin,
+      chain,
+      tokenAddress,
+      duration,
+    })
+    if (raw && raw.length > localArr.length) {
+      const chainId = getChainId(chain)
+      const addr = chain === ChainEnum.Solana ? tokenAddress : tokenAddress.toLowerCase()
+      getLogger().debug(
+        `TokenMarket: upstream gateway price history ${chain} (chainId: ${chainId}):${addr} ${duration} (${raw.length} pts, local ${localArr.length})`,
+      )
+      return raw.map((p) => ({
+        timestamp: p.timestamp,
+        price: p.price,
+        currency: CurrencyEnum.Usd,
+      }))
+    }
+  } catch (e) {
+    getLogger().debug(
+      `TokenMarket: upstream gateway enrich failed ${chain}:${tokenAddress} ${duration}: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+  return localArr
 }
 
 /**
@@ -1897,6 +2041,10 @@ export async function getTokenPriceHistory(
 
     // 1) Local data (historicalPrice.json + localTokens fallback); Solana supported via fetchPriceHistoryFromLocalData
     let priceHistory = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration)
+    const mergedUpstream = await maybeEnrichPriceHistoryFromUpstream(chain, tokenAddress, duration, priceHistory ?? undefined)
+    if (mergedUpstream.length > 0) {
+      priceHistory = mergedUpstream
+    }
 
     // 2) When local is empty and allowGraphQLFallback, try external source (CoinGecko) as fallback
     if ((!priceHistory || priceHistory.length === 0) && options?.allowGraphQLFallback) {
@@ -1904,19 +2052,19 @@ export async function getTokenPriceHistory(
         const fallbackHistory = await fetchPriceHistoryFromCoinGecko(chain, tokenAddress, duration)
         if (fallbackHistory && fallbackHistory.length > 0) {
           priceHistory = fallbackHistory
-          logger.debug(`TokenMarket: Using CoinGecko fallback for price history ${chain}:${lowerAddress} over ${duration} (${fallbackHistory.length} points)`)
+          getLogger().debug(`TokenMarket: Using CoinGecko fallback for price history ${chain}:${lowerAddress} over ${duration} (${fallbackHistory.length} points)`)
         }
       } catch (fallbackError) {
-        logger.debug(`TokenMarket: Price history fallback failed for ${chain}:${lowerAddress}: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`)
+        getLogger().debug(`TokenMarket: Price history fallback failed for ${chain}:${lowerAddress}: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`)
       }
     }
 
     if (!priceHistory || priceHistory.length === 0) {
-      logger.warn(`TokenMarket: No price history data for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration} - this will cause chart to show "Missing chart data"`)
+      getLogger().warn(`TokenMarket: No price history data for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration} - this will cause chart to show "Missing chart data"`)
       return []
     }
 
-    logger.debug(`TokenMarket: Returning ${priceHistory.length} price history data points for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
+    getLogger().debug(`TokenMarket: Returning ${priceHistory.length} price history data points for ${chain} (chainId: ${chainId}):${lowerAddress} over ${duration}`)
 
     // Convert to TimestampedAmount format
     return priceHistory.map((item, index) => ({
@@ -1927,9 +2075,17 @@ export async function getTokenPriceHistory(
     }))
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.debug(`TokenMarket: Error fetching price history for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}, trying fallbacks`)
+    getLogger().debug(`TokenMarket: Error fetching price history for ${chain} (chainId: ${chainId}):${tokenAddress}: ${error instanceof Error ? error.message : String(error)}, trying fallbacks`)
 
-    let fallbackHistory: Array<{ timestamp: number; price: number }> | null = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration)
+    let fallbackHistory: Array<{ timestamp: number; price: number }> | null = await fetchPriceHistoryFromLocalData(
+      chain,
+      tokenAddress,
+      duration,
+    )
+    const mergedCatch = await maybeEnrichPriceHistoryFromUpstream(chain, tokenAddress, duration, fallbackHistory ?? undefined)
+    if (mergedCatch.length > 0) {
+      fallbackHistory = mergedCatch
+    }
     if ((!fallbackHistory || fallbackHistory.length === 0) && options?.allowGraphQLFallback) {
       try {
         fallbackHistory = await fetchPriceHistoryFromCoinGecko(chain, tokenAddress, duration)
@@ -1982,11 +2138,15 @@ export async function getTokenOHLC(
     const chainId = getChainId(chain)
     const lowerAddress = chain === ChainEnum.Solana ? tokenAddress : tokenAddress.toLowerCase()
 
-    // 仅从本地数据源获取价格历史（传 localToken 可跳过 fallback 中的 getLocalToken）；Solana 由 fetchPriceHistoryFromLocalData 支持
+    // 本地价史；不足时可选上游 interface GraphQL（与 getTokenPriceHistory 一致）
     let priceHistory = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration, options?.localToken ?? undefined)
+    const mergedOhlc = await maybeEnrichPriceHistoryFromUpstream(chain, tokenAddress, duration, priceHistory ?? undefined)
+    if (mergedOhlc.length > 0) {
+      priceHistory = mergedOhlc
+    }
 
     if (!priceHistory || priceHistory.length === 0) {
-      logger.debug(`TokenMarket: No price history data for OHLC calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+      getLogger().debug(`TokenMarket: No price history data for OHLC calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
       return []
     }
 
@@ -2045,21 +2205,22 @@ export async function getTokenOHLC(
         if (currentCandle) {
           candles.push({
             timestamp: Number(currentCandle.timestamp.toFixed(0)),
-            open: Number(currentCandle.open.toFixed(2)),
-            high: Number(currentCandle.high.toFixed(2)),
-            low: Number(currentCandle.low.toFixed(2)),
-            close: Number(currentCandle.close.toFixed(2)),
+            open: roundPriceForOhlcField(currentCandle.open),
+            high: roundPriceForOhlcField(currentCandle.high),
+            low: roundPriceForOhlcField(currentCandle.low),
+            close: roundPriceForOhlcField(currentCandle.close),
           })
         }
 
         // Start new candle
         currentCandleStart = candleStart
+        const p0 = roundPriceForOhlcField(item.price)
         currentCandle = {
           timestamp: Number(candleStart.toFixed(0)),
-          open: Number(item.price.toFixed(2)),
-          high: Number(item.price.toFixed(2)),
-          low: Number(item.price.toFixed(2)),
-          close: Number(item.price.toFixed(2)),
+          open: p0,
+          high: p0,
+          low: p0,
+          close: p0,
         }
       } else {
         // Update current candle
@@ -2069,12 +2230,13 @@ export async function getTokenOHLC(
           currentCandle.close = item.price
         } else {
           // Initialize candle if somehow null
+          const p1 = roundPriceForOhlcField(item.price)
           currentCandle = {
             timestamp: Number(candleStart.toFixed(0)),
-            open: Number(item.price.toFixed(2)),
-            high: Number(item.price.toFixed(2)),
-            low: Number(item.price.toFixed(2)),
-            close: Number(item.price.toFixed(2)),
+            open: p1,
+            high: p1,
+            low: p1,
+            close: p1,
           }
         }
       }
@@ -2084,18 +2246,20 @@ export async function getTokenOHLC(
     if (currentCandle) {
       candles.push({
         timestamp: Number(currentCandle.timestamp.toFixed(0)),
-        open: Number(currentCandle.open.toFixed(2)),
-        high: Number(currentCandle.high.toFixed(2)),
-        low: Number(currentCandle.low.toFixed(2)),
-        close: Number(currentCandle.close.toFixed(2)),
+        open: roundPriceForOhlcField(currentCandle.open),
+        high: roundPriceForOhlcField(currentCandle.high),
+        low: roundPriceForOhlcField(currentCandle.low),
+        close: roundPriceForOhlcField(currentCandle.close),
       })
     }
+
+    forwardFillZeroOhlcCandles(candles)
 
     // Convert to OHLC format: schema TimestampedOhlc { id!, timestamp!, open: Amount!, high!, low!, close! }
     return candles.map((candle, index) => {
       const toAmount = (value: number, key: string): { id: string; value: number; currency: Currency } => ({
         id: `ohlc_${key}_${chainId}_${lowerAddress}_${candle.timestamp}_${index}`,
-        value: Number(value.toFixed(2)),
+        value: roundPriceForOhlcField(value),
         currency: currency as Currency,
       })
       return {
@@ -2110,7 +2274,7 @@ export async function getTokenOHLC(
     })
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.error(`TokenMarket: Error fetching OHLC for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
+    getLogger().error(`TokenMarket: Error fetching OHLC for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
     return []
   }
 }
@@ -2154,17 +2318,17 @@ export async function getTokenPriceHighLow(
         const highAmount = createAmountSafe(highNum, marketCurrency, market?.priceHigh52W?.id || `${chain}:${lowerAddress}:high:${duration}`)
         const lowAmount = createAmountSafe(lowNum, marketCurrency, market?.priceLow52W?.id || `${chain}:${lowerAddress}:low:${duration}`)
         if (highAmount && lowAmount) {
-          logger.debug(`TokenMarket: Using price high/low from local data source (market.priceHigh52W/priceLow52W) for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+          getLogger().debug(`TokenMarket: Using price high/low from local data source (market.priceHigh52W/priceLow52W) for ${chain} (chainId: ${chainId}):${lowerAddress}`)
           return { high: highAmount, low: lowAmount }
         }
       }
     }
 
     // 仅从本地数据源获取价格历史
-    let priceHistory = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration)
+    const priceHistory = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration)
 
     if (!priceHistory || priceHistory.length === 0) {
-      logger.debug(`TokenMarket: No price history data for high/low calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+      getLogger().debug(`TokenMarket: No price history data for high/low calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
       return { high: null, low: null }
     }
 
@@ -2184,7 +2348,7 @@ export async function getTokenPriceHighLow(
     const highAmount = createAmountSafe(high, currency, `${chain}:${lowerAddress}:high:${duration}`)
     const lowAmount = createAmountSafe(low, currency, `${chain}:${lowerAddress}:low:${duration}`)
     if (!highAmount || !lowAmount) {
-      logger.debug(`TokenMarket: Failed to create Amount object for high/low prices: ${chain} (chainId: ${chainId}):${lowerAddress}`)
+      getLogger().debug(`TokenMarket: Failed to create Amount object for high/low prices: ${chain} (chainId: ${chainId}):${lowerAddress}`)
       return { high: null, low: null }
     }
     return {
@@ -2193,7 +2357,7 @@ export async function getTokenPriceHighLow(
     }
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.error(`TokenMarket: Error fetching price high/low for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
+    getLogger().error(`TokenMarket: Error fetching price high/low for ${chain} (chainId: ${chainId}):${tokenAddress}:`, error)
     return { high: null, low: null }
   }
 }
@@ -2214,14 +2378,14 @@ export async function getTokenMarketCap(
 
     // For Solana, return null (not supported yet)
     if (chain === ChainEnum.Solana) {
-      logger.debug(`TokenMarket: Solana market cap not fully implemented for ${tokenAddress}`)
+      getLogger().debug(`TokenMarket: Solana market cap not fully implemented for ${tokenAddress}`)
       return null
     }
 
     // ✅ Priority 1: Check local data source first (from localTokens.json)
     // This avoids hitting CoinGecko API rate limits and improves performance
     try {
-      const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+      const { getLocalTokenForLookup } = await import('./localDataService.js')
       const localToken = getLocalTokenForLookup(chain, tokenAddress)
       if (localToken?.market?.marketCap) {
         const marketCap = localToken.market.marketCap
@@ -2230,10 +2394,10 @@ export async function getTokenMarketCap(
           // Check if currency matches
           const marketCapCurrency = (marketCap.currency || currency) as Currency
           if (marketCapCurrency === currency) {
-            logger.debug(`TokenMarket: Market cap from local data source (priority 1) for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+            getLogger().debug(`TokenMarket: Market cap from local data source (priority 1) for ${chain} (chainId: ${chainId}):${lowerAddress}`)
             const result = createAmountSafe(numValue, currency, marketCap.id || cacheKey)
             if (!result) {
-              logger.debug(`TokenMarket: Failed to create Amount object for market cap ${numValue} from local data source`)
+              getLogger().debug(`TokenMarket: Failed to create Amount object for market cap ${numValue} from local data source`)
               return null
             }
             // Cache the result for future use
@@ -2245,9 +2409,9 @@ export async function getTokenMarketCap(
           }
         }
       }
-    } catch (localError) {
+    } catch {
       // If local data fetch fails, continue to cache/API fallback
-      logger.debug(`TokenMarket: Failed to fetch market cap from local data for ${chain} (chainId: ${chainId}):${lowerAddress}, continuing to cache/API`)
+      getLogger().debug(`TokenMarket: Failed to fetch market cap from local data for ${chain} (chainId: ${chainId}):${lowerAddress}, continuing to cache/API`)
     }
 
     // ✅ Priority 2: Check cache (fresh cache)
@@ -2255,37 +2419,37 @@ export async function getTokenMarketCap(
     if (cached) {
       const age = getCurrentTimestamp() - cached.timestamp
       if (age < CACHE_TTL.TOKEN_MARKET) {
-        logger.debug(`TokenMarket: Market cap cache HIT (fresh) for ${cacheKey}`)
+        getLogger().debug(`TokenMarket: Market cap cache HIT (fresh) for ${cacheKey}`)
         // Ensure value is valid and not null/undefined/NaN
         const value = typeof cached.data.value === 'number' ? cached.data.value : parseFloat(String(cached.data.value))
         if (value !== null && value !== undefined && !isNaN(value) && isFinite(value) && value >= 0) {
           const amount = createAmountSafe(value, (cached.data.currency || currency) as Currency, cached.data.id || cacheKey)
           if (!amount) {
-            logger.debug(`TokenMarket: Failed to create Amount object for cached market cap value ${value}`)
+            getLogger().debug(`TokenMarket: Failed to create Amount object for cached market cap value ${value}`)
             return null
           }
           return amount
         }
         // If cached value is invalid, clear cache and continue to fetch fresh data
-        logger.debug(`TokenMarket: Invalid cached market cap value for ${cacheKey}, clearing cache`)
+        getLogger().debug(`TokenMarket: Invalid cached market cap value for ${cacheKey}, clearing cache`)
         marketCapCache.delete(cacheKey)
       }
       // Cache exists but is stale - use as fallback (仅本地数据源，不请求外部 API)
-      logger.debug(`TokenMarket: Market cap cache exists but stale (age: ${Math.round(age / 1000)}s) for ${cacheKey}, will use as fallback`)
+      getLogger().debug(`TokenMarket: Market cap cache exists but stale (age: ${Math.round(age / 1000)}s) for ${cacheKey}, will use as fallback`)
     }
 
     // ✅ 仅使用本地数据源，不请求 CoinGecko；无本地 market cap 时使用过期缓存或返回 null
     if (cached) {
       const age = getCurrentTimestamp() - cached.timestamp
       if (age < CACHE_TTL.TOKEN_MARKET_STALE) {
-        logger.debug(`TokenMarket: Using stale market cap cache (age: ${Math.round(age / 1000)}s) for ${cacheKey}`)
+        getLogger().debug(`TokenMarket: Using stale market cap cache (age: ${Math.round(age / 1000)}s) for ${cacheKey}`)
         return cached.data
       }
     }
     return null
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.debug(`TokenMarket: Unexpected error in getTokenMarketCap for ${chain} (chainId: ${chainId}):${tokenAddress}: ${String(error)}`)
+    getLogger().debug(`TokenMarket: Unexpected error in getTokenMarketCap for ${chain} (chainId: ${chainId}):${tokenAddress}: ${String(error)}`)
     return null
   }
 }
@@ -2305,14 +2469,14 @@ export async function getTokenFullyDilutedValuation(
 
     // For Solana, return null (not supported yet)
     if (chain === ChainEnum.Solana) {
-      logger.debug(`TokenMarket: Solana fully diluted valuation not fully implemented for ${tokenAddress}`)
+      getLogger().debug(`TokenMarket: Solana fully diluted valuation not fully implemented for ${tokenAddress}`)
       return null
     }
 
     // Priority 1: Check local data source first (from localTokens.json)
     // This avoids hitting CoinGecko API rate limits
     try {
-      const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+      const { getLocalTokenForLookup } = await import('./localDataService.js')
       const localToken = getLocalTokenForLookup(chain, tokenAddress)
       if (localToken?.market?.fullyDilutedValuation) {
         const fdv = localToken.market.fullyDilutedValuation
@@ -2321,10 +2485,10 @@ export async function getTokenFullyDilutedValuation(
           // Check if currency matches
           const fdvCurrency = (fdv.currency || currency) as Currency
           if (fdvCurrency === currency) {
-            logger.debug(`TokenMarket: FDV from local data source (priority 1) for ${chain} (chainId: ${chainId}):${lowerAddress}`)
+            getLogger().debug(`TokenMarket: FDV from local data source (priority 1) for ${chain} (chainId: ${chainId}):${lowerAddress}`)
             const result = createAmountSafe(numValue, currency, fdv.id || cacheKey)
             if (!result) {
-              logger.debug(`TokenMarket: Failed to create Amount object for FDV ${numValue} from local data source`)
+              getLogger().debug(`TokenMarket: Failed to create Amount object for FDV ${numValue} from local data source`)
               return null
             }
             // Cache the result for future use
@@ -2336,9 +2500,9 @@ export async function getTokenFullyDilutedValuation(
           }
         }
       }
-    } catch (localError) {
+    } catch {
       // If local data fetch fails, continue to cache/API fallback
-      logger.debug(`TokenMarket: Failed to fetch FDV from local data for ${chain} (chainId: ${chainId}):${lowerAddress}, continuing to cache/API`)
+      getLogger().debug(`TokenMarket: Failed to fetch FDV from local data for ${chain} (chainId: ${chainId}):${lowerAddress}, continuing to cache/API`)
     }
 
     // ✅ Priority 2: Check cache (fresh cache)
@@ -2346,37 +2510,37 @@ export async function getTokenFullyDilutedValuation(
     if (cached) {
       const age = getCurrentTimestamp() - cached.timestamp
       if (age < CACHE_TTL.TOKEN_MARKET) {
-        logger.debug(`TokenMarket: FDV cache HIT (fresh) for ${cacheKey}`)
+        getLogger().debug(`TokenMarket: FDV cache HIT (fresh) for ${cacheKey}`)
         // Ensure value is valid and not null/undefined/NaN
         const value = typeof cached.data.value === 'number' ? cached.data.value : safeParseFloat(String(cached.data.value))
         if (value !== null && value !== undefined && !isNaN(value) && isFinite(value) && value >= 0) {
           const amount = createAmountSafe(value, (cached.data.currency || currency) as Currency, cached.data.id || cacheKey)
           if (!amount) {
-            logger.debug(`TokenMarket: Failed to create Amount object for cached FDV value ${value}`)
+            getLogger().debug(`TokenMarket: Failed to create Amount object for cached FDV value ${value}`)
             return null
           }
           return amount
         }
         // If cached value is invalid, clear cache and continue to fetch fresh data
-        logger.debug(`TokenMarket: Invalid cached FDV value for ${cacheKey}, clearing cache`)
+        getLogger().debug(`TokenMarket: Invalid cached FDV value for ${cacheKey}, clearing cache`)
         fdvCache.delete(cacheKey)
       }
       // Cache exists but is stale - we'll use it as fallback if API fails
-      logger.debug(`TokenMarket: FDV cache exists but stale (age: ${Math.round(age / 1000)}s) for ${cacheKey}, will use as fallback if API fails`)
+      getLogger().debug(`TokenMarket: FDV cache exists but stale (age: ${Math.round(age / 1000)}s) for ${cacheKey}, will use as fallback if API fails`)
     }
 
     // ✅ 仅使用本地数据源，不请求 CoinGecko；无本地 FDV 时使用过期缓存或返回 null
     if (cached) {
       const age = getCurrentTimestamp() - cached.timestamp
       if (age < CACHE_TTL.TOKEN_MARKET_STALE) {
-        logger.debug(`TokenMarket: Using stale FDV cache (age: ${Math.round(age / 1000)}s) for ${cacheKey}`)
+        getLogger().debug(`TokenMarket: Using stale FDV cache (age: ${Math.round(age / 1000)}s) for ${cacheKey}`)
         return cached.data
       }
     }
     return null
   } catch (error) {
     const chainId = getChainId(chain)
-    logger.debug(`TokenMarket: Unexpected error in getTokenFullyDilutedValuation for ${chain} (chainId: ${chainId}):${tokenAddress}: ${String(error)}`)
+    getLogger().debug(`TokenMarket: Unexpected error in getTokenFullyDilutedValuation for ${chain} (chainId: ${chainId}):${tokenAddress}: ${String(error)}`)
     return null
   }
 }
@@ -2432,6 +2596,6 @@ export function cleanupPriceCache(): void {
 
 /**
  * Token Market 清理策略已统一注册到 CacheCleanupManager。
- * 在 initializeDefaultCleanupStrategies() 中通过 registerTokenMarketStrategies() 注册并启动。
+ * 在 initializeDefaultCleanupStrategies() 中通过 tokenServiceInternalCaches 合并策略注册并启动。
  * 本模块仅导出清理函数供 CacheCleanupManager 调用。
  */

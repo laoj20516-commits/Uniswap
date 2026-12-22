@@ -56,7 +56,7 @@ interface ValidationResult {
  * Normalize address for comparison
  */
 function normalizeAddress(address: string | undefined | null): string {
-  if (!address) return ''
+  if (!address) {return ''}
   return address.toLowerCase()
 }
 
@@ -66,8 +66,8 @@ function normalizeAddress(address: string | undefined | null): string {
 function compareAddresses(a: string, b: string): number {
   const addrA = normalizeAddress(a)
   const addrB = normalizeAddress(b)
-  if (addrA < addrB) return -1
-  if (addrA > addrB) return 1
+  if (addrA < addrB) {return -1}
+  if (addrA > addrB) {return 1}
   return 0
 }
 
@@ -83,22 +83,22 @@ function validateTransaction(tx: ConvertedTransaction, index: number): {
   const warnings: string[] = []
 
   // 1. Check required fields
-  if (!tx.id) errors.push('Missing id')
-  if (!tx.hash) errors.push('Missing hash')
-  if (!tx.account) errors.push('Missing account')
-  if (!tx.token0) errors.push('Missing token0')
-  if (!tx.token1) errors.push('Missing token1')
-  if (!tx.token0Quantity) errors.push('Missing token0Quantity')
-  if (!tx.token1Quantity) errors.push('Missing token1Quantity')
-  if (!tx.usdValue) errors.push('Missing usdValue')
+  if (!tx.id) {errors.push('Missing id')}
+  if (!tx.hash) {errors.push('Missing hash')}
+  if (!tx.account) {errors.push('Missing account')}
+  if (!tx.token0) {errors.push('Missing token0')}
+  if (!tx.token1) {errors.push('Missing token1')}
+  if (!tx.token0Quantity) {errors.push('Missing token0Quantity')}
+  if (!tx.token1Quantity) {errors.push('Missing token1Quantity')}
+  if (!tx.usdValue) {errors.push('Missing usdValue')}
 
   // 2. Check token addresses
   if (tx.token0 && tx.token1) {
     const token0Addr = normalizeAddress(tx.token0.address)
     const token1Addr = normalizeAddress(tx.token1.address)
 
-    if (!token0Addr) errors.push('token0 missing address')
-    if (!token1Addr) errors.push('token1 missing address')
+    if (!token0Addr) {errors.push('token0 missing address')}
+    if (!token1Addr) {errors.push('token1 missing address')}
 
     if (token0Addr && token1Addr) {
       // Check if token0 address < token1 address

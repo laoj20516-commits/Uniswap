@@ -2,14 +2,54 @@ import styled, { useTheme } from 'lib/styled-components'
 import React from 'react'
 import { useSporeColors } from 'ui/src'
 
-// 扩展 SVGProps 以兼容 RN 事件属性
-export type SVGProps = React.SVGProps<SVGSVGElement> & {
-  fill?: string
-  height?: string | number
-  width?: string | number
-  gradientId?: string
-  // 兼容 React Native 事件属性，防止类型报错
-  onStartShouldSetResponder?: any
+type SvgTouchResponderProps = {
+  onPress?: (event: unknown) => void
+  onStartShouldSetResponder?: (event: unknown) => boolean
+  onStartShouldSetResponderCapture?: (event: unknown) => boolean
+  onMoveShouldSetResponder?: (event: unknown) => boolean
+  onMoveShouldSetResponderCapture?: (event: unknown) => boolean
+  onResponderGrant?: (event: unknown) => void
+  onResponderMove?: (event: unknown) => void
+  onResponderRelease?: (event: unknown) => void
+  onResponderTerminate?: (event: unknown) => void
+  onResponderTerminationRequest?: (event: unknown) => boolean
+}
+
+export type SVGProps = React.SVGProps<SVGSVGElement> &
+  SvgTouchResponderProps & {
+    fill?: string
+    height?: string | number
+    width?: string | number
+    gradientId?: string
+    backgroundColor?: string
+  }
+
+function sanitizeSvgProps<T extends SVGProps>(props: T): React.SVGProps<SVGSVGElement> {
+  const {
+    onPress,
+    backgroundColor: _backgroundColor,
+    onStartShouldSetResponder: _onStartShouldSetResponder,
+    onStartShouldSetResponderCapture: _onStartShouldSetResponderCapture,
+    onMoveShouldSetResponder: _onMoveShouldSetResponder,
+    onMoveShouldSetResponderCapture: _onMoveShouldSetResponderCapture,
+    onResponderGrant: _onResponderGrant,
+    onResponderMove: _onResponderMove,
+    onResponderRelease: _onResponderRelease,
+    onResponderTerminate: _onResponderTerminate,
+    onResponderTerminationRequest: _onResponderTerminationRequest,
+    ...rest
+  } = props
+
+  const restRecord = rest as Record<string, unknown>
+  const domSafe: Record<string, unknown> = {}
+  for (const key of Object.keys(restRecord)) {
+    if (key.startsWith('$') || key === 'size') {
+      continue
+    }
+    domSafe[key] = restRecord[key]
+  }
+
+  return typeof onPress === 'function' ? { ...domSafe, onClick: onPress } : domSafe
 }
 
 export type ChevronUpIconProps = SVGProps & {
@@ -22,10 +62,8 @@ export const ChevronUpIcon = ({
   secondaryColor,
   secondaryWidth,
   secondaryHeight,
-  onStartShouldSetResponder,
   ...props
 }: ChevronUpIconProps) => {
-  // 过滤 RN 专用事件属性 onStartShouldSetResponder
   const colors = useSporeColors()
   return (
     <svg
@@ -34,7 +72,7 @@ export const ChevronUpIcon = ({
       viewBox="0 0 29 28"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      {...props}
+      {...sanitizeSvgProps(props)}
     >
       <g clipPath="url(#clip0_564_11230)">
         <path
@@ -51,15 +89,13 @@ export const ChevronUpIcon = ({
   )
 }
 
-export const BackArrowIcon = ({ onStartShouldSetResponder, ...props }: SVGProps) => (
-  // 过滤 RN 专用事件属性 onStartShouldSetResponder
-  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" {...props}>
+export const BackArrowIcon = (props: SVGProps) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" {...sanitizeSvgProps(props)}>
     <path d="M5.676 13.645c0 .263.114.527.316.72l5.801 5.792c.21.202.44.3.694.3.554 0 .958-.396.958-.933a.934.934 0 00-.29-.694l-1.977-2.004-2.55-2.329 2.049.123h10.652c.58 0 .985-.404.985-.975 0-.58-.405-.985-.985-.985H10.677l-2.04.123 2.54-2.329 1.978-2.004a.934.934 0 00.29-.694c0-.536-.404-.932-.958-.932-.255 0-.492.097-.72.317l-5.775 5.774a1.012 1.012 0 00-.316.73z" />
   </svg>
 )
 
-export const VerifiedIcon = ({ onStartShouldSetResponder, ...props }: SVGProps) => {
-  // 过滤 RN 专用事件属性 onStartShouldSetResponder
+export const VerifiedIcon = (props: SVGProps) => {
   const theme = useTheme()
   return (
     <svg
@@ -68,7 +104,7 @@ export const VerifiedIcon = ({ onStartShouldSetResponder, ...props }: SVGProps) 
       viewBox="0 0 20 20"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      {...props}
+      {...sanitizeSvgProps(props)}
     >
       <path
         d="M4.52795 13.8056C4.52719 14.4043 4.6712 14.8474 4.95997 15.135C5.24798 15.4233 5.68496 15.5651 6.27091 15.5605H7.57497C7.62945 15.5585 7.68379 15.5676 7.73463 15.5873C7.78547 15.607 7.83176 15.6369 7.87062 15.6752L8.79884 16.5928C9.22054 17.0142 9.63382 17.2237 10.0387 17.2214C10.4436 17.2191 10.8569 17.0096 11.2786 16.5928L12.1954 15.6752C12.2356 15.6365 12.2832 15.6063 12.3354 15.5866C12.3876 15.5669 12.4433 15.558 12.499 15.5605H13.7951C14.3871 15.5613 14.8283 15.4171 15.1186 15.1281C15.4089 14.839 15.5541 14.3959 15.5541 13.7987V12.5014C15.5511 12.389 15.5923 12.2799 15.6687 12.1974L16.5854 11.2798C17.0125 10.86 17.2245 10.4467 17.2214 10.0399C17.2184 9.63305 17.0064 9.21935 16.5854 8.79878L15.6687 7.88115C15.592 7.79886 15.5509 7.68965 15.5541 7.57719V6.2799C15.5533 5.68191 15.4093 5.23878 15.1221 4.95049C14.8348 4.66221 14.3925 4.51806 13.7951 4.51806H12.499C12.4433 4.52036 12.3877 4.51138 12.3355 4.49168C12.2834 4.47197 12.2357 4.44193 12.1954 4.40336L11.2786 3.48574C10.8569 3.06439 10.4436 2.85487 10.0387 2.85717C9.63382 2.85946 9.22054 3.06898 8.79884 3.48574L7.87062 4.40336C7.83164 4.44148 7.78536 4.4713 7.73454 4.49101C7.68373 4.51072 7.62943 4.51993 7.57497 4.51806H6.27091C5.67961 4.51883 5.23995 4.66182 4.95194 4.94705C4.66393 5.23228 4.51992 5.67656 4.51992 6.2799V7.58063C4.52314 7.69309 4.48197 7.80229 4.40533 7.88459L3.48859 8.80222C3.06765 9.22203 2.85718 9.63572 2.85718 10.0433C2.85718 10.4509 3.07033 10.8653 3.49662 11.2867L4.41336 12.2043C4.48979 12.2867 4.53092 12.3958 4.52795 12.5083V13.8056Z"
@@ -85,7 +121,7 @@ export const VerifiedIcon = ({ onStartShouldSetResponder, ...props }: SVGProps) 
 export const XMarkIcon = (props: SVGProps) => {
   const colors = useSporeColors()
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" {...sanitizeSvgProps(props)}>
       <path
         fill={props.fill ?? colors.neutral2.val}
         d="M10.2706 27.2148C9.74321 27.7421 9.7181 28.6838 10.2831 29.2362C10.8356 29.7887 11.7773 29.7761 12.3046 29.2488L19.9887 21.5521L27.6855 29.2488C28.2254 29.7887 29.1545 29.7887 29.7069 29.2362C30.2468 28.6712 30.2594 27.7547 29.7069 27.2148L22.0228 19.518L29.7069 11.8339C30.2594 11.294 30.2594 10.3649 29.7069 9.81241C29.1419 9.27251 28.2254 9.25995 27.6855 9.79985L19.9887 17.4966L12.3046 9.79985C11.7773 9.27251 10.823 9.2474 10.2831 9.81241C9.73066 10.3649 9.74321 11.3065 10.2706 11.8339L17.9673 19.518L10.2706 27.2148Z"
@@ -95,7 +131,7 @@ export const XMarkIcon = (props: SVGProps) => {
 }
 
 export const ExternalIcon = (props: SVGProps) => (
-  <svg {...props} viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+  <svg {...sanitizeSvgProps(props)} viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
     <path
       fillRule="evenodd"
       clipRule="evenodd"
@@ -110,7 +146,7 @@ export const InstagramIcon = (props: SVGProps) => (
     aria-label="Instagram"
     viewBox="-3 -3 23 23"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
     fill="none"
   >
     <path
@@ -123,7 +159,7 @@ export const InstagramIcon = (props: SVGProps) => (
 )
 
 export const EllipsisIcon = (props: SVGProps) => (
-  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...sanitizeSvgProps(props)}>
     <path
       d="M10 10.8334C10.4603 10.8334 10.8334 10.4603 10.8334 10C10.8334 9.53978 10.4603 9.16669 10 9.16669C9.5398 9.16669 9.16671 9.53978 9.16671 10C9.16671 10.4603 9.5398 10.8334 10 10.8334Z"
       stroke="currentColor"
@@ -150,7 +186,7 @@ export const EllipsisIcon = (props: SVGProps) => (
 
 export const LightningBoltIcon = (props: SVGProps) => (
   <svg
-    {...props}
+    {...sanitizeSvgProps(props)}
     width="24"
     height="24"
     viewBox="0 0 24 24"
@@ -178,7 +214,7 @@ export const LightningBoltIcon = (props: SVGProps) => (
 )
 
 export const SweepIcon = (props: SVGProps) => (
-  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...sanitizeSvgProps(props)}>
     <path
       d="M13.4177 11.9534C12.3508 11.6675 11.2541 12.3006 10.9682 13.3676C9.90129 13.0817 8.80461 13.7148 8.51873 14.7818L8.25991 15.7477M13.4177 11.9534C14.4846 12.2392 15.1178 13.3359 14.8319 14.4028C15.8989 14.6887 16.532 15.7855 16.2461 16.8524L15.9873 17.8183M13.4177 11.9534L16.0059 2.2941M8.25991 15.7477L15.9873 17.8183M8.25991 15.7477C8.25991 15.7477 7.74227 17.6796 7.48345 18.6455C7.22463 19.6114 5.99989 20.3185 5.99989 20.3185C9.86359 21.3538 12.3131 19.9396 12.3131 19.9396L11.7954 21.8714C13.4053 22.3028 14.9197 21.8027 15.2109 20.716L15.9873 17.8183"
       stroke="currentColor"
@@ -200,7 +236,7 @@ export const CrossIcon = (props: SVGProps) => (
     viewBox="0 0 28 28"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M9.0304 17.9341C8.66126 18.3032 8.64369 18.9624 9.03919 19.3403C9.41712 19.7358 10.0851 19.7183 10.4542 19.3491L14.7169 15.0864L18.9796 19.3491C19.3576 19.7271 20.0079 19.7358 20.3859 19.3403C20.7814 18.9624 20.7726 18.3032 20.3947 17.9253L16.132 13.6626L20.3947 9.40869C20.7726 9.02197 20.7814 8.37158 20.3859 7.99365C20.0079 7.59814 19.3576 7.60693 18.9796 7.98486L14.7169 12.2476L10.4542 7.98486C10.0851 7.61572 9.41712 7.59814 9.03919 7.99365C8.64369 8.37158 8.66126 9.03076 9.0304 9.3999L13.2931 13.6626L9.0304 17.9341Z"
@@ -216,7 +252,7 @@ export const ArrowsIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M8.5166 5.71191C8.91211 5.29883 9.52734 5.30762 9.91406 5.71191L14.3438 10.2471C14.5195 10.4229 14.6338 10.6953 14.6338 10.9326C14.6338 11.4863 14.2471 11.8643 13.7021 11.8643C13.4385 11.8643 13.2275 11.7764 13.0518 11.5918L11.2412 9.71094L10.0811 8.375L10.1514 10.2383L10.1514 21.6465C10.1514 22.1914 9.75586 22.5869 9.21094 22.5869C8.66602 22.5869 8.2793 22.1914 8.2793 21.6465L8.2793 10.2383L8.34082 8.375L7.18945 9.71094L5.37891 11.5918C5.20313 11.7764 4.9834 11.8643 4.71973 11.8643C4.18359 11.8643 3.79688 11.4863 3.79688 10.9326C3.79688 10.6953 3.91113 10.4229 4.08691 10.2471L8.5166 5.71191ZM20.1533 22.2793C19.7578 22.6924 19.1426 22.6836 18.7559 22.2793L14.3262 17.7529C14.1504 17.5684 14.0361 17.2959 14.0361 17.0586C14.0361 16.5137 14.4229 16.1357 14.9678 16.1357C15.2227 16.1357 15.4424 16.2236 15.6182 16.3994L17.4287 18.2803L18.5801 19.6162L18.5186 17.7529L18.5186 6.34473C18.5186 5.80859 18.9141 5.4043 19.459 5.4043C19.9951 5.4043 20.3906 5.80859 20.3906 6.34473L20.3906 17.7529L20.3291 19.6162L21.4805 18.2803L23.291 16.3994C23.4668 16.2236 23.6865 16.1357 23.9414 16.1357C24.4863 16.1357 24.873 16.5137 24.873 17.0586C24.873 17.2959 24.7588 17.5684 24.583 17.7529L20.1533 22.2793Z"
@@ -225,14 +261,14 @@ export const ArrowsIcon = (props: SVGProps) => (
   </svg>
 )
 
-export const ReversedArrowsIcon = (props: SVGProps & { size?: string }) => (
+export const ReversedArrowsIcon = ({ size = '20', ...props }: SVGProps & { size?: string }) => (
   <svg
-    width={props.size ?? '20'}
-    height={props.size ?? '20'}
+    width={size}
+    height={size}
     viewBox="0 3 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M19.4834 5.71191C19.0879 5.29883 18.4727 5.30762 18.0859 5.71191L13.6562 10.2471C13.4805 10.4229 13.3662 10.6953 13.3662 10.9326C13.3662 11.4863 13.7529 11.8643 14.2979 11.8643C14.5615 11.8643 14.7725 11.7764 14.9482 11.5918L16.7588 9.71094L17.9189 8.375L17.8486 10.2383L17.8486 21.6465C17.8486 22.1914 18.2441 22.5869 18.7891 22.5869C19.334 22.5869 19.7207 22.1914 19.7207 21.6465L19.7207 10.2383L19.6592 8.375L20.8105 9.71094L22.6211 11.5918C22.7969 11.7764 23.0166 11.8643 23.2803 11.8643C23.8164 11.8643 24.2031 11.4863 24.2031 10.9326C24.2031 10.6953 24.0889 10.4229 23.9131 10.2471L19.4834 5.71191ZM7.84668 22.2793C8.24218 22.6924 8.85742 22.6836 9.24414 22.2793L13.6738 17.7529C13.8496 17.5684 13.9639 17.2959 13.9639 17.0586C13.9639 16.5137 13.5771 16.1357 13.0322 16.1357C12.7773 16.1357 12.5576 16.2236 12.3818 16.3994L10.5713 18.2803L9.41992 19.6162L9.48144 17.7529L9.48144 6.34473C9.48144 5.80859 9.08594 5.4043 8.54101 5.4043C8.00488 5.4043 7.60937 5.80859 7.60937 6.34473L7.60937 17.7529L7.6709 19.6162L6.51953 18.2803L4.70898 16.3994C4.5332 16.2236 4.31347 16.1357 4.05859 16.1357C3.51367 16.1357 3.12695 16.5137 3.12695 17.0586C3.12695 17.2959 3.24121 17.5684 3.41699 17.7529L7.84668 22.2793Z"
@@ -261,7 +297,7 @@ export const BrokenLinkIcon = (props: SVGProps) => (
     viewBox="0 0 21 21"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <g clipPath="url(#clip0_79_4612)">
       <path
@@ -294,14 +330,15 @@ export const BrokenLinkIcon = (props: SVGProps) => (
   </svg>
 )
 
-export const ApprovedCheckmarkIcon = (props: SVGProps) => (
+export const ApprovedCheckmarkIcon = React.forwardRef<SVGSVGElement, SVGProps>((props, ref) => (
   <svg
+    ref={ref}
     width="16"
     height="16"
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <g id="Icon">
       <path
@@ -311,7 +348,8 @@ export const ApprovedCheckmarkIcon = (props: SVGProps) => (
       />
     </g>
   </svg>
-)
+))
+ApprovedCheckmarkIcon.displayName = 'ApprovedCheckmarkIcon'
 
 export const FilterIcon = (props: SVGProps) => (
   <svg
@@ -320,7 +358,7 @@ export const FilterIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fill="currentColor"
@@ -336,7 +374,7 @@ export const BagIcon = (props: SVGProps) => (
     width="24"
     height="24"
     viewBox="0 0 24 24"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -354,7 +392,7 @@ export const TagIcon = (props: SVGProps) => (
     width="24"
     height="24"
     viewBox="0 0 24 24"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M8.33333 8.33333H8.34097M20.7908 14.2092L14.2183 20.7817C14.0481 20.9521 13.8459 21.0873 13.6233 21.1796C13.4007 21.2719 13.1622 21.3194 12.9213 21.3194C12.6803 21.3194 12.4418 21.2719 12.2192 21.1796C11.9966 21.0873 11.7944 20.9521 11.6242 20.7817L3.75 12.9167V3.75H12.9167L20.7908 11.6242C21.1323 11.9677 21.324 12.4323 21.324 12.9167C21.324 13.401 21.1323 13.8657 20.7908 14.2092Z"
@@ -373,7 +411,7 @@ export const DiscordIcon = (props: SVGProps) => (
     height="44"
     viewBox="0 0 44 44"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
     fill="none"
   >
     <path
@@ -384,7 +422,7 @@ export const DiscordIcon = (props: SVGProps) => (
 )
 
 export const TwitterIcon = (props: SVGProps) => (
-  <svg aria-label="Twitter" {...props} viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+  <svg aria-label="Twitter" {...sanitizeSvgProps(props)} viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
     <path
       fillRule="evenodd"
       clipRule="evenodd"
@@ -401,7 +439,7 @@ export const ChevronLeftIcon = (props: SVGProps) => (
     viewBox="0 0 8 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M7 1L1 7L7 13"
@@ -418,7 +456,7 @@ export const ChevronRightIcon = styled(ChevronLeftIcon)`
 `
 
 export const ActivityListingIcon = (props: SVGProps) => (
-  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...sanitizeSvgProps(props)}>
     <path
       d="M14.7254 9.93992L9.94537 14.7199C9.82153 14.8439 9.67448 14.9422 9.51262 15.0093C9.35076 15.0764 9.17725 15.111 9.00203 15.111C8.82681 15.111 8.65331 15.0764 8.49145 15.0093C8.32958 14.9422 8.18253 14.8439 8.0587 14.7199L2.33203 8.99992V2.33325H8.9987L14.7254 8.05992C14.9737 8.30974 15.1131 8.64767 15.1131 8.99992C15.1131 9.35217 14.9737 9.6901 14.7254 9.93992V9.93992Z"
       stroke="currentColor"
@@ -435,7 +473,7 @@ export const ActivityListingIcon = (props: SVGProps) => (
 )
 
 export const ActivitySaleIcon = (props: SVGProps) => (
-  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...sanitizeSvgProps(props)}>
     <path
       d="M12.6667 4.00012H3.33333C2.59695 4.00012 2 4.54733 2 5.22234V13.7779C2 14.4529 2.59695 15.0001 3.33333 15.0001H12.6667C13.403 15.0001 14 14.4529 14 13.7779V5.22234C14 4.54733 13.403 4.00012 12.6667 4.00012Z"
       stroke="currentColor"
@@ -458,7 +496,7 @@ export const ActivitySaleIcon = (props: SVGProps) => (
 )
 
 export const ActivityTransferIcon = (props: SVGProps) => (
-  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+  <svg fill="none" xmlns="http://www.w3.org/2000/svg" {...sanitizeSvgProps(props)}>
     <path
       d="M14.6654 1.33337L7.33203 8.66671"
       stroke="currentColor"
@@ -481,7 +519,7 @@ export const ActivityExternalLinkIcon = (props: SVGProps) => (
     viewBox="0 0 20 20"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <mask
       id="path-1-outside-1_3799_46574"
@@ -520,7 +558,7 @@ export const LargeTagIcon = (props: SVGProps) => (
     viewBox="0 0 96 96"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M55.6215 80.6815L55.621 80.6819C55.0823 81.2212 54.4427 81.649 53.7386 81.9409C53.0345 82.2328 52.2797 82.383 51.5175 82.383C50.7553 82.383 50.0006 82.2328 49.2965 81.9409C48.5923 81.649 47.9527 81.2212 47.414 80.6819L47.413 80.681L17.7 51.0025V17.7H51.0029L80.714 47.411C80.7141 47.4111 80.7142 47.4112 80.7143 47.4113C81.7943 48.498 82.4006 49.9679 82.4006 51.5C82.4006 53.032 81.7944 54.5017 80.7146 55.5884C80.7144 55.5886 80.7142 55.5888 80.714 55.589L55.6215 80.6815Z"
@@ -540,7 +578,7 @@ export const CircularCloseIcon = (props: SVGProps) => (
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <circle cx="8" cy="8" r="8" fill="#293249" />
     <path
@@ -559,7 +597,7 @@ export const SquareArrowDownIcon = (props: SVGProps) => (
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M4.66797 4.66663L11.3346 11.3333M11.3346 11.3333V4.66663M11.3346 11.3333H4.66797"
@@ -577,7 +615,7 @@ export const SquareArrowUpIcon = (props: SVGProps) => (
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M4.66797 11.3334L11.3346 4.66671M11.3346 4.66671V11.3334M11.3346 4.66671H4.66797"
@@ -595,7 +633,7 @@ export const CloseTimerIcon = (props: SVGProps) => (
     viewBox="0 0 11 12"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M8.2435 3.95892C8.53639 3.66603 8.53639 3.19115 8.2435 2.89826C7.95061 2.60537 7.47573 2.60537 7.18284 2.89826L8.2435 3.95892ZM2.03998 8.04112C1.74709 8.33401 1.74709 8.80888 2.03998 9.10178C2.33288 9.39467 2.80775 9.39467 3.10064 9.10178L2.03998 8.04112ZM3.10064 2.89826C2.80775 2.60537 2.33288 2.60537 2.03998 2.89826C1.74709 3.19115 1.74709 3.66603 2.03998 3.95892L3.10064 2.89826ZM7.18284 9.10178C7.47573 9.39467 7.95061 9.39467 8.2435 9.10178C8.53639 8.80888 8.53639 8.33401 8.2435 8.04112L7.18284 9.10178ZM7.18284 2.89826L2.03998 8.04112L3.10064 9.10178L8.2435 3.95892L7.18284 2.89826ZM2.03998 3.95892L7.18284 9.10178L8.2435 8.04112L3.10064 2.89826L2.03998 3.95892Z"
@@ -611,7 +649,7 @@ export const ChevronDownBagIcon = (props: SVGProps) => (
     viewBox="0 0 20 20"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M5 7.5L10 12.5L15 7.5"
@@ -630,7 +668,7 @@ export const ChevronUpBagIcon = (props: SVGProps) => (
     viewBox="0 0 20 20"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M5 12.5L10 7.5L15 12.5"
@@ -649,7 +687,7 @@ export const BagCloseIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M18.7071 6.70711C19.0976 6.31658 19.0976 5.68342 18.7071 5.29289C18.3166 4.90237 17.6834 4.90237 17.2929 5.29289L18.7071 6.70711ZM5.29289 17.2929C4.90237 17.6834 4.90237 18.3166 5.29289 18.7071C5.68342 19.0976 6.31658 19.0976 6.70711 18.7071L5.29289 17.2929ZM6.70711 5.29289C6.31658 4.90237 5.68342 4.90237 5.29289 5.29289C4.90237 5.68342 4.90237 6.31658 5.29289 6.70711L6.70711 5.29289ZM17.2929 18.7071C17.6834 19.0976 18.3166 19.0976 18.7071 18.7071C19.0976 18.3166 19.0976 17.6834 18.7071 17.2929L17.2929 18.7071ZM17.2929 5.29289L5.29289 17.2929L6.70711 18.7071L18.7071 6.70711L17.2929 5.29289ZM5.29289 6.70711L17.2929 18.7071L18.7071 17.2929L6.70711 5.29289L5.29289 6.70711Z"
@@ -665,7 +703,7 @@ export const CancelListingIcon = (props: SVGProps) => (
     viewBox="0 0 15 15"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M12.6667 6L13.3933 6.72667C13.6417 6.97648 13.7811 7.31442 13.7811 7.66667C13.7811 8.01891 13.6417 8.35685 13.3933 8.60667L8.61333 13.3867C8.4895 13.5106 8.34245 13.609 8.18059 13.6761C8.01872 13.7432 7.84522 13.7777 7.67 13.7777C7.49478 13.7777 7.32128 13.7432 7.15941 13.6761C6.99755 13.609 6.8505 13.5106 6.72667 13.3867L6 12.6667M8.8 2.13333L7.66667 1H1V7.66667L2.13333 8.8M13.7811 1L1.10498 13.6761M4.33333 4.33333H4.33889"
@@ -685,7 +723,7 @@ export const ListingModalWindowActive = (props: SVGProps) => {
       viewBox="0 0 16 16"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      {...props}
+      {...sanitizeSvgProps(props)}
     >
       <circle
         cx="8"
@@ -706,7 +744,7 @@ export const ListingModalWindowClosed = (props: SVGProps) => (
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <circle cx="8" cy="8" r="7" stroke="#333D59" strokeWidth="2" />
   </svg>
@@ -719,7 +757,7 @@ export const OpenSeaMarketplaceIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -737,7 +775,7 @@ export const CollectionSelectedAssetIcon = (props: SVGProps) => (
     height="20"
     viewBox="0 0 20 20"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       d="M17.5 9.16667V6.52778C17.5 5.68401 16.7538 5 15.8333 5H4.16667C3.24619 5 2.5 5.68401 2.5 6.52778V17.2222C2.5 18.066 3.24619 18.75 4.16667 18.75H11.25"
@@ -770,7 +808,7 @@ export const Nft20Icon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -788,7 +826,7 @@ export const NftXIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -806,7 +844,7 @@ export const X2y2Icon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -824,7 +862,7 @@ export const SudoSwapIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -842,7 +880,7 @@ export const LooksRareIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -860,7 +898,7 @@ export const LarvaLabsMarketplaceIcon = (props: SVGProps) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"
@@ -878,7 +916,7 @@ export const SquareOpenSeaMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <g clipPath="url(#clip0_992_26814)">
       <rect y="0.5" width="360" height="360" rx="48" fill="#2081E2" />
@@ -915,7 +953,7 @@ export const SquareLooksRareMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="black" />
     <path
@@ -948,7 +986,7 @@ export const SquareLooksX2Y2MarketplaceIcon = ({ gradientId, ...rest }: SVGProps
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...rest}
+    {...sanitizeSvgProps(rest)}
   >
     <g clipPath="url(#clip0_992_26815)">
       <rect y="0.5" width="360" height="360" rx="48" fill="white" />
@@ -1024,7 +1062,7 @@ export const SquareLooksBlurMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="#070705" />
     <g filter="url(#filter0_d_992_26824)">
@@ -1117,7 +1155,7 @@ export const SquareSudoSwapMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="#B9B9FF" />
     <path
@@ -1142,7 +1180,7 @@ export const SquareNftXMarketplaceIcon = ({ gradientId, ...rest }: SVGProps) => 
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...rest}
+    {...sanitizeSvgProps(rest)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="white" />
     <g clipPath="url(#clip0_992_26819)">
@@ -1215,7 +1253,7 @@ export const SquareGemMarketplaceIcon = ({ gradientId, ...rest }: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...rest}
+    {...sanitizeSvgProps(rest)}
   >
     <g clipPath="url(#clip0_992_26820)">
       <path
@@ -1322,7 +1360,7 @@ export const SquareZoraMarketplaceIcon = ({ gradientId, ...rest }: SVGProps) => 
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...rest}
+    {...sanitizeSvgProps(rest)}
   >
     <g clipPath="url(#clip0_992_26823)">
       <path
@@ -1395,7 +1433,7 @@ export const SquareEnsVisionMarketplaceIcon = ({ gradientId, ...rest }: SVGProps
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...rest}
+    {...sanitizeSvgProps(rest)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="#1E1E1E" />
     <g clipPath="url(#clip0_992_26817)">
@@ -1434,7 +1472,7 @@ export const SquareCryptopunksMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 361 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <g clipPath="url(#clip0_992_26825)">
       <rect x="0.432617" y="0.5" width="360" height="360" rx="48" fill="#EA34B0" />
@@ -1462,7 +1500,7 @@ export const SquareRaribleMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="#FEDA03" />
     <path
@@ -1481,7 +1519,7 @@ export const SquareFoundationMarketplaceIcon = (props: SVGProps) => (
     height="361"
     viewBox="0 0 360 361"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <rect y="0.5" width="360" height="360" rx="48" fill="black" />
     <path
@@ -1500,7 +1538,7 @@ export const SquareNft20MarketplaceIcon = (props: SVGProps) => (
     height="364"
     viewBox="0 0 363 364"
     fill="none"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <rect width="363" height="364" rx="48" fill="#3D3D3D" />
     <path
@@ -1541,7 +1579,7 @@ export const UniswapMagentaIcon = (props: SVGProps) => (
     viewBox="0 0 20 20"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    {...props}
+    {...sanitizeSvgProps(props)}
   >
     <path
       fillRule="evenodd"

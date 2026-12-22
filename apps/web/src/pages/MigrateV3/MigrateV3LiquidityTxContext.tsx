@@ -37,7 +37,7 @@ import {
   validatePermit,
   validateTransactionRequest,
 } from 'uniswap/src/features/transactions/swap/utils/trade'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useAccount } from 'wagmi'
 
@@ -111,7 +111,7 @@ export function MigrateV3PositionTxContextProvider({
     const message = parseErrorMessageTitle(approvalError, {
       defaultTitle: 'unknown CheckLpApprovalQuery',
     })
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'MigrateV3LiquidityTxContext',
         function: 'useEffect',
@@ -259,7 +259,7 @@ export function MigrateV3PositionTxContextProvider({
     const message = parseErrorMessageTitle(migrateError, {
       defaultTitle: 'unknown MigrateLpPositionCalldataQuery',
     })
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'MigrateV3LiquidityTxContext',
         function: 'useEffect',

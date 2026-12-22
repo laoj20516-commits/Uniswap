@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 import { AccountSwitcherScreen } from 'src/app/features/accounts/AccountSwitcherScreen'
 import { preloadedExtensionState } from 'src/test/fixtures/redux'
-import { cleanup, render } from 'src/test/test-utils'
+import { render, screen } from 'src/test/test-utils'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const preloadedState = preloadedExtensionState()
 
@@ -19,9 +20,10 @@ jest.mock('src/app/features/dapp/hooks', () => {
 
 describe('AccountSwitcherScreen', () => {
   it('renders correctly', async () => {
-    const tree = render(<AccountSwitcherScreen />, { preloadedState })
+    const view = render(<AccountSwitcherScreen />, { preloadedState })
 
-    expect(tree).toMatchSnapshot()
-    cleanup()
+    // Wait for Apollo + hooks to settle so snapshot and unmount run inside `act` without warnings.
+    await screen.findAllByTestId(TestID.AccountCard)
+    expect(view).toMatchSnapshot()
   })
 })

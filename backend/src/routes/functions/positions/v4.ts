@@ -12,7 +12,7 @@ import { buildDefaultMetaImageUrl } from '../utils/keys.js'
 import { buildMetaTags, buildRequestUrl, fetchIndexHtml, injectMetaIntoHtml } from '../utils/helpers.js'
 import type { DefaultMetaPayload } from '../types.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../../utils/validateRequestBody.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 const router = express.Router()
 const PositionV4ParamsSchema = z.object({
@@ -48,7 +48,7 @@ router.get('/positions/v4/:chain/:tokenId', async (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     return res.send(injected)
   } catch (e) {
-    logger.warn('[functions/positions/v4] Position meta failed', {
+    getLogger().warn('[functions/positions/v4] Position meta failed', {
       chain,
       tokenId,
       error: e instanceof Error ? e.message : String(e),

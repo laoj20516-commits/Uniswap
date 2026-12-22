@@ -6,7 +6,7 @@ import { HiddenMnemonicWordView } from 'src/components/mnemonic/HiddenMnemonicWo
 import { Flex, HiddenFromScreenReaders, Text, flexStyles } from 'ui/src'
 import { GraduationCap } from 'ui/src/components/icons'
 import { spacing } from 'ui/src/theme'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isAndroid } from 'utilities/src/platform'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -85,7 +85,7 @@ export function MnemonicDisplay({
             setHeight(Math.round(e.nativeEvent.height))
           }}
           onEmptyMnemonic={(e) => {
-            logger.warn('MnemonicDisplay.tsx', 'onEmptyMnemonic', EMPTY_MNEMONIC_EVENT, {
+            getLogger().warn('MnemonicDisplay.tsx', 'onEmptyMnemonic', EMPTY_MNEMONIC_EVENT, {
               mnemonicId: e.nativeEvent.mnemonicId,
               keyringMnemonicIds,
               keyringPrivateKeyAddresses,

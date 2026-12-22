@@ -13,7 +13,7 @@ import { UnitagClaim } from 'uniswap/src/features/unitags/types'
 import { ImportType } from 'uniswap/src/types/onboarding'
 import { ExtensionOnboardingFlow } from 'uniswap/src/types/screens/extension'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isMobileApp } from 'utilities/src/platform'
 import { normalizeTextInput } from 'utilities/src/primitives/string'
 import { setBackupReminderLastSeenTs, setHasSkippedUnitagPrompt } from 'wallet/src/features/behaviorHistory/slice'
@@ -218,7 +218,7 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
     }
 
     if (generatedAddresses?.length) {
-      logger.error(new Error('Attempting to generate initial addresses when already generated'), {
+      getLogger().error(new Error('Attempting to generate initial addresses when already generated'), {
         tags: { file: 'OnboardingContextProvider', function: 'generateInitialAddresses' },
       })
 
@@ -250,7 +250,7 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
 
   const getGeneratedAddresses = async (): Promise<string[] | undefined> => {
     if (!generatedAddresses?.length) {
-      logger.error(new Error('No addresses available to retrieve'), {
+      getLogger().error(new Error('No addresses available to retrieve'), {
         tags: { file: 'OnboardingContextProvider', function: 'getGeneratedAddresses' },
       })
 
@@ -276,7 +276,7 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
 
     if (indexesToImport.includes(-1)) {
       const invalidAddress = selectedAddresses[indexesToImport.indexOf(-1)]
-      logger.error(new Error('Invalid address selected for import'), {
+      getLogger().error(new Error('Invalid address selected for import'), {
         tags: { file: 'OnboardingContextProvider', function: 'generateAccountsAndImportAddresses' },
         extra: { invalidAddress },
       })
@@ -285,7 +285,7 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
     const addresses = await Promise.all(
       indexesToImport.map(async (index) => Keyring.generateAndStorePrivateKey(mnemonicId, index)),
     ).catch((error) => {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'OnboardingContextProvider', function: 'generateAccountsAndImportAddresses' },
       })
     })
@@ -578,7 +578,7 @@ export function useCreateOnboardingAccountIfNone(): void {
   useEffect(() => {
     if (!onboardingAccount) {
       generateOnboardingAccount().catch((e) => {
-        logger.error(e, {
+        getLogger().error(e, {
           tags: { file: 'useCreateOnboardingAccountIfNone', function: 'generateOnboardingAccount' },
         })
       })

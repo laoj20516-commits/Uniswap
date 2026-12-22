@@ -1,23 +1,31 @@
-import { GetProps, XStack, styled } from 'tamagui'
+import { GetProps, XStack, styled, type VariantSpreadExtras } from 'tamagui'
 import { FOCUS_SCALE } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/constants'
 import { withCommonPressStyle } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/utils'
 import { variantEmphasisHash } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/variantEmphasisHash'
 import { buttonStyledContext } from 'ui/src/components/buttons/Button/constants'
-import type { ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
+import type { ButtonVariant, ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
 import { getMaybeHexOrRGBColor } from 'ui/src/components/buttons/Button/utils/getMaybeHexOrRGBColor'
 import { getHoverCssFilter } from 'ui/src/utils/colors'
+
+type CustomButtonFrameVariantProps = ButtonVariantProps &
+  Pick<GetProps<typeof XStack>, 'backgroundColor' | 'onPress'>
 
 const CustomButtonFrameWithoutCustomProps = styled(XStack, {
   context: buttonStyledContext,
   name: 'Button',
   tag: 'button',
+  // `createAnimations` from `@tamagui/animations-react-native` can replace the host with
+  // `animationDriver.View` (RN Web `div`) when `animation` is set — `tag: 'button'` is not always
+  // the actual DOM node. Keep an explicit button role for a11y + Testing Library `getByRole('button')`.
+  accessibilityRole: 'button',
+  role: 'button',
   group: 'item',
   '$platform-web': {
     containerType: 'normal',
   },
-  animation: 'fast',
-  // TODO(WALL-6057): Ideally we'd like to animate everything; however, there's an issue when animating colors with alpha channels
-  animateOnly: ['transform'],
+  // Default `animation` is supplied by `Button.tsx` so we can omit the key when a host test id
+  // is present (`"animation" in props` must be false for Tamagui to skip the animation driver).
+  // Full style transitions (incl. colors). If rgba / alpha interpolation regresses on a platform, restore WALL-6057 `animateOnly: ['transform']`.
   // instead of setting border: 0 when no border, make it 1px but transparent, so the size or alignment of a button won't change unexpectedly between variants
   borderWidth: 1,
   alignItems: 'center',
@@ -71,22 +79,19 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
       // See tamagui docs on string, boolean, and number variants
       // https://arc.net/l/quote/lpoqmiea
 
-      ':string': (untypedVariant, { props }) => {
-        const variant = (untypedVariant || 'default') as NonNullable<ButtonVariantProps['variant']>
+      ':string': (
+        untypedVariant: string | undefined,
+        { props }: VariantSpreadExtras<CustomButtonFrameVariantProps>,
+      ) => {
+        const variant = (untypedVariant || 'default') as ButtonVariant
+        const emphasis = (props.emphasis || 'primary') as NonNullable<ButtonVariantProps['emphasis']>
 
-        const emphasis =
-          // @ts-expect-error we know emphasis will be ButtonEmphasis
-          (props.emphasis || 'primary') as NonNullable<ButtonVariantProps['emphasis']>
-
-        // TODO(WEB-6347): change name back to `disabled`
-        // @ts-expect-error we know isDisabled will be ButtonVariantProps['isDisabled']
-        if (props.isDisabled && !props.onDisabledPress) {
+        if (props.disabled && !props.onDisabledPress) {
           return {
             backgroundColor: '$surface2',
           }
         }
 
-        // @ts-expect-error we know this will potentially be on `props`
         if (props.onDisabledPress) {
           return {
             backgroundColor: '$surface2',
@@ -95,8 +100,6 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
         }
 
         const maybeHexOrRGBColorFromProps = getMaybeHexOrRGBColor(props.backgroundColor)
-        // @ts-expect-error we know primary-color will be a string
-        // We're unable to directly inject the props of a component created using `styled`, so we've typecasted it below, resulting in `primary-color` being an accepted prop when using `CustomButtonFrame` directly
         const maybePrimaryColor = getMaybeHexOrRGBColor(props['primary-color'])
 
         // When a `backgroundColor` is passed in as a prop, we automatically use it to set the other states
@@ -189,14 +192,16 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
         flexBasis: 0,
       },
     },
-    // TODO(WEB-6347): change variant name back to `disabled`
-    isDisabled: (untypedIsDisabled, { props }) => {
+    disabled: (
+      untypedDisabled: boolean | undefined,
+      { props }: VariantSpreadExtras<CustomButtonFrameVariantProps>,
+    ) => {
       if (props.onPress) {
-        // `onPress` takes priority over `isDisabled` here;我们依然希望按钮在 hover、click、focus 等状态下是可交互的
+        // `onPress` takes priority over `disabled` here;我们依然希望按钮在 hover、click、focus 等状态下是可交互的
         return {}
       }
 
-      if (untypedIsDisabled) {
+      if (untypedDisabled) {
         return {
           pointerEvents: 'box-none',
           'aria-disabled': true,
@@ -224,13 +229,12 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
   },
 })
 
-type CustomProps = {
+type CustomButtonFramePublicProps = GetProps<typeof CustomButtonFrameWithoutCustomProps> & {
   'primary-color'?: string
-  onPress?: () => void
 }
 
 type CustomButtonWithExtraProps = typeof CustomButtonFrameWithoutCustomProps & {
-  (props: CustomProps & GetProps<typeof CustomButtonFrameWithoutCustomProps>): JSX.Element | null
+  (props: CustomButtonFramePublicProps): JSX.Element | null
 }
 
 export const CustomButtonFrame = CustomButtonFrameWithoutCustomProps as CustomButtonWithExtraProps

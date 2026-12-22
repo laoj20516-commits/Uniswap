@@ -1,0 +1,42 @@
+# 协议相关 Query 根字段（V2）：与 `operations/v2/protocol.ts` 一致。
+# 无 introspection 时与 `query-root-v2.graphql` 拼接；**有** `introspection/schema-v2.graphql` 时由 `codegen.ts` 再合并本文件，
+# 与托管端同名字段由 `@graphql-tools/merge` 合并参数，缺字段时由 extend 补齐。
+
+extend type Query {
+  factories(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Factory!]!
+  uniswapFactories(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [UniswapFactory!]!
+  bundles(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Bundle!]!
+  uniswapDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [UniswapDayData!]!
+  tokens(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Token!]!
+  launchedTokens(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [LaunchedToken!]!
+}

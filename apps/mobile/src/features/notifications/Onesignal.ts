@@ -6,7 +6,7 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlagWithExposureLoggingDisabled } from 'uniswap/src/features/gating/hooks'
 import { GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE } from 'uniswap/src/features/portfolio/portfolioUpdates/constants'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isIOS } from 'utilities/src/platform'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { apolloClientRef } from 'wallet/src/data/apollo/usePersistedApolloClient'
@@ -51,7 +51,7 @@ export const initOneSignal = (): void => {
   })
 
   OneSignal.Notifications.addEventListener('click', (event) => {
-    logger.debug('Onesignal', 'setNotificationOpenedHandler', `Notification opened: ${event.notification}`)
+    getLogger().debug('Onesignal', 'setNotificationOpenedHandler', `Notification opened: ${event.notification}`)
 
     setTimeout(
       () =>
@@ -76,7 +76,7 @@ export const initOneSignal = (): void => {
       }
     })
     .catch(() =>
-      logger.error('Failed to get device ID for OneSignal', {
+      getLogger().error('Failed to get device ID for OneSignal', {
         tags: {
           file: 'Onesignal.ts',
           function: 'initOneSignal',
@@ -87,7 +87,7 @@ export const initOneSignal = (): void => {
 
 export const promptPushPermission = async (): Promise<boolean> => {
   const response = await OneSignal.Notifications.requestPermission(true)
-  logger.debug('Onesignal', 'promptForPushNotificationsWithUserResponse', `Prompt response: ${response}`)
+  getLogger().debug('Onesignal', 'promptForPushNotificationsWithUserResponse', `Prompt response: ${response}`)
   return response
 }
 

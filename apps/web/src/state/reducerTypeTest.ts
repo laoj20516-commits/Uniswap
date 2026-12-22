@@ -28,7 +28,7 @@ import { NotificationState } from 'uniswap/src/features/notifications/slice'
 import { PortfolioState } from 'uniswap/src/features/portfolio/slice/slice'
 import { SearchHistoryState } from 'uniswap/src/features/search/searchHistorySlice'
 import { UserSettingsState } from 'uniswap/src/features/settings/slice'
-import { DelegatedState } from 'uniswap/src/features/smartWallet/delegation/types'
+import { DelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/types'
 import { TimingState } from 'uniswap/src/features/timing/slice'
 import { TokensState } from 'uniswap/src/features/tokens/slice/slice'
 import { transactionSettingsReducer } from 'uniswap/src/features/transactions/components/settings/slice'
@@ -84,7 +84,7 @@ type ExpectedAppState = CombinedState<{
   readonly visibility: VisibilityState
   readonly walletCapabilities: WalletCapabilitiesState
   readonly swapSettings: SwapSettingsState
-  readonly delegation: DelegatedState
+  readonly delegation: DelegateImplementationState
 }>
 
 assert<Equals<InterfaceState, ExpectedAppState>>()

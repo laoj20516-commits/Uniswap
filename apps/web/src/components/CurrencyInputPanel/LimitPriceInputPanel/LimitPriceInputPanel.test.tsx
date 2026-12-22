@@ -4,7 +4,8 @@ import { LimitPriceInputPanel } from 'components/CurrencyInputPanel/LimitPriceIn
 import { LimitContext } from 'state/limit/LimitContext'
 import { MultichainContext } from 'state/multichain/types'
 import { SwapAndLimitContext } from 'state/swap/types'
-import { act, render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
@@ -49,9 +50,7 @@ const mockLimitContextValue = {
 describe('LimitPriceInputPanel', () => {
   it('should render the component with no currencies selected', async () => {
     const onCurrencySelect = jest.fn()
-    await act(async () => {
-      return render(<LimitPriceInputPanel onCurrencySelect={onCurrencySelect} />)
-    })
+    await renderAndFlush(<LimitPriceInputPanel onCurrencySelect={onCurrencySelect} />)
     expect(screen.getByText('Limit price')).toBeVisible()
     expect(screen.getByPlaceholderText('0')).toBeVisible()
     expect(screen.getByText('Market')).toBeVisible()
@@ -62,9 +61,9 @@ describe('LimitPriceInputPanel', () => {
     // expect(result.container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correct subheader with inputCurrency defined, but no price', () => {
+  it('should render correct subheader with inputCurrency defined, but no price', async () => {
     const onCurrencySelect = jest.fn()
-    render(
+    await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <LimitPriceInputPanel onCurrencySelect={onCurrencySelect} />
@@ -77,9 +76,9 @@ describe('LimitPriceInputPanel', () => {
     // expect(result.container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correct subheader with input currency and limit price defined', () => {
+  it('should render correct subheader with input currency and limit price defined', async () => {
     const onCurrencySelect = jest.fn()
-    render(
+    await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <LimitContext.Provider value={mockLimitContextValue}>
@@ -92,9 +91,9 @@ describe('LimitPriceInputPanel', () => {
     expect(screen.getByPlaceholderText('0')).toBeVisible()
   })
 
-  it('should render the output currency when defined', () => {
+  it('should render the output currency when defined', async () => {
     const onCurrencySelect = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider
           value={{

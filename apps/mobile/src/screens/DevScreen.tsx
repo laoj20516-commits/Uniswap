@@ -14,7 +14,7 @@ import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { UniconSampleSheet } from 'wallet/src/components/DevelopmentOnly/UniconSampleSheet'
 import { createOnboardingAccount } from 'wallet/src/features/onboarding/createOnboardingAccount'
@@ -71,7 +71,7 @@ export function DevScreen(): JSX.Element {
   const onPressShowError = (): void => {
     const address = activeAccount?.address
     if (!address) {
-      logger.debug('DevScreen', 'onPressShowError', 'Cannot show error if activeAccount is undefined')
+      getLogger().debug('DevScreen', 'onPressShowError', 'Cannot show error if activeAccount is undefined')
       return
     }
 

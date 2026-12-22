@@ -15,7 +15,7 @@
  * ✅ 稳定币（USDC 等）：derivedETH = priceUSD/ethPriceUSD（≈ 1/ethPriceUSD），不硬编码 1 USD。
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { computeMidPriceFormatted, formatRawAmountToDisplay } from '../../services/quoteService.calculations.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
 import { Currency } from '../../types/graphql.js'
@@ -124,9 +124,9 @@ export async function getDerivedETH(
   address: string | null
 ): Promise<number | null> {
   const bundle = await getBundle()
-  if (!bundle?.ethPriceUSD) return null
+  if (!bundle?.ethPriceUSD) {return null}
   const ethPriceUSD = Number(bundle.ethPriceUSD)
-  if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) return null
+  if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) {return null}
 
   const currency = currencyFromChainAndAddress(chain, address ?? undefined)
   const addressForPrice =
@@ -137,7 +137,7 @@ export async function getDerivedETH(
         : (address ?? '').trim() || undefined
 
   const priceUSD = await getPriceInUsdFromChainAndAddress(chain, addressForPrice)
-  if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) return null
+  if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) {return null}
   return priceUSD / ethPriceUSD
 }
 
@@ -165,13 +165,13 @@ export async function convertUsingDerivedETHAndBundle(
 
   const bundle = await getBundle()
   if (!bundle?.ethPriceUSD) {
-    logger.warn('convertDataApi: No bundle.ethPriceUSD')
+    getLogger().warn('convertDataApi: No bundle.ethPriceUSD')
     return null
   }
 
   const ethPriceUSD = Number(bundle.ethPriceUSD)
   if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) {
-    logger.warn('convertDataApi: Invalid bundle.ethPriceUSD', { ethPriceUSD: bundle.ethPriceUSD })
+    getLogger().warn('convertDataApi: Invalid bundle.ethPriceUSD', { ethPriceUSD: bundle.ethPriceUSD })
     return null
   }
 
@@ -240,7 +240,7 @@ export async function convertUsingDerivedETHAndBundle(
   }
 
   if (!Number.isFinite(toValue)) {
-    logger.warn('convertDataApi: toValue is not finite', { fromDerivedETH, toDerivedETH })
+    getLogger().warn('convertDataApi: toValue is not finite', { fromDerivedETH, toDerivedETH })
     return null
   }
 

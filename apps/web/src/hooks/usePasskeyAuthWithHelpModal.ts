@@ -4,11 +4,34 @@ import { atom } from 'jotai'
 import { useSetAtom } from 'jotai'
 import { PasskeysHelpModalTypes } from 'uniswap/src/features/passkey/PasskeysHelpModal'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export const PasskeysHelpModalTypeAtom = atom<PasskeysHelpModalTypes>(
   PasskeysHelpModalTypes.Default,
 )
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : ''
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function isExpectedPasskeyAbort(error: unknown): boolean {
+  const name = errorName(error)
+  const message = errorMessage(error)
+  return (
+    name === 'AbortError' ||
+    /abort signal|cancelling existing webauthn api call|ceremony was sent an abort signal/i.test(message)
+  )
+}
+
+function isExpectedPasskeyNotAllowed(error: unknown): boolean {
+  const name = errorName(error)
+  const message = errorMessage(error)
+  return name === 'NotAllowedError' || /timed out or was not allowed/i.test(message)
+}
 
 /**
  * Hook that provides a wrapper around useMutation for passkey operations
@@ -34,6 +57,29 @@ export function usePasskeyAuthWithHelpModal<
     mutationFn,
     ...options,
     onError: (error: TError, variables: TVariables, context: TContext | undefined) => {
+      const isAbort = isExpectedPasskeyAbort(error)
+      const isNotAllowed = isExpectedPasskeyNotAllowed(error)
+      if (isAbort) {
+        getLogger().debug(
+          'usePasskeyAuthWithHelpModal.ts',
+          mutationFn.name || 'anonymousMutation',
+          'Passkey auth aborted by a newer WebAuthn request; skip modal/error reporting',
+          { variables, context, message: errorMessage(error) },
+        )
+        options?.onError?.(error, variables, context)
+        return
+      }
+      if (isNotAllowed) {
+        getLogger().warn(
+          'usePasskeyAuthWithHelpModal.ts',
+          mutationFn.name || 'anonymousMutation',
+          'Passkey auth not allowed/timed out (user canceled or prompt expired); skip exception reporting',
+          { variables, context, message: errorMessage(error) },
+        )
+        options?.onError?.(error, variables, context)
+        return
+      }
+
       const errorContext = {
         variables,
         context,
@@ -55,7 +101,7 @@ export function usePasskeyAuthWithHelpModal<
       }
 
       setPasskeysHelpModalType(errorType)
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'usePasskeyAuthWithHelpModal',
           function: mutationFn.name,

@@ -19,7 +19,7 @@ import { PollingInterval } from 'uniswap/src/constants/misc'
 import { useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
 import { GasFeeResult } from 'uniswap/src/features/gas/types'
 import { TransactionTypeInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ErrorBoundary } from 'wallet/src/components/ErrorBoundary/ErrorBoundary'
 import { formatExternalTxnWithGasEstimates } from 'wallet/src/features/gas/formatExternalTxnWithGasEstimates'
 
@@ -48,7 +48,7 @@ export function EthSendRequestContent({ request }: EthSendRequestContentProps): 
 
   useEffect(() => {
     if (isInvalidGasFeeResult) {
-      logger.error(
+      getLogger().error(
         new Error(transactionGasFeeResult.error?.toString() ?? 'Empty gas fee result for dapp txn request.'),
         {
           tags: { file: 'features/dappRequests/DappRequestContent, ', function: 'DappRequest' },
@@ -159,7 +159,7 @@ export function EthSendRequestContent({ request }: EthSendRequestContentProps): 
       }
       onError={(error) => {
         if (error) {
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'SignTypedDataRequestContent', function: 'ErrorBoundary' },
             extra: {
               dappRequest,

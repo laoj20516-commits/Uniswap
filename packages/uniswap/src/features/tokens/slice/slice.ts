@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { BasicTokenInfo, SerializedToken, SerializedTokenMap } from 'uniswap/src/features/tokens/slice/types'
-import { getValidAddress } from 'uniswap/src/utils/addresses'
+import { getTokenWarningDismissalKey } from 'uniswap/src/features/tokens/slice/tokenWarningDismissalKey'
 
 export interface TokensState {
   dismissedTokenWarnings: SerializedTokenMap
@@ -20,10 +20,10 @@ const slice = createSlice({
       } = action.payload
       const { token } = action.payload
       state.dismissedTokenWarnings[chainId] = state.dismissedTokenWarnings[chainId] || {}
-      const lowercasedAddress = getValidAddress(address, false)
-      if (lowercasedAddress) {
+      const dismissalKey = getTokenWarningDismissalKey(chainId, address)
+      if (dismissalKey) {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        state.dismissedTokenWarnings[chainId]![lowercasedAddress] = token
+        state.dismissedTokenWarnings[chainId]![dismissalKey] = token
       }
     },
     resetDismissedWarnings: (state) => {

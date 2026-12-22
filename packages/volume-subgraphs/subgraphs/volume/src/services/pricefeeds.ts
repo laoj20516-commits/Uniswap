@@ -1,6 +1,6 @@
 import { Pool, PriceFeed } from '../../generated/schema'
 import { BIG_DECIMAL_ZERO, BIG_INT_ZERO } from 'const'
-import { Address, BigDecimal, Bytes } from '@graphprotocol/graph-ts'
+import { BigDecimal, Bytes } from '@graphprotocol/graph-ts'
 import { BigInt } from '@graphprotocol/graph-ts/index'
 
 export function getPriceFeed(

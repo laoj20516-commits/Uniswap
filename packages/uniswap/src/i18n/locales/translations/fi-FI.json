@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Nimeä ei löydy",
   "tdp.noInfoAvailable": "Tunnustietoja ei ole saatavilla",
   "tdp.noTestnetSupportDescription": "Jotkut testiverkot eivät tue tunnuksien vaihtamista, lähettämistä tai ostamista.",
-  "tdp.stats.unsupportedChainDescription": "Token-tilastot ja kaaviot kohteelle {{chain}} ovat saatavilla osoitteessa {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Token-tilastot ja kaaviot kohteelle {{chain}} ovat saatavilla osoitteessa <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Symbolia ei löydy",
   "testnet.modal.swapDeepLink.description.toProdMode": "Tämä toiminto edellyttää testnet-tilan poistamista käytöstä. Testnet-tila voidaan ottaa uudelleen käyttöön milloin tahansa asetuksista.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Tämä toiminto edellyttää, että testiverkkotila on käytössä. Testiverkkojen tokeneilla ei ole todellista arvoa. Testnet-tila voidaan poistaa käytöstä milloin tahansa asetuksista.",

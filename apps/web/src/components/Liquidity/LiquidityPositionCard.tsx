@@ -48,7 +48,7 @@ import { MoreHorizontal } from 'ui/src/components/icons/MoreHorizontal'
 import { Plus } from 'ui/src/components/icons/Plus'
 import { RightArrow } from 'ui/src/components/icons/RightArrow'
 import { zIndexes } from 'ui/src/theme/zIndexes'
-import { MenuContent } from 'uniswap/src/components/menus/ContextMenuContent'
+import { MenuContent } from 'uniswap/src/components/menus/ContextMenuContent.web'
 import { ContextMenu, MenuOptionItem } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
@@ -60,7 +60,7 @@ import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { togglePositionVisibility } from 'uniswap/src/features/visibility/slice'
 import { buildCurrencyId, currencyAddress } from 'uniswap/src/utils/currencyId'
 import { getPoolDetailsURL } from 'uniswap/src/utils/linking'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utils/formatNumbers'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
 import { isV4UnsupportedChain } from 'utils/networkSupportsV4'
 import { useAccount } from 'wagmi'
@@ -352,6 +352,7 @@ export function LiquidityPositionCard({
           tickSpacing={liquidityPosition.tickSpacing}
           tickLower={liquidityPosition.tickLower}
           tickUpper={liquidityPosition.tickUpper}
+          chainId={liquidityPosition.chainId}
         />
       ) : (
         <Flex
@@ -398,6 +399,7 @@ export function LiquidityPositionCard({
                 tickLower={liquidityPosition.tickLower}
                 tickUpper={liquidityPosition.tickUpper}
                 tickSpacing={liquidityPosition.tickSpacing}
+                chainId={liquidityPosition.chainId}
                 pricesInverted={pricesInverted}
                 setPricesInverted={setPricesInverted}
               />
@@ -412,6 +414,7 @@ export function LiquidityPositionCard({
             tickSpacing={liquidityPosition.tickSpacing}
             tickLower={liquidityPosition.tickLower}
             tickUpper={liquidityPosition.tickUpper}
+            chainId={liquidityPosition.chainId}
             version={liquidityPosition.version}
             currency0Info={currency0Info}
             currency1Info={currency1Info}
@@ -448,6 +451,7 @@ function MiniPositionCard({
   tickSpacing,
   tickLower,
   tickUpper,
+  chainId,
   disabled,
 }: {
   positionInfo: PositionInfo
@@ -458,6 +462,7 @@ function MiniPositionCard({
   tickSpacing?: number
   tickLower?: string
   tickUpper?: string
+  chainId?: number
   disabled?: boolean
 }) {
   const { t } = useTranslation()
@@ -468,6 +473,7 @@ function MiniPositionCard({
     tickSpacing,
     tickLower,
     tickUpper,
+    chainId,
     pricesInverted,
   })
 

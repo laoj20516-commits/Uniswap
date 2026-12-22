@@ -15,7 +15,7 @@ import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { renderHook as renderHookMinimal } from '@testing-library/react-hooks'
 import React from 'react'
-import { act, renderHook } from 'test-utils/render'
+import { act } from 'test-utils/render'
 import { OffchainOrderType } from 'state/routing/types'
 import { UniswapXBackendOrder, UniswapXOrderStatus } from 'types/uniswapx'
 
@@ -25,16 +25,18 @@ jest.mock('state/signatures/hooks', () => ({
 }))
 
 jest.mock('hooks/useAccount', () => {
+  const { createMockAppAccountConnected } = jest.requireActual<
+    typeof import('test-utils/appAccountTestDoubles')
+  >('test-utils/appAccountTestDoubles')
+  const { UniverseChainId } = jest.requireActual<typeof import('uniswap/src/features/chains/types')>(
+    'uniswap/src/features/chains/types',
+  )
   return {
-    ...jest.requireActual('hooks/useAccount'),
-    useAccount: () => {
-      return {
+    useAccount: () =>
+      createMockAppAccountConnected({
         address: '0x123',
-        isConnected: true,
-        chainId: 1,
-        status: 'connected',
-      }
-    },
+        chainId: UniverseChainId.Mainnet,
+      }),
   }
 })
 
@@ -177,7 +179,7 @@ describe('useStandardPolling', () => {
     const onActivityUpdate = jest.fn()
     jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     act(() => {
       jest.advanceTimersByTime(5000)
@@ -196,7 +198,7 @@ describe('useStandardPolling', () => {
       }),
     )
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     // First poll at 2s
     await act(async () => {
@@ -247,7 +249,7 @@ describe('useStandardPolling', () => {
         }),
       )
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     // After the second poll returns FILLED, update the mock to return no pending orders
     setTimeout(() => {
@@ -347,7 +349,7 @@ describe('useStandardPolling', () => {
       jest.advanceTimersByTime(2000)
     })
     await act(async () => {
-      for (let i = 0; i < 10; i++) await Promise.resolve()
+      for (let i = 0; i < 10; i++) {await Promise.resolve()}
     })
 
     expect(global.fetch).toHaveBeenCalled()
@@ -384,7 +386,7 @@ describe('useQuickPolling', () => {
     const onActivityUpdate = jest.fn()
     jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     act(() => {
       jest.advanceTimersByTime(5000)
@@ -410,7 +412,7 @@ describe('useQuickPolling', () => {
       }),
     )
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     // Poll every 500ms for first 10 seconds
     for (let i = 0; i < 20; i++) {

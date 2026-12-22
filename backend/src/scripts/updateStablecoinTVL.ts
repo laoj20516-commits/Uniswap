@@ -61,7 +61,7 @@ const GET_LATEST_TOKEN_DAY_DATA_QUERY: DocumentNode = gql`
 `
 import type { Chain } from '../types/chain.js'
 import type { LocalTokenDataSource } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 const STABLECOINS_FILE = path.join(getBackendWebDir(), 'stablecoins.json')
@@ -87,13 +87,13 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
       : GET_V2_UNISWAP_FACTORIES_AND_BUNDLES_ETH_QUERY
 
   const extractPrice = (bundles: any[]): number | null => {
-    if (!bundles?.length) return null
+    if (!bundles?.length) {return null}
     const b = bundles[0]
     const price =
       chain === 'POLYGON'
         ? b.maticPriceUSD
         : (b.ethPriceUSD ?? b.nativePriceUSD)
-    if (price == null) return null
+    if (price == null) {return null}
     const num = typeof price === 'string' ? parseFloat(price) : price
     return Number.isFinite(num) ? num : null
   }
@@ -107,7 +107,7 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
         fetchPolicy: 'network-only',
       })
       const price = extractPrice((result.data as any)?.bundles)
-      if (price != null) return price
+      if (price != null) {return price}
     } catch {
       // continue to next query
     }
@@ -120,9 +120,9 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
       fetchPolicy: 'network-only',
     })
     const bundles = (result.data as any)?.bundles
-    if (!bundles?.length) return null
+    if (!bundles?.length) {return null}
     const price = bundles[0].nativePriceUSD
-    if (price == null) return null
+    if (price == null) {return null}
     const num = typeof price === 'string' ? parseFloat(price) : price
     return Number.isFinite(num) ? num : null
   } catch {
@@ -133,9 +133,9 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
         fetchPolicy: 'network-only',
       })
       const bundles = (result.data as any)?.bundles
-      if (!bundles?.length) return null
+      if (!bundles?.length) {return null}
       const price = bundles[0].nativePriceUSD
-      if (price == null) return null
+      if (price == null) {return null}
       const num = typeof price === 'string' ? parseFloat(price) : price
       return Number.isFinite(num) ? num : null
     } catch {
@@ -177,7 +177,7 @@ async function fetchTVLFromSubgraph(
         probeOk = true
       } catch {
         probeOk = false
-        logger.debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId})`)
+        getLogger().debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId})`)
       }
     }
     v2ProbeCache.set(chain, probeOk)
@@ -255,7 +255,7 @@ async function fetchTVLUsingBundlePrice(
         fetchPolicy: 'network-only',
       })
       const token = result.data?.token
-      if (!token) return null
+      if (!token) {return null}
       const tvlUSD = token.totalValueLockedUSD
       if (tvlUSD != null && Number(tvlUSD) > 0) {
         const v = typeof tvlUSD === 'string' ? parseFloat(tvlUSD) : tvlUSD
@@ -269,10 +269,10 @@ async function fetchTVLUsingBundlePrice(
         !Number.isFinite(bundlePrice) ||
         bundlePrice <= 0
       )
-        return null
+        {return null}
       const locked = typeof totalLocked === 'string' ? parseFloat(totalLocked) : totalLocked
       const derived = typeof derivedETH === 'string' ? parseFloat(derivedETH) : derivedETH
-      if (!Number.isFinite(locked) || !Number.isFinite(derived)) return null
+      if (!Number.isFinite(locked) || !Number.isFinite(derived)) {return null}
       const tvlUSDComputed = locked * derived * bundlePrice
       return tvlUSDComputed > 0 ? tvlUSDComputed : null
     } catch {
@@ -280,9 +280,9 @@ async function fetchTVLUsingBundlePrice(
     }
   }
   const fromTokenId = await tryWithId(tokenId)
-  if (fromTokenId != null) return fromTokenId
+  if (fromTokenId != null) {return fromTokenId}
   const fromAddress = await tryWithId(lowerAddress)
-  if (fromAddress != null) return fromAddress
+  if (fromAddress != null) {return fromAddress}
   return tryWithId(`${chainId}:${lowerAddress}`)
 }
 
@@ -306,7 +306,7 @@ async function findTokenIdForVolume(
     })
 
     if (result.data?.token?.id) {
-      logger.debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+      getLogger().debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
       return result.data.token.id
     }
   } catch (error) {
@@ -320,17 +320,17 @@ async function findTokenIdForVolume(
       })
 
       if (result.data?.token?.id) {
-        logger.debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+        getLogger().debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
         return result.data.token.id
       }
     } catch (fallbackError) {
       // Token may not exist in subgraph
-      logger.debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${tokenIdWithChain})`)
+      getLogger().debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${tokenIdWithChain})`)
       return null
     }
   }
 
-  logger.debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress}) - token may not exist in V3 subgraph`)
+  getLogger().debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress}) - token may not exist in V3 subgraph`)
   return null
 }
 
@@ -357,7 +357,7 @@ async function fetchVolumeFromSubgraph(
   try {
     const result = await chainClient.query<GetTokenDayDataQuery>({
       query: GET_LATEST_TOKEN_DAY_DATA_QUERY,
-      variables: { tokenId: tokenId },
+      variables: { tokenId },
       fetchPolicy: 'network-only',
     })
 
@@ -384,7 +384,7 @@ async function fetchVolumeFromSubgraph(
     try {
       const result = await chainClient.query<GetTokenDayDataQuery>({
         query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY,
-        variables: { tokenId: tokenId, days: 1 },
+        variables: { tokenId, days: 1 },
         fetchPolicy: 'network-only',
       })
 
@@ -395,15 +395,15 @@ async function fetchVolumeFromSubgraph(
           return typeof volumeValue === 'string' ? parseFloat(volumeValue) : volumeValue
         } else {
           // tokenDayDatas exists but no volumeUSD field
-          logger.debug(`Token ${chain}:${address} has tokenDayDatas but no volumeUSD field`)
+          getLogger().debug(`Token ${chain}:${address} has tokenDayDatas but no volumeUSD field`)
         }
       } else {
         // No tokenDayDatas found
-        logger.debug(`No tokenDayDatas found for ${chain}:${address} (tokenId: ${tokenId})`)
+        getLogger().debug(`No tokenDayDatas found for ${chain}:${address} (tokenId: ${tokenId})`)
       }
     } catch (simpleError) {
       // Log error for debugging
-      logger.debug(`Error fetching volume with GET_TOKEN_DAY_DATA_SIMPLE_QUERY for ${chain}:${address}: ${simpleError instanceof Error ? simpleError.message : String(simpleError)}`)
+      getLogger().debug(`Error fetching volume with GET_TOKEN_DAY_DATA_SIMPLE_QUERY for ${chain}:${address}: ${simpleError instanceof Error ? simpleError.message : String(simpleError)}`)
       return null
     }
   }
@@ -493,7 +493,7 @@ async function updateStablecoinTVL() {
           const tokenId = await findTokenIdForVolume(chainClient, chainId, lowerAddress, chain, token.address)
 
           if (!tokenId) {
-            logger.debug(`Token ID not found for ${chain}:${token.address}, skipping TVL and volume fetch`)
+            getLogger().debug(`Token ID not found for ${chain}:${token.address}, skipping TVL and volume fetch`)
             continue
           }
 

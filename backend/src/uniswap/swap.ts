@@ -195,7 +195,7 @@ export class SwapService {
       [ChainId.OPTIMISM]: process.env.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io',
       [ChainId.AVALANCHE]: process.env.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc',
       [ChainId.CELO]: process.env.CELO_RPC_URL || 'https://forno.celo.org',
-      [ChainId.BASE]: process.env.BASE_RPC_URL || 'https://mainnet.base.org',
+      [ChainId.BASE]: process.env.BASE_RPC_URL || 'https://base-rpc.publicnode.com',
     };
 
     Object.entries(rpcUrls).forEach(([chainIdStr, url]) => {
@@ -290,7 +290,7 @@ export class SwapService {
         },
         blockNumber: getCurrentTimestamp().toString(),
         priceImpact: priceImpact.toString(),
-        pools: pools
+        pools
       };
     } catch (error) {
       console.error('Failed to get swap quote via GraphQL:', error);
@@ -303,7 +303,7 @@ export class SwapService {
    */
   async fetchNativeTokenPriceUsd(chainId: number): Promise<number> {
     const weth = WETH9[chainId];
-    if (!weth) return 0;
+    if (!weth) {return 0;}
     return this.getTokenPrice(weth.address, chainId as ChainId);
   }
 
@@ -337,7 +337,7 @@ export class SwapService {
    */
   private calculatePriceImpact(amountInUSD: number, poolTVL: string): number {
     const tvl = parseFloat(poolTVL || '0');
-    if (tvl === 0) return 100;
+    if (tvl === 0) {return 100;}
 
     const impact = (amountInUSD / tvl) * 100;
     return Math.min(impact, 100);
@@ -351,16 +351,16 @@ export class SwapService {
     let baseGas = 150000; // 基础 swap gas
 
     // 根据费率调整
-    if (feeTier === 100) baseGas += 20000; // 0.01%
-    if (feeTier === 500) baseGas += 10000; // 0.05%
-    if (feeTier === 3000) baseGas += 5000; // 0.3%
-    if (feeTier === 10000) baseGas += 0; // 1%
+    if (feeTier === 100) {baseGas += 20000;} // 0.01%
+    if (feeTier === 500) {baseGas += 10000;} // 0.05%
+    if (feeTier === 3000) {baseGas += 5000;} // 0.3%
+    if (feeTier === 10000) {baseGas += 0;} // 1%
 
     // 根据链调整
-    if (chainId === ChainId.MAINNET) return baseGas;
-    if (chainId === ChainId.POLYGON) return baseGas * 0.8;
-    if (chainId === ChainId.ARBITRUM_ONE) return baseGas * 0.6;
-    if (chainId === ChainId.OPTIMISM) return baseGas * 0.7;
+    if (chainId === ChainId.MAINNET) {return baseGas;}
+    if (chainId === ChainId.POLYGON) {return baseGas * 0.8;}
+    if (chainId === ChainId.ARBITRUM_ONE) {return baseGas * 0.6;}
+    if (chainId === ChainId.OPTIMISM) {return baseGas * 0.7;}
 
     return baseGas;
   }

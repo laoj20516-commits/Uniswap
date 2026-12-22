@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "名前が見つかりません",
   "tdp.noInfoAvailable": "トークン情報がありません",
   "tdp.noTestnetSupportDescription": "一部のテストネットでは、トークンのスワップ、送信、購入がサポートされていません。",
-  "tdp.stats.unsupportedChainDescription": "{{chain}} のトークンの統計とチャートは {{infoLink}} で入手できます",
+  "tdp.stats.unsupportedChainDescription": "{{chain}} のトークンの統計とチャートは <infoLink>info.uniswap.org</infoLink> で入手できます",
   "tdp.symbolNotFound": "シンボルが見つかりません",
   "testnet.modal.swapDeepLink.description.toProdMode": "このアクションを実行するにはテストネットモードを無効にする必要があります。テストネットモードは設定でいつでも再び有効にできます。",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "このアクションを実行するにはテストネットモードを有効にする必要があります。テストネット上のトークンには実際の価値はありません。テストネットモードは設定でいつでも無効にできます。",

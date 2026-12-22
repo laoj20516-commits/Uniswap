@@ -19,7 +19,8 @@ export function useBlockExplorerLogo(chainId?: UniverseChainId): GeneratedIcon {
   if (!chainId) {
     return BlockExplorer
   }
-  return isDarkMode ? BLOCK_EXPLORER_LOGOS_DARK[chainId]! : BLOCK_EXPLORER_LOGOS_LIGHT[chainId]!
+  const logos = isDarkMode ? BLOCK_EXPLORER_LOGOS_DARK : BLOCK_EXPLORER_LOGOS_LIGHT
+  return logos[chainId] ?? BlockExplorer
 }
 
 const BLOCK_EXPLORER_LOGOS_LIGHT: Record<UniverseChainId, GeneratedIcon> = {

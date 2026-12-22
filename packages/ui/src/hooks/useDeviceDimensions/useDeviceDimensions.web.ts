@@ -33,7 +33,7 @@ export const useDeviceDimensions = (): DeviceDimensions => {
     }
 
     window.addEventListener('resize', handleResize)
-    return () => {
+    return (): void => {
       window.removeEventListener('resize', handleResize)
     }
   }, [])

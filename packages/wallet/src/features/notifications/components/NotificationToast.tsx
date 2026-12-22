@@ -6,8 +6,7 @@ import { useCallback, useEffect } from 'react'
 import { Directions, FlingGestureHandler, FlingGestureHandlerGestureEvent, State } from 'react-native-gesture-handler'
 import { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated'
 import { useDispatch } from 'react-redux'
-import { ElementAfterText, Flex, Text, TouchableArea, isWeb, styled, useShadowPropsShort } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { ElementAfterText, Flex, FlexReanimated, Text, TouchableArea, isWeb, styled, useShadowPropsShort } from 'ui/src'
 import { borderRadii, spacing } from 'ui/src/theme'
 import { useSelectAddressNotifications } from 'uniswap/src/features/notifications/hooks'
 import { popNotification, setNotificationViewed } from 'uniswap/src/features/notifications/slice'
@@ -165,6 +164,7 @@ export function NotificationToast({
         <NotificationContentSmall
           icon={icon}
           postCaptionElement={postCaptionElement}
+          subtitle={subtitle}
           title={title}
           contentOverride={contentOverride}
           onPress={onNotificationPress}
@@ -189,7 +189,7 @@ export function NotificationToast({
     <WebToastEntryAnimation>{notificationContent}</WebToastEntryAnimation>
   ) : (
     <FlingGestureHandler direction={Directions.UP} onHandlerStateChange={onFling}>
-      <AnimatedFlex
+      <FlexReanimated
         centered
         borderRadius={LARGE_TOAST_RADIUS}
         pointerEvents="box-none"
@@ -200,7 +200,7 @@ export function NotificationToast({
         zIndex="$modal"
       >
         {notificationContent}
-      </AnimatedFlex>
+      </FlexReanimated>
     </FlingGestureHandler>
   )
 }
@@ -274,6 +274,7 @@ function NotificationContent({
 
 function NotificationContentSmall({
   title,
+  subtitle,
   icon,
   postCaptionElement,
   onPress,
@@ -294,14 +295,21 @@ function NotificationContentSmall({
         ) : (
           <Flex row alignItems="center" gap="$spacing8" justifyContent="flex-start" pr="$spacing4">
             {icon && <Flex>{icon}</Flex>}
-            <Text
-              adjustsFontSizeToFit
-              numberOfLines={title.length > MAX_TEXT_LENGTH ? 2 : 1}
-              testID={TestID.NotificationToastTitle}
-              variant={title.length > MAX_TEXT_LENGTH ? 'body3' : 'body2'}
-            >
-              {title}
-            </Text>
+            <Flex shrink alignItems="flex-start" flexDirection="column" gap="$spacing2">
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={subtitle ? 1 : title.length > MAX_TEXT_LENGTH ? 2 : 1}
+                testID={TestID.NotificationToastTitle}
+                variant={subtitle || title.length > MAX_TEXT_LENGTH ? 'body3' : 'body2'}
+              >
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text color="$neutral2" numberOfLines={1} variant="body3">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </Flex>
             {postCaptionElement && <Flex>{postCaptionElement}</Flex>}
           </Flex>
         )}

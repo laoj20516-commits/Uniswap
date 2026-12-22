@@ -9,13 +9,13 @@ import { Contract } from '@ethersproject/contracts'
 import { getRpcProviderByChainId } from '../utils/rpc.js'
 import { getPoolIdToAddressMap } from '../graphql/services/localDataService.js'
 import { UNISWAP_V3_POOL_STATE_ABI, UNISWAP_V2_PAIR_RESERVES_ABI } from '../constants/abis.js'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import type { PoolInfo, V2PairFromSubgraph } from './quoteService.types.js'
 
 function normalizePoolId64(poolId: string): string | null {
   const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) return t
-  if (/^0x[a-f0-9]{62}$/.test(t)) return '0x00' + t.slice(2)
+  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
+  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
   return null
 }
 
@@ -25,9 +25,9 @@ function normalizePoolId64(poolId: string): string | null {
  */
 function getV3PoolAddress(chainId: number, poolId: string): string | null {
   const part = poolId.includes(':') ? poolId.split(':')[1]?.trim() : poolId.trim()
-  if (!part || !part.startsWith('0x')) return null
+  if (!part || !part.startsWith('0x')) {return null}
   const lower = part.toLowerCase()
-  if (/^0x[a-f0-9]{40}$/.test(lower)) return lower
+  if (/^0x[a-f0-9]{40}$/.test(lower)) {return lower}
   const id64 = normalizePoolId64(part)
   if (id64) {
     const map = getPoolIdToAddressMap(chainId)
@@ -41,9 +41,9 @@ function getV3PoolAddress(chainId: number, poolId: string): string | null {
  */
 function getV2PairAddress(_chainId: number, pairId: string): string | null {
   const part = pairId.includes(':') ? pairId.split(':')[1]?.trim() : pairId.trim()
-  if (!part || !part.startsWith('0x')) return null
+  if (!part || !part.startsWith('0x')) {return null}
   const lower = part.toLowerCase()
-  if (/^0x[a-f0-9]{40}$/.test(lower)) return lower
+  if (/^0x[a-f0-9]{40}$/.test(lower)) {return lower}
   return null
 }
 
@@ -57,7 +57,7 @@ export async function refreshV3PoolStateFromChain(chainId: number, pool: PoolInf
   }
   const address = pool.poolAddress ?? getV3PoolAddress(chainId, pool.id)
   if (!address) {
-    logger.debug('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No pool address for id (add pool.address in unifiedDataSource or poolIdToAddress)', {
+    getLogger().debug('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No pool address for id (add pool.address in unifiedDataSource or poolIdToAddress)', {
       chainId,
       poolIdLen: pool.id?.length,
       idPrefix: pool.id?.slice(0, 20),
@@ -66,7 +66,7 @@ export async function refreshV3PoolStateFromChain(chainId: number, pool: PoolInf
   }
   const provider = getRpcProviderByChainId(chainId, false)
   if (!provider) {
-    logger.warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No RPC provider for chainId; quote uses local pool state. Set RPC_URL or MAINNET_RPC_URL in .env.defaults', { chainId })
+    getLogger().warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No RPC provider for chainId; quote uses local pool state. Set RPC_URL or MAINNET_RPC_URL in .env.defaults', { chainId })
     return
   }
   try {
@@ -74,13 +74,13 @@ export async function refreshV3PoolStateFromChain(chainId: number, pool: PoolInf
     const [slot0, liquidity] = await Promise.all([contract.slot0(), contract.liquidity()])
     pool.sqrtPrice = slot0.sqrtPriceX96.toString()
     pool.liquidity = liquidity.toString()
-    logger.debug('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'Refreshed from chain', {
+    getLogger().debug('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'Refreshed from chain', {
       chainId,
       poolId: pool.id,
       sqrtPrice: pool.sqrtPrice.slice(0, 30),
     })
   } catch (err) {
-    logger.warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'RPC read failed, quote uses local pool state. Check RPC URL and network.', {
+    getLogger().warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'RPC read failed, quote uses local pool state. Check RPC URL and network.', {
       chainId,
       poolId: pool.id?.slice(0, 42),
       error: err instanceof Error ? err.message : String(err),
@@ -97,7 +97,7 @@ export async function refreshV2PoolStateFromChain(chainId: number, pair: V2PairF
   }
   const address = getV2PairAddress(chainId, pair.id)
   if (!address) {
-    logger.debug('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'No pair address for id', {
+    getLogger().debug('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'No pair address for id', {
       chainId,
       pairId: pair.id,
     })
@@ -105,7 +105,7 @@ export async function refreshV2PoolStateFromChain(chainId: number, pair: V2PairF
   }
   const provider = getRpcProviderByChainId(chainId, false)
   if (!provider) {
-    logger.warn('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'No RPC provider for chainId', { chainId })
+    getLogger().warn('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'No RPC provider for chainId', { chainId })
     return
   }
   try {
@@ -113,12 +113,12 @@ export async function refreshV2PoolStateFromChain(chainId: number, pair: V2PairF
     const reserves = await contract.getReserves()
     pair.reserve0 = reserves.reserve0.toString()
     pair.reserve1 = reserves.reserve1.toString()
-    logger.debug('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'Refreshed from chain', {
+    getLogger().debug('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'Refreshed from chain', {
       chainId,
       pairId: pair.id,
     })
   } catch (err) {
-    logger.debug('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'RPC read failed', {
+    getLogger().debug('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'RPC read failed', {
       chainId,
       pairId: pair.id,
       error: err instanceof Error ? err.message : String(err),

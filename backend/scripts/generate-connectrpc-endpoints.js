@@ -1,19 +1,17 @@
 /**
- * Auto-generate ConnectRPC v2 Endpoints
- *
- * This script automatically generates endpoint handlers from ConnectRPC service definitions
- * found in packages/uniswap/src/data/rest/*.ts files.
- *
- * It scans for imports from @uniswap/client-* packages and generates corresponding
- * Express route handlers for the backend.
- *
- * Usage:
- *   yarn generate:connectrpc-endpoints
+ * [已禁用] 本脚本曾根据 packages/uniswap/src/data/rest 扫描生成 routes/connectrpc/index.ts。
+ * 现 `index.ts` 为手工维护（EmbeddedWallet 转发、ConversionProxy、异步 /v2 代理等），**禁止执行**。
+ * 仍读此文件可参考历史生成逻辑；类型同步请用 `yarn sync:connectrpc-types`。
  */
 
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+console.error(
+  '[generate-connectrpc-endpoints] Disabled: backend/src/routes/connectrpc/index.ts is hand-maintained. Do not run.',
+)
+process.exit(1)
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -166,7 +164,7 @@ app.all('${connectRpcPath}', async (req: express.Request, res: express.Response)
       try {
         requestData = JSON.parse(decodeURIComponent(message));
       } catch (error) {
-        logger.warn('Failed to parse ConnectRPC message parameter:', error);
+        getLogger().warn('Failed to parse ConnectRPC message parameter:', error);
       }
     }
 
@@ -183,7 +181,7 @@ app.all('${connectRpcPath}', async (req: express.Request, res: express.Response)
 
     res.json(response);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ${methodNamePascal}:', error);
+    getLogger().error('Error in ConnectRPC ${methodNamePascal}:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -276,7 +274,7 @@ function generateEndpointsFromFiles() {
  */
 
 import express from 'express';
-import { logger } from '../../utils/logger.js';
+import { getLogger } from '../../utils/logger.js';
 import {
 ${sortedServiceFunctions.length > 0 ? sortedServiceFunctions.map(fn => `  ${fn},`).join('\n') : '  // No service functions to import'}
 } from '../../services/connectrpcService.js';
@@ -291,7 +289,7 @@ ${sortedImports.length > 0 ? sortedImports.map(t => `  ${t},`).join('\n') : '  /
 export function registerConnectRpcEndpoints(app: express.Application): void {
 ${endpoints.map(e => e.handlerCode).join('\n\n')}
 
-  logger.info(\`Registered ${endpoints.length} ConnectRPC v2 endpoint(s)\`);
+  getLogger().info(\`Registered ${endpoints.length} ConnectRPC v2 endpoint(s)\`);
 }
 `;
 

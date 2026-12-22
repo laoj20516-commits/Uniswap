@@ -7,6 +7,7 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * Ranking Type Enum
@@ -21,13 +22,12 @@ export enum RankingType {
   TotalValueLocked = 'TOTAL_VALUE_LOCKED',
   /** Sort by popularity (based on transaction count and volume) */
   Popularity = 'POPULARITY',
-  /** Trending tokens (alias for volume-based sorting) */
-  Trending = 'TRENDING',
 }
 
 /**
- * 扩展排序类型（前端 CustomRankingType）：1 日涨跌幅、Trending。
- * 请求解析时映射为 RankingType，当前 1 日涨跌幅暂用 Volume 排序，等后端支持后再改。
+ * 扩展排序类型（与前端 packages/uniswap/src/data/types.ts CustomRankingType 一致）。
+ * TRENDING 仅在此枚举中，不在 RankingType 中。
+ * 请求解析 supportedRankingTypes 时映射为 RankingType；涨跌幅暂用 Volume，Trending 与展示用 TRENDING 键共用 volume 排序数据。
  */
 export enum CustomRankingType {
   PricePercentChange1DayAsc = 'PRICE_PERCENT_CHANGE_1_DAY_ASC',
@@ -39,7 +39,7 @@ export enum CustomRankingType {
 export const CUSTOM_RANKING_TO_RANKING: Record<string, RankingType> = {
   [CustomRankingType.PricePercentChange1DayAsc]: RankingType.Volume,
   [CustomRankingType.PricePercentChange1DayDesc]: RankingType.Volume,
-  [CustomRankingType.Trending]: RankingType.Trending,
+  [CustomRankingType.Trending]: RankingType.Volume,
 }
 
 /**
@@ -82,14 +82,13 @@ export const DEFAULT_TOKEN_RANKINGS_CONFIG: TokenRankingsConfig = {
     RankingType.MarketCap,
     RankingType.TotalValueLocked,
     RankingType.Popularity,
-    RankingType.Trending,
   ],
   popularityWeights: {
     transactionCount: 0.3,
     volume: 0.5,
     uniqueHolders: 0.2,
   },
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
 }
 
 /**
@@ -104,9 +103,7 @@ export function loadTokenRankingsConfig(): TokenRankingsConfig {
     maxLimit: process.env.TOKEN_RANKINGS_MAX_LIMIT
       ? parseInt(process.env.TOKEN_RANKINGS_MAX_LIMIT, 10)
       : DEFAULT_TOKEN_RANKINGS_CONFIG.maxLimit,
-    enableCache: process.env.TOKEN_RANKINGS_ENABLE_CACHE !== undefined
-      ? process.env.TOKEN_RANKINGS_ENABLE_CACHE !== 'false'
-      : DEFAULT_TOKEN_RANKINGS_CONFIG.enableCache,
+    enableCache: parseServiceEnvBool('TOKEN_RANKINGS_ENABLE_CACHE', DEFAULT_TOKEN_RANKINGS_CONFIG.enableCache),
     cacheTTL: process.env.TOKEN_RANKINGS_CACHE_TTL
       ? parseInt(process.env.TOKEN_RANKINGS_CACHE_TTL, 10)
       : CACHE_TTL.TOKEN_RANKINGS,
@@ -122,7 +119,10 @@ export function loadTokenRankingsConfig(): TokenRankingsConfig {
         ? parseFloat(process.env.TOKEN_RANKINGS_POPULARITY_HOLDERS_WEIGHT)
         : DEFAULT_TOKEN_RANKINGS_CONFIG.popularityWeights.uniqueHolders,
     },
-    enableDetailedLogging: process.env.TOKEN_RANKINGS_ENABLE_DETAILED_LOGGING === 'true',
+    enableDetailedLogging: parseServiceEnvBool(
+      'TOKEN_RANKINGS_ENABLE_DETAILED_LOGGING',
+      DEFAULT_TOKEN_RANKINGS_CONFIG.enableDetailedLogging
+    ),
   }
 }
 

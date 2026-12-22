@@ -13,7 +13,7 @@ To develop on the Routing API you must have an AWS account where you can deploy 
 The best way to develop and test the API is to deploy your own instance to AWS.
 
 1. Install and configure [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2.html) and [AWS CDK V1](https://docs.aws.amazon.com/cdk/latest/guide/getting_started.html).
-2. Create .env file in the root directory of the project with :
+2. Configure **`my-uniswap-interface-main/.env.defaults`** at the monorepo root (routing-api uses the repo-wide `scripts/resolve-repo-env-defaults.cjs` via `packages/routing-api/scripts/resolve-repo-env-defaults.cjs` re-export; no `.env` / `.env.local` / `packages/routing-api/.env.test`). Example keys:
    ```
    THROTTLE_PER_FIVE_MINS = '' # Optional
    WEB3_RPC_{CHAIN ID} = { RPC Provider}
@@ -72,6 +72,7 @@ These variables tune **Tenderly HTTP timeouts**, **per-RPC failover** across hea
 | `RPC_GATEWAY_CALL_FAILOVER_MAX_ATTEMPTS` | `3` | Max providers to try per call (capped by the number of configured providers, max 8). |
 | `ROUTING_API_QUOTE_RESILIENCE_HEADERS` | `true` | Set to `0` or `false` to disable extra headers on 200 quote responses. |
 | `ROUTING_API_QUOTE_CACHE_HIT_MAX_AGE_SEC` | `5` | When the quote used a cached route (`hitsCachedRoutes`), sets `Cache-Control: private, max-age=…, stale-while-revalidate=2`. Use `0` for `private, no-store` even on cache hit. |
+| `ROUTING_API_SIMULATE_DECOMMISSION` | (off) | Set to `1` on the **Lambda / API** environment so the root quote handler ([`lib/handlers/index.ts`](lib/handlers/index.ts)) randomly returns **HTTP 500** with body `errorCode: 'DECOMMISSIONED'` (migration or client-resilience drills). **Default is off** — without this, quotes behave normally. Clients may send header **`x-disable-decommission-failure`** to bypass the simulated failure when the env flag is on. |
 
 Successful quotes may include:
 
@@ -97,9 +98,12 @@ When `RPC_GATEWAY_CALL_FAILOVER_ENABLED` is on, Bunyan logs include `metric: 'RP
 
 **Deploy requirement:** add the keys above to the corresponding secrets **before** the stack deploys; CloudFormation `{{resolve:secretsmanager:...}}` references fail if a JSON key is missing.
 
-Example merge: [`bin/cdk/routing-resilience-secrets.example.json`](bin/cdk/routing-resilience-secrets.example.json).
+**Production secret JSON templates** (flat key/value shapes for AWS Secrets Manager; fill empty strings in AWS only—do not commit real credentials):
 
-**Local `cdk deploy RoutingAPIStack`:** set the same names in `.env` (optional — omitted keys use runtime defaults in `lib/util/routingApiResilienceConfig.ts`).
+- [`bin/cdk/secrets/production.tenderly-api.json`](bin/cdk/secrets/production.tenderly-api.json) — keys read by `TenderlyCreds` in [`bin/app.ts`](bin/app.ts) (`tenderly-user`, `tenderly-project`, `tenderly-access-key`, `tenderly-node-api-key`, `tenderly-http-timeout-ms`).
+- [`bin/cdk/secrets/production.RoutingApiNewSecrets.json`](bin/cdk/secrets/production.RoutingApiNewSecrets.json) — **every** `secretValueFromJson` key used for `RoutingApiNewSecrets` in `bin/app.ts` (Graph/Goldsky/Uni + routing-resilience). Resilience keys use the recommended string values; all other values are `""` until set in Secrets Manager.
+
+**Local `cdk deploy RoutingAPIStack`:** set the same names in **repo root `.env.defaults`** (optional — omitted keys use runtime defaults in `lib/util/routingApiResilienceConfig.ts`).
 
 ### Tenderly Simulation
 
@@ -139,14 +143,21 @@ Integration tests run against a local DynamoDB node deployed using [dynamodb-loc
 
 The end-to-end tests fetch quotes from your deployed API, then execute the swaps on a Hardhat mainnet fork.
 
-1. First deploy your test API using the instructions above. Then update your `.env` file with the URL of the API, and the RPC URL of an archive node:
+1. Deploy your test API, then point E2E at it. **`loadTestEnv.cjs`** loads **only** repo root **`.env.defaults`** (see `scripts/resolve-repo-env-defaults.cjs`).
+
+   - **`UNISWAP_ROUTING_API`** (or alias **`ROUTING_API_BASE_URL`**): base URL of the Routing API (must end with a path segment that works with `... + 'quote'` in tests — usually include a trailing `/`).
+   - **`ARCHIVE_NODE_RPC`**: optional if you already have mainnet RPC vars in `.env.defaults`. It is **auto-filled** from, in order: `GRAPH_NODE_MAINNET_RPC_URL`, `REACT_APP_ALCHEMY_ETHEREUM_RPC`, `GRAPH_NODE_MAINNET_RPC_FALLBACK`, `REACT_APP_MAINNET_RPC_URL`, `REACT_APP_PUBLIC_RPC_URL`, `REACT_APP_RPC_URL`, `REACT_APP_INFURA_URL`, `REACT_APP_RPC_URL_1`, or `https://mainnet.infura.io/v3/<INFURA_KEY|REACT_APP_INFURA_KEY>`.
+   - **`UNICORN_SECRET`**: **not** derived from Infura/Alchemy. Set it in `.env.defaults`, or set **`UNICORN_SYNC_AWS=true`** there and run **`yarn test:e2e:auto`** (or rely on the same flag) so the value is fetched from AWS Secrets Manager (`debug-config-unicorn-key`). E2E sends `unicornSecret` on `/quote`; it must match the API’s `UNICORN_SECRET`.
 
    ```
-   UNISWAP_ROUTING_API='...'
-   ARCHIVE_NODE_RPC='...'
+   UNISWAP_ROUTING_API='https://.../'
+   # ARCHIVE_NODE_RPC='...'   # optional when Alchemy/Infura keys exist in .env.defaults
+   # UNICORN_SECRET='...'     # optional when UNICORN_SYNC_AWS + aws CLI
    ```
 
 2. Run the tests with:
    ```
    npm run test:e2e
    ```
+
+3. **Automatic unicorn secret (AWS-aligned):** If `UNICORN_SECRET` is unset in `.env.defaults` but `UNICORN_SYNC_AWS=true` is set there and the AWS CLI is configured, `loadTestEnv.cjs` fetches the same value as production Lambdas from Secrets Manager key `debug-config-unicorn-key`. **`yarn test:e2e:auto`** sets `UNICORN_SYNC_AWS=true` for that run only (still add the flag to `.env.defaults` if you want it without the script). Override the secret ARN with `UNICORN_AWS_SECRET_ARN` if your account differs from the default in `bin/app.ts`.

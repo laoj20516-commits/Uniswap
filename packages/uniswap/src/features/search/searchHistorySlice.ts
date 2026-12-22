@@ -1,10 +1,16 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { isPoolSearchResult, SearchResult, SearchResultType } from 'uniswap/src/features/search/SearchResult'
+import { toMinimalStoredSearchResult } from 'uniswap/src/features/search/minimalStoredSearchResult'
+import {
+  HydratedSearchResult,
+  StoredSearchResult,
+  isPoolSearchResult,
+  SearchResultType,
+} from 'uniswap/src/features/search/SearchResult'
 
 const SEARCH_HISTORY_LENGTH = 5
 
 // eslint-disable-next-line consistent-return
-export function searchResultId(searchResult: SearchResult): string {
+export function searchResultId(searchResult: StoredSearchResult): string {
   const { type } = searchResult
   const address = isPoolSearchResult(searchResult) ? searchResult.poolId : searchResult.address
   const normalizedAddress = address?.toLowerCase() ?? null
@@ -28,7 +34,7 @@ export function searchResultId(searchResult: SearchResult): string {
 }
 
 export interface SearchHistoryState {
-  results: SearchResult[]
+  results: StoredSearchResult[]
 }
 
 export const initialSearchHistoryState: Readonly<SearchHistoryState> = {
@@ -39,12 +45,10 @@ const slice = createSlice({
   name: 'searchHistory',
   initialState: initialSearchHistoryState,
   reducers: {
-    addToSearchHistory: (state, action: PayloadAction<{ searchResult: SearchResult }>) => {
-      const { searchResult } = action.payload
-      // Store search results with a standard searchId to prevent duplicates
-      const searchId = searchResultId(searchResult)
-      // Optimistically push search result to array
-      state.results.unshift({ ...searchResult, searchId })
+    addToSearchHistory: (state, action: PayloadAction<{ searchResult: HydratedSearchResult | StoredSearchResult }>) => {
+      const minimal = toMinimalStoredSearchResult(action.payload.searchResult)
+      const searchId = searchResultId(minimal)
+      state.results.unshift({ ...minimal, searchId })
       // Filter out to only uniques & keep size under SEARCH_HISTORY_LENGTH
       state.results = state.results
         .filter((result, index, self) => index === self.findIndex((value) => value.searchId === result.searchId))

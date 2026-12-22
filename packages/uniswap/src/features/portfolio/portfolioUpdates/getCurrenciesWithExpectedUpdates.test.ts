@@ -1,7 +1,7 @@
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
-  LocalOnRampTransactionInfo,
-  TransactionDetails,
+  type LocalOnRampTransactionInfo,
+  type TransactionDetails,
   TransactionOriginType,
   TransactionStatus,
   TransactionType,
@@ -14,9 +14,8 @@ describe(getCurrenciesWithExpectedUpdates, () => {
   const chainId = UniverseChainId.Mainnet
   const nativeId = buildNativeCurrencyId(chainId)
 
-  // Use a loosely-typed base transaction for tests to avoid coupling
-  // to the full TransactionDetails union (Bridge / UniswapX, etc.).
-  const baseTx: any = {
+  // Use a minimal template cast to `TransactionDetails` so tests are not coupled to the full union.
+  const baseTx = {
     id: 'tx-1',
     chainId,
     from: '0x0000000000000000000000000000000000000001',
@@ -30,7 +29,7 @@ describe(getCurrenciesWithExpectedUpdates, () => {
     transactionOriginType: TransactionOriginType.Internal,
     routing: Routing.CLASSIC,
     typeInfo: undefined,
-  }
+  } as unknown as TransactionDetails
 
   it('includes only native currency for LocalOnRamp transactions', () => {
     const typeInfo: LocalOnRampTransactionInfo = {

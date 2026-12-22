@@ -20,6 +20,20 @@ const Joi = BaseJoi.extend((joi) => ({
   },
 }))
 
+const MAX_UINT256 = BigInt('0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff')
+
+function validateUint256String(value: string, helpers: BaseJoi.CustomHelpers<string>): string | BaseJoi.ErrorReport {
+  try {
+    const parsed = BigInt(value)
+    if (parsed < BigInt(0) || parsed > MAX_UINT256) {
+      return helpers.error('string.max', { limit: 'uint256' })
+    }
+    return value
+  } catch {
+    return helpers.error('string.base')
+  }
+}
+
 export const QuoteQueryParamsJoi = Joi.object({
   tokenInAddress: Joi.string().alphanum().max(42).required(),
   tokenInChainId: Joi.number()
@@ -31,7 +45,7 @@ export const QuoteQueryParamsJoi = Joi.object({
     .required(),
   amount: Joi.string()
     .pattern(/^[0-9]+$/)
-    .max(77) // TODO: validate < 2**256
+    .custom(validateUint256String, 'uint256 upper bound check')
     .required(),
   type: Joi.string().valid('exactIn', 'exactOut').required(),
   recipient: Joi.string()
@@ -56,12 +70,13 @@ export const QuoteQueryParamsJoi = Joi.object({
     .pattern(/^[0-9]+$/)
     .max(77),
   permitSigDeadline: Joi.number().optional(),
-  // TODO: Remove once universal router is no longer behind a feature flag.
-  enableUniversalRouter: Joi.boolean().optional().default(false),
   quoteSpeed: Joi.string().valid('fast', 'standard').optional().default('standard'),
   debugRoutingConfig: Joi.string().optional(),
   unicornSecret: Joi.string().optional(),
-  intent: Joi.string().valid('quote', 'swap', 'caching', 'pricing').optional().default('quote'),
+  intent: Joi.string()
+    .valid('quote', 'swap', 'caching', 'pricing', 'limit_market_price')
+    .optional()
+    .default('quote'),
   enableFeeOnTransferFeeFetching: Joi.boolean().optional().default(false),
   portionBips: Joi.string()
     .pattern(/^[0-9]+$/)
@@ -107,7 +122,6 @@ export type QuoteQueryParams = {
   permitExpiration?: string
   permitAmount?: string
   permitSigDeadline?: string
-  enableUniversalRouter?: boolean
   quoteSpeed?: string
   debugRoutingConfig?: string
   unicornSecret?: string

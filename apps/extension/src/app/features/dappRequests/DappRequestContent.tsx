@@ -27,7 +27,7 @@ import { useOnChainNativeCurrencyBalance } from 'uniswap/src/features/portfolio/
 import { TransactionTypeInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { extractNameFromUrl } from 'utilities/src/format/extractNameFromUrl'
 import { formatDappURL } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 import { useDebouncedCallback } from 'utilities/src/react/useDebouncedCallback'
 import { MAX_HIDDEN_CALLS_BY_DEFAULT } from 'wallet/src/components/BatchedTransactions/BatchedTransactionDetails'
@@ -195,7 +195,7 @@ function DappRequestFooter({
 
   if (!request) {
     const error = new Error('no request present')
-    logger.error(error, { tags: { file: 'DappRequestContent', function: 'DappRequestFooter' } })
+    getLogger().error(error, { tags: { file: 'DappRequestContent', function: 'DappRequestFooter' } })
     throw error
   }
 

@@ -6,3 +6,6 @@ declare module '*.svg' {
 }
 
 declare module 'react-native-device-info/jest/react-native-device-info-mock'
+
+/** Side-effect polyfill; package ships without TypeScript declarations. */
+declare module '@walletconnect/react-native-compat'

@@ -10,7 +10,7 @@
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency, isToken } from '../graphql/utils/currencyResolver.js'
 import { AddressValidator } from '../graphql/utils/validation.js'
 import type { V3PoolInRoute, V2PoolInRoute, V4PoolInRoute } from './quoteService.types.js'
@@ -36,6 +36,27 @@ import { getChainFromChainId, getErc20SymbolByChainAndAddress } from '../constan
 import type { Chain } from '../types/chain.js'
 import { getTokenInfoOnChain } from '../routes/tradingApi/services/onChainAnalysis.js'
 import { getGasPriceFromInfuraGasApi } from './infuraGasService.js'
+
+/** 配置缺省为 0 时仍须返回可解析的正整数区块串（routing-api E2E 等用 `block - 10` 做 fork，见 packages/routing-api/test/mocha/e2e/quote.full.ts） */
+export function fallbackBlockNumberStringForChain(chainId: number): string {
+  const n = loadQuoteServiceConfig().defaultBlockNumbers[chainId] ?? 0
+  if (n > 0) {
+    return String(n)
+  }
+  if (chainId === 1) {
+    return '19000000'
+  }
+  return '0'
+}
+
+function isPositiveBlockNumberString(s: string | undefined): boolean {
+  if (s == null || s === '') {
+    return false
+  }
+  const n = Number.parseInt(s, 10)
+  return Number.isFinite(n) && n > 0
+}
+
 /**
  * 获取当前区块号
  * ✅ 优化为本地数据优先：优先从本地 pools 数据获取，如果不可用则从 RPC 获取或使用默认值
@@ -47,18 +68,18 @@ export async function getCurrentBlockNumber(chainId: number): Promise<string> {
 
   if (hasCached(cacheKey)) {
     const cached = getCached<string>(cacheKey)
-    if (cached) {
-      logger.debug('quoteService.blockchain: Block number cache HIT', { chainId, blockNumber: cached })
-      return cached
+    if (isPositiveBlockNumberString(cached ?? undefined)) {
+      getLogger().debug('quoteService.blockchain: Block number cache HIT', { chainId, blockNumber: cached })
+      return cached as string
     }
   }
 
   // ✅ 优先使用 multihop 的 graphPoolCache：命中则不再调用 getLocalPoolsByChainId（有区块号用缓存值，无则用 config 默认）
   const cached = getCachedBlockNumberForChain(chainId)
   if (cached.hit) {
-    const blockNumberStr =
-      cached.blockNumber ??
-      (loadQuoteServiceConfig().defaultBlockNumbers[chainId] ?? 0).toString()
+    const blockNumberStr = isPositiveBlockNumberString(cached.blockNumber)
+      ? cached.blockNumber!
+      : fallbackBlockNumberStringForChain(chainId)
     setCached(cacheKey, blockNumberStr, getQuoteBlockTTLMs())
     return blockNumberStr
   }
@@ -68,24 +89,24 @@ export async function getCurrentBlockNumber(chainId: number): Promise<string> {
     ensureGraphPoolsLoadedForChain(chainId)
     const afterLoad = getCachedBlockNumberForChain(chainId)
     const blockNumberStr =
-      afterLoad.hit && afterLoad.blockNumber
-        ? afterLoad.blockNumber
-        : (loadQuoteServiceConfig().defaultBlockNumbers[chainId] ?? 0).toString()
+      afterLoad.hit && isPositiveBlockNumberString(afterLoad.blockNumber)
+        ? afterLoad.blockNumber!
+        : fallbackBlockNumberStringForChain(chainId)
     setCached(cacheKey, blockNumberStr, getQuoteBlockTTLMs())
     return blockNumberStr
   } catch (error) {
     const errMsg = getErrorMessage(error)
     // 开发环境控制台只打印 message，不把 meta 展开；把 chainId + error 写进 message 便于顺藤摸瓜
-    logger.warn(
+    getLogger().warn(
       'quoteService.blockchain',
       'getCurrentBlockNumber',
-      `Failed to get block number, using 0 (chainId=${chainId}): ${errMsg}`,
+      `Failed to get block number, using configured/fallback block (chainId=${chainId}): ${errMsg}`,
       {
         error: errMsg,
         chainId,
       }
     )
-    const fallbackBlockNumber = '0'
+    const fallbackBlockNumber = fallbackBlockNumberStringForChain(chainId)
     setCached(cacheKey, fallbackBlockNumber, getQuoteBlockTTLMs())
     return fallbackBlockNumber
   }
@@ -98,7 +119,7 @@ export function estimateGasUsage(route: Array<(V3PoolInRoute | V2PoolInRoute | V
   const config = loadQuoteServiceConfig()
 
   // 基础 gas 使用量（单跳交易预计 gas 使用量恒定）
-  let baseGas = BigNumber.from(config.baseGasUsage)
+  const baseGas = BigNumber.from(config.baseGasUsage)
 
   // 根据路由跳数增加预计 gas 使用量
   const totalHops = route.reduce((sum, path) => sum + path.length, 0)
@@ -140,7 +161,7 @@ export async function getGasPrice(chainId: number): Promise<BigNumber> {
   if (hasCached(cacheKey)) {
     const cached = getCached<string>(cacheKey)
     if (cached) {
-      logger.debug('quoteService.blockchain: Gas price cache HIT', { chainId, gasPrice: cached })
+      getLogger().debug('quoteService.blockchain: Gas price cache HIT', { chainId, gasPrice: cached })
       return BigNumber.from(cached)
     }
   }
@@ -159,7 +180,7 @@ export async function getGasPrice(chainId: number): Promise<BigNumber> {
     if (defaultGasPrice) {
       const gasPrice = BigNumber.from(defaultGasPrice)
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.blockchain: Gas price from local config (priority 1)', { chainId, gasPrice: defaultGasPrice })
+        getLogger().debug('quoteService.blockchain: Gas price from local config (priority 1)', { chainId, gasPrice: defaultGasPrice })
       }
       setCached(cacheKey, gasPrice.toString(), getQuoteGasPriceTTLMs())
       return gasPrice
@@ -185,12 +206,12 @@ export async function getGasPrice(chainId: number): Promise<BigNumber> {
     // ✅ 优先级 3: 全局默认值 20 gwei
     const fallbackGasPrice = BigNumber.from('20000000000') // 默认 20 gwei
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.blockchain: Using fallback gas price', { chainId, gasPrice: fallbackGasPrice.toString() })
+      getLogger().debug('quoteService.blockchain: Using fallback gas price', { chainId, gasPrice: fallbackGasPrice.toString() })
     }
     setCached(cacheKey, fallbackGasPrice.toString(), getQuoteGasPriceTTLMs())
     return fallbackGasPrice
   } catch (error) {
-    logger.warn('quoteService.blockchain', 'getGasPrice', 'Failed to get gas price, using fallback value', {
+    getLogger().warn('quoteService.blockchain', 'getGasPrice', 'Failed to get gas price, using fallback value', {
       error: getErrorMessage(error),
       chainId,
     })
@@ -337,7 +358,7 @@ export async function getTokenInfoBatch(
       })
 
       // ✅ 如果需要市场数据，批量查询市场数据（集成 tokenMarketService）
-      let marketDataMap = new Map<string, TokenInfoResult['marketData']>()
+      const marketDataMap = new Map<string, TokenInfoResult['marketData']>()
       if (options.useMarketData) {
         try {
           const { getTokenMarketData } = await import('../graphql/services/tokenMarketService.js')
@@ -375,7 +396,7 @@ export async function getTokenInfoBatch(
             }
           })
         } catch (error) {
-          logger.debug('quoteService.blockchain', 'getTokenInfoBatch', 'Failed to fetch market data', {
+          getLogger().debug('quoteService.blockchain', 'getTokenInfoBatch', 'Failed to fetch market data', {
             error: getErrorMessage(error),
           })
           throw new Error(`Failed to fetch market data in getTokenInfoBatch: ${getErrorMessage(error)}`)
@@ -383,7 +404,7 @@ export async function getTokenInfoBatch(
       }
 
       // ✅ 如果需要项目数据，批量查询项目数据（集成 tokenProjectBatchService）
-      let projectDataMap = new Map<string, TokenInfoResult['projectData']>()
+      const projectDataMap = new Map<string, TokenInfoResult['projectData']>()
       if (options.useProjectData) {
         try {
           const { batchQueryTokenProjectsSimple } = await import('../graphql/services/tokenProjectBatchService.js')
@@ -416,7 +437,7 @@ export async function getTokenInfoBatch(
             }
           })
         } catch (error) {
-          logger.debug('quoteService.blockchain', 'getTokenInfoBatch', 'Failed to fetch project data', {
+          getLogger().debug('quoteService.blockchain', 'getTokenInfoBatch', 'Failed to fetch project data', {
             error: getErrorMessage(error),
           })
           throw new Error(`Failed to fetch project data in getTokenInfoBatch: ${getErrorMessage(error)}`)
@@ -474,7 +495,7 @@ export async function getTokenInfoBatch(
         }
       })
     } catch (error) {
-      logger.debug('quoteService.blockchain', 'getTokenInfoBatch', 'Batch service failed, falling back to individual queries', {
+      getLogger().debug('quoteService.blockchain', 'getTokenInfoBatch', 'Batch service failed, falling back to individual queries', {
         error: getErrorMessage(error),
         queryCount: queries.length,
       })
@@ -491,8 +512,8 @@ export async function getTokenInfoBatch(
 
   // ✅ 如果需要市场数据或项目数据，在单个查询模式下也获取
   // If market data or project data is needed, fetch them in individual query mode as well
-  let marketDataMap = new Map<string, TokenInfoResult['marketData']>()
-  let projectDataMap = new Map<string, TokenInfoResult['projectData']>()
+  const marketDataMap = new Map<string, TokenInfoResult['marketData']>()
+  const projectDataMap = new Map<string, TokenInfoResult['projectData']>()
 
   if (useMarketData || useProjectData) {
     const enrichedPromises = queries.map(async (query, index) => {
@@ -645,7 +666,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
     ) {
       setCached(cacheKey, fromFile, getTTLMsByKey(cacheKey))
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.blockchain: Token info from tokenInfoFromRpc file (priority 0, before chain validation)', {
+        getLogger().debug('quoteService.blockchain: Token info from tokenInfoFromRpc file (priority 0, before chain validation)', {
           chainId,
           tokenAddress,
           symbol: fromFile.symbol,
@@ -656,7 +677,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
   }
 
   const chain = AddressValidator.validateChainFromChainIdSafe(chainId, 'chainId')
-  if (!chain) throw new Error(`Failed to validate chain for getTokenInfo: ${chainId}`)
+  if (!chain) {throw new Error(`Failed to validate chain for getTokenInfo: ${chainId}`)}
 
   // ✅ 判断是否原生：原生不调合约，后续用 getNativeDisplayByChainId（提前以便 acceptDecimals 使用）
   const isNativeRequest = AddressValidator.parseCurrency(chain, tokenAddress).isNative
@@ -671,7 +692,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       acceptDecimals(cached, isNativeRequest)
     ) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.blockchain: Token info cache HIT (priority 0)', { chainId, tokenAddress, symbol: cached.symbol })
+        getLogger().debug('quoteService.blockchain: Token info cache HIT (priority 0)', { chainId, tokenAddress, symbol: cached.symbol })
       }
       return cached
     }
@@ -688,7 +709,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
     ) {
       setCached(cacheKey, fromFile, getTTLMsByKey(cacheKey))
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.blockchain: Token info from tokenInfoFromRpc file (priority 2)', {
+        getLogger().debug('quoteService.blockchain: Token info from tokenInfoFromRpc file (priority 2)', {
           chainId,
           tokenAddress,
           symbol: fromFile.symbol,
@@ -706,7 +727,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       const tokenInfo = isNativeRequest ? getNativeDisplayByChainId(chainId) : fromQuoteData
       if (!acceptDecimals(tokenInfo, isNativeRequest)) {
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('quoteService.blockchain: quoteDataService returned decimals 0 for ERC20, skipping', {
+          getLogger().debug('quoteService.blockchain: quoteDataService returned decimals 0 for ERC20, skipping', {
             chainId,
             tokenAddress,
           })
@@ -714,7 +735,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       } else {
         setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('quoteService.blockchain: Token info from quoteDataService (chainified list, priority 2)', {
+          getLogger().debug('quoteService.blockchain: Token info from quoteDataService (chainified list, priority 2)', {
             chainId,
             tokenAddress,
             symbol: tokenInfo.symbol,
@@ -725,7 +746,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
     }
   } catch (quoteDataError) {
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.blockchain: quoteDataService check failed', {
+      getLogger().debug('quoteService.blockchain: quoteDataService check failed', {
         chainId,
         tokenAddress,
         error: getErrorMessage(quoteDataError),
@@ -760,7 +781,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
             setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
 
             if (process.env.VERBOSE_LOGS === 'true') {
-              logger.debug('quoteService.blockchain: Token info from GraphQL cache (priority 3)', {
+              getLogger().debug('quoteService.blockchain: Token info from GraphQL cache (priority 3)', {
                 chainId,
                 tokenAddress,
                 symbol,
@@ -804,7 +825,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
             setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
 
             if (process.env.VERBOSE_LOGS === 'true') {
-              logger.debug('quoteService.blockchain: Token info from tokenBatchService (priority 3)', {
+              getLogger().debug('quoteService.blockchain: Token info from tokenBatchService (priority 3)', {
                 chainId,
                 tokenAddress,
                 symbol,
@@ -816,7 +837,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       } catch (batchServiceError) {
         // tokenBatchService 查询失败，继续使用原有逻辑（RPC / 最终 fallback），保证任意 token/链 都有合法 decimals
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('quoteService.blockchain: tokenBatchService query failed, using fallback', {
+          getLogger().debug('quoteService.blockchain: tokenBatchService query failed, using fallback', {
             chainId,
             tokenAddress,
             error: getErrorMessage(batchServiceError),
@@ -827,7 +848,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
   } catch (graphQLCacheError) {
     // GraphQL 缓存检查失败，继续使用原有逻辑（RPC / 最终 fallback），保证任意 token/链 都有合法 decimals
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.blockchain: GraphQL cache check failed, using fallback', {
+      getLogger().debug('quoteService.blockchain: GraphQL cache check failed, using fallback', {
         chainId,
         tokenAddress,
         error: getErrorMessage(graphQLCacheError),
@@ -845,7 +866,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       acceptDecimals(cached, isNativeRequest)
     ) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.blockchain: Token info cache HIT (priority 3b)', { chainId, tokenAddress, symbol: cached.symbol })
+        getLogger().debug('quoteService.blockchain: Token info cache HIT (priority 3b)', { chainId, tokenAddress, symbol: cached.symbol })
       }
       return cached
     }
@@ -860,7 +881,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       const tokenInfoFromChainAddresses = { decimals: 18, symbol: erc20Symbol, name: erc20Symbol }
       setCached(cacheKey, tokenInfoFromChainAddresses, getTTLMsByKey(cacheKey))
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.blockchain: Token info from chainAddresses (priority 4)', {
+        getLogger().debug('quoteService.blockchain: Token info from chainAddresses (priority 4)', {
           chainId,
           tokenAddress,
           symbol: erc20Symbol,
@@ -881,7 +902,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       acceptDecimals(fromChain, false)
     ) {
       setCached(cacheKey, fromChain, getTTLMsByKey(cacheKey))
-      logger.debug('quoteService.blockchain: Token info from RPC (priority 5, onChainAnalysis)', {
+      getLogger().debug('quoteService.blockchain: Token info from RPC (priority 5, onChainAnalysis)', {
         chainId,
         tokenAddress,
         symbol: fromChain.symbol,
@@ -890,7 +911,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       return fromChain
     }
     if (fromChain === null && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.blockchain: RPC (priority 5) failed, falling back', { chainId, tokenAddress })
+      getLogger().debug('quoteService.blockchain: RPC (priority 5) failed, falling back', { chainId, tokenAddress })
     }
   }
 
@@ -904,7 +925,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
         name: fromChain.name || 'Unknown Token',
       }
       setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
-      logger.debug('quoteService.blockchain: Token info from RPC (priority 6 fallback, onChainAnalysis)', {
+      getLogger().debug('quoteService.blockchain: Token info from RPC (priority 6 fallback, onChainAnalysis)', {
         chainId,
         tokenAddress,
         symbol: tokenInfo.symbol,
@@ -912,7 +933,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       return tokenInfo
     }
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.blockchain: RPC (priority 6) returned null, using defaults', { chainId, tokenAddress })
+      getLogger().debug('quoteService.blockchain: RPC (priority 6) returned null, using defaults', { chainId, tokenAddress })
     }
   }
 
@@ -922,13 +943,13 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
     const nativeTokenInfo = { decimals: nativeDisplay.decimals, symbol: nativeDisplay.symbol, name: nativeDisplay.name }
     setCached(cacheKey, nativeTokenInfo, getTTLMsByKey(cacheKey))
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.blockchain: Using native display fallback by chainId', { chainId, tokenAddress, symbol: nativeDisplay.symbol })
+      getLogger().debug('quoteService.blockchain: Using native display fallback by chainId', { chainId, tokenAddress, symbol: nativeDisplay.symbol })
     }
     return nativeTokenInfo
   }
 
   // 如果所有方法都失败，返回默认值（保证任意 token/链 都有合法 decimals，不抛错）
-  logger.warn('quoteService.blockchain', 'getTokenInfo', 'Failed to fetch token info from both local data and RPC, using defaults', {
+  getLogger().warn('quoteService.blockchain', 'getTokenInfo', 'Failed to fetch token info from both local data and RPC, using defaults', {
     tokenAddress,
     chainId,
   })
@@ -941,7 +962,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
  * 获取代币 USD 价格（derivedETH 锚定，与 convert 同源）
  *
  * 用于报价中的 USD 估价（如 gas 成本以输出代币/USD 计价），与 convert 的 resolveDerivedETH + bundle 使用同一数据源：
- * getPriceInUsdFromChainAndAddress(chain, address)，仅 chain（原生）时 address=undefined，不传 null。
+ * getPriceInUsdFromChainAndAddress(chain, address)，仅 chain（原生）时 address=undefined；符号（USDC 等）经 quoteDataService.resolveQuoteTokenRef 解析为合约地址后再查价。
  *
  * @param chainId - 链 ID
  * @param tokenAddress - 代币地址或原生占位符（DEFAULT_NATIVE_ADDRESS/0x0000/ETH 等）
@@ -950,17 +971,21 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
 export async function getTokenPriceUSDForQuote(chainId: number, tokenAddress: string): Promise<number | null> {
   try {
     const { getPriceInUsdFromChainAndAddress } = await import('../graphql/services/currencyService.js')
+    const { resolveQuoteTokenRef } = await import('./quoteDataService.js')
     const chain = getChainFromChainId(chainId)
-    if (!chain) return null
-    // ✅ 先解析为 Currency，再按 isNativeCurrency / isToken 精准分支
-    const currency = currencyFromChainIdAndAddress(chainId, tokenAddress)
-    const price = currency && isNativeCurrency(currency)
-      ? await getPriceInUsdFromChainAndAddress(chain)
-      : await getPriceInUsdFromChainAndAddress(chain, currency && isToken(currency) ? currency.address : tokenAddress)
-    if (price == null || !Number.isFinite(price) || price <= 0) return null
+    if (!chain) {return null}
+
+    const ref = await resolveQuoteTokenRef(chainId, tokenAddress)
+    const price =
+      ref.type === 'native'
+        ? await getPriceInUsdFromChainAndAddress(chain)
+        : ref.type === 'erc20'
+          ? await getPriceInUsdFromChainAndAddress(chain, ref.address)
+          : null
+    if (price == null || !Number.isFinite(price) || price <= 0) {return null}
     return price
   } catch (error) {
-    logger.debug('quoteService.blockchain', 'getTokenPriceUSDForQuote', 'Failed to get token price (derivedETH anchor)', {
+    getLogger().debug('quoteService.blockchain', 'getTokenPriceUSDForQuote', 'Failed to get token price (derivedETH anchor)', {
       chainId,
       tokenAddress,
       error: getErrorMessage(error),
@@ -970,8 +995,8 @@ export async function getTokenPriceUSDForQuote(chainId: number, tokenAddress: st
 }
 
 /**
- * v4 单池精确输入报价：通过 eth_call 模拟 V4Quoter.quoteExactInputSingle，或返回占位报价。
- * 若未配置 V4Quoter 则返回 stub（amountOut = amountIn），便于测试 v4 路由与编码。
+ * v4 单池精确输入报价：eth_call V4Quoter.quoteExactInputSingle。
+ * 无 RPC、未配置 Quoter、调用失败或无法解码时返回 null（无占位 1:1）。
  */
 export async function quoteV4ExactInputSingle(
   chainId: number,
@@ -983,49 +1008,110 @@ export async function quoteV4ExactInputSingle(
   const quoterAddress = getV4QuoterAddress(chainId)
   const { getRpcProviderByChainId } = await import('../utils/rpc.js')
   const provider = getRpcProviderByChainId(chainId)
-  if (!provider) return null
-
-  if (quoterAddress) {
-    try {
-      const { Interface } = await import('@ethersproject/abi')
-      const iface = new Interface([
-        'function quoteExactInputSingle((tuple(address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256 amountOut, uint256 gasEstimate)',
-      ])
-      const params = [
-        [
-          [poolKey.currency0, poolKey.currency1, poolKey.fee, poolKey.tickSpacing, poolKey.hooks],
-          zeroForOne,
-          amountIn,
-          '0x',
-        ],
-      ]
-      const calldata = iface.encodeFunctionData('quoteExactInputSingle', params)
-      const result = await provider.call({
-        to: quoterAddress,
-        data: calldata,
-      })
-      if (result && result !== '0x') {
-        const decoded = iface.decodeFunctionResult('quoteExactInputSingle', result)
-        const amountOut = decoded?.amountOut?.toString() ?? decoded?.[0]?.toString()
-        if (amountOut) return { amountOut }
-      }
-    } catch (err: unknown) {
-      const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
-      if (revertData && typeof revertData === 'string' && revertData.startsWith('0x') && revertData.length > 10) {
-        try {
-          const { defaultAbiCoder } = await import('@ethersproject/abi')
-          const decoded = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(138))
-          if (decoded?.[0] != null) return { amountOut: decoded[0].toString() }
-        } catch {
-          // ignore decode error
-        }
-      }
-      logger.debug('quoteService.blockchain', 'quoteV4ExactInputSingle', 'V4Quoter call failed', {
-        chainId,
-        error: getErrorMessage(err),
-      })
-    }
+  if (!provider || !quoterAddress) {
+    return null
   }
 
-  return { amountOut: amountIn }
+  try {
+    const { Interface } = await import('@ethersproject/abi')
+    const iface = new Interface([
+      'function quoteExactInputSingle((tuple(address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256 amountOut, uint256 gasEstimate)',
+    ])
+    const params = [
+      [
+        [poolKey.currency0, poolKey.currency1, poolKey.fee, poolKey.tickSpacing, poolKey.hooks],
+        zeroForOne,
+        amountIn,
+        '0x',
+      ],
+    ]
+    const calldata = iface.encodeFunctionData('quoteExactInputSingle', params)
+    const result = await provider.call({
+      to: quoterAddress,
+      data: calldata,
+    })
+    if (result && result !== '0x') {
+      const decoded = iface.decodeFunctionResult('quoteExactInputSingle', result)
+      const amountOut = decoded?.amountOut?.toString() ?? decoded?.[0]?.toString()
+      if (amountOut) {return { amountOut }}
+    }
+  } catch (err: unknown) {
+    const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
+    if (revertData && typeof revertData === 'string' && revertData.startsWith('0x') && revertData.length > 10) {
+      try {
+        const { defaultAbiCoder } = await import('@ethersproject/abi')
+        const decoded = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(138))
+        if (decoded?.[0] != null) {return { amountOut: decoded[0].toString() }}
+      } catch {
+        // ignore decode error
+      }
+    }
+    getLogger().debug('quoteService.blockchain', 'quoteV4ExactInputSingle', 'V4Quoter call failed', {
+      chainId,
+      error: getErrorMessage(err),
+    })
+  }
+
+  return null
+}
+
+/**
+ * v4 单池精确输出报价：eth_call V4Quoter.quoteExactOutputSingle。
+ * 无 RPC、未配置 Quoter、调用失败或无法解码时返回 null（无占位 1:1）。
+ */
+export async function quoteV4ExactOutputSingle(
+  chainId: number,
+  poolKey: V4PoolKey,
+  zeroForOne: boolean,
+  amountOut: string
+): Promise<{ amountIn: string } | null> {
+  const { getV4QuoterAddress } = await import('./quoteService.addresses.js')
+  const quoterAddress = getV4QuoterAddress(chainId)
+  const { getRpcProviderByChainId } = await import('../utils/rpc.js')
+  const provider = getRpcProviderByChainId(chainId)
+  if (!provider || !quoterAddress) {
+    return null
+  }
+
+  try {
+    const { Interface } = await import('@ethersproject/abi')
+    const iface = new Interface([
+      'function quoteExactOutputSingle((tuple(address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256 amountIn, uint256 gasEstimate)',
+    ])
+    const params = [
+      [
+        [poolKey.currency0, poolKey.currency1, poolKey.fee, poolKey.tickSpacing, poolKey.hooks],
+        zeroForOne,
+        amountOut,
+        '0x',
+      ],
+    ]
+    const calldata = iface.encodeFunctionData('quoteExactOutputSingle', params)
+    const result = await provider.call({
+      to: quoterAddress,
+      data: calldata,
+    })
+    if (result && result !== '0x') {
+      const decoded = iface.decodeFunctionResult('quoteExactOutputSingle', result)
+      const amountIn = decoded?.amountIn?.toString() ?? decoded?.[0]?.toString()
+      if (amountIn) {return { amountIn }}
+    }
+  } catch (err: unknown) {
+    const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
+    if (revertData && typeof revertData === 'string' && revertData.startsWith('0x') && revertData.length > 10) {
+      try {
+        const { defaultAbiCoder } = await import('@ethersproject/abi')
+        const decoded = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(138))
+        if (decoded?.[0] != null) {return { amountIn: decoded[0].toString() }}
+      } catch {
+        // ignore decode error
+      }
+    }
+    getLogger().debug('quoteService.blockchain', 'quoteV4ExactOutputSingle', 'V4Quoter call failed', {
+      chainId,
+      error: getErrorMessage(err),
+    })
+  }
+
+  return null
 }

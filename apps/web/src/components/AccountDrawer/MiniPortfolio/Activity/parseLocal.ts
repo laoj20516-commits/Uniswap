@@ -37,7 +37,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import i18n from 'uniswap/src/i18n'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
@@ -361,6 +361,18 @@ export async function transactionToActivity(
     const info = details.info
     if (info.type === UniswapTransactionType.Swap) {
       additionalFields = await parseSwap(info as SwapInfoWithExtras, chainId, formatNumber)
+    } else if (
+      info.type === UniswapTransactionType.Approve &&
+      'tokenAddress' in info &&
+      ('approvalAmount' in info || 'amount' in info)
+    ) {
+      const approve = info as { tokenAddress: string; approvalAmount?: string; amount?: string }
+      const amount = approve.approvalAmount ?? approve.amount ?? '0'
+      additionalFields = await parseApproval(
+        { ...info, tokenAddress: approve.tokenAddress, amount },
+        chainId,
+        details.status,
+      )
     } else if (isBridgeTransactionInfo(info)) {
       additionalFields = await parseBridge(
         info,
@@ -445,7 +457,7 @@ export async function transactionToActivity(
 
     return activity
   } catch (error) {
-    logger.warn(
+    getLogger().warn(
       'parseLocal',
       'transactionToActivity',
       `Failed to parse transaction ${details.hash}`,

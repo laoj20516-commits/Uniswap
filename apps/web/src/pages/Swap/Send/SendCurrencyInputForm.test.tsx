@@ -1,4 +1,6 @@
-jest.mock('hooks/Tokens')
+jest.mock('hooks/Tokens', () => ({
+  useCurrencyInfo: jest.fn(),
+}))
 
 import { useCurrencyInfo } from 'hooks/Tokens'
 import SendCurrencyInputForm from 'pages/Swap/Send/SendCurrencyInputForm'
@@ -7,7 +9,8 @@ import { SendContext, SendContextType } from 'state/send/SendContext'
 import { SwapAndLimitContext } from 'state/swap/types'
 import { DAI_INFO } from 'test-utils/constants'
 import { mocked } from 'test-utils/mocked'
-import { render, screen, waitFor } from 'test-utils/render'
+import { screen, waitFor } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 
@@ -78,7 +81,7 @@ describe('SendCurrencyInputform', () => {
   })
 
   it('should render placeholder values', async () => {
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextDefault}>
@@ -94,7 +97,7 @@ describe('SendCurrencyInputform', () => {
   })
 
   it('renders input in fiat correctly', async () => {
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextFiatInput}>
@@ -112,7 +115,7 @@ describe('SendCurrencyInputform', () => {
   })
 
   it('renders input in token amount correctly', async () => {
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextTokenInput}>

@@ -1,4 +1,3 @@
-import Row from 'components/deprecated/Row'
 import { TFunction } from 'i18next'
 import styled from 'lib/styled-components'
 import { Trans, useTranslation } from 'react-i18next'
@@ -8,12 +7,16 @@ import { ClickableStyle } from 'theme/components/styles'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
+import { Flex, styled as tamaguiStyled } from 'ui/src'
 
-const ExpirySection = styled(Row)`
-  width: 100%;
-  padding: 12px 16px;
-  justify-content: space-between;
-`
+const ExpirySection = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  py: '$spacing12',
+  px: '$spacing16',
+})
 
 const LimitExpiryButton = styled.button<{ $selected: boolean }>`
   display: flex;
@@ -54,7 +57,7 @@ export function LimitExpirySection() {
       <ThemedText.SubHeaderSmall>
         <Trans i18nKey="common.expiry" />
       </ThemedText.SubHeaderSmall>
-      <Row justify="flex-end" gap="xs">
+      <Flex row justifyContent="flex-end" gap="$spacing4" alignItems="center">
         {EXPIRY_OPTIONS.map((expiry) => (
           <LimitExpiryButton
             key={expiry}
@@ -77,7 +80,7 @@ export function LimitExpirySection() {
             </ThemedText.LabelSmall>
           </LimitExpiryButton>
         ))}
-      </Row>
+      </Flex>
     </ExpirySection>
   )
 }

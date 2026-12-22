@@ -2,71 +2,16 @@
 
 exports[`PoolDetailsHeader loading skeleton is shown 1`] = `
 <DocumentFragment>
-  .c4 {
-  height: 40px;
-  width: 137px;
-}
-
-.c1 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c2 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
-  justify-content: space-between;
-  -webkit-align-items: 'flex-start';
-  -webkit-box-align: 'flex-start';
-  -ms-flex-align: 'flex-start';
-  align-items: 'flex-start';
-  width: 100%;
-  -webkit-animation: iAjNNh 125ms ease-in;
-  animation: iAjNNh 125ms ease-in;
-  -webkit-animation-duration: 250ms;
-  animation-duration: 250ms;
-}
-
-.c3 {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0"
+      class="sc-bXCLTC fIIwaN"
       data-testid="pdp-header-loading-skeleton"
     >
       <div
-        class="c1 c2"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-gap56"
       >
         <style>
           
@@ -85,7 +30,7 @@ exports[`PoolDetailsHeader loading skeleton is shown 1`] = `
           style="animation-name: shine; animation-duration: 1s; animation-timing-function: linear; animation-iteration-count: infinite;"
         >
           <div
-            class="_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro291586453 _borderTopRightRadius-t-radius-ro291586453 _borderBottomRightRadius-t-radius-ro291586453 _borderBottomLeftRadius-t-radius-ro291586453 _height-t-size-spac100347300 _width-5037 c3"
+            class="_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _width-5037 sc-jsJBEP dhoPxV"
           />
         </div>
         <style>
@@ -105,7 +50,7 @@ exports[`PoolDetailsHeader loading skeleton is shown 1`] = `
           style="animation-name: shine; animation-duration: 1s; animation-timing-function: linear; animation-iteration-count: infinite;"
         >
           <div
-            class="_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro291586453 _borderTopRightRadius-t-radius-ro291586453 _borderBottomRightRadius-t-radius-ro291586453 _borderBottomLeftRadius-t-radius-ro291586453 _height-t-size-spac100347300 _width-5037 c4"
+            class="_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _width-5037 sc-gsFSXq kLNooO"
           />
         </div>
       </div>
@@ -131,10 +76,10 @@ exports[`PoolDetailsHeader renders breadcrumb text correctly 1`] = `
         href="/explore/ethereum"
         style="text-decoration: none;"
       >
-        <span
-          class="font_unset  font_body "
-          data-disable-theme="true"
-          style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; font-family: Basel, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; word-wrap: break-word; display: flex; align-items: center; text-decoration: none; color: rgba(19, 19, 19, 0.63); font-size: 16px; line-height: 20.8px; font-weight: 485;"
+        <div
+          class="css-text-146c3p1"
+          dir="auto"
+          style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; font-family: Basel,-apple-system,system-ui,BlinkMacSystemFont,\\"Segoe UI\\",Roboto,Helvetica,Arial,sans-serif; word-wrap: break-word; font-size: 16px; line-height: 20.8px; font-weight: 485; display: flex; align-items: center; text-decoration: none; color: rgba(19, 19, 19, 0.63);"
         >
           Explore 
           <svg
@@ -152,16 +97,16 @@ exports[`PoolDetailsHeader renders breadcrumb text correctly 1`] = `
               points="9 18 15 12 9 6"
             />
           </svg>
-        </span>
+        </div>
       </a>
       <a
         href="/explore/pools/ethereum"
         style="text-decoration: none;"
       >
-        <span
-          class="font_unset  font_body "
-          data-disable-theme="true"
-          style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; font-family: Basel, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; word-wrap: break-word; display: flex; align-items: center; text-decoration: none; color: rgba(19, 19, 19, 0.63); font-size: 16px; line-height: 20.8px; font-weight: 485;"
+        <div
+          class="css-text-146c3p1"
+          dir="auto"
+          style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; font-family: Basel,-apple-system,system-ui,BlinkMacSystemFont,\\"Segoe UI\\",Roboto,Helvetica,Arial,sans-serif; word-wrap: break-word; font-size: 16px; line-height: 20.8px; font-weight: 485; display: flex; align-items: center; text-decoration: none; color: rgba(19, 19, 19, 0.63);"
         >
           Pools 
           <svg
@@ -179,7 +124,7 @@ exports[`PoolDetailsHeader renders breadcrumb text correctly 1`] = `
               points="9 18 15 12 9 6"
             />
           </svg>
-        </span>
+        </div>
       </a>
       <div
         aria-current="page"
@@ -192,12 +137,16 @@ exports[`PoolDetailsHeader renders breadcrumb text correctly 1`] = `
         >
           USDC / WETH
         </h1>
-         
         <div
           class="_color-_platformweb_neutral2 _whiteSpace-_platformweb_nowrap _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-10px _cursor-pointer"
           data-testid="breadcrumb-token-address"
         >
-          0x88e6...5640
+          <span
+            class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-14px _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-500"
+            data-disable-theme="true"
+          >
+            0x88e6...5640
+          </span>
         </div>
       </div>
     </div>
@@ -210,240 +159,15 @@ exports[`PoolDetailsHeader renders breadcrumb text correctly 1`] = `
 
 exports[`PoolDetailsHeader renders header text correctly 1`] = `
 <DocumentFragment>
-  .c14 {
-  display: inline-block;
-  height: inherit;
-}
-
-.c2 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c13 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c15 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  padding: 8px;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 485;
-  gap: 12px;
-  height: 40px;
-  color: #131313;
-  cursor: pointer;
-}
-
-.c15:hover {
-  background-color: #98A1C01a;
-}
-
-.c5 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-}
-
-.c9 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c6 {
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: end;
-  -webkit-justify-content: flex-end;
-  -ms-flex-pack: end;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.c10 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c12 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-.c7 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-  color: #FF37C7;
-  stroke: #FF37C7;
-  font-weight: 500;
-}
-
-.c7:hover {
-  opacity: 0.6;
-}
-
-.c7:active {
-  opacity: 0.4;
-}
-
-.c8:hover {
-  opacity: 1;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
-  justify-content: space-between;
-  -webkit-align-items: 'flex-start';
-  -webkit-box-align: 'flex-start';
-  -ms-flex-align: 'flex-start';
-  align-items: 'flex-start';
-  width: 100%;
-  -webkit-animation: iAjNNh 125ms ease-in;
-  animation: iAjNNh 125ms ease-in;
-  -webkit-animation-duration: 250ms;
-  animation-duration: 250ms;
-}
-
-.c1 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: row;
-  -ms-flex-direction: row;
-  flex-direction: row;
-  gap: 12px;
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c3 {
-  font-size: 24px !important;
-}
-
-.c11 {
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  gap: 12px;
-  padding: 10px 8px;
-  border-radius: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.c11:hover {
-  background: rgba(34,34,34,0.05);
-}
-
-.c4 {
-  color: #131313;
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-}
-
-.c4:hover {
-  opacity: 0.6;
-}
-
-.c4:active {
-  opacity: 0.4;
-}
-
-@media screen and (max-width:640px) {
-  .c3 {
-    font-size: 18px !important;
-    line-height: 24px !important;
-  }
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0"
+      class="sc-bXCLTC fIIwaN"
     >
       <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa1360334080 _alignItems-center _width-10037"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center _width-10037"
       >
         <div
           class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-30px _width-30px"
@@ -504,23 +228,23 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
             class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241 _alignItems-center _width-10037"
           >
             <div
-              class="c1"
+              class="sc-eeDRCY isfyyD"
             >
               <div
                 class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
               >
                 <div
-                  class="c2 c3 css-4kpdx7"
+                  class="sc-jEACwC hSAfRE sc-koXPp clLbMZ css-4kpdx7"
                 >
                   <a
-                    class="c4"
+                    class="sc-bmzYkS kpGsIO"
                     href="/explore/tokens/ethereum/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
                   >
                     USDC
                   </a>
                    / 
                   <a
-                    class="c4"
+                    class="sc-bmzYkS kpGsIO"
                     href="/explore/tokens/ethereum/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
                   >
                     WETH
@@ -531,21 +255,21 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                 class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-gap52 _alignItems-center"
               >
                 <span
-                  class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _pt-2px _pb-2px _pr-6px _pl-6px _backgroundColor-surface2 _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _borderTopLeftRadius-4px _borderBottomLeftRadius-4px"
+                  class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _pt-2px _pb-2px _pr-6px _pl-6px _backgroundColor-surface2 _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _borderTopLeftRadius-4px _borderBottomLeftRadius-4px"
                   data-disable-theme="true"
                 />
                 <span
-                  class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _pt-2px _pb-2px _pr-6px _pl-6px _backgroundColor-surface2 _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _borderTopRightRadius-4px _borderBottomRightRadius-4px"
+                  class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _pt-2px _pb-2px _pr-6px _pl-6px _backgroundColor-surface2 _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _borderTopRightRadius-4px _borderBottomRightRadius-4px"
                   data-disable-theme="true"
                 >
                   0.05%
                 </span>
               </div>
               <div
-                class=" is_TouchableArea  t_group_true"
+                class="is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--6 _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _backgroundColor-transparent _cursor-pointer t_group_true"
                 data-testid="toggle-tokens-reverse-arrows"
                 role="button"
-                style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; outline-color: rgba(0, 0, 0, 0); cursor: pointer; text-decoration: none; transition-duration: 0.2s; text-decoration-line: none; transform: scale(1); transition: 100ms;"
+                style="transition: 100ms"
                 tabindex="0"
               >
                 <div
@@ -554,8 +278,7 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
               </div>
             </div>
             <div
-              class="c5 c6"
-              width="max-content"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _justifyContent-flex-end _alignItems-center _gap-t-space-gap56"
             >
               <span
                 class="font_unset _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-pre-wrap _position-absolute _width-1px _height-1px _mt--1px _mr--1px _mb--1px _ml--1px _zIndex--10000 _overflowX-hidden _overflowY-hidden _opacity-1e-8 _pointerEvents-none"
@@ -563,22 +286,22 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                 <div
                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                 >
-                  <span
-                    class="font_unset  font_body "
-                    data-disable-theme="true"
-                    style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; color: rgb(19, 19, 19); font-family: Basel, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; word-wrap: break-word; font-size: 16px; line-height: 20.8px; font-weight: 485; display: flex; flex-direction: column; background-color: rgb(255, 255, 255); border-top-width: 0.5px; border-right-width: 0.5px; border-bottom-width: 0.5px; border-left-width: 0.5px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: rgba(34,34,34,0.05); border-right-color: rgba(34,34,34,0.05); border-bottom-color: rgba(34,34,34,0.05); border-left-color: rgba(34,34,34,0.05); border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; padding: 8px 8px 8px 8px; z-index: 1000; min-width: 235px; box-shadow: 0px 6px 12px -3px #1313130a, 0px 2px 5px -2px #13131308; right: 0px; top: calc(100% + 10px); opacity: 0; transform: translateY(-20px);"
+                  <div
+                    class="css-text-146c3p1"
+                    dir="auto"
+                    style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; font-family: Basel,-apple-system,system-ui,BlinkMacSystemFont,\\"Segoe UI\\",Roboto,Helvetica,Arial,sans-serif; word-wrap: break-word; font-size: 16px; line-height: 20.8px; font-weight: 485; display: flex; flex-direction: column; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; padding: 8px 8px 8px 8px; z-index: 1000; min-width: 235px; box-shadow: 0px 6px 12px -3px rgba(19, 19, 19, 0.04), 0px 2px 5px -2px rgba(19, 19, 19, 0.03); right: 0px; top: calc(100% + 10px); color: rgb(19, 19, 19); background-color: rgb(255, 255, 255); border-top-width: 0.5px; border-right-width: 0.5px; border-bottom-width: 0.5px; border-left-width: 0.5px; border-top-color: rgba(34,34,34,0.05); border-right-color: rgba(34,34,34,0.05); border-bottom-color: rgba(34,34,34,0.05); border-left-color: rgba(34,34,34,0.05); border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; opacity: 1; transform: translateY(0px);"
                   >
                     <a
-                      class="c7 c8"
+                      class="sc-fHjqPf lmKeOo sc-hmdomO deQICy"
                       href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
                       rel="noopener noreferrer"
                       target="_blank"
                     >
                       <div
-                        class="c9 c10 c11"
+                        class="_textDecoration-_platformweb_none _backgroundColor-0hover-surface3 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _cursor-pointer _gap-t-space-gap1569 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash]"
                       >
                         <div
-                          class="c9 c12"
+                          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-gap56"
                         >
                           <div
                             class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-24px _width-24px"
@@ -633,12 +356,12 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                             </div>
                           </div>
                           <div
-                            class="c2 css-1urox24"
+                            class="sc-jEACwC hSAfRE css-1urox24"
                           >
                             Pool
                           </div>
                           <div
-                            class="c13 css-1urox24"
+                            class="sc-jEACwC gzpICZ css-1urox24"
                           >
                             0x88e6...5640
                           </div>
@@ -670,16 +393,16 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                       </div>
                     </a>
                     <a
-                      class="c7 c8"
+                      class="sc-fHjqPf lmKeOo sc-hmdomO deQICy"
                       href="https://etherscan.io/token/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
                       rel="noopener noreferrer"
                       target="_blank"
                     >
                       <div
-                        class="c9 c10 c11"
+                        class="_textDecoration-_platformweb_none _backgroundColor-0hover-surface3 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _cursor-pointer _gap-t-space-gap1569 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash]"
                       >
                         <div
-                          class="c9 c12"
+                          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-gap56"
                         >
                           <div
                             class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-24px _justifyContent-center _pointerEvents-auto _width-24px _position-relative"
@@ -694,19 +417,19 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                             >
                               <img
                                 height="24"
-                                src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
+                                src="https://example.com/logo.png"
                                 style="object-fit: contain; border-radius: 12px; z-index: 1;"
                                 width="24"
                               />
                             </div>
                           </div>
                           <div
-                            class="c2 css-1urox24"
+                            class="sc-jEACwC hSAfRE css-1urox24"
                           >
                             USDC
                           </div>
                           <div
-                            class="c13 css-1urox24"
+                            class="sc-jEACwC gzpICZ css-1urox24"
                           >
                             0xA0b8...eB48
                           </div>
@@ -738,16 +461,16 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                       </div>
                     </a>
                     <a
-                      class="c7 c8"
+                      class="sc-fHjqPf lmKeOo sc-hmdomO deQICy"
                       href="https://etherscan.io/token/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
                       rel="noopener noreferrer"
                       target="_blank"
                     >
                       <div
-                        class="c9 c10 c11"
+                        class="_textDecoration-_platformweb_none _backgroundColor-0hover-surface3 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _cursor-pointer _gap-t-space-gap1569 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash]"
                       >
                         <div
-                          class="c9 c12"
+                          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-gap56"
                         >
                           <div
                             class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-24px _justifyContent-center _pointerEvents-auto _width-24px _position-relative"
@@ -762,19 +485,19 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                             >
                               <img
                                 height="24"
-                                src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                                src="https://example.com/logo.png"
                                 style="object-fit: contain; border-radius: 12px; z-index: 1;"
                                 width="24"
                               />
                             </div>
                           </div>
                           <div
-                            class="c2 css-1urox24"
+                            class="sc-jEACwC hSAfRE css-1urox24"
                           >
                             WETH
                           </div>
                           <div
-                            class="c13 css-1urox24"
+                            class="sc-jEACwC gzpICZ css-1urox24"
                           >
                             0xC02a...6Cc2
                           </div>
@@ -805,25 +528,25 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                         </svg>
                       </div>
                     </a>
-                  </span>
+                  </div>
                 </div>
               </span>
               <div
                 style="width: 100%;"
               >
                 <span
-                  class="font_body _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-bo3548 _display-inline-flex _justifyContent-center _alignItems-center _position-relative _borderTopWidth-t-space-non101 _borderRightWidth-t-space-non101 _borderBottomWidth-t-space-non101 _borderLeftWidth-t-space-non101 _textAlign-left _width-10037 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
+                  class="font_body _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _display-inline-flex _justifyContent-center _alignItems-center _position-relative _borderTopWidth-t-space-non[tamagui-token-hash] _borderRightWidth-t-space-non[tamagui-token-hash] _borderBottomWidth-t-space-non[tamagui-token-hash] _borderLeftWidth-t-space-non[tamagui-token-hash] _textAlign-left _width-10037 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
                   data-disable-theme="true"
                 >
                   <div
-                    class="c14"
+                    class="sc-gEvEer iiJIDl"
                     style="width: 100%;"
                   >
                     <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                     >
                       <span
-                        class="font_body _cursor-0hover-pointer _backgroundColor-0hover-surface2Hov3121676 _backgroundColor-0focus-surface1Hov3121676 _textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0active-0--6 _boxSizing-border-box _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-24px _fontWeight-f-weight-bo3548 _flexDirection-row _height-10037 _backgroundColor-surface1 _mt-0px _mr-0px _mb-0px _ml-0px _pt-t-space-spa94665593 _pr-t-space-spa1360334080 _pb-t-space-spa94665593 _pl-t-space-spa1360334080 _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _whiteSpace-nowrap _display-flex _alignItems-center _justifyContent-flex-start _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px _borderTopWidth-0px _borderRightWidth-0px _borderBottomWidth-0px _borderLeftWidth-0px _width-maxContent _cursor-pointer"
+                        class="font_body _cursor-0hover-pointer _backgroundColor-0hover-surface2Hov[tamagui-token-hash] _backgroundColor-0focus-surface1Hov[tamagui-token-hash] _textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0active-0--6 _boxSizing-border-box _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-24px _fontWeight-f-weight-[tamagui-f-token] _flexDirection-row _height-10037 _backgroundColor-surface1 _mt-0px _mr-0px _mb-0px _ml-0px _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _whiteSpace-nowrap _display-flex _alignItems-center _justifyContent-flex-start _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px _borderTopWidth-0px _borderRightWidth-0px _borderBottomWidth-0px _borderLeftWidth-0px _width-maxContent _cursor-pointer"
                         data-disable-theme="true"
                         style="transition: 100ms;"
                       >
@@ -859,13 +582,13 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                 <div
                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                 >
-                  <span
-                    class="font_unset  font_body "
-                    data-disable-theme="true"
-                    style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; color: rgb(19, 19, 19); font-family: Basel, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; word-wrap: break-word; font-size: 16px; line-height: 20.8px; font-weight: 485; display: flex; flex-direction: column; min-width: 150px; background-color: rgb(255, 255, 255); border-top-width: 0.5px; border-right-width: 0.5px; border-bottom-width: 0.5px; border-left-width: 0.5px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: rgba(34,34,34,0.05); border-right-color: rgba(34,34,34,0.05); border-bottom-color: rgba(34,34,34,0.05); border-left-color: rgba(34,34,34,0.05); border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; padding: 8px 8px 8px 8px; z-index: 1000; width: 200px; box-shadow: 0px 6px 12px -3px #1313130a, 0px 2px 5px -2px #13131308; right: 0px; top: calc(100% + 10px); opacity: 0; transform: translateY(-20px);"
+                  <div
+                    class="css-text-146c3p1"
+                    dir="auto"
+                    style="box-sizing: border-box; white-space: pre-wrap; margin: 0px 0px 0px 0px; font-family: Basel,-apple-system,system-ui,BlinkMacSystemFont,\\"Segoe UI\\",Roboto,Helvetica,Arial,sans-serif; word-wrap: break-word; font-size: 16px; line-height: 20.8px; font-weight: 485; display: flex; flex-direction: column; min-width: 150px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; padding: 8px 8px 8px 8px; z-index: 1000; width: 200px; box-shadow: 0px 6px 12px -3px rgba(19, 19, 19, 0.04), 0px 2px 5px -2px rgba(19, 19, 19, 0.03); right: 0px; top: calc(100% + 10px); color: rgb(19, 19, 19); background-color: rgb(255, 255, 255); border-top-width: 0.5px; border-right-width: 0.5px; border-bottom-width: 0.5px; border-left-width: 0.5px; border-top-color: rgba(34,34,34,0.05); border-right-color: rgba(34,34,34,0.05); border-bottom-color: rgba(34,34,34,0.05); border-left-color: rgba(34,34,34,0.05); border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; opacity: 1; transform: translateY(0px);"
                   >
                     <div
-                      class="c15"
+                      class="sc-ikkxIA iFceuV"
                     >
                       <svg
                         fill="none"
@@ -886,14 +609,14 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                         />
                       </svg>
                       <span
-                        class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-bo3548"
+                        class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
                         data-disable-theme="true"
                       >
                         Copy link
                       </span>
                     </div>
                     <div
-                      class="c15"
+                      class="sc-ikkxIA iFceuV"
                     >
                       <svg
                         fill="#131313"
@@ -909,31 +632,31 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                         />
                       </svg>
                       <span
-                        class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-bo3548"
+                        class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
                         data-disable-theme="true"
                       >
                         Share to Twitter
                       </span>
                     </div>
-                  </span>
+                  </div>
                 </div>
               </span>
               <div
                 style="width: 100%;"
               >
                 <span
-                  class="font_body _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-bo3548 _display-inline-flex _justifyContent-center _alignItems-center _position-relative _borderTopWidth-t-space-non101 _borderRightWidth-t-space-non101 _borderBottomWidth-t-space-non101 _borderLeftWidth-t-space-non101 _textAlign-left _width-10037 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
+                  class="font_body _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _display-inline-flex _justifyContent-center _alignItems-center _position-relative _borderTopWidth-t-space-non[tamagui-token-hash] _borderRightWidth-t-space-non[tamagui-token-hash] _borderBottomWidth-t-space-non[tamagui-token-hash] _borderLeftWidth-t-space-non[tamagui-token-hash] _textAlign-left _width-10037 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
                   data-disable-theme="true"
                 >
                   <div
-                    class="c14"
+                    class="sc-gEvEer iiJIDl"
                     style="width: 100%;"
                   >
                     <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
                     >
                       <span
-                        class="font_body _cursor-0hover-pointer _backgroundColor-0hover-surface2Hov3121676 _backgroundColor-0focus-surface1Hov3121676 _textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0active-0--6 _boxSizing-border-box _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-24px _fontWeight-f-weight-bo3548 _flexDirection-row _height-10037 _backgroundColor-surface1 _mt-0px _mr-0px _mb-0px _ml-0px _pt-t-space-spa94665593 _pr-t-space-spa1360334080 _pb-t-space-spa94665593 _pl-t-space-spa1360334080 _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _whiteSpace-nowrap _display-flex _alignItems-center _justifyContent-flex-start _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px _borderTopWidth-0px _borderRightWidth-0px _borderBottomWidth-0px _borderLeftWidth-0px _width-maxContent _cursor-pointer"
+                        class="font_body _cursor-0hover-pointer _backgroundColor-0hover-surface2Hov[tamagui-token-hash] _backgroundColor-0focus-surface1Hov[tamagui-token-hash] _textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0active-0--6 _boxSizing-border-box _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-24px _fontWeight-f-weight-[tamagui-f-token] _flexDirection-row _height-10037 _backgroundColor-surface1 _mt-0px _mr-0px _mb-0px _ml-0px _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _whiteSpace-nowrap _display-flex _alignItems-center _justifyContent-flex-start _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px _borderTopWidth-0px _borderRightWidth-0px _borderBottomWidth-0px _borderLeftWidth-0px _width-maxContent _cursor-pointer"
                         data-disable-theme="true"
                         style="transition: 100ms;"
                       >

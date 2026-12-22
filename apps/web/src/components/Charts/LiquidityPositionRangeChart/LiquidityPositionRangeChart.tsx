@@ -21,6 +21,10 @@ import { PriceChartType, formatTickMarks } from 'components/Charts/utils'
 import ErrorBoundary from 'components/ErrorBoundary'
 import { DataQuality } from 'components/Tokens/TokenDetails/ChartSection/util'
 import { ZERO_ADDRESS } from 'constants/misc'
+import {
+  GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
+  GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+} from 'graphql/poolChartQueryConstants'
 import { usePoolPriceChartData } from 'hooks/usePoolPriceChartData'
 import { CrosshairMode, ISeriesApi, LineStyle, LineType, UTCTimestamp } from 'lightweight-charts'
 import { CreatePositionInfo, PriceRangeInfo } from 'pages/Pool/Positions/create/types'
@@ -39,10 +43,9 @@ import { zIndexes } from 'ui/src/theme/zIndexes'
 import { HistoryDuration } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { DEFAULT_LOCALE, Locale } from 'uniswap/src/features/language/constants'
 import useResizeObserver from 'use-resize-observer'
-// Not using the formatters in a react context, so we need to import the formatter directly.
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { formatNumber } from 'utilities/src/format/localeBased'
+import { formatNumber } from 'utils/formatNumbers'
 import { isMobileWeb } from 'utilities/src/platform'
 
 export const CHART_HEIGHT = 52
@@ -162,7 +165,7 @@ export class LPPriceChartModel extends ChartModel<PriceChartData> {
       handleScale: false,
       localization: {
         priceFormatter: (priceValue: number) => {
-          const currentLocale = window.navigator.languages[0]
+          const currentLocale = (window.navigator.languages[0] ?? DEFAULT_LOCALE) as Locale
           const formatted = formatNumber({ input: priceValue, locale: currentLocale })
           return formatted
         },
@@ -455,7 +458,8 @@ function LiquidityPositionRangeChart({
   const chainInfo = getChainInfo(chainId)
   const variables = poolAddressOrId
     ? {
-        addressOrId: poolAddressOrId,
+        poolId: isV4 ? poolAddressOrId : GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+        poolAddress: isV4 ? GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS : poolAddressOrId,
         chain: chainInfo.backendChain.chain,
         duration: duration ?? HistoryDuration.Month,
         isV4,

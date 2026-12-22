@@ -4,6 +4,8 @@
  *
  * - x-uni-address: 钱包地址（viem Address）
  * - x-uni-timestamp: 时间戳（数字，毫秒）
+ *
+ * 通用环境变量布尔解析见 `backend/src/services/config/parseServiceEnvBool.ts`（与本模块无关）。
  */
 
 import type { Address } from 'viem'

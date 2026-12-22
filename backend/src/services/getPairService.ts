@@ -12,7 +12,7 @@
  * Only V2 is correct: GetPair returns Pair (reserve0/reserve1); V3/V4 use GetPool/Pool.
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { GetPairConfig, loadGetPairConfig } from './config/getPairConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, clearExpiredEntries } from '../graphql/utils/graphQLcache.js'
@@ -110,20 +110,20 @@ function validateRequest(
  */
 function setPairProperties(pair: Pair, properties: PairAccessibleProperties): void {
   const pairAny = pair as unknown as PairAccessibleProperties
-  if (properties.address !== undefined) pairAny.address = properties.address
-  if (properties.token0 !== undefined) pairAny.token0 = properties.token0
-  if (properties.token1 !== undefined) pairAny.token1 = properties.token1
-  if (properties.reserve0 !== undefined) pairAny.reserve0 = properties.reserve0
-  if (properties.reserve1 !== undefined) pairAny.reserve1 = properties.reserve1
-  if (properties.reserveUSD !== undefined) pairAny.reserveUSD = properties.reserveUSD
-  if (properties.reserveETH !== undefined) pairAny.reserveETH = properties.reserveETH
-  if (properties.volumeUSD !== undefined) pairAny.volumeUSD = properties.volumeUSD
-  if (properties.txCount !== undefined) pairAny.txCount = properties.txCount
-  if (properties.token0Price !== undefined) pairAny.token0Price = properties.token0Price
-  if (properties.token1Price !== undefined) pairAny.token1Price = properties.token1Price
-  if (properties.createdAtTimestamp !== undefined) pairAny.createdAtTimestamp = properties.createdAtTimestamp
-  if (properties.createdAtBlockNumber !== undefined) pairAny.createdAtBlockNumber = properties.createdAtBlockNumber
-  if (properties.totalSupply !== undefined) pairAny.totalSupply = properties.totalSupply
+  if (properties.address !== undefined) {pairAny.address = properties.address}
+  if (properties.token0 !== undefined) {pairAny.token0 = properties.token0}
+  if (properties.token1 !== undefined) {pairAny.token1 = properties.token1}
+  if (properties.reserve0 !== undefined) {pairAny.reserve0 = properties.reserve0}
+  if (properties.reserve1 !== undefined) {pairAny.reserve1 = properties.reserve1}
+  if (properties.reserveUSD !== undefined) {pairAny.reserveUSD = properties.reserveUSD}
+  if (properties.reserveETH !== undefined) {pairAny.reserveETH = properties.reserveETH}
+  if (properties.volumeUSD !== undefined) {pairAny.volumeUSD = properties.volumeUSD}
+  if (properties.txCount !== undefined) {pairAny.txCount = properties.txCount}
+  if (properties.token0Price !== undefined) {pairAny.token0Price = properties.token0Price}
+  if (properties.token1Price !== undefined) {pairAny.token1Price = properties.token1Price}
+  if (properties.createdAtTimestamp !== undefined) {pairAny.createdAtTimestamp = properties.createdAtTimestamp}
+  if (properties.createdAtBlockNumber !== undefined) {pairAny.createdAtBlockNumber = properties.createdAtBlockNumber}
+  if (properties.totalSupply !== undefined) {pairAny.totalSupply = properties.totalSupply}
 }
 
 /**
@@ -162,7 +162,7 @@ function convertLocalPoolToPair(pool: LocalPoolDataSource, chainId: number): Pai
 
     // Validate chainId consistency for data integrity
     if (pool.chainId !== undefined && pool.chainId !== chainId) {
-      logger.warn('GetPair: chainId mismatch between request and pool data', {
+      getLogger().warn('GetPair: chainId mismatch between request and pool data', {
         poolId: pool.id,
         requestedChainId: chainId,
         poolChainId: pool.chainId,
@@ -171,7 +171,7 @@ function convertLocalPoolToPair(pool: LocalPoolDataSource, chainId: number): Pai
     }
 
     if (!pool.token0 || !pool.token1) {
-      logger.warn('GetPair: Local pool missing token0 or token1', {
+      getLogger().warn('GetPair: Local pool missing token0 or token1', {
         poolId: pool.id,
         chainId,
       })
@@ -221,7 +221,7 @@ function convertLocalPoolToPair(pool: LocalPoolDataSource, chainId: number): Pai
 
     return pair
   } catch (error) {
-    logger.error('GetPair: Error converting local pool to Pair', {
+    getLogger().error('GetPair: Error converting local pool to Pair', {
       error: error instanceof Error ? error.message : String(error),
       poolId: pool.id,
       chainId,
@@ -247,7 +247,7 @@ function validatePair(pair: Pair | null, config: GetPairConfig): boolean {
 
   // Basic validation: address, token0, and token1 must be present
   if (!properties.address || !properties.token0 || !properties.token1) {
-    logger.warn('GetPair: Pair validation failed - missing required fields', {
+    getLogger().warn('GetPair: Pair validation failed - missing required fields', {
       hasAddress: !!properties.address,
       hasToken0: !!properties.token0,
       hasToken1: !!properties.token1,
@@ -258,7 +258,7 @@ function validatePair(pair: Pair | null, config: GetPairConfig): boolean {
   // Validate address format (should be valid Ethereum address)
   const addressRegex = /^0x[a-fA-F0-9]{40}$/
   if (!addressRegex.test(properties.address)) {
-    logger.warn('GetPair: Pair validation failed - invalid address format', {
+    getLogger().warn('GetPair: Pair validation failed - invalid address format', {
       address: properties.address,
     })
     return false
@@ -266,7 +266,7 @@ function validatePair(pair: Pair | null, config: GetPairConfig): boolean {
 
   // Validate token addresses
   if (!addressRegex.test(properties.token0) || !addressRegex.test(properties.token1)) {
-    logger.warn('GetPair: Pair validation failed - invalid token address format', {
+    getLogger().warn('GetPair: Pair validation failed - invalid token address format', {
       token0: properties.token0,
       token1: properties.token1,
     })
@@ -305,7 +305,7 @@ export async function getPair(
       const cached = getCached<GetPairResponse>(cacheKey)
       if (cached) {
         if (config.enableDetailedLogging) {
-          logger.debug('GetPair: Cache HIT', {
+          getLogger().debug('GetPair: Cache HIT', {
             cacheKey,
             chainId,
             pairAddress,
@@ -316,7 +316,7 @@ export async function getPair(
     }
 
     if (config.enableDetailedLogging) {
-      logger.debug('GetPair: Cache MISS, fetching pair', {
+      getLogger().debug('GetPair: Cache MISS, fetching pair', {
         cacheKey,
         chainId,
         pairAddress,
@@ -333,7 +333,7 @@ export async function getPair(
         if (convertedPair && validatePair(convertedPair, config)) {
           pair = convertedPair
           if (config.enableDetailedLogging) {
-            logger.debug('GetPair: Found pair in local data', {
+            getLogger().debug('GetPair: Found pair in local data', {
               chainId,
               pairAddress: localPool.address || localPool.id,
               token0Address: localPool.token0?.address,
@@ -341,13 +341,13 @@ export async function getPair(
             })
           }
         } else if (config.enableDetailedLogging) {
-          logger.warn('GetPair: Pair validation failed for local data', {
+          getLogger().warn('GetPair: Pair validation failed for local data', {
             chainId,
             poolId: localPool.id,
           })
         }
       } else if (config.enableDetailedLogging) {
-        logger.debug('GetPair: Pair not found in local data', {
+        getLogger().debug('GetPair: Pair not found in local data', {
           chainId,
           pairAddress,
         })
@@ -361,7 +361,7 @@ export async function getPair(
 
       if (config.enableDetailedLogging) {
         const pairProps = getPairProperties(pair)
-        logger.info('GetPair: Successfully retrieved pair', {
+        getLogger().info('GetPair: Successfully retrieved pair', {
           chainId,
           pairAddress: pairProps.address,
           token0Address: pairProps.token0,
@@ -372,7 +372,7 @@ export async function getPair(
       }
     } else {
       if (config.enableDetailedLogging) {
-        logger.warn('GetPair: Pair not found', {
+        getLogger().warn('GetPair: Pair not found', {
           chainId,
           pairAddress,
         })
@@ -383,7 +383,7 @@ export async function getPair(
     if (config.enableCache && pair) {
       setCached(cacheKey, response, getGetPairTTLMs())
       if (config.enableDetailedLogging) {
-        logger.debug('GetPair: Cached result', {
+        getLogger().debug('GetPair: Cached result', {
           cacheKey,
           chainId,
           pairAddress,
@@ -394,7 +394,7 @@ export async function getPair(
 
     return response
   } catch (error) {
-    logger.error('Error in getPair:', error)
+    getLogger().error('Error in getPair:', error)
     throw error
   }
 }
@@ -410,7 +410,7 @@ export function cleanupGetPairCache(): void {
   // 使用通用的过期清理函数，按各自 TTL 清理所有已过期条目（包含 GetPair）
   clearExpiredEntries()
   if (effectiveConfig.enableDetailedLogging) {
-    logger.debug('GetPair: Performed cache cleanup using unified cache system')
+    getLogger().debug('GetPair: Performed cache cleanup using unified cache system')
   }
 }
 

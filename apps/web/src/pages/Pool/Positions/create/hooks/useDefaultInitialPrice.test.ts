@@ -1,7 +1,7 @@
 import { CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import JSBI from 'jsbi'
 import { useDefaultInitialPrice } from 'pages/Pool/Positions/create/hooks/useDefaultInitialPrice'
-import { renderHook } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { PositionField } from 'types/position'
 import { PollingInterval } from 'uniswap/src/constants/misc'
 import { USDC } from 'uniswap/src/constants/tokens'
@@ -19,7 +19,7 @@ describe('useDefaultInitialPrice', () => {
     jest.clearAllMocks()
   })
 
-  it('should call useTrade with correct parameters', () => {
+  it('should call useTrade with correct parameters', async () => {
     useTradeMock.mockReturnValue({
       trade: null,
       isLoading: false,
@@ -34,7 +34,7 @@ describe('useDefaultInitialPrice', () => {
       [PositionField.TOKEN1]: ETH,
     }
 
-    renderHook(() => useDefaultInitialPrice({ currencies }))
+    await renderHookAndFlush(() => useDefaultInitialPrice({ currencies }))
 
     expect(useTrade).toHaveBeenNthCalledWith(1, {
       amountSpecified: CurrencyAmount.fromRawAmount(
@@ -48,7 +48,7 @@ describe('useDefaultInitialPrice', () => {
     })
   })
 
-  it('should return undefined when useTrade returns an error', () => {
+  it('should return undefined when useTrade returns an error', async () => {
     useTradeMock.mockReturnValue({
       trade: null,
       isLoading: false,
@@ -63,12 +63,12 @@ describe('useDefaultInitialPrice', () => {
       [PositionField.TOKEN1]: ETH,
     }
 
-    const { result } = renderHook(() => useDefaultInitialPrice({ currencies }))
+    const { result } = await renderHookAndFlush(() => useDefaultInitialPrice({ currencies }))
 
     expect(result.current).toEqual({ price: undefined, isLoading: false })
   })
 
-  it('should return isLoading true when useTrade is loading', () => {
+  it('should return isLoading true when useTrade is loading', async () => {
     useTradeMock.mockReturnValue({
       trade: null,
       isLoading: true,
@@ -83,12 +83,12 @@ describe('useDefaultInitialPrice', () => {
       [PositionField.TOKEN1]: ETH,
     }
 
-    const { result } = renderHook(() => useDefaultInitialPrice({ currencies }))
+    const { result } = await renderHookAndFlush(() => useDefaultInitialPrice({ currencies }))
 
     expect(result.current).toEqual({ price: undefined, isLoading: true })
   })
 
-  it('should return price when useTrade returns a trade', () => {
+  it('should return price when useTrade returns a trade', async () => {
     useTradeMock.mockReturnValue({
       trade: {
         inputAmount: CurrencyAmount.fromRawAmount(ETH, JSBI.BigInt(1 * 10 ** ETH.decimals)),
@@ -106,7 +106,7 @@ describe('useDefaultInitialPrice', () => {
       [PositionField.TOKEN1]: USDC,
     }
 
-    const { result } = renderHook(() => useDefaultInitialPrice({ currencies }))
+    const { result } = await renderHookAndFlush(() => useDefaultInitialPrice({ currencies }))
 
     expect(result.current.price?.toSignificant(8)).toEqual('2000')
     expect(result.current.price?.invert()?.toSignificant(8)).toEqual('0.0005')

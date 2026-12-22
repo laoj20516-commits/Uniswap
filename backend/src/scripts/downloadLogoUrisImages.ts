@@ -13,7 +13,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain, downloadFromAlternativeSource } from './downloadTokenLogos.js'
 import { parseSafe } from '../types/scalars.js'
@@ -51,7 +51,7 @@ function loadJsonFile(filename: string): Record<string, string> {
           return result
         }
       } catch (e) {
-        logger.warn('downloadLogoUrisImages: Failed to load', { filePath, error: String(e) })
+        getLogger().warn('downloadLogoUrisImages: Failed to load', { filePath, error: String(e) })
       }
     }
   }
@@ -129,11 +129,11 @@ function getUniswapAssetsLogoUrl(chainId: number, address: string): string | nul
     1301: 'monad-testnet',
   }
   const slug = chainSlug[chainId]
-  if (!slug) return null
+  if (!slug) {return null}
   if (chainId === 101) {
     return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/solana/assets/${address}/logo.png`
   }
-  if (!address.startsWith('0x')) return null
+  if (!address.startsWith('0x')) {return null}
   return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${slug}/assets/${address.toLowerCase()}/logo.png`
 }
 
@@ -146,7 +146,7 @@ function getSavePathForUrl(logoUrl: string): string {
 /** 检查 URL 对应的本地文件是否存在（支持多种扩展名） */
 function hasLocalFileForUrl(logoUrl: string): boolean {
   const basePath = urlToLocalPath(logoUrl, WEB_DATA_DIR)
-  if (!basePath) return false
+  if (!basePath) {return false}
   const baseWithoutExt = basePath.replace(/\.(png|jpg|jpeg|svg|webp)$/i, '')
   const exts = ['png', 'jpg', 'jpeg', 'svg', 'webp']
   return exts.some((ext) => {
@@ -166,7 +166,7 @@ async function main() {
 
   let tokens = getUrlsToDownload()
   if (tokens.length === 0) {
-    logger.info('downloadLogoUrisImages: No URLs found in logo_uris.json / coingecko_uris.json')
+    getLogger().info('downloadLogoUrisImages: No URLs found in logo_uris.json / coingecko_uris.json')
     return
   }
 
@@ -182,7 +182,7 @@ async function main() {
       )
       return !hasAny && !hasLegacy
     })
-    logger.info('downloadLogoUrisImages: Retry mode', { total: before, toRetry: tokens.length })
+    getLogger().info('downloadLogoUrisImages: Retry mode', { total: before, toRetry: tokens.length })
   }
 
   let success = 0
@@ -192,7 +192,7 @@ async function main() {
   const CONCURRENCY = 5
   const exts = ['png', 'jpg', 'jpeg', 'svg', 'webp']
 
-  logger.info('downloadLogoUrisImages: Starting', {
+  getLogger().info('downloadLogoUrisImages: Starting', {
     total: tokens.length,
     force,
     retryOnly,
@@ -205,7 +205,7 @@ async function main() {
       batch.map(async (t) => {
         const uniswapUrl = getUniswapAssetsLogoUrl(t.chainId, t.address)
         const primaryUrl = uniswapUrl ?? t.logoUrl
-        let savePath = getSavePathForUrl(primaryUrl)
+        const savePath = getSavePathForUrl(primaryUrl)
 
         if (force && primaryUrl) {
           const basePath = urlToLocalPath(primaryUrl, WEB_DATA_DIR)
@@ -213,13 +213,13 @@ async function main() {
             const base = basePath.replace(/\.(png|jpg|jpeg|svg|webp)$/i, '')
             for (const ext of exts) {
               const p = `${base}.${ext}`
-              if (fs.existsSync(p)) fs.unlinkSync(p)
+              if (fs.existsSync(p)) {fs.unlinkSync(p)}
             }
           }
           const legacyBase = path.join(TOKEN_LOGOS_DIR, `${t.chainId}_${t.address}`)
           for (const ext of exts) {
             const p = `${legacyBase}.${ext}`
-            if (fs.existsSync(p)) fs.unlinkSync(p)
+            if (fs.existsSync(p)) {fs.unlinkSync(p)}
           }
         }
 
@@ -231,11 +231,11 @@ async function main() {
         }
         if (!result.success) {
           const alt = await downloadFromAlternativeSource(t.chainId, t.address, t.logoUrl, savePath, WEB_DATA_DIR)
-          if (alt.success) result = alt
+          if (alt.success) {result = alt}
         }
         if (result.success) {
-          if (result.skipped) skipped++
-          else success++
+          if (result.skipped) {skipped++}
+          else {success++}
         } else {
           failed++
           failures.push({ chainId: t.chainId, address: t.address, error: result.error || 'Unknown', url: t.logoUrl })
@@ -243,14 +243,14 @@ async function main() {
       }),
     )
     if ((i + CONCURRENCY) % 50 === 0 || i + CONCURRENCY >= tokens.length) {
-      logger.info(`downloadLogoUrisImages: Progress ${Math.min(i + CONCURRENCY, tokens.length)}/${tokens.length}`)
+      getLogger().info(`downloadLogoUrisImages: Progress ${Math.min(i + CONCURRENCY, tokens.length)}/${tokens.length}`)
     }
     if (i + CONCURRENCY < tokens.length) {
       await new Promise((r) => setTimeout(r, 500))
     }
   }
 
-  logger.info('downloadLogoUrisImages: Done', {
+  getLogger().info('downloadLogoUrisImages: Done', {
     total: tokens.length,
     success,
     skipped,
@@ -264,6 +264,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  logger.error('downloadLogoUrisImages: Fatal', { error: String(e) })
+  getLogger().error('downloadLogoUrisImages: Fatal', { error: String(e) })
   process.exit(1)
 })

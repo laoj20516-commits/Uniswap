@@ -65,18 +65,15 @@ function makeV4Pool(
 ): V4PoolInRoute {
   return {
     type: 'v4-pool',
+    address: '0x' + 'ab'.repeat(32),
     tokenIn: { ...tokenIn },
     tokenOut: { ...tokenOut },
-    poolKey: {
-      currency0: tokenIn.address,
-      currency1: tokenOut.address,
-      fee: 3000,
-      tickSpacing: 60,
-      hooks: '0x0000000000000000000000000000000000000000',
-    },
-    zeroForOne: true,
+    sqrtRatioX96: '79228162514264337593543950336',
+    liquidity: '1000000000000000000',
+    tickCurrent: '0',
     fee: '3000',
-    tickSpacing: 60,
+    tickSpacing: '60',
+    hooks: '0x0000000000000000000000000000000000000000',
   }
 }
 

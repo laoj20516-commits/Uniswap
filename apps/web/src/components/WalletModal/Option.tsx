@@ -1,5 +1,4 @@
 // apps/web/src/components/WalletModal/Option.tsx
-import { UseMutateFunction } from '@tanstack/react-query'
 import Loader from 'components/Icons/LoadingSpinner'
 import { DetectedBadge } from 'components/WalletModal/shared'
 import { ConnectorID, useConnectorWithId } from 'components/WalletModal/useOrderedConnections'
@@ -8,15 +7,15 @@ import {
   useRecentConnectorId,
 } from 'components/Web3Provider/constants'
 import { useConnect } from 'hooks/useConnect'
-import { useSignInWithPasskey } from 'hooks/useSignInWithPasskey'
+import { useSignInWithPasskey, type UseSignInWithPasskeySlice } from 'hooks/useSignInWithPasskey'
 import { useAtom } from 'jotai'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { persistHideMobileAppPromoBannerAtom } from 'state/application/atoms'
 import { ThemedText } from 'theme/components'
 import { Flex, Image, Text } from 'ui/src'
 import { UNISWAP_LOGO } from 'ui/src/assets'
-import { Chevron } from 'ui/src/components/icons/Chevron'
+import { ChevronLeft } from 'ui/src/components/icons/ChevronLeft'
 import { Passkey } from 'ui/src/components/icons/Passkey'
 import { ScanQr } from 'ui/src/components/icons/ScanQr'
 import { WalletFilled } from 'ui/src/components/icons/WalletFilled'
@@ -26,7 +25,7 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileWeb } from 'utilities/src/platform'
 import type { Connector } from 'wagmi'
 
@@ -137,12 +136,12 @@ function RightSideDetail({
     return <DetectedBadge />
   }
   if (isOtherWallets) {
-    return <Chevron rotate="180deg" size="$icon.24" color="$neutral3" />
+    return <ChevronLeft size="$icon.24" color="$neutral3" />
   }
   return null
 }
 
-export function Option({
+function OptionWithSignInHook({
   connectorId,
   detected,
   onPress,
@@ -151,17 +150,41 @@ export function Option({
   detected?: boolean
   onPress?: () => void
 }) {
+  const passkey = useSignInWithPasskey()
+  return (
+    <OptionContent
+      connectorId={connectorId}
+      detected={detected}
+      onPress={onPress}
+      passkey={{ mutateAsync: passkey.mutateAsync, isPending: passkey.isPending }}
+    />
+  )
+}
+
+function OptionContent({
+  connectorId,
+  detected,
+  onPress,
+  passkey,
+}: {
+  connectorId: string
+  detected?: boolean
+  onPress?: () => void
+  passkey: UseSignInWithPasskeySlice
+}) {
   const { t } = useTranslation()
   const connection = useConnect()
   const connector = useConnectorWithId(connectorId as ConnectorID)
   const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
-  const { signInWithPasskey } = useSignInWithPasskey() as {
-    signInWithPasskey: UseMutateFunction<string, Error, void, unknown>
-  }
+  const { mutateAsync: signInWithPasskeyAsync, isPending: isSignInWithPasskeyPending } = passkey
+  const passkeySignInInFlightRef = useRef(false)
   const [, setPersistHideMobileAppPromoBanner] = useAtom(persistHideMobileAppPromoBannerAtom)
 
   const isPendingConnection =
     connection.isConnecting && connection.variables?.connector === connector
+  const isEmbeddedPasskeyPending =
+    connectorId === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID &&
+    isSignInWithPasskeyPending
   const isRecent = connectorId === useRecentConnectorId()
   const icon = getIcon({ connector, connectorId, isEmbeddedWalletEnabled })
   const text = getConnectorText({ connector, connectorId, t })
@@ -176,7 +199,15 @@ export function Option({
 
           switch (connectorId) {
             case CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID:
-              await signInWithPasskey()
+              if (isSignInWithPasskeyPending || passkeySignInInFlightRef.current) {
+                return
+              }
+              passkeySignInInFlightRef.current = true
+              try {
+                await signInWithPasskeyAsync()
+              } finally {
+                passkeySignInInFlightRef.current = false
+              }
               break
             case CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID:
               setPersistHideMobileAppPromoBanner(true)
@@ -193,7 +224,7 @@ export function Option({
               break
           }
         } catch (e) {
-          logger.debug(
+          getLogger().debug(
             'Option',
             'handleWalletConnection',
             '[Option.tsx] handleWalletConnection error',
@@ -207,7 +238,8 @@ export function Option({
       connection,
       onPress,
       setPersistHideMobileAppPromoBanner,
-      signInWithPasskey,
+      isSignInWithPasskeyPending,
+      signInWithPasskeyAsync,
     ],
   )
 
@@ -236,10 +268,37 @@ export function Option({
         <RightSideDetail
           detected={detected}
           isOtherWallets={connectorId === AlternativeOption.OTHER_WALLETS}
-          isPendingConnection={isPendingConnection}
+          isPendingConnection={isPendingConnection || isEmbeddedPasskeyPending}
           isRecent={isRecent}
         />
       </Flex>
     </Trace>
+  )
+}
+
+/** Wallet row; pass `passkeyOverride` from `createUseSignInWithPasskeyTestStub` in Storybook to avoid WebAuthn. */
+export function Option({
+  connectorId,
+  detected,
+  onPress,
+  passkeyOverride,
+}: {
+  connectorId: string
+  detected?: boolean
+  onPress?: () => void
+  passkeyOverride?: UseSignInWithPasskeySlice
+}) {
+  if (passkeyOverride) {
+    return (
+      <OptionContent
+        connectorId={connectorId}
+        detected={detected}
+        onPress={onPress}
+        passkey={passkeyOverride}
+      />
+    )
+  }
+  return (
+    <OptionWithSignInHook connectorId={connectorId} detected={detected} onPress={onPress} />
   )
 }

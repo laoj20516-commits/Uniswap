@@ -1,6 +1,7 @@
 import { datadogEnabledBuild, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
 import { logErrorToDatadog, logToDatadog, logWarningToDatadog } from 'utilities/src/logger/datadog/Datadog'
+import { formatMobileLogParts, formatWebLogPrefix } from 'utilities/src/logger/logMessageFormat'
 import { LogLevel, LoggerErrorContext } from 'utilities/src/logger/types'
 import { isInterface, isMobileApp, isWeb } from 'utilities/src/platform'
 // weird temp fix: the web app is complaining about __DEV__ being global
@@ -21,8 +22,20 @@ const MAX_CHAR_LIMIT = 8192
 let datadogEnabled = false
 
 /**
- * Logs a message to console. Additionally sends log to Datadog if using 'error', 'warn', or 'info'.
- * Use `logger.debug` for development only logs.
+ * Production bundles (`NODE_ENV === 'production'` without `__DEV__`): skip noisy structured logs on `console`.
+ * Errors still use `console.error` in {@link logException} so fatal issues remain visible in DevTools when RUM/logs are off.
+ */
+function shouldEmitVerboseConsole(): boolean {
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'production' && !__DEV__) {
+    return false
+  }
+  return __DEV__ || isInterface
+}
+
+/**
+ * Logs structured levels to console in dev / non-production only; production omits `console` for debug/info/warn
+ * (see `shouldEmitVerboseConsole`). Datadog still receives warn/info when enabled. `logger.error` still uses `console.error` when the interface/runtime allows.
+ * Use `logger.debug` for development-only signal.
  *
  * ex. `logger.warn('myFile', 'myFunc', 'Some warning', myArray)`
  *
@@ -75,8 +88,8 @@ function logMessage(
   message: string,
   ...args: unknown[] // arbitrary extra data - ideally formatted as key value pairs
 ): void {
-  // Log to console directly for dev builds or interface for debugging
-  if (__DEV__ || isInterface) {
+  // Dev / non-production: mirror to console. Production stays quiet here when Datadog handles telemetry.
+  if (shouldEmitVerboseConsole()) {
     if (isMobileApp && ['log', 'debug', 'warn'].includes(level)) {
       // `log`, `debug`, and `warn` are all logged with `console.log` on mobile
       // because `console.debug` and `console.warn` only support one single argument in Reactotron.
@@ -166,33 +179,15 @@ export function addErrorExtras(error: unknown, captureContext: LoggerErrorContex
   return captureContext
 }
 
-function pad(n: number, amount: number = 2): string {
-  return n.toString().padStart(amount, '0')
-}
-
 function formatMessage(
   level: LogLevel,
   fileName: string,
   functionName: string,
   message: string,
 ): (string | Record<string, unknown>)[] {
-  const t = new Date()
-  const timeString = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}.${pad(t.getMilliseconds(), 3)}`
+  const now = new Date()
   if (isWeb) {
-    // Simpler printing for web logging
-    return [
-      level.toUpperCase(),
-      {
-        context: {
-          time: timeString,
-          fileName,
-          functionName,
-        },
-      },
-      message,
-    ]
-  } else {
-    // Specific printing style for mobile logging
-    return [`${timeString}::${fileName}#${functionName}`, message]
+    return [formatWebLogPrefix(level, fileName, functionName, message, now)]
   }
+  return [...formatMobileLogParts(fileName, functionName, message, now)]
 }

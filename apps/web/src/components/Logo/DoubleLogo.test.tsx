@@ -2,7 +2,7 @@ import { Currency, Token } from '@uniswap/sdk-core'
 import { DoubleCurrencyLogo } from 'components/Logo/DoubleLogo'
 import { useCurrencyInfo } from 'hooks/Tokens'
 import { mocked } from 'test-utils/mocked'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { Flex } from 'ui/src'
 import { UNI, WBTC } from 'uniswap/src/constants/tokens'
 import { SafetyLevel } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -62,36 +62,36 @@ describe('DoubleLogo', () => {
     })
   })
 
-  it('renders with two valid currencies', () => {
-    const { asFragment } = render(
+  it('renders with two valid currencies', async () => {
+    const { asFragment } = await renderAndFlush(
       <DoubleCurrencyLogo currencies={[mockCurrency1, mockCurrency2]} size={32} />,
     )
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders with one valid and one undefined currency', () => {
-    const { asFragment } = render(
+  it('renders with one valid and one undefined currency', async () => {
+    const { asFragment } = await renderAndFlush(
       <DoubleCurrencyLogo currencies={[mockCurrency1, undefined]} size={32} />,
     )
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders with two undefined currencies', () => {
-    const { asFragment } = render(
+  it('renders with two undefined currencies', async () => {
+    const { asFragment } = await renderAndFlush(
       <DoubleCurrencyLogo currencies={[undefined, undefined]} size={32} />,
     )
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders with custom size', () => {
-    const { asFragment } = render(
+  it('renders with custom size', async () => {
+    const { asFragment } = await renderAndFlush(
       <DoubleCurrencyLogo currencies={[mockCurrency1, mockCurrency2]} size={48} />,
     )
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders with custom icon', () => {
-    const { asFragment } = render(
+  it('renders with custom icon', async () => {
+    const { asFragment } = await renderAndFlush(
       <DoubleCurrencyLogo
         currencies={[mockCurrency1, mockCurrency2]}
         size={32}

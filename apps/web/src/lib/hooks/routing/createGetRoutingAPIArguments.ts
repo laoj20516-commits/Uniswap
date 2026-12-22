@@ -4,9 +4,11 @@ import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import {
   GetQuoteArgs,
   INTERNAL_ROUTER_PREFERENCE_PRICE,
+  QuoteIntent,
   RouterPreference,
   URAQuoteType,
 } from 'state/routing/types'
+import { isQuoteLimitMarketPriceForceLimitOrderEnabled } from 'state/routing/quoteLimitMarketEnv'
 import { currencyAddressForSwapQuote } from 'state/routing/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -24,6 +26,8 @@ export interface RoutingAPIInput {
   tradeType: TradeType
   routerPreference: RouterPreference | typeof INTERNAL_ROUTER_PREFERENCE_PRICE
   protocolPreferences?: Protocol[]
+  /** When set, forwarded as {@link GetQuoteArgs.quoteIntent} for URA `intent`. */
+  quoteIntent?: QuoteIntent
 }
 
 interface RoutingAPIInputValidated {
@@ -34,6 +38,7 @@ interface RoutingAPIInputValidated {
   tradeType: TradeType
   routerPreference: RouterPreference | typeof INTERNAL_ROUTER_PREFERENCE_PRICE
   protocolPreferences?: Protocol[]
+  quoteIntent?: QuoteIntent
 }
 
 export function createGetRoutingAPIArguments(ctx: RoutingAPIContext) {
@@ -44,7 +49,7 @@ export function createGetRoutingAPIArguments(ctx: RoutingAPIContext) {
       throw new Error(`Invalid routing API input: ${JSON.stringify(input)}`)
     }
 
-    const { account, tokenIn, tokenOut, amount, tradeType, routerPreference, protocolPreferences } =
+    const { account, tokenIn, tokenOut, amount, tradeType, routerPreference, protocolPreferences, quoteIntent } =
       input
 
     // Don't enable fee logic if this is a quote for pricing
@@ -53,12 +58,20 @@ export function createGetRoutingAPIArguments(ctx: RoutingAPIContext) {
     const isPriorityOrder = routerPreference === RouterPreference.X && isPriorityOrdersEnabled
     const isArbitrum = tokenIn?.chainId === UniverseChainId.ArbitrumOne
 
-    const routingType = getRoutingType({
+    let routingType = getRoutingType({
       canUseUniswapX,
       isPriorityOrder,
       isArbitrum,
       isDutchV3Enabled,
     })
+
+    if (
+      quoteIntent === QuoteIntent.LimitMarketPrice &&
+      isQuoteLimitMarketPriceForceLimitOrderEnabled() &&
+      tokenIn.chainId === tokenOut.chainId
+    ) {
+      routingType = URAQuoteType.LIMIT_ORDER
+    }
 
     return {
       account,
@@ -78,6 +91,7 @@ export function createGetRoutingAPIArguments(ctx: RoutingAPIContext) {
       uniswapXForceSyntheticQuotes: false,
       sendPortionEnabled,
       routingType,
+      quoteIntent,
     }
   }
 }

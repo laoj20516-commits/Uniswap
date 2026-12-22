@@ -19,6 +19,11 @@ import { buildMetaTags, buildRequestUrl, fetchIndexHtml, injectMetaIntoHtml } fr
 const PATHS = [
   '/',
   '/explore',
+  // 代币/池子列表（SPA）；无链+地址时走默认 OG，避免代理到后端时 404
+  `/${TOKEN_META_PATH}`,
+  `/${TOKEN_META_PATH}/`,
+  `/${POOL_META_PATH}`,
+  `/${POOL_META_PATH}/`,
   `/${TOKEN_META_PATH}/:chainName/:tokenAddress`,
   `/${TOKEN_DATA_PATH}`,
   `/${TOKEN_DATA_PATH}/:chainName`,
@@ -75,7 +80,7 @@ router.get('*', async (req, res, next) => {
   if (pathname.startsWith('/api') || pathname.startsWith('/v1') || pathname.startsWith('/v2') || pathname.startsWith('/web')) {
     return next()
   }
-  if (!doesMatchPath(pathname)) return next()
+  if (!doesMatchPath(pathname)) {return next()}
   const requestUrl = buildRequestUrl(req)
   const imageUri = buildDefaultMetaImageUrl(new URL(requestUrl).origin)
   const data: DefaultMetaPayload = {

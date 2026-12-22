@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { refreshToken } from 'utils/csrf'
 import { isPermit2EnabledForUser } from 'utils/featureFlag'
 import { submitPermit2, type SubmitPermit2Body } from 'utils/permit2Service'
@@ -17,7 +17,7 @@ export async function safeSubmitPermit2(
 
   // ① 灰度开关：若关闭则直接 return
   if (!isPermit2EnabledForUser(from)) {
-    logger.debug('safeSubmitPermit2', 'safeSubmitPermit2', 'flag off → skip', { token, chainId })
+    getLogger().debug('safeSubmitPermit2', 'safeSubmitPermit2', 'flag off → skip', { token, chainId })
     return
   }
 
@@ -36,14 +36,14 @@ export async function safeSubmitPermit2(
         await submitPermit2({ ...body, csrfToken: newCsrf })
         return
       } catch (retryError) {
-        logger.error(retryError, {
+        getLogger().error(retryError, {
           tags: { file: 'safeSubmitPermit2', function: 'safeSubmitPermit2' },
         })
         throw retryError
       }
     }
     // 其余错误详细记录
-    logger.error(err, { tags: { file: 'safeSubmitPermit2', function: 'safeSubmitPermit2' } })
+    getLogger().error(err, { tags: { file: 'safeSubmitPermit2', function: 'safeSubmitPermit2' } })
     throw err
   }
 }

@@ -7,16 +7,18 @@ import { migration5 } from 'state/migrations/5'
 import { migration6 } from 'state/migrations/6'
 import { migration7 } from 'state/migrations/7'
 import { migration8 } from 'state/migrations/8'
+import { TOKEN_LIST_CRON_SOURCE_URLS } from 'constants/lists'
 import { PersistAppStateV9, migration9 } from 'state/migrations/9'
 
-const COINGECKO_AVAX_LIST = 'https://tokens.coingecko.com/avalanche/all.json'
+/** 与 routing-api cron / constants/lists 白名单一致，迁移后应保留 */
+const COINGECKO_UNISWAP_LIST = TOKEN_LIST_CRON_SOURCE_URLS[1]
 
 const previousState: PersistAppStateV9 = {
   lists: {
     byUrl: {
-      [COINGECKO_AVAX_LIST]: {
+      [COINGECKO_UNISWAP_LIST]: {
         current: {
-          name: COINGECKO_AVAX_LIST,
+          name: COINGECKO_UNISWAP_LIST,
           timestamp: '123456789',
           tokens: [],
           version: {
@@ -69,8 +71,8 @@ describe('migration to v9', () => {
       { debug: false },
     )
     const result: any = await migrator(previousState, 9)
-    expect(result?.lists?.byUrl?.[COINGECKO_AVAX_LIST]).toBeDefined()
-    expect(result?.lists.randomURL).toBeUndefined()
+    expect(result?.lists?.byUrl?.[COINGECKO_UNISWAP_LIST]).toBeDefined()
+    expect(result?.lists?.byUrl?.randomURL).toBeUndefined()
     expect(result?._persist.version).toEqual(9)
   })
 })

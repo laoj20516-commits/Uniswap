@@ -17,9 +17,10 @@
  * @module tokenProjectsService
  * @see {@link ../schema.ts} type TokenProject, query tokenProjects
  * @see {@link ../resolvers/TokenProjectsQueryResolver.ts} 唯一调用方（含缓存）
+ * @see {@link ./localDataService.ts} 列表合并 = 元数据为主；行情走 tokenMarketService
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { AddressValidator } from '../utils/validation.js'
 import { getChainId } from '../client.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
@@ -83,13 +84,13 @@ async function getFallbackPopularTokenProjects(
     })
   )
   const result: TokenProjectList = projects.map((projectData) => {
-    if (projectData == null) return null
+    if (projectData == null) {return null}
     try {
       return normalizeTokenProjectDataForGraphQL(
         projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0]
       )
     } catch (error) {
-      logger.debug('queryTokenProjects: Failed to normalize fallback project', {
+      getLogger().debug('queryTokenProjects: Failed to normalize fallback project', {
         ...context,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -126,7 +127,7 @@ export async function queryTokenProjects(
     if (fallbackPopularIfEmpty) {
       const fallback = await getFallbackPopularTokenProjects(context)
       if (fallback.length > 0) {
-        logger.debug('queryTokenProjects: Returning fallback popular token projects for empty contracts', {
+        getLogger().debug('queryTokenProjects: Returning fallback popular token projects for empty contracts', {
           ...context,
           fallbackProjectCount: fallback.length,
         })
@@ -139,7 +140,7 @@ export async function queryTokenProjects(
   const validatedContracts = AddressValidator.validateContracts(contracts)
 
   if (validatedContracts.length === 0) {
-    logger.debug('queryTokenProjects: No valid contracts after validation', {
+    getLogger().debug('queryTokenProjects: No valid contracts after validation', {
       ...context,
       inputContractCount: contracts.length,
       validatedContractCount: 0,
@@ -160,13 +161,13 @@ export async function queryTokenProjects(
   }
 
   if (uniqueContracts.length === 0) {
-    logger.debug('queryTokenProjects: No unique contracts after deduplication', context)
+    getLogger().debug('queryTokenProjects: No unique contracts after deduplication', context)
     return []
   }
 
   // ✅ Solana 不支持 Uniswap pools
   if (uniqueContracts.some((contract) => AddressValidator.isSolana(contract.chain))) {
-    logger.debug('queryTokenProjects: Solana chain has no Uniswap pools', context)
+    getLogger().debug('queryTokenProjects: Solana chain has no Uniswap pools', context)
     return []
   }
 
@@ -200,7 +201,7 @@ export async function queryTokenProjects(
 
     // ✅ 使用 batchQueryTokensByChainsAndAddressesMultiChain 并行查询所有链的 tokens
     // 这确保了类型一致性：uniqueChains 是 Chain[]，与函数签名匹配
-    const allBatchResults = await batchQueryTokensByChainsAndAddressesMultiChain(
+    const batchOutcome = await batchQueryTokensByChainsAndAddressesMultiChain(
       uniqueChains, // Chain[] 类型，与函数签名 Chain[] | Chain | ContractInput 匹配
       contractsByChain,
       {
@@ -212,12 +213,24 @@ export async function queryTokenProjects(
       }
     )
 
+    if (!batchOutcome.success) {
+      getLogger().error('queryTokenProjects: batchQueryTokensByChainsAndAddressesMultiChain failed', {
+        ...context,
+        failureKind: batchOutcome.failureKind,
+        message: batchOutcome.message,
+        chains: batchOutcome.chains,
+      })
+      return []
+    }
+
+    const allBatchResults = batchOutcome.data
+
     // ✅ 使用 Promise.allSettled 获取 projects（更好的错误处理）
     // batchQueryTokensByChainsAndAddressesMultiChain 已经查询并缓存了 tokens
     // 现在需要为每个 contract 获取 project 数据
     const projectPromises = allBatchResults.flatMap(({ chain, contracts }) =>
       contracts.map(async (contract) => {
-        if (!contract.address) return null
+        if (!contract.address) {return null}
 
         try {
           const address = contract.address
@@ -231,7 +244,7 @@ export async function queryTokenProjects(
           return projectData
         } catch (error) {
           // ✅ 单个项目获取失败不影响其他项目
-          logger.debug('queryTokenProjects: Failed to fetch project data', {
+          getLogger().debug('queryTokenProjects: Failed to fetch project data', {
             ...context,
             chain,
             address: contract.address,
@@ -247,7 +260,7 @@ export async function queryTokenProjects(
       if (result.status === 'fulfilled') {
         return result.value
       } else {
-        logger.debug('queryTokenProjects: Project promise rejected', {
+        getLogger().debug('queryTokenProjects: Project promise rejected', {
           ...context,
           error:
             result.reason instanceof Error
@@ -268,7 +281,7 @@ export async function queryTokenProjects(
           projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0]
         )
       } catch (error) {
-        logger.debug('queryTokenProjects: Failed to normalize project data', {
+        getLogger().debug('queryTokenProjects: Failed to normalize project data', {
           ...context,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -279,20 +292,20 @@ export async function queryTokenProjects(
     // 按 (chain, address) 去重 tokens，避免前端 TokenOptions 重复 key
     const seenTokenKey = new Set<string>()
     const dedupedProjects: TokenProjectList = normalizedProjects.map((project) => {
-      if (!project) return null
-      if (!project.tokens?.length) return project
+      if (!project) {return null}
+      if (!project.tokens?.length) {return project}
       const tokens = project.tokens as Array<{ chain: string; address?: string | null }>
       const dedupedTokens = tokens.filter((t) => {
         const addr = (t?.address ?? '').toString().toLowerCase()
         const key = `${t?.chain ?? ''}:${addr}`
-        if (seenTokenKey.has(key)) return false
+        if (seenTokenKey.has(key)) {return false}
         seenTokenKey.add(key)
         return true
       })
       return { ...project, tokens: dedupedTokens } as ResolversParentTypes['TokenProject']
     })
 
-    logger.debug('queryTokenProjects: Returning projects', {
+    getLogger().debug('queryTokenProjects: Returning projects', {
       ...context,
       projectCount: dedupedProjects.length,
       validProjectCount: dedupedProjects.filter((p) => p !== null).length,
@@ -301,7 +314,7 @@ export async function queryTokenProjects(
 
     return dedupedProjects
   } catch (error) {
-    logger.error('queryTokenProjects: Error querying token projects', {
+    getLogger().error('queryTokenProjects: Error querying token projects', {
       ...context,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,

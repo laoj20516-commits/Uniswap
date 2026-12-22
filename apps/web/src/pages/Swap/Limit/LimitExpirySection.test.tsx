@@ -1,6 +1,6 @@
 import { LimitExpirySection } from 'pages/Swap/Limit/LimitExpirySection'
 import { LimitContext } from 'state/limit/LimitContext'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
 
 const mockLimitContextValue = {
@@ -21,8 +21,8 @@ const mockLimitContextValue = {
 }
 
 describe('LimitExpirySection', () => {
-  it('should render the correct label', () => {
-    const result = render(
+  it('should render the correct label', async () => {
+    const result = await renderAndFlush(
       <LimitContext.Provider value={mockLimitContextValue}>
         <LimitExpirySection />
       </LimitContext.Provider>,
@@ -34,9 +34,9 @@ describe('LimitExpirySection', () => {
     expect(result.getByText('1 year')).toBeInTheDocument()
   })
 
-  it('should call the callback when clicking unselected option', () => {
+  it('should call the callback when clicking unselected option', async () => {
     const callback = jest.fn()
-    const result = render(
+    const result = await renderAndFlush(
       <LimitContext.Provider value={{ ...mockLimitContextValue, setLimitState: callback }}>
         <LimitExpirySection />
       </LimitContext.Provider>,
@@ -45,9 +45,9 @@ describe('LimitExpirySection', () => {
     expect(callback).toHaveBeenCalled()
   })
 
-  it('should not call the callback when clicking selected option', () => {
+  it('should not call the callback when clicking selected option', async () => {
     const callback = jest.fn()
-    const result = render(
+    const result = await renderAndFlush(
       <LimitContext.Provider value={{ ...mockLimitContextValue, setLimitState: callback }}>
         <LimitExpirySection />
       </LimitContext.Provider>,

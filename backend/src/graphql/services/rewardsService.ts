@@ -10,7 +10,7 @@
  */
 
 import axios from 'axios'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { createChainApolloClient, getChainId } from '../client.js'
 import { retryWithBackoff } from '../utils/retry.js'
 import { Chain } from '../../types/chain.js'
@@ -44,7 +44,7 @@ async function fetchRewardsFromAPI(
 ): Promise<RewardsCampaignData | null> {
   // If API is disabled, skip
   if (!API_ENABLED) {
-    logger.debug(`Rewards: API disabled, skipping for ${chain}:${poolId}`)
+    getLogger().debug(`Rewards: API disabled, skipping for ${chain}:${poolId}`)
     return null
   }
 
@@ -53,13 +53,13 @@ async function fetchRewardsFromAPI(
 
   // If no API URL is configured, skip
   if (!apiUrl) {
-    logger.debug(`Rewards: API URL not configured, skipping for ${chain}:${poolId}`)
+    getLogger().debug(`Rewards: API URL not configured, skipping for ${chain}:${poolId}`)
     return null
   }
 
   try {
     const lowerPoolId = poolId.toLowerCase()
-    logger.debug(`Rewards: Attempting to fetch from API for ${chain}:${lowerPoolId}`, {
+    getLogger().debug(`Rewards: Attempting to fetch from API for ${chain}:${lowerPoolId}`, {
       apiUrl,
       chainId,
     })
@@ -73,7 +73,7 @@ async function fetchRewardsFromAPI(
       // Attempt 1: ConnectRPC-style endpoint (POST with JSON body)
       // This matches the frontend implementation using @uniswap/client-pools
       const connectRpcEndpoint = `${apiUrl}/pools.v1.PoolsService/GetRewards`
-      logger.debug(`Rewards: Trying ConnectRPC endpoint: ${connectRpcEndpoint}`, {
+      getLogger().debug(`Rewards: Trying ConnectRPC endpoint: ${connectRpcEndpoint}`, {
         chain,
         poolId: lowerPoolId,
         chainId,
@@ -101,7 +101,8 @@ async function fetchRewardsFromAPI(
         ),
       ])
 
-      logger.debug(`Rewards: ConnectRPC endpoint succeeded`, {
+      // 2xx–4xx 均不会抛错（validateStatus）；409 等会在此处出现，真正「成功」见下方 status === 200
+      getLogger().debug(`Rewards: ConnectRPC response`, {
         chain,
         poolId: lowerPoolId,
         status: response.status,
@@ -112,7 +113,7 @@ async function fetchRewardsFromAPI(
       if (axios.isAxiosError(postError) && postError.response?.status === 404) {
         // 404 means endpoint doesn't exist, try REST endpoint
         try {
-          logger.debug(`Rewards: ConnectRPC endpoint 404, trying REST endpoint`, {
+          getLogger().debug(`Rewards: ConnectRPC endpoint 404, trying REST endpoint`, {
             chain,
             poolId: lowerPoolId,
           })
@@ -135,14 +136,14 @@ async function fetchRewardsFromAPI(
             ),
           ])
 
-          logger.debug(`Rewards: REST endpoint succeeded`, {
+          getLogger().debug(`Rewards: REST response`, {
             chain,
             poolId: lowerPoolId,
             status: response.status,
           })
         } catch (getError) {
           // Both endpoints failed or returned errors
-          logger.debug(`Rewards: Both endpoints failed`, {
+          getLogger().debug(`Rewards: Both endpoints failed`, {
             chain,
             poolId: lowerPoolId,
             connectRpcError: postError instanceof Error ? postError.message : String(postError),
@@ -152,8 +153,8 @@ async function fetchRewardsFromAPI(
           return null
         }
       } else {
-        // Non-404 error from ConnectRPC, log and return null
-        logger.debug(`Rewards: ConnectRPC endpoint error`, {
+        // POST 抛错：超时、网络断开、5xx（axios 会抛）等；非 404 时不再尝试 REST
+        getLogger().debug(`Rewards: ConnectRPC endpoint error`, {
           chain,
           poolId: lowerPoolId,
           error: postError instanceof Error ? postError.message : String(postError),
@@ -166,14 +167,14 @@ async function fetchRewardsFromAPI(
     // Handle API response
     if (response.status === 404 || response.status === 400) {
       // Pool has no rewards campaign - this is expected, not an error
-      logger.debug(`Rewards: API returned ${response.status} for ${chain}:${lowerPoolId}`, {
+      getLogger().debug(`Rewards: API returned ${response.status} for ${chain}:${lowerPoolId}`, {
         note: 'Pool may not have an active rewards campaign',
       })
       return null
     }
 
     if (response.status !== 200) {
-      logger.debug(`Rewards: API returned non-200 status ${response.status} for ${chain}:${lowerPoolId}`)
+      getLogger().debug(`Rewards: API returned non-200 status ${response.status} for ${chain}:${lowerPoolId}`)
       return null
     }
 
@@ -187,23 +188,23 @@ async function fetchRewardsFromAPI(
     if (axios.isAxiosError(error)) {
       if (error.response?.status === 404 || error.response?.status === 400) {
         // Pool not found or no rewards - expected, not an error
-        logger.debug(`Rewards: Pool has no rewards campaign for ${chain}:${poolId}`)
+        getLogger().debug(`Rewards: Pool has no rewards campaign for ${chain}:${poolId}`)
         return null
       }
 
       if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
-        logger.debug(`Rewards: API timeout for ${chain}:${poolId}`, {
+        getLogger().debug(`Rewards: API timeout for ${chain}:${poolId}`, {
           timeout: API_TIMEOUT_MS,
         })
         return null
       }
 
-      logger.debug(`Rewards: API error for ${chain}:${poolId}`, {
+      getLogger().debug(`Rewards: API error for ${chain}:${poolId}`, {
         status: error.response?.status,
         message: error.message,
       })
     } else {
-      logger.debug(`Rewards: Unexpected error fetching from API for ${chain}:${poolId}`, {
+      getLogger().debug(`Rewards: Unexpected error fetching from API for ${chain}:${poolId}`, {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -235,7 +236,7 @@ function transformSubgraphRewardsData(
   campaign: SubgraphRewardsCampaign | null | undefined,
   poolId: string
 ): RewardsCampaignData | null {
-  if (!campaign || typeof campaign !== 'object') return null
+  if (!campaign || typeof campaign !== 'object') {return null}
 
   const boostedApr =
     campaign.boostedApr != null ? parseFloat(String(campaign.boostedApr)) : 0
@@ -262,6 +263,17 @@ function transformSubgraphRewardsData(
   }
 }
 
+/**
+ * V4 子图仅查询（无内存缓存、无官方 Pools API）。
+ * 供 consolidate 等离线脚本批量写入 localPools.rewardsCampaign。
+ */
+export async function fetchV4PoolRewardsCampaignFromSubgraph(
+  chain: Chain,
+  poolId: string
+): Promise<RewardsCampaignData | null> {
+  return fetchRewardsFromSubgraph(chain, poolId.toLowerCase())
+}
+
 async function fetchRewardsFromSubgraph(
   chain: Chain,
   poolId: string
@@ -279,13 +291,13 @@ async function fetchRewardsFromSubgraph(
 
     const pool = result.data?.pool
     if (!pool) {
-      logger.debug('Rewards: No pool found in V4 subgraph', { chain, poolId: lowerPoolId })
+      getLogger().debug('Rewards: No pool found in V4 subgraph', { chain, poolId: lowerPoolId })
       return null
     }
 
     const fromActive = transformSubgraphRewardsData(pool.activeRewardsCampaign, lowerPoolId)
     if (fromActive) {
-      logger.debug('Rewards: Fetched rewards from V4 subgraph activeRewardsCampaign', {
+      getLogger().debug('Rewards: Fetched rewards from V4 subgraph activeRewardsCampaign', {
         chain,
         poolId: lowerPoolId,
         campaignId: fromActive.id,
@@ -295,7 +307,7 @@ async function fetchRewardsFromSubgraph(
 
     const fromList = transformSubgraphRewardsData(pool.rewardsCampaigns?.[0], lowerPoolId)
     if (fromList) {
-      logger.debug('Rewards: Fetched rewards from V4 subgraph rewardsCampaigns', {
+      getLogger().debug('Rewards: Fetched rewards from V4 subgraph rewardsCampaigns', {
         chain,
         poolId: lowerPoolId,
         campaignId: fromList.id,
@@ -303,13 +315,13 @@ async function fetchRewardsFromSubgraph(
       return fromList
     }
 
-    logger.debug('Rewards: No active rewards campaign in V4 subgraph', {
+    getLogger().debug('Rewards: No active rewards campaign in V4 subgraph', {
       chain,
       poolId: lowerPoolId,
     })
     return null
   } catch (error) {
-    logger.debug('Rewards: V4 subgraph query failed', {
+    getLogger().debug('Rewards: V4 subgraph query failed', {
       chain,
       poolId: lowerPoolId,
       error: error instanceof Error ? error.message : String(error),
@@ -393,7 +405,7 @@ function transformRewardsData(data: ExternalRewardsResponse | ExternalRewardsCam
 
     // Validate that we have at least some meaningful data
     if (!boostedApr && !startTimestamp && !totalRewardAllocation) {
-      logger.debug('Rewards: Insufficient data to create rewards campaign', {
+      getLogger().debug('Rewards: Insufficient data to create rewards campaign', {
         campaignData,
       })
       return null
@@ -408,7 +420,7 @@ function transformRewardsData(data: ExternalRewardsResponse | ExternalRewardsCam
       distributedRewards,
     }
   } catch (error) {
-    logger.debug('Rewards: Error transforming rewards data', {
+    getLogger().debug('Rewards: Error transforming rewards data', {
       error: error instanceof Error ? error.message : String(error),
       data,
     })
@@ -433,7 +445,7 @@ export async function fetchV4PoolRewardsCampaign(
     const cached = getCached<RewardsCampaignData | null>(cacheKey)
     if (cached !== null) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('Rewards: Cache HIT', {
+        getLogger().debug('Rewards: Cache HIT', {
           chain,
           poolId: poolIdLower,
           cacheKey,
@@ -443,15 +455,20 @@ export async function fetchV4PoolRewardsCampaign(
     }
 
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('Rewards: Cache MISS, fetching from V4 subgraph', { chain, poolId: poolIdLower, cacheKey })
+      getLogger().debug('Rewards: Cache MISS, fetching from V4 subgraph', { chain, poolId: poolIdLower, cacheKey })
     }
 
-    let rewardsData = await fetchRewardsFromSubgraph(chain, poolIdLower)
+    let rewardsData = await fetchV4PoolRewardsCampaignFromSubgraph(chain, poolIdLower)
 
-    // Fall back to external rewards API when subgraph data is unavailable
-    if (!rewardsData) {
+    // Fall back to external rewards API when subgraph data is unavailable（USE_LOCAL_ONLY 时不调用官方 API，保持与 index 启动日志「仅用本地」一致）
+    if (!rewardsData && process.env.USE_LOCAL_ONLY === 'true') {
+      getLogger().debug('Rewards: USE_LOCAL_ONLY=true, skipping external Pools API (GetRewards)', {
+        chain,
+        poolId: poolIdLower,
+      })
+    } else if (!rewardsData) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('Rewards: V4 subgraph did not return data, trying external API', {
+        getLogger().debug('Rewards: V4 subgraph did not return data, trying external API', {
           chain,
           poolId: poolIdLower,
         })
@@ -474,7 +491,7 @@ export async function fetchV4PoolRewardsCampaign(
 
     if (rewardsData) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('Rewards: Successfully fetched rewards campaign', {
+        getLogger().debug('Rewards: Successfully fetched rewards campaign', {
           chain,
           poolId: poolIdLower,
           boostedApr: rewardsData.boostedApr,
@@ -482,7 +499,7 @@ export async function fetchV4PoolRewardsCampaign(
       }
     } else {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('Rewards: No rewards campaign found', {
+        getLogger().debug('Rewards: No rewards campaign found', {
           chain,
           poolId: poolIdLower,
           note: 'This is expected if the pool has no active rewards campaign',
@@ -493,7 +510,7 @@ export async function fetchV4PoolRewardsCampaign(
     return rewardsData
   } catch (error) {
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('Rewards: Error fetching rewards campaign', {
+      getLogger().debug('Rewards: Error fetching rewards campaign', {
         error: error instanceof Error ? error.message : String(error),
         chain,
         poolId: poolIdLower,
@@ -515,7 +532,7 @@ export async function fetchV4PoolRewardsCampaign(
  * Cache clearing should be done through the unified cache system.
  */
 export function clearRewardsCache(): void {
-  logger.debug('Rewards cache clearing is now handled by the unified cache system')
+  getLogger().debug('Rewards cache clearing is now handled by the unified cache system')
 }
 
 /**
@@ -527,7 +544,7 @@ export function getRewardsCacheStats(): {
   size: number
   entries: Array<{ key: string; age: number; source?: string }>
 } {
-  logger.debug('Rewards cache statistics are now handled by the unified cache system')
+  getLogger().debug('Rewards cache statistics are now handled by the unified cache system')
   return {
     size: 0,
     entries: [],

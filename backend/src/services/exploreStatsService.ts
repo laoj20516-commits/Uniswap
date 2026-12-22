@@ -9,7 +9,7 @@
  * - `graphql/utils/graphQLcache` for unified cache behavior
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import type { Chain } from '../types/chain.js'
 import type { ProtocolVersion, SafetyLevel } from '../types/graphql.js'
 import { ProtocolVersion as ProtocolVersionEnum, Currency as CurrencyEnum } from '../types/graphql.js'
@@ -23,7 +23,6 @@ import type {
   PoolStatsV4,
   BasePoolStats,
   ExploreStatsResponse,
-  AmountValue,
   PoolTokenData,
   PoolQueryResult,
   LocalTokenData,
@@ -39,7 +38,14 @@ import { getProxiedImageUrl } from '../utils/getTokenProject.js'
 import { getLocalPoolsByChainId, getLocalTokensByChainId, getLocalTokenForLookup } from '../graphql/services/localDataService.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
-import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
+import {
+  getCached,
+  setCached,
+  getCachedStaleAware,
+  getCachedPreferRedis,
+  hasCached,
+  isRedisCachePrimaryEnabled,
+} from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
 import { getExploreStatsTTLMs } from './routeCacheTTL.js'
@@ -52,7 +58,58 @@ import {
   isMultiPeriodVolumeIncluded,
   isBoostedAprIncluded,
 } from './config/exploreStatsConfig.js'
+import { extractNumericValue, toFiniteNonNegativeOrDefault } from './exploreStatsNumeric.js'
+import {
+  getTokenVolumeForExplore,
+  getTokenTVLForExplore,
+  tokenPassesExploreActivityFilter,
+} from './exploreStatsTokenFilter.js'
+import { convertToPriceHistory } from './exploreStatsPriceHistory.js'
+import { loadProtocolStatsConfig } from './config/protocolStatsConfig.js'
+import {
+  buildEmbeddedTransactionStats,
+  buildTopTokensEmbedded,
+  collectTransactionsForExploreSnapshot,
+  DEFAULT_TOP_BUCKET_LIMIT,
+  loadExplorerEmbeddedProtocolCharts,
+} from './exploreStatsEmbeddedProtoFields.js'
 import { getTokenPriceHistory } from '../graphql/services/tokenMarketService.js'
+import { createChainApolloClient } from '../graphql/client.js'
+import {
+  GET_POOL_DAY_DATA_QUERY,
+  GET_POOL_QUERY,
+  GET_V2_PAIR_DAY_DATA_QUERY,
+  GET_V2_PAIR_QUERY,
+  GET_V4_POOL_DAY_DATA_QUERY,
+  GET_V4_POOL_QUERY,
+} from '../graphql/queries/poolQueries.js'
+
+/** In-flight SWR refresh per exploreStats cache key (dedupe concurrent stale hits). */
+const exploreStatsStaleRevalidateInFlight = new Map<string, Promise<void>>()
+
+function scheduleExploreStatsStaleRevalidate(
+  cacheKey: string,
+  chainIdParam: string | undefined,
+  config: ExploreStatsConfig
+): void {
+  if (exploreStatsStaleRevalidateInFlight.has(cacheKey)) {
+    return
+  }
+  const p = (async () => {
+    try {
+      await getExploreStats(chainIdParam, config, { skipCacheRead: true })
+    } catch (e) {
+      getLogger().warn('getExploreStats: stale-while-revalidate background refresh failed', {
+        cacheKey,
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+  })()
+  exploreStatsStaleRevalidateInFlight.set(cacheKey, p)
+  void p.finally(() => {
+    exploreStatsStaleRevalidateInFlight.delete(cacheKey)
+  })
+}
 import { HistoryDuration as HistoryDurationType } from '../types/graphql.js'
 import { ALL_NETWORKS_ARG, isAllNetworksRequest, normalizeChainIdForRest } from '../constants/enabledChains.js'
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
@@ -61,66 +118,168 @@ type HistoryDuration = (typeof HistoryDurationType)[keyof typeof HistoryDuration
 
 // HistoryDuration enum values: HOUR = 1/24, DAY = 1, WEEK = 7, MONTH = 30, YEAR = 365
 
+function parseExploreStatsPositiveIntEnv(name: string, fallback: number, max: number): number {
+  const raw = process.env[name]
+  if (raw == null || raw === '') {
+    return fallback
+  }
+  const n = parseInt(raw, 10)
+  if (!Number.isFinite(n) || n < 1) {
+    return fallback
+  }
+  return Math.min(n, max)
+}
+
 /**
- * Convert price history data points to PriceHistory format expected by frontend
- *
- * Frontend expects: { start: number, step: number, values: number[] }
- * where timestamp = start + index * step
- *
- * @param dataPoints Array of { timestamp: number, value: number } data points
- * @returns PriceHistory object or null if insufficient data
+ * Avoid hundreds of parallel price-history fetches (each token runs 5 durations + optional CoinGecko),
+ * which can exhaust sockets / rate limits and leave Explore stuck after "Fetching stats from local data".
+ * Override with EXPLORE_STATS_PRICE_HISTORY_TOKEN_BATCH_SIZE (default 6, max 64).
  */
-function convertToPriceHistory(
-  dataPoints: Array<{ timestamp: number; value: number }>
-): PriceHistory | null {
-  if (!dataPoints || dataPoints.length < 2) {
-    return null
+const EXPLORE_STATS_PRICE_HISTORY_TOKEN_BATCH_SIZE = parseExploreStatsPositiveIntEnv(
+  'EXPLORE_STATS_PRICE_HISTORY_TOKEN_BATCH_SIZE',
+  6,
+  64
+)
+
+/** Parallel boosted-APR reward lookups per batch. Override EXPLORE_STATS_REWARDS_BATCH_SIZE (default 12, max 128). */
+const EXPLORE_STATS_REWARDS_BATCH_SIZE = parseExploreStatsPositiveIntEnv(
+  'EXPLORE_STATS_REWARDS_BATCH_SIZE',
+  12,
+  128
+)
+
+function parseFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value
+  }
+  if (typeof value === 'string') {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  if (value && typeof value === 'object' && 'value' in (value as Record<string, unknown>)) {
+    return parseFiniteNumber((value as Record<string, unknown>).value)
+  }
+  return null
+}
+
+async function calculatePoolLiquidityChange24hPercent(pool: PoolStats): Promise<number> {
+  const fromPool = parseFiniteNumber(pool.totalLiquidityPercentChange24h?.value)
+  if (fromPool !== null) {
+    return fromPool
   }
 
-  // Sort by timestamp to ensure chronological order
-  const sorted = [...dataPoints].sort((a, b) => a.timestamp - b.timestamp)
+  const protocol = pool.protocolVersion
+  const chain = pool.chain
+  const poolId = ('poolId' in pool && pool.poolId ? pool.poolId : pool.address).toLowerCase()
+  const currentTvl = parseFiniteNumber(pool.totalLiquidity?.value) ?? 0
 
-  // Extract values
-  const values = sorted.map(point => point.value)
-
-  // Calculate start timestamp (first data point)
-  const start = sorted[0].timestamp
-
-  // Calculate step (average time difference between consecutive points)
-  // If all points have the same timestamp difference, use that
-  // Otherwise, calculate average step
-  let step = 0
-  if (sorted.length >= 2) {
-    const steps: number[] = []
-    for (let i = 1; i < sorted.length; i++) {
-      const diff = sorted[i].timestamp - sorted[i - 1].timestamp
-      if (diff > 0) {
-        steps.push(diff)
+  try {
+    if (protocol === 'V2') {
+      const client = createChainApolloClient(chain, ProtocolVersionEnum.V2)
+      const currentResult = await client.query({
+        query: GET_V2_PAIR_QUERY,
+        variables: { pairId: poolId },
+        fetchPolicy: 'network-only',
+      })
+      const latestTvl =
+        parseFiniteNumber((currentResult.data as { pair?: { reserveUSD?: unknown } } | undefined)?.pair?.reserveUSD) ??
+        currentTvl
+      const dayResult = await client.query({
+        query: GET_V2_PAIR_DAY_DATA_QUERY,
+        variables: { pairId: poolId, days: 2 },
+        fetchPolicy: 'network-only',
+      })
+      const dayData = (dayResult.data as { pairDayDatas?: Array<{ reserveUSD?: unknown }> } | undefined)?.pairDayDatas ?? []
+      const tvl24hAgo = dayData.length > 1 ? parseFiniteNumber(dayData[1]?.reserveUSD) ?? 0 : 0
+      if (tvl24hAgo === 0) {
+        return 0
       }
+      const percent = ((latestTvl - tvl24hAgo) / tvl24hAgo) * 100
+      return Number.isFinite(percent) ? percent : 0
     }
-    if (steps.length > 0) {
-      // Use median step for more stable results
-      steps.sort((a, b) => a - b)
-      step = steps[Math.floor(steps.length / 2)]
+
+    if (protocol === 'V4') {
+      const client = createChainApolloClient(chain, ProtocolVersionEnum.V4)
+      const currentResult = await client.query({
+        query: GET_V4_POOL_QUERY,
+        variables: { poolId },
+        fetchPolicy: 'network-only',
+      })
+      const latestTvl =
+        parseFiniteNumber(
+          (currentResult.data as { pool?: { totalValueLockedUSD?: unknown } } | undefined)?.pool?.totalValueLockedUSD,
+        ) ?? currentTvl
+      const dayResult = await client.query({
+        query: GET_V4_POOL_DAY_DATA_QUERY,
+        variables: { poolId, days: 2 },
+        fetchPolicy: 'network-only',
+      })
+      const dayData = (dayResult.data as { poolDayDatas?: Array<{ tvlUSD?: unknown }> } | undefined)?.poolDayDatas ?? []
+      const tvl24hAgo = dayData.length > 1 ? parseFiniteNumber(dayData[1]?.tvlUSD) ?? 0 : 0
+      if (tvl24hAgo === 0) {
+        return 0
+      }
+      const percent = ((latestTvl - tvl24hAgo) / tvl24hAgo) * 100
+      return Number.isFinite(percent) ? percent : 0
     }
-  }
 
-  // If step is 0 or invalid, use a default based on data point count
-  if (step <= 0 && sorted.length >= 2) {
-    const totalDuration = sorted[sorted.length - 1].timestamp - sorted[0].timestamp
-    step = Math.max(1, Math.floor(totalDuration / (sorted.length - 1)))
+    // V3
+    const client = createChainApolloClient(chain, ProtocolVersionEnum.V3)
+    const currentResult = await client.query({
+      query: GET_POOL_QUERY,
+      variables: { poolId },
+      fetchPolicy: 'network-only',
+    })
+    const latestTvl =
+      parseFiniteNumber((currentResult.data as { pool?: { totalValueLockedUSD?: unknown } } | undefined)?.pool?.totalValueLockedUSD) ??
+      currentTvl
+    const dayResult = await client.query({
+      query: GET_POOL_DAY_DATA_QUERY,
+      variables: { poolId, days: 2 },
+      fetchPolicy: 'network-only',
+    })
+    const dayData = (dayResult.data as { poolDayDatas?: Array<{ tvlUSD?: unknown }> } | undefined)?.poolDayDatas ?? []
+    const tvl24hAgo = dayData.length > 1 ? parseFiniteNumber(dayData[1]?.tvlUSD) ?? 0 : 0
+    if (tvl24hAgo === 0) {
+      return 0
+    }
+    const percent = ((latestTvl - tvl24hAgo) / tvl24hAgo) * 100
+    return Number.isFinite(percent) ? percent : 0
+  } catch (error) {
+    getLogger().debug('getExploreStats: liquidity 24h fallback compute failed, using 0', {
+      chain,
+      poolId,
+      protocol,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return 0
   }
+}
 
-  // Ensure step is at least 1 second
-  if (step < 1) {
-    step = 1
+/**
+ * Lightweight ranking key for `LocalPoolData` (no GraphQL cache / `getLocalTokenForLookup`).
+ * For `ALL_NETWORKS`, `getLocalPoolsByChainId` returns the full universe; ranking first and
+ * only then running `transformPoolToPoolStats` avoids O(N) heavy transforms (previously felt
+ * like a hang in Jest / dev).
+ */
+function extractExploreLocalPoolRankScore(localPool: LocalPoolData, sortPoolsByTvl: boolean): number {
+  if (sortPoolsByTvl) {
+    const totalLiquidityStr =
+      extractNumericValue(localPool.totalLiquidity) ||
+      extractNumericValue(localPool.totalValueLockedUSD) ||
+      ''
+    const totalLiquidity = totalLiquidityStr ? parseFloat(totalLiquidityStr) : 0
+    return isNaN(totalLiquidity) || !isFinite(totalLiquidity) ? 0 : totalLiquidity
   }
-
-  return {
-    start,
-    step,
-    values,
+  const volume24hStr =
+    extractNumericValue(localPool.volumeUSD) ||
+    extractNumericValue(localPool.volume24h) ||
+    ''
+  const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
+  if (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) {
+    return 0
   }
+  return volume24h
 }
 
 /**
@@ -166,7 +325,7 @@ async function fetchPriceHistoryForToken(
     return convertToPriceHistory(dataPoints)
   } catch (error) {
     if (config.enableDetailedLogging) {
-      logger.debug('fetchPriceHistoryForToken: Error fetching price history', {
+      getLogger().debug('fetchPriceHistoryForToken: Error fetching price history', {
         chain,
         tokenAddress,
         duration,
@@ -280,52 +439,6 @@ function extractPoolFromWrapper(
 }
 
 /**
- * Extract numeric value from various formats
- * Returns empty string if value is missing or invalid (instead of '0')
- * This allows callers to distinguish between missing data and actual zero values
- */
-function extractNumericValue(value: AmountValue): string {
-  if (value === null || value === undefined) {
-    return '' // Return empty string for missing data, not '0'
-  }
-
-  if (typeof value === 'string') {
-    // Return empty string if the string is empty or just whitespace
-    const trimmed = value.trim()
-    return trimmed === '' ? '' : trimmed
-  }
-
-  if (typeof value === 'number') {
-    // Return empty string for NaN, Infinity, or negative Infinity
-    if (isNaN(value) || !isFinite(value)) {
-      return ''
-    }
-    return value.toString()
-  }
-
-  // Handle object format { value: number | string } or AmountObject
-  if (typeof value === 'object' && 'value' in value) {
-    const objValue = value.value
-    if (objValue === null || objValue === undefined) {
-      return ''
-    }
-    if (typeof objValue === 'string') {
-      const trimmed = objValue.trim()
-      return trimmed === '' ? '' : trimmed
-    }
-    if (typeof objValue === 'number') {
-      // Return empty string for NaN, Infinity, or negative Infinity
-      if (isNaN(objValue) || !isFinite(objValue)) {
-        return ''
-      }
-      return objValue.toString()
-    }
-  }
-
-  return '' // Return empty string for invalid data, not '0'
-}
-
-/**
  * Transform LocalPoolData (from localPools.json) to PoolStats
  * This function handles the actual structure from localPools.json
  */
@@ -345,6 +458,9 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
     ''
   const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
   const volume24hValid = (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) ? undefined : volume24h
+  const liquidityChange24hStr = extractNumericValue(localPool.totalLiquidityPercentChange24h) || ''
+  const liquidityChange24h = liquidityChange24hStr ? parseFloat(liquidityChange24hStr) : NaN
+  const liquidityChange24hValid = isNaN(liquidityChange24h) || !isFinite(liquidityChange24h) ? undefined : liquidityChange24h
 
   // Extract volume30d - calculate from 24h volume if not available
   // Strategy: Use volumeUSD (24h) * 30 as an estimate for 30-day volume
@@ -373,7 +489,7 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
 
   // Extract and sanitize addresses
   const extractAddress = (addr: string | undefined | null, protocolVersion?: 'V2' | 'V3' | 'V4'): string | null => {
-    if (!addr) return null
+    if (!addr) {return null}
     const cleanAddr = addr.includes(':') ? addr.split(':').pop() || addr : addr
     const sanitized = AddressValidator.sanitizePool(cleanAddr, protocolVersion) || AddressValidator.sanitize(cleanAddr)
     return sanitized
@@ -385,10 +501,10 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
 
   // Extract token data from LocalPoolData structure
   const extractTokenDataFromLocal = (token: LocalPoolData['token0'], chain: Chain): BasePoolStats['token0'] => {
-    if (!token) return null
+    if (!token) {return null}
     const tokenId = extractAddress(token.id || token.address)
     const tokenAddress = extractAddress(token.address || token.id)
-    if (!tokenId || !tokenAddress) return null
+    if (!tokenId || !tokenAddress) {return null}
 
     // Try to get logoUrl from multiple sources with priority:
     // 1. token.project?.logoUrl (from localPool data)
@@ -432,7 +548,7 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
         } catch (graphQLCacheError) {
           // GraphQL 缓存检查失败，继续使用原有逻辑
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug('extractTokenDataFromLocal: GraphQL cache check failed, using fallback', {
+            getLogger().debug('extractTokenDataFromLocal: GraphQL cache check failed, using fallback', {
               chain,
               tokenAddress,
               error: graphQLCacheError instanceof Error ? graphQLCacheError.message : String(graphQLCacheError),
@@ -455,7 +571,7 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
       } catch (error) {
         // Silently fail - logoUrl is optional
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('extractTokenDataFromLocal: Failed to get logo from cache or localTokens.json', {
+          getLogger().debug('extractTokenDataFromLocal: Failed to get logo from cache or localTokens.json', {
             chain,
             tokenAddress,
             error: error instanceof Error ? error.message : String(error),
@@ -500,6 +616,9 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
     totalLiquidity: {
       value: totalLiquidityValid.toString(),
     },
+    totalLiquidityPercentChange24h: liquidityChange24hValid !== undefined ? {
+      value: liquidityChange24hValid.toString(),
+    } : undefined,
     volume1Day: volume24hValid !== undefined ? {
       value: volume24hValid.toString(),
     } : undefined,
@@ -597,11 +716,11 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
     const v4PoolId = localPool.poolId ? extractAddress(localPool.poolId, 'V4') : poolId
 
     const extractHookData = (hook: LocalPoolData['hook']): PoolStatsV4['hook'] => {
-      if (!hook) return null
+      if (!hook) {return null}
       // Hook addresses are standard Ethereum addresses (42 chars), not V4 pool hashes (64 chars)
       const hookId = extractAddress(hook.id || hook.address, 'V3') // Use V3 for standard address format
       const hookAddress = extractAddress(hook.address || hook.id, 'V3') // Use V3 for standard address format
-      if (!hookId || !hookAddress) return null
+      if (!hookId || !hookAddress) {return null}
       return { id: hookId, address: hookAddress }
     }
 
@@ -632,7 +751,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
   // Extract the actual pool data from wrapper objects using extractPoolFromWrapper
   const extractedPool = extractPoolFromWrapper(pool as PoolQueryResult | LocalPoolData | V2Pair | V3Pool | V4Pool)
   if (!extractedPool) {
-    logger.warn('transformPoolToPoolStats: Failed to extract pool from wrapper', { pool, chain })
+    getLogger().warn('transformPoolToPoolStats: Failed to extract pool from wrapper', { pool, chain })
     return null
   }
 
@@ -657,6 +776,9 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
     ''
   const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
   const volume24hValid = (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) ? undefined : volume24h
+  const liquidityChange24hStr = extractNumericValue(poolDataInput.totalLiquidityPercentChange24h) || ''
+  const liquidityChange24h = liquidityChange24hStr ? parseFloat(liquidityChange24hStr) : NaN
+  const liquidityChange24hValid = isNaN(liquidityChange24h) || !isFinite(liquidityChange24h) ? undefined : liquidityChange24h
 
   // Extract volume30d - calculate from 24h volume if not available
   // Strategy: Use volumeUSD (24h) * 30 as an estimate for 30-day volume
@@ -685,7 +807,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Extract and sanitize addresses - support both standard addresses (42 chars) and V4 hashes (64 chars)
   const extractAddress = (addr: string | undefined | null, protocolVersion?: 'V2' | 'V3' | 'V4'): string | null => {
-    if (!addr) return null
+    if (!addr) {return null}
     // Remove chainId prefix if present (e.g., "1:0x..." -> "0x...")
     const cleanAddr = addr.includes(':') ? addr.split(':').pop() || addr : addr
     // Sanitize and validate address format (supports both V2/V3 42-char and V4 64-char addresses)
@@ -703,7 +825,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Helper function to extract token data
   const extractTokenData = (token: PoolTokenData | undefined): BasePoolStats['token0'] => {
-    if (!token) return null
+    if (!token) {return null}
     const tokenId = extractAddress(token.id || token.address)
     const tokenAddress = extractAddress(token.address || token.id)
     if (!tokenId || !tokenAddress) {
@@ -736,7 +858,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Helper function to extract hook data (V4 only)
   const extractHookData = (hook: V4Pool['hook']): PoolStatsV4['hook'] => {
-    if (!hook) return null
+    if (!hook) {return null}
     // Hook addresses are standard Ethereum addresses (42 chars), not V4 pool hashes (64 chars)
     const hookId = extractAddress(hook.id || hook.address, 'V3') // Use V3 for standard address format
     const hookAddress = extractAddress(hook.address || hook.id, 'V3') // Use V3 for standard address format
@@ -756,11 +878,14 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
   // Base pool stats (common fields)
   const baseStats: Omit<BasePoolStats, 'protocolVersion' | 'poolId' | 'feeTier' | 'hook' | 'token0' | 'token1' | 'boostedApr' | 'volume30Day' | 'volume1Day'> & { volume1Day?: { value: string } | undefined; volume30Day?: { value: string } | undefined } = {
     id: poolId || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
-    chain: chain,
+    chain,
     address: poolAddress || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
     totalLiquidity: {
       value: totalLiquidity.toString(),
     },
+    totalLiquidityPercentChange24h: liquidityChange24hValid !== undefined ? {
+      value: liquidityChange24hValid.toString(),
+    } : undefined,
     volume1Day: volume24hValid !== undefined ? {
       value: volume24hValid.toString(),
     } : undefined,
@@ -772,7 +897,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Ensure we have valid addresses
   if (!poolId || !poolAddress) {
-    logger.warn('transformPoolToPoolStats: Invalid pool address', {
+    getLogger().warn('transformPoolToPoolStats: Invalid pool address', {
       poolIdRaw,
       poolAddressRaw,
       poolId,
@@ -862,12 +987,12 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
     : (poolId || extractAddress(poolData.id || poolData.address, 'V4')) // Fallback with V4 protocol version
 
   if (!v4PoolId) {
-    logger.warn('transformPoolToPoolStats: V4 pool missing poolId', {
+    getLogger().warn('transformPoolToPoolStats: V4 pool missing poolId', {
       poolData: {
         id: poolData.id,
         address: poolData.address,
         poolId: poolData.poolId,
-        protocolVersion: protocolVersion,
+        protocolVersion,
       },
       chain,
       extractedPoolId: poolId,
@@ -896,11 +1021,13 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
  *
  * @param chainId - Chain ID string or 'ALL_NETWORKS' for aggregated data
  * @param config - Optional configuration override
+ * @param options.skipCacheRead - When true, skip cache read but still write after compute (SWR background refresh).
  * @returns ExploreStatsResponse with pool and token statistics
  */
 export async function getExploreStats(
   chainId?: string,
-  config: ExploreStatsConfig = DEFAULT_EXPLORE_STATS_CONFIG
+  config: ExploreStatsConfig = DEFAULT_EXPLORE_STATS_CONFIG,
+  options?: { skipCacheRead?: boolean }
 ): Promise<ExploreStatsResponse | null> {
   try {
     const chainIdNorm = normalizeChainIdForRest(chainId)
@@ -917,24 +1044,42 @@ export async function getExploreStats(
       filterSpamTokens: config.filterSpamTokens,
       includePriceHistory: isPriceHistoryEnabled(config),
       includeBoostedApr: isBoostedAprIncluded(config),
+      exploreStatsDetailLevel: 'full',
     })
-    if (config.enableCache) {
-      // Use hasCached to distinguish between cache miss and cached null value
-      const { hasCached } = await import('../graphql/utils/graphQLcache.js')
-      if (hasCached(cacheKey)) {
-        const cached = getCached<ExploreStatsResponse>(cacheKey)
-        // cached can be null if it was cached as null (negative cache)
-        // However, getExploreStats should never return null (it either returns a response or throws)
-        // This check is defensive programming to handle edge cases
-        if (cached !== null && cached !== undefined) {
+    if (config.enableCache && !options?.skipCacheRead) {
+      const swr = getCachedStaleAware<ExploreStatsResponse>(cacheKey)
+      if (swr?.data !== null && swr?.data !== undefined) {
+        if (!swr.isStale) {
           if (config.enableDetailedLogging) {
-            logger.debug('getExploreStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+            getLogger().debug('getExploreStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
           }
-          return cached
-        } else {
-          // Cached null value (should not happen, but handle defensively)
-          logger.warn('getExploreStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
-          // Continue to fetch fresh data instead of returning null
+          return swr.data
+        }
+        if (config.staleWhileRevalidate) {
+          scheduleExploreStatsStaleRevalidate(cacheKey, chainId, config)
+          getLogger().info('getExploreStats: stale-while-revalidate (serving cached payload, refresh in background)', {
+            chainId: chainIdNorm,
+            cacheKey: CacheKeys.parse(cacheKey),
+          })
+          return swr.data
+        }
+      } else if (swr && (swr.data === null || swr.data === undefined)) {
+        getLogger().warn('getExploreStats: Cached null value detected (unexpected)', {
+          chainId: chainIdNorm,
+          cacheKey: CacheKeys.parse(cacheKey),
+        })
+      }
+
+      // No in-memory entry: try Redis (GRAPHQL cache mirror) so a new instance can serve ALL_NETWORKS without cold compute
+      if (swr === null && isRedisCachePrimaryEnabled()) {
+        const ttlMs = getExploreStatsTTLMs(chainIdNorm)
+        const fromRedis = await getCachedPreferRedis<ExploreStatsResponse>(cacheKey, ttlMs)
+        if (fromRedis != null) {
+          getLogger().info('getExploreStats: Redis HIT (shared cache → memory)', { chainId: chainIdNorm })
+          if (config.enableDetailedLogging) {
+            getLogger().debug('getExploreStats: Redis key', { cacheKey: CacheKeys.parse(cacheKey) })
+          }
+          return fromRedis
         }
       }
     }
@@ -944,100 +1089,184 @@ export async function getExploreStats(
     const effectiveChainId = chainIdNorm
     const localPools = getLocalPoolsByChainId(effectiveChainId) as LocalPoolData[]
 
-    logger.info('getExploreStats: Fetching stats from local data', {
+    getLogger().info('getExploreStats: Fetching stats from local data', {
       chainId: chainIdNorm,
       isAllNetworks,
       totalPools: localPools.length,
     })
 
-    const allPools: PoolStats[] = []
-    const poolsV2: PoolStatsV2[] = []
-    const poolsV3: PoolStatsV3[] = []
-    const poolsV4: PoolStatsV4[] = []
+    const logExplorePhases =
+      isAllNetworks ||
+      config.enableDetailedLogging ||
+      process.env.EXPLORE_STATS_LOG_COMPUTE_PHASES === '1' ||
+      process.env.EXPLORE_STATS_LOG_COMPUTE_PHASES?.toLowerCase() === 'true'
+    const exploreStatsPerfT0 = performance.now()
+    const logExplorePhase = (phase: string, extra?: Record<string, unknown>) => {
+      if (!logExplorePhases) {
+        return
+      }
+      getLogger().info('getExploreStats: compute phase', {
+        chainId: chainIdNorm,
+        phase,
+        elapsedMs: Math.round(performance.now() - exploreStatsPerfT0),
+        ...extra,
+      })
+    }
 
-    for (const localPool of localPools) {
-      if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
-        continue
+    const poolLimit = Math.min(config.defaultPoolLimit, config.maxPoolLimit)
+
+    let poolsV2: PoolStatsV2[]
+    let poolsV3: PoolStatsV3[]
+    let poolsV4: PoolStatsV4[]
+
+    if (isAllNetworks) {
+      type RankedLocal = { localPool: LocalPoolData; chain: Chain; score: number }
+      const rankedV2: RankedLocal[] = []
+      const rankedV3: RankedLocal[] = []
+      const rankedV4: RankedLocal[] = []
+      for (const localPool of localPools) {
+        if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
+          continue
+        }
+        const chain: Chain | null =
+          (localPool.chain as Chain) ??
+          (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
+        if (!chain) {
+          continue
+        }
+        const lp = localPool as LocalPoolData
+        const score = extractExploreLocalPoolRankScore(lp, config.sortPoolsByTvl)
+        const pv = localPool.protocolVersion as string
+        const row: RankedLocal = { localPool: lp, chain, score }
+        if (pv === 'V2') {
+          rankedV2.push(row)
+        } else if (pv === 'V3') {
+          rankedV3.push(row)
+        } else if (pv === 'V4') {
+          rankedV4.push(row)
+        }
       }
-      const chain: Chain | null =
-        (localPool.chain as Chain) ??
-        (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
-      if (!chain) {
-        continue
-      }
-      const poolStat = transformPoolToPoolStats(localPool, chain)
-      if (!poolStat) {
-        continue
-      }
-      if ('protocolVersion' in poolStat) {
-        const pv = poolStat.protocolVersion
-        const pvStr = pv === 'V2' ? 'V2' : pv === 'V3' ? 'V3' : pv === 'V4' ? 'V4' : String(pv)
-        if (pvStr === 'V2') {
+      const byScore = (a: RankedLocal, b: RankedLocal) => b.score - a.score
+      rankedV2.sort(byScore)
+      rankedV3.sort(byScore)
+      rankedV4.sort(byScore)
+
+      poolsV2 = []
+      poolsV3 = []
+      poolsV4 = []
+      for (const { localPool, chain } of rankedV2.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V2') {
           poolsV2.push(poolStat as PoolStatsV2)
-          allPools.push(poolStat as PoolStats)
-        } else if (pvStr === 'V3') {
+        }
+      }
+      for (const { localPool, chain } of rankedV3.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V3') {
           poolsV3.push(poolStat as PoolStatsV3)
-          allPools.push(poolStat as PoolStats)
-        } else if (pvStr === 'V4') {
+        }
+      }
+      for (const { localPool, chain } of rankedV4.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V4') {
           poolsV4.push(poolStat as PoolStatsV4)
-          allPools.push(poolStat as PoolStats)
+        }
+      }
+    } else {
+      const allPools: PoolStats[] = []
+      poolsV2 = []
+      poolsV3 = []
+      poolsV4 = []
+
+      for (const localPool of localPools) {
+        if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
+          continue
+        }
+        const chain: Chain | null =
+          (localPool.chain as Chain) ??
+          (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
+        if (!chain) {
+          continue
+        }
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (!poolStat) {
+          continue
+        }
+        if ('protocolVersion' in poolStat) {
+          const pv = poolStat.protocolVersion
+          const pvStr = pv === 'V2' ? 'V2' : pv === 'V3' ? 'V3' : pv === 'V4' ? 'V4' : String(pv)
+          if (pvStr === 'V2') {
+            poolsV2.push(poolStat as PoolStatsV2)
+            allPools.push(poolStat as PoolStats)
+          } else if (pvStr === 'V3') {
+            poolsV3.push(poolStat as PoolStatsV3)
+            allPools.push(poolStat as PoolStats)
+          } else if (pvStr === 'V4') {
+            poolsV4.push(poolStat as PoolStatsV4)
+            allPools.push(poolStat as PoolStats)
+          } else {
+            allPools.push(poolStat as PoolStats)
+          }
         } else {
           allPools.push(poolStat as PoolStats)
         }
-      } else {
-        allPools.push(poolStat as PoolStats)
       }
+
+      if (config.sortPoolsByTvl) {
+        poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
+          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+          return tvlB - tvlA
+        })
+        poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
+          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+          return tvlB - tvlA
+        })
+        poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
+          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+          return tvlB - tvlA
+        })
+      } else {
+        poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
+          const volumeA = parseFloat(a.volume1Day?.value || '0')
+          const volumeB = parseFloat(b.volume1Day?.value || '0')
+          return volumeB - volumeA
+        })
+        poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
+          const volumeA = parseFloat(a.volume1Day?.value || '0')
+          const volumeB = parseFloat(b.volume1Day?.value || '0')
+          return volumeB - volumeA
+        })
+        poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
+          const volumeA = parseFloat(a.volume1Day?.value || '0')
+          const volumeB = parseFloat(b.volume1Day?.value || '0')
+          return volumeB - volumeA
+        })
+      }
+
+      poolsV2 = poolsV2.slice(0, poolLimit)
+      poolsV3 = poolsV3.slice(0, poolLimit)
+      poolsV4 = poolsV4.slice(0, poolLimit)
     }
 
-    // Sort all pools by TVL or volume (based on config) and limit to configured limit per version
-    const poolLimit = Math.min(config.defaultPoolLimit, config.maxPoolLimit)
-
-    if (config.sortPoolsByTvl) {
-      // Sort by TVL (descending)
-      poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
-        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-        return tvlB - tvlA
-      })
-      poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
-        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-        return tvlB - tvlA
-      })
-      poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
-        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-        return tvlB - tvlA
-      })
-    } else {
-      // Sort by volume (descending)
-      poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
-        const volumeA = parseFloat(a.volume1Day?.value || '0')
-        const volumeB = parseFloat(b.volume1Day?.value || '0')
-        return volumeB - volumeA
-      })
-      poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
-        const volumeA = parseFloat(a.volume1Day?.value || '0')
-        const volumeB = parseFloat(b.volume1Day?.value || '0')
-        return volumeB - volumeA
-      })
-      poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
-        const volumeA = parseFloat(a.volume1Day?.value || '0')
-        const volumeB = parseFloat(b.volume1Day?.value || '0')
-        return volumeB - volumeA
-      })
-    }
-
-    const topV2Pools = poolsV2.slice(0, poolLimit)
-    const topV3Pools = poolsV3.slice(0, poolLimit)
-    const topV4Pools = poolsV4.slice(0, poolLimit)
+    let topV2Pools = poolsV2
+    let topV3Pools = poolsV3
+    let topV4Pools = poolsV4
 
     // Rebuild allPools with top pools only, then sort
-    const topAllPools = [...topV2Pools, ...topV3Pools, ...topV4Pools] as PoolStats[]
+    let topAllPools = [...topV2Pools, ...topV3Pools, ...topV4Pools] as PoolStats[]
     topAllPools.sort((a: PoolStats, b: PoolStats) => {
       const tvlA = parseFloat((a as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).totalLiquidity?.value || '0')
       const tvlB = parseFloat((b as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).totalLiquidity?.value || '0')
       return tvlB - tvlA
+    })
+    logExplorePhase('pools_ranked', {
+      topPools: topAllPools.length,
+      v2: topV2Pools.length,
+      v3: topV3Pools.length,
+      v4: topV4Pools.length,
     })
     // Batch fetch token project data (logoUrl) for all tokens in pools
     // Performance optimization: Collect tokens while processing pools to enable parallel prefetching
@@ -1074,50 +1303,13 @@ export async function getExploreStats(
       let filteredTokens = getLocalTokensByChainId(effectiveChainIdForTokens) as LocalTokenData[]
       const localTokensCount = filteredTokens.length
 
-      // Helper function to extract volume from token
-      const getTokenVolume = (token: LocalTokenData): number => {
-        const volumeValue = extractNumericValue(
-          (token.market?.volume24H && typeof token.market.volume24H === 'object' && 'value' in token.market.volume24H
-            ? token.market.volume24H
-            : (token.market?.volume24H ?? null)) ||
-          (token.market?.volume && typeof token.market.volume === 'object' && 'value' in token.market.volume
-            ? token.market.volume
-            : (token.market?.volume ?? null)) ||
-          (token.market?.volumeUSD ?? null) ||
-          (token.volumeUSD ?? null) ||
-          null
-        )
-        return parseFloat(volumeValue)
-      }
-
-      // Helper function to extract TVL from token
-      const getTokenTVL = (token: LocalTokenData): number => {
-        const tvlValue = extractNumericValue(
-          (token.market?.totalValueLocked && typeof token.market.totalValueLocked === 'object' && 'value' in token.market.totalValueLocked
-            ? token.market.totalValueLocked
-            : (token.market?.totalValueLocked ?? null)) ||
-          (token.market?.tvl && typeof token.market.tvl === 'object' && 'value' in token.market.tvl
-            ? token.market.tvl
-            : (token.market?.tvl ?? null)) ||
-          (token.totalValueLocked && typeof token.totalValueLocked === 'object' && 'value' in token.totalValueLocked
-            ? token.totalValueLocked
-            : (token.totalValueLocked ?? null)) ||
-          (token.totalValueLockedUSD ?? null) ||
-          0
-        )
-        return parseFloat(tvlValue)
-      }
-
-      // ✅ 改进 1: 过滤无效 tokens（volume 为 0 或 NaN）
-      filteredTokens = filteredTokens.filter((token: LocalTokenData) => {
-        const volume = getTokenVolume(token)
-        return !isNaN(volume) && volume > 0
-      })
+      // ✅ 过滤无效 tokens：与 exploreStatsTokenFilter.tokenPassesExploreActivityFilter 一致
+      filteredTokens = filteredTokens.filter(tokenPassesExploreActivityFilter)
 
       // ✅ 改进 2: 排序逻辑（主要：volume，次要：TVL，最终：symbol）
       filteredTokens.sort((a: LocalTokenData, b: LocalTokenData) => {
-        const volumeA = getTokenVolume(a)
-        const volumeB = getTokenVolume(b)
+        const volumeA = getTokenVolumeForExplore(a)
+        const volumeB = getTokenVolumeForExplore(b)
 
         // 主要排序：按 volume 降序
         if (volumeB !== volumeA) {
@@ -1125,8 +1317,8 @@ export async function getExploreStats(
         }
 
         // 次要排序：按 TVL 降序（如果 volume 相同）
-        const tvlA = getTokenTVL(a)
-        const tvlB = getTokenTVL(b)
+        const tvlA = getTokenTVLForExplore(a)
+        const tvlB = getTokenTVLForExplore(b)
         if (tvlB !== tvlA) {
           return tvlB - tvlA
         }
@@ -1237,6 +1429,7 @@ export async function getExploreStats(
       projectDataMap = await getMultipleTokenProjectData(
         Array.from(uniqueTokensMap.values())
       )
+      logExplorePhase('token_project_batch', { uniqueTokens: uniqueTokensMap.size })
 
       // Fetch price history for all tokens in parallel (if enabled)
       // This is done before mapping to avoid blocking the main transformation
@@ -1286,18 +1479,25 @@ export async function getExploreStats(
       }>()
 
       if (isPriceHistoryEnabled(config) && priceHistoryPromises.size > 0) {
-        const results = await Promise.allSettled(Array.from(priceHistoryPromises.entries()).map(async ([key, promise]) => {
-          const data = await promise
-          return [key, data] as const
-        }))
-
-        for (const result of results) {
-          if (result.status === 'fulfilled') {
-            const [key, data] = result.value
-            priceHistoryMap.set(key, data)
+        const entries = Array.from(priceHistoryPromises.entries())
+        const batchSize = Math.max(1, EXPLORE_STATS_PRICE_HISTORY_TOKEN_BATCH_SIZE)
+        for (let offset = 0; offset < entries.length; offset += batchSize) {
+          const chunk = entries.slice(offset, offset + batchSize)
+          const results = await Promise.allSettled(
+            chunk.map(async ([key, promise]) => {
+              const data = await promise
+              return [key, data] as const
+            })
+          )
+          for (const result of results) {
+            if (result.status === 'fulfilled') {
+              const [key, data] = result.value
+              priceHistoryMap.set(key, data)
+            }
           }
         }
       }
+      logExplorePhase('price_history_batches', { tokensWithHistory: priceHistoryPromises.size })
 
       tokenStats = topTokens
         .map((token: LocalTokenData): LocalTokenData | null => {
@@ -1347,6 +1547,26 @@ export async function getExploreStats(
         const volume24H = volume24HStr ? parseFloat(volume24HStr) : 0
         const volume24HValid = isNaN(volume24H) || !isFinite(volume24H) ? 0 : volume24H
 
+        const volumeFromMarketPeriod = (
+          field: 'volume1Hour' | 'volume1Week' | 'volume1Month' | 'volume1Year',
+        ): number => {
+          const amt = token.market?.[field]
+          const str = extractNumericValue(
+            amt && typeof amt === 'object' && 'value' in amt ? amt : (amt ?? null),
+          )
+          const n = str ? parseFloat(str) : NaN
+          return Number.isFinite(n) && n > 0 ? n : NaN
+        }
+
+        const m1h = volumeFromMarketPeriod('volume1Hour')
+        const m1w = volumeFromMarketPeriod('volume1Week')
+        const m1mo = volumeFromMarketPeriod('volume1Month')
+        const m1y = volumeFromMarketPeriod('volume1Year')
+        const volume1HourResolved = Number.isFinite(m1h) ? m1h : volume24HValid > 0 ? volume24HValid / 24 : 0
+        const volume1WeekResolved = Number.isFinite(m1w) ? m1w : volume24HValid > 0 ? volume24HValid * 7 : 0
+        const volume1MonthResolved = Number.isFinite(m1mo) ? m1mo : volume24HValid > 0 ? volume24HValid * 30 : 0
+        const volume1YearResolved = Number.isFinite(m1y) ? m1y : volume24HValid > 0 ? volume24HValid * 365 : 0
+
         const priceStr = extractNumericValue(
           (token.market?.price && typeof token.market.price === 'object' && 'value' in token.market.price
               ? token.market.price
@@ -1374,7 +1594,7 @@ export async function getExploreStats(
           (token.totalValueLockedUSD ?? null) ||
           null
           )
-        const tvl = tvlStr ? parseFloat(tvlStr) : 0
+        const tvl = toFiniteNonNegativeOrDefault(tvlStr, 0)
         const priceChange1DayStr = extractNumericValue(
           (token.market?.pricePercentChange24H && typeof token.market.pricePercentChange24H === 'object' && 'value' in token.market.pricePercentChange24H
               ? token.market.pricePercentChange24H
@@ -1387,6 +1607,24 @@ export async function getExploreStats(
           )
         const priceChange1Day = priceChange1DayStr ? parseFloat(priceChange1DayStr) : 0
         const priceChange1DayValid = isNaN(priceChange1Day) || !isFinite(priceChange1Day) ? 0 : priceChange1Day
+
+        const priceChange1HourStr = extractNumericValue(
+          (token.market?.pricePercentChange1Hour &&
+          typeof token.market.pricePercentChange1Hour === 'object' &&
+          'value' in token.market.pricePercentChange1Hour
+            ? token.market.pricePercentChange1Hour
+            : (token.market?.pricePercentChange1Hour ?? null)) ||
+            (token.pricePercentChange1Hour &&
+            typeof token.pricePercentChange1Hour === 'object' &&
+            'value' in token.pricePercentChange1Hour
+              ? token.pricePercentChange1Hour
+              : (token.pricePercentChange1Hour ?? null)) ||
+            (token.priceChange1h != null ? token.priceChange1h : null) ||
+            null
+        )
+        const priceChange1Hour = priceChange1HourStr ? parseFloat(priceChange1HourStr) : 0
+        const priceChange1HourValid =
+          isNaN(priceChange1Hour) || !isFinite(priceChange1Hour) ? 0 : priceChange1Hour
 
         // ✅ 验证并规范化 decimals 字段（确保不是 NaN）
         // 前端可能会将 decimals 转换为 BigInt，所以必须是有效的整数
@@ -1403,7 +1641,7 @@ export async function getExploreStats(
 
         return {
           chain: tokenChain,
-          address: address,
+          address,
           symbol: token.symbol || '',
           name: token.name || '',
           decimals, // 现在保证是有效的整数，不会是 NaN
@@ -1416,29 +1654,29 @@ export async function getExploreStats(
             currency: 'USD',
           },
           volume1Hour: isMultiPeriodVolumeIncluded(config) ? {
-            value: 0, // Not available from local data directly; returns 0 when data unavailable
+            value: volume1HourResolved,
             currency: 'USD',
           } : undefined,
           volume1Week: isMultiPeriodVolumeIncluded(config) ? {
-            value: 0,
+            value: volume1WeekResolved,
             currency: 'USD',
           } : undefined,
           volume1Month: isMultiPeriodVolumeIncluded(config) ? {
-            value: 0,
+            value: volume1MonthResolved,
             currency: 'USD',
           } : undefined,
           volume1Year: isMultiPeriodVolumeIncluded(config) ? {
-            value: 0,
+            value: volume1YearResolved,
             currency: 'USD',
           } : undefined,
           pricePercentChange1Hour: {
-            value: 0, // Not available from local data directly
+            value: priceChange1HourValid,
           },
           pricePercentChange1Day: {
             value: priceChange1DayValid,
           },
           fullyDilutedValuation: {
-            value: parseFloat(
+            value: toFiniteNonNegativeOrDefault(
               extractNumericValue(
                 ((token.market?.fullyDilutedValuation && typeof token.market.fullyDilutedValuation === 'object' && 'value' in token.market.fullyDilutedValuation
                   ? token.market.fullyDilutedValuation
@@ -1447,7 +1685,8 @@ export async function getExploreStats(
                   ? token.fullyDilutedValuation
                   : (token.fullyDilutedValuation ?? null))) ??
                 null
-              )
+              ),
+              0
             ),
             currency: 'USD',
           },
@@ -1482,13 +1721,14 @@ export async function getExploreStats(
       })
         .filter((token): token is LocalTokenData => token !== null) as LocalTokenData[]
 
-      logger.debug('getExploreStats: Token stats fetched successfully from localDataService', {
+      getLogger().debug('getExploreStats: Token stats fetched successfully from localDataService', {
         chainId: chainIdNorm,
         totalTokens: tokenStats.length,
         filteredFrom: localTokensCount,
       })
+      logExplorePhase('token_stats_mapped', { tokenStats: tokenStats.length })
     } catch (error) {
-      logger.warn('getExploreStats: Failed to fetch token stats from localDataService', {
+      getLogger().warn('getExploreStats: Failed to fetch token stats from localDataService', {
         chainId: chainIdNorm,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -1515,7 +1755,7 @@ export async function getExploreStats(
           }
         }
 
-        logger.debug('getExploreStats: Token project data fetched and applied to pools', {
+        getLogger().debug('getExploreStats: Token project data fetched and applied to pools', {
           chainId: chainIdNorm,
           totalTokens: tokenContracts.size,
           tokensWithLogo: Array.from(tokenToPools.entries()).filter(([key]) => {
@@ -1525,23 +1765,23 @@ export async function getExploreStats(
         })
       } catch (error) {
         // If logo URL update fails, continue without logoUrl (non-critical)
-        logger.warn('getExploreStats: Failed to update pools with logoUrl', {
+        getLogger().warn('getExploreStats: Failed to update pools with logoUrl', {
           chainId: chainIdNorm,
           error: error instanceof Error ? error.message : String(error),
         })
       }
     }
 
-    logger.info('getExploreStats: Stats fetched successfully', {
+    getLogger().info('getExploreStats: Stats fetched successfully', {
       chainId: chainIdNorm,
-      totalPools: allPools.length,
+      totalPools: topAllPools.length,
       v2Pools: poolsV2.length,
       v3Pools: poolsV3.length,
       v4Pools: poolsV4.length,
       totalTokens: tokenStats.length,
       samplePool: (() => {
-        const firstPool = allPools[0]
-        if (!firstPool) return null
+        const firstPool = topAllPools[0]
+        if (!firstPool) {return null}
 
         // Extract actual pool data from wrapper objects
         let actualPool: PoolStatsV2 | PoolStatsV3 | PoolStatsV4 | null = null
@@ -1555,7 +1795,7 @@ export async function getExploreStats(
           actualPool = firstPool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4
         }
 
-        if (!actualPool) return null
+        if (!actualPool) {return null}
 
         return {
           id: actualPool.id,
@@ -1596,16 +1836,14 @@ export async function getExploreStats(
     if (isBoostedAprIncluded(config) && config.includePoolStats) {
       try {
         const rewardsModule = await import('./getRewardsService.js')
-        const getRewardsDataByPool = (rewardsModule as any).getRewardsDataByPool
+        const getRewardsDataByPool = (rewardsModule).getRewardsDataByPool
         const { getChainId } = await import('../graphql/client.js')
 
-        // Batch fetch rewards for all pools in parallel (with concurrency limit)
-        const rewardsPromises = topAllPools.map(async (pool) => {
+        const fetchRewardsForPool = async (pool: PoolStats) => {
           const poolChain = pool.chain
           const chainId = getChainId(poolChain)
-          if (!chainId) return { pool, boostedApr: null }
+          if (!chainId) {return { pool, boostedApr: null }}
 
-          // Use poolId for V4, address for V2/V3
           const poolId = 'poolId' in pool && pool.poolId ? pool.poolId : pool.address
 
           try {
@@ -1614,7 +1852,7 @@ export async function getExploreStats(
             return { pool, boostedApr: typeof boostedApr === 'number' && boostedApr > 0 ? boostedApr : null }
           } catch (error) {
             if (config.enableDetailedLogging) {
-              logger.debug('getExploreStats: Failed to fetch rewards for pool', {
+              getLogger().debug('getExploreStats: Failed to fetch rewards for pool', {
                 chain: poolChain,
                 poolId,
                 error: error instanceof Error ? error.message : String(error),
@@ -1622,10 +1860,15 @@ export async function getExploreStats(
             }
             return { pool, boostedApr: null }
           }
-        })
+        }
 
-        // Wait for all rewards to be fetched (with timeout)
-        const rewardsResults = await Promise.allSettled(rewardsPromises)
+        const rewardsBatchSize = Math.max(1, EXPLORE_STATS_REWARDS_BATCH_SIZE)
+        const rewardsResults: PromiseSettledResult<{ pool: PoolStats; boostedApr: number | null }>[] = []
+        for (let i = 0; i < topAllPools.length; i += rewardsBatchSize) {
+          const chunk = topAllPools.slice(i, i + rewardsBatchSize)
+          const batch = await Promise.allSettled(chunk.map((pool) => fetchRewardsForPool(pool)))
+          rewardsResults.push(...batch)
+        }
 
         // Update pools with boostedApr
         const boostedAprMap = new Map<string, number | null>()
@@ -1671,20 +1914,62 @@ export async function getExploreStats(
         })
 
         if (config.enableDetailedLogging) {
-          logger.debug('getExploreStats: Fetched boosted APR for pools', {
+          getLogger().debug('getExploreStats: Fetched boosted APR for pools', {
             totalPools: topAllPools.length,
             rewardsFetched: boostedAprMap.size,
           })
         }
       } catch (error) {
-        logger.warn('getExploreStats: Failed to fetch boosted APR', {
+        getLogger().warn('getExploreStats: Failed to fetch boosted APR', {
           error: error instanceof Error ? error.message : String(error),
         })
         // Continue without boosted APR
       }
     }
+    logExplorePhase('post_boosted_apr_branch', {
+      boostedAprEnabled: isBoostedAprIncluded(config) && config.includePoolStats,
+      pools: topAllPools.length,
+    })
 
-    // ✅ 使用严格的类型声明，使用限制后的 top pools
+    if (config.includePoolStats) {
+      const mapped = await Promise.all(
+        topAllPools.map(async (pool) => {
+          const change = await calculatePoolLiquidityChange24hPercent(pool)
+          return {
+            ...pool,
+            totalLiquidityPercentChange24h: { value: change.toString() },
+          } as PoolStats
+        }),
+      )
+      topAllPools = mapped
+      topV2Pools = mapped.filter((p): p is PoolStatsV2 => p.protocolVersion === 'V2')
+      topV3Pools = mapped.filter((p): p is PoolStatsV3 => p.protocolVersion === 'V3')
+      topV4Pools = mapped.filter((p): p is PoolStatsV4 => p.protocolVersion === 'V4')
+      logExplorePhase('post_liquidity_change_24h_enrich', { pools: mapped.length })
+    }
+
+    const protocolConfig = loadProtocolStatsConfig()
+    const topTokenBucketLimit = Math.min(
+      DEFAULT_TOP_BUCKET_LIMIT,
+      config.defaultTokenLimit,
+      config.maxTokenLimit
+    )
+    // Protocol charts reuse this request's pool snapshot (chainId=1 vs ALL_NETWORKS both: one getLocalPoolsByChainId above).
+    const [embeddedProtocol, rawTxSnapshot] = await Promise.all([
+      loadExplorerEmbeddedProtocolCharts(chainIdNorm, protocolConfig, localPools),
+      Promise.resolve(collectTransactionsForExploreSnapshot(chainIdNorm, isAllNetworks)),
+    ])
+    logExplorePhase('embedded_protocol_and_tx_snapshot', {
+      txSnapshotRows: rawTxSnapshot.length,
+      tvlPointsV3: embeddedProtocol.dailyProtocolTvl?.v3?.length ?? 0,
+    })
+    const topTokensEmbedded = buildTopTokensEmbedded(
+      config.includeTokenStats ? tokenStats || [] : [],
+      topTokenBucketLimit
+    )
+    const transactionStatsEmbedded = buildEmbeddedTransactionStats(rawTxSnapshot)
+
+    // ✅ 使用严格的类型声明，使用限制后的 top pools；stats 内嵌字段与 uniswap.explore.v1.ExplorerStats 对齐
     const response: ExploreStatsResponse = {
       stats: {
         poolStats: config.includePoolStats ? topAllPools : [], // Union type: all versions combined
@@ -1695,10 +1980,14 @@ export async function getExploreStats(
         tokenStatsV2: [],
         tokenStatsV3: [],
         tokenStatsV4: [],
+        dailyProtocolTvl: embeddedProtocol.dailyProtocolTvl,
+        historicalProtocolVolume: embeddedProtocol.historicalProtocolVolume,
+        topTokens: topTokensEmbedded,
+        transactionStats: transactionStatsEmbedded,
       },
     }
 
-    logger.info('getExploreStats: Returning response', {
+    getLogger().info('getExploreStats: Returning response', {
       chainId: chainIdNorm,
       responseStats: {
         poolStatsCount: response.stats.poolStats.length,
@@ -1706,6 +1995,9 @@ export async function getExploreStats(
         poolStatsV3Count: response.stats.poolStatsV3.length,
         poolStatsV4Count: response.stats.poolStatsV4.length,
         tokenStatsCount: response.stats.tokenStats?.length || 0,
+        transactionStatsCount: response.stats.transactionStats?.length ?? 0,
+        topTokensDailyCount: response.stats.topTokens?.daily.length ?? 0,
+        tvlPointsV3: response.stats.dailyProtocolTvl?.v3.length ?? 0,
       },
     })
 
@@ -1713,7 +2005,7 @@ export async function getExploreStats(
     if (config.enableValidation) {
       const validation = validateExploreStatsResponseLightweight(response)
       if (!validation.valid) {
-        logger.warn('getExploreStats: Response validation failed', {
+        getLogger().warn('getExploreStats: Response validation failed', {
           chainId: chainIdNorm,
           error: validation.error,
         })
@@ -1727,7 +2019,7 @@ export async function getExploreStats(
         const ttlMs = getExploreStatsTTLMs(chainIdNorm)
         setCached(cacheKey, response, ttlMs)
         if (config.enableDetailedLogging) {
-          logger.debug('getExploreStats: Cached response', {
+          getLogger().debug('getExploreStats: Cached response', {
             chainId: chainIdNorm,
             cacheKey: CacheKeys.parse(cacheKey),
             ttlMs,
@@ -1735,7 +2027,7 @@ export async function getExploreStats(
         }
       } catch (cacheError) {
         // Log cache error but don't fail the request
-        logger.warn('getExploreStats: Failed to cache response', {
+        getLogger().warn('getExploreStats: Failed to cache response', {
           chainId: chainIdNorm,
           cacheKey,
           error: cacheError instanceof Error ? cacheError.message : String(cacheError),
@@ -1745,7 +2037,7 @@ export async function getExploreStats(
 
     return response
   } catch (error) {
-    logger.error('getExploreStats: Error fetching explore stats', {
+    getLogger().error('getExploreStats: Error fetching explore stats', {
       chainId: typeof chainId !== 'undefined' ? chainId : 'undefined',
       error: error instanceof Error ? error.message : String(error),
     })
@@ -1779,49 +2071,38 @@ export async function clearExploreStatsCache(chainId?: string): Promise<number> 
   // Import cache utilities
   const { getAllCacheKeys, clearCacheKey } = await import('../graphql/utils/graphQLcache.js')
 
+  const allKeys = getAllCacheKeys()
+
   // If chainId is 'ALL', clear all exploreStats cache entries
   if (chainId === 'ALL') {
-    const allKeys = getAllCacheKeys()
-    const pattern = 'exploreStats:*'
-    const regexPattern = pattern.replace(/\*/g, '.*')
-    const regex = new RegExp(`^${regexPattern}$`)
-
     for (const key of allKeys) {
-      if (regex.test(key)) {
+      if (key.startsWith('exploreStats:')) {
         clearCacheKey(key)
         clearedCount++
       }
     }
 
-    logger.info('getExploreStats: All caches cleared', {
+    getLogger().info('getExploreStats: All caches cleared', {
       clearedCount,
-      pattern,
+      pattern: 'exploreStats:*',
     })
     return clearedCount
   }
 
-  // Clear all cache entries for this chainId (including all configuration variants)
-  // Use pattern matching to clear all cache keys starting with exploreStats:chainId
-  const targetChainId = chainId === 'ALL' ? 'ALL' : normalizeChainIdForRest(chainId)
-  const pattern = `exploreStats:${targetChainId}*`
-
-  // Get all cache keys and clear those matching the pattern
-  const allKeys = getAllCacheKeys()
-  const regexPattern = pattern.replace(/\*/g, '.*')
-  const regex = new RegExp(`^${regexPattern}$`)
+  // Per-chain: match CacheKeyBuilder segment boundary (avoid exploreStats:1.* matching exploreStats:12:…)
+  const targetChainId = normalizeChainIdForRest(chainId)
 
   for (const key of allKeys) {
-    if (regex.test(key)) {
+    if (CacheKeys.cacheKeyMatchesExploreStatsChainId(key, targetChainId)) {
       clearCacheKey(key)
       clearedCount++
     }
   }
 
-  logger.info('getExploreStats: Cache cleared', {
+  getLogger().info('getExploreStats: Cache cleared', {
     chainId: targetChainId,
-    pattern,
     clearedCount,
-    note: 'Cleared all cache entries matching the pattern (including all configuration variants)',
+    note: 'Cleared keys for this chainId segment only (exploreStats:<chainId> or exploreStats:<chainId>:<hash>)',
   })
 
   return clearedCount
@@ -1830,15 +2111,15 @@ export async function clearExploreStatsCache(chainId?: string): Promise<number> 
 /**
  * Clear expired EXPLORE_STATS cache entries from unified cache (graphQLcache).
  * Keys are cleared when age >= TTL (EXPLORE_STATS_CACHE_TTL, default 30min).
+ *
+ * Dynamic import keeps `CacheCleanupManager` off the hot path until cleanup runs.
  */
-export function cleanupExploreStatsCache(): void {
-  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
-    cleanupByCacheType: (cacheType: 'EXPLORE_STATS') => number
-  }
+export async function cleanupExploreStatsCache(): Promise<void> {
+  const { cleanupByCacheType } = await import('../graphql/utils/CacheCleanupManager.js')
   const cleared = cleanupByCacheType('EXPLORE_STATS')
   const effectiveConfig = loadExploreStatsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('ExploreStats: Cleaned expired cache entries', { cleared })
+    getLogger().debug('ExploreStats: Cleaned expired cache entries', { cleared })
   }
 }
 
@@ -1863,8 +2144,15 @@ export async function initializeExploreStatsCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（在模块加载后初始化）；Jest / 关缓存 / 显式禁止 GraphQL 清理调度时跳过（与 graphQLcache 的 skipGraphqlCacheCleanupScheduler 语义对齐）
+const skipExploreStatsPeriodicCleanup =
+  process.env.NODE_ENV === 'test' ||
+  process.env.JEST_WORKER_ID !== undefined ||
+  process.env.DISABLE_CACHE === 'true' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === '1' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === 'true'
+
+if (typeof setInterval !== 'undefined' && !skipExploreStatsPeriodicCleanup) {
   setTimeout(async () => {
     await initializeExploreStatsCleanup()
   }, 1000) // 延迟1秒初始化，确保 CacheCleanupManager 已加载

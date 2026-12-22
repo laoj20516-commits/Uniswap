@@ -6,13 +6,14 @@ import { RotatableChevron } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { ExpandoRow } from 'wallet/src/components/ExpandoRow/ExpandoRow'
 import { useAccountsList, useActiveAccountWithThrow } from 'wallet/src/features/wallet/hooks'
 
 const DEFAULT_ACCOUNTS_TO_DISPLAY = 3
 interface Account {
-  address: string
+  address: Address
   type: AccountType
 }
 
@@ -30,7 +31,7 @@ export function WalletSettings(): JSX.Element {
     setShowAll(!showAll)
   }
 
-  const handleNavigation = (address: string): void => {
+  const handleNavigation = (address: Address): void => {
     navigate(ModalName.ManageWalletsModal, {
       address,
     })

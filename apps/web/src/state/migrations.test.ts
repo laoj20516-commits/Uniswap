@@ -1,7 +1,11 @@
 import { Store } from '@reduxjs/toolkit'
+import { createMigrate } from 'redux-persist'
 import { persistStore } from 'redux-persist'
 import { createDefaultStore } from 'state'
 import { PERSIST_VERSION } from 'state/migrations'
+import { migration29 } from 'state/migrations/29'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 import { RouterPreference } from 'state/routing/types'
 import { initialState as initialSignaturesState } from 'state/signatures/reducer'
 import { initialState as initialTransactionsState } from 'state/transactions/reducer'
@@ -103,6 +107,33 @@ describe('redux migrations', () => {
 
     const state = store.getState()
     expect(state).toMatchObject(defaultState)
+  })
+
+  it('migration 29 slims search history to WEB-6283 minimal shape', async () => {
+    const migrator = createMigrate({ 29: migration29 }, { debug: false })
+    const v28State = {
+      _persist: { version: 28, rehydrated: true },
+      searchHistory: {
+        results: [
+          {
+            type: SearchResultType.Token,
+            chainId: UniverseChainId.Mainnet,
+            address: '0x0000000000000000000000000000000000000001',
+            symbol: 'SYM',
+            name: 'Name',
+          },
+        ],
+      },
+    }
+    const result: any = await migrator(v28State, 29)
+    expect(result._persist.version).toEqual(29)
+    expect(result.searchHistory.results).toHaveLength(1)
+    expect(result.searchHistory.results[0]).toMatchObject({
+      type: SearchResultType.Token,
+      chainId: UniverseChainId.Mainnet,
+      address: '0x0000000000000000000000000000000000000001',
+    })
+    expect(result.searchHistory.results[0]).not.toHaveProperty('symbol')
   })
 
   it('migrates from a previous version of the state type', async () => {

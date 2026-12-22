@@ -52,7 +52,7 @@ export class ApplicationTransport extends BaseTransport {
             }
             return this.buildResponse(responseJSON);
         }
-        catch (error) {
+        catch {
             // Silently fail for network errors (CORS, fetch failures, etc.)
             // Analytics errors should not break the application
             return null;

@@ -4,9 +4,14 @@ jest.mock('components/AccountDrawer/MiniPortfolio/hooks', () => ({
   useAccountDrawer: jest.fn(),
 }))
 
-jest.mock('hooks/useAccount', () => ({
-  useAccount: jest.fn(),
-}))
+jest.mock('hooks/useAccount', () => {
+  const { createMockAppAccountDisconnected } = jest.requireActual<
+    typeof import('test-utils/appAccountTestDoubles')
+  >('test-utils/appAccountTestDoubles')
+  return {
+    useAccount: jest.fn(() => createMockAppAccountDisconnected()),
+  }
+})
 
 jest.mock('hooks/useDisconnect', () => ({
   useDisconnect: jest.fn(),

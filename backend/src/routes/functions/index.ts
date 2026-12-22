@@ -17,6 +17,7 @@
  */
 
 import express from 'express'
+import { ensureFunctionsEnvDefaultsLoaded } from './utils/loadEnvDefaults.js'
 import metaApiRouter from './metaApi.js'
 import defaultMetaRouter from './defaultMeta.js'
 import exploreTokensRouter from './explore/tokens.js'
@@ -25,6 +26,9 @@ import tokensRouter from './tokens.js'
 import positionsRouter from './positions/index.js'
 import apiImageRouter from './api/image/index.js'
 import { API_IMAGE_PATH } from './utils/keys.js'
+
+// Ensure functions routes always read env from repo-root .env.defaults.
+ensureFunctionsEnvDefaultsLoaded()
 
 const router = express.Router()
 

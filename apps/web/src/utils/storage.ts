@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * 本地存储工具函数
@@ -43,7 +43,7 @@ const isStorageAvailable = (): boolean => {
     window.localStorage.removeItem(testKey)
     return true
   } catch (e) {
-    logger.debug('storage', 'saveSignatureStatus', 'localStorage not available:', e)
+    getLogger().debug('storage', 'saveSignatureStatus', 'localStorage not available:', e)
     return false
   }
 }
@@ -65,7 +65,7 @@ export const saveSignatureState = (state: SignatureState): boolean => {
 
     return true
   } catch (error) {
-    logger.debug('storage', 'saveSignatureState', '保存签名状态失败:', error)
+    getLogger().debug('storage', 'saveSignatureState', '保存签名状态失败:', error)
     return false
   }
 }
@@ -97,7 +97,7 @@ export const getSignatureState = (): SignatureState | null => {
 
     return state
   } catch (error) {
-    logger.debug('storage', 'getSignatureState', '获取签名状态失败:', error)
+    getLogger().debug('storage', 'getSignatureState', '获取签名状态失败:', error)
     clearSignatureState()
     return null
   }
@@ -113,7 +113,7 @@ export const clearSignatureState = (): void => {
     window.localStorage.removeItem(STORAGE_KEYS.SIGNATURE_STATE)
     window.localStorage.removeItem(STORAGE_KEYS.SIGNATURE_TIMESTAMP)
   } catch (error) {
-    logger.debug('storage', 'clearSignatureState', '清除签名状态失败:', error)
+    getLogger().debug('storage', 'clearSignatureState', '清除签名状态失败:', error)
   }
 }
 
@@ -132,7 +132,7 @@ export const saveSelectedToken = (
     window.localStorage.setItem(key, tokenAddress)
     return true
   } catch (error) {
-    logger.debug('storage', 'saveSelectedToken', '保存选择的代币失败:', error)
+    getLogger().debug('storage', 'saveSelectedToken', '保存选择的代币失败:', error)
     return false
   }
 }
@@ -147,7 +147,7 @@ export const getSelectedToken = (address: string, chainId: number): string | nul
     const key = `${STORAGE_KEYS.SELECTED_TOKEN}_${chainId}_${address}`
     return window.localStorage.getItem(key)
   } catch (error) {
-    logger.debug('storage', 'getSelectedToken', '获取选择的代币失败:', error)
+    getLogger().debug('storage', 'getSelectedToken', '获取选择的代币失败:', error)
     return null
   }
 }
@@ -165,7 +165,7 @@ export const saveUserPreferences = (preferences: Record<string, any>): boolean =
     window.localStorage.setItem(STORAGE_KEYS.USER_PREFERENCES, JSON.stringify(updatedPrefs))
     return true
   } catch (error) {
-    logger.debug('storage', 'saveUserPreferences', '保存用户偏好失败:', error)
+    getLogger().debug('storage', 'saveUserPreferences', '保存用户偏好失败:', error)
     return false
   }
 }
@@ -180,7 +180,7 @@ export const getUserPreferences = (): Record<string, any> => {
     const prefsStr = window.localStorage.getItem(STORAGE_KEYS.USER_PREFERENCES)
     return prefsStr ? JSON.parse(prefsStr) : {}
   } catch (error) {
-    logger.debug('storage', 'getUserPreferences', '获取用户偏好失败:', error)
+    getLogger().debug('storage', 'getUserPreferences', '获取用户偏好失败:', error)
     return {}
   }
 }
@@ -216,7 +216,7 @@ export const saveWalletType = (address: string, walletType: string): boolean => 
     window.localStorage.setItem(key, walletType)
     return true
   } catch (error) {
-    logger.debug('storage', 'saveWalletType', '保存钱包类型失败:', error)
+    getLogger().debug('storage', 'saveWalletType', '保存钱包类型失败:', error)
     return false
   }
 }
@@ -231,7 +231,7 @@ export const getWalletType = (address: string): string | null => {
     const key = `${STORAGE_KEYS.WALLET_TYPE}_${address}`
     return window.localStorage.getItem(key)
   } catch (error) {
-    logger.debug('storage', 'getWalletType', '获取钱包类型失败:', error)
+    getLogger().debug('storage', 'getWalletType', '获取钱包类型失败:', error)
     return null
   }
 }
@@ -250,7 +250,7 @@ export const saveSessionData = (address: string, data: Partial<SessionData>): bo
     window.localStorage.setItem(key, JSON.stringify(updatedData))
     return true
   } catch (error) {
-    logger.debug('storage', 'saveSessionData', '保存会话数据失败:', error)
+    getLogger().debug('storage', 'saveSessionData', '保存会话数据失败:', error)
     return false
   }
 }
@@ -266,7 +266,7 @@ export const getSessionData = (address: string): SessionData | null => {
     const dataStr = window.localStorage.getItem(key)
     return dataStr ? JSON.parse(dataStr) : null
   } catch (error) {
-    logger.debug('storage', 'getSessionData', '获取会话数据失败:', error)
+    getLogger().debug('storage', 'getSessionData', '获取会话数据失败:', error)
     return null
   }
 }

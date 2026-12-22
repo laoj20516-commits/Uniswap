@@ -1,6 +1,6 @@
 import { NetworkStatus } from '@apollo/client'
 import { FlashList } from '@shopify/flash-list'
-import { ComponentProps, CSSProperties, forwardRef, useCallback, useEffect, useState } from 'react'
+import { CSSProperties, forwardRef, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListRenderItemInfo, StyleProp, ViewStyle } from 'react-native'
 import { SharedValue } from 'react-native-reanimated'
@@ -33,24 +33,21 @@ const keyExtractor = (item: NFTItem | string): string =>
   typeof item === 'string' ? item : getNFTAssetKey((item.contractAddress ?? '') as Address, item.tokenId ?? '')
 
 type NftsListProps = Omit<
-  Omit<
-    ComponentProps<typeof AnimatedFlashList> & {
-      owner: Address
-      footerHeight?: SharedValue<number>
-      isExternalProfile?: boolean
-      renderedInModal?: boolean
-      renderNFTItem: (item: NFTItem, index: number) => JSX.Element
-      onPressEmptyState?: () => void
-      loadingStateStyle?: StyleProp<ViewStyle | CSSProperties | (ViewStyle & CSSProperties)>
-      errorStateStyle?: StyleProp<ViewStyle | CSSProperties | (ViewStyle & CSSProperties)>
-      emptyStateStyle?: StyleProp<ViewStyle | CSSProperties | (ViewStyle & CSSProperties)>
-    },
-    'renderItem'
-  >,
-  'data'
+  Parameters<typeof AnimatedFlashList<string | NFTItem>>[0] & {
+    owner: Address
+    footerHeight?: SharedValue<number>
+    isExternalProfile?: boolean
+    renderedInModal?: boolean
+    renderNFTItem: (item: NFTItem, index: number) => JSX.Element
+    onPressEmptyState?: () => void
+    loadingStateStyle?: StyleProp<ViewStyle | CSSProperties | (ViewStyle & CSSProperties)>
+    errorStateStyle?: StyleProp<ViewStyle | CSSProperties | (ViewStyle & CSSProperties)>
+    emptyStateStyle?: StyleProp<ViewStyle | CSSProperties | (ViewStyle & CSSProperties)>
+  },
+  'renderItem' | 'data'
 >
 
-export const NftsList = forwardRef<FlashList<unknown>, NftsListProps>(function _NftsTab(
+export const NftsList = forwardRef<FlashList<string | NFTItem>, NftsListProps>(function _NftsTab(
   {
     owner,
     footerHeight,
@@ -173,64 +170,69 @@ export const NftsList = forwardRef<FlashList<unknown>, NftsListProps>(function _
     return layout
   }, [])
 
-  const List = renderedInModal ? AnimatedBottomSheetFlashList : AnimatedFlashList
+  const listSharedProps = {
+    ...rest,
+    ref,
+    ListEmptyComponent:
+      // initial loading
+      isNonPollingRequestInFlight(networkStatus) ? (
+        <Loader.NFT repeat={6} />
+      ) : // no response and we're not loading already
+      isError(networkStatus, !!data) ? (
+        <Flex centered grow style={errorStateStyle}>
+          <BaseCard.ErrorState
+            description={t('common.error.general')}
+            retryButtonLabel={t('common.button.retry')}
+            title={t('tokens.nfts.list.error.load.title')}
+            onRetry={onRetry}
+          />
+        </Flex>
+      ) : (
+        // empty view
+        <Flex centered pt="$spacing48" px="$spacing36" style={emptyStateStyle}>
+          <BaseCard.EmptyState
+            buttonLabel={isExternalProfile || !onPressEmptyState ? undefined : t('tokens.nfts.list.none.button')}
+            description={
+              isExternalProfile
+                ? t('tokens.nfts.list.none.description.external')
+                : t('tokens.nfts.list.none.description.default')
+            }
+            icon={<NoNfts color="$neutral3" size="$icon.100" />}
+            title={t('tokens.nfts.list.none.title')}
+            onPress={onPressEmptyState}
+          />
+        </Flex>
+      ),
+    // we add a footer to cover any possible space, so user can scroll the top menu all the way to the top
+    ListFooterComponent: (
+      <>
+        {nfts.length > 0 && networkStatus === NetworkStatus.fetchMore && <Loader.NFT repeat={6} />}
+        {ListFooterComponent}
+      </>
+    ),
+    data: shouldAddInLoadingItem ? [...nfts, LOADING_ITEM] : nfts,
+    estimatedItemSize: ESTIMATED_NFT_LIST_ITEM_SIZE,
+    keyExtractor,
+    numColumns,
+    overrideItemLayout: renderLayout,
+    refreshControl,
+    refreshing,
+    renderItem,
+    showsVerticalScrollIndicator: false,
+    onContentSizeChange,
+    onEndReached: onListEndReached,
+    onEndReachedThreshold: PREFETCH_ITEMS_THRESHOLD,
+    onRefresh,
+    onScroll,
+  } as const
+
+  if (renderedInModal) {
+    return <AnimatedBottomSheetFlashList<string | NFTItem> {...listSharedProps} />
+  }
 
   return (
-    <List
-      {...rest}
-      ref={ref}
-      ListEmptyComponent={
-        // initial loading
-        isNonPollingRequestInFlight(networkStatus) ? (
-          <Loader.NFT repeat={6} />
-        ) : // no response and we're not loading already
-        isError(networkStatus, !!data) ? (
-          <Flex centered grow style={errorStateStyle}>
-            <BaseCard.ErrorState
-              description={t('common.error.general')}
-              retryButtonLabel={t('common.button.retry')}
-              title={t('tokens.nfts.list.error.load.title')}
-              onRetry={onRetry}
-            />
-          </Flex>
-        ) : (
-          // empty view
-          <Flex centered pt="$spacing48" px="$spacing36" style={emptyStateStyle}>
-            <BaseCard.EmptyState
-              buttonLabel={isExternalProfile || !onPressEmptyState ? undefined : t('tokens.nfts.list.none.button')}
-              description={
-                isExternalProfile
-                  ? t('tokens.nfts.list.none.description.external')
-                  : t('tokens.nfts.list.none.description.default')
-              }
-              icon={<NoNfts color="$neutral3" size="$icon.100" />}
-              title={t('tokens.nfts.list.none.title')}
-              onPress={onPressEmptyState}
-            />
-          </Flex>
-        )
-      }
-      // we add a footer to cover any possible space, so user can scroll the top menu all the way to the top
-      ListFooterComponent={
-        <>
-          {nfts.length > 0 && networkStatus === NetworkStatus.fetchMore && <Loader.NFT repeat={6} />}
-          {ListFooterComponent}
-        </>
-      }
-      data={shouldAddInLoadingItem ? [...nfts, LOADING_ITEM] : nfts}
-      estimatedItemSize={ESTIMATED_NFT_LIST_ITEM_SIZE}
-      keyExtractor={keyExtractor}
-      numColumns={numColumns}
-      overrideItemLayout={renderLayout}
-      refreshControl={refreshControl}
-      refreshing={refreshing}
-      renderItem={renderItem}
-      showsVerticalScrollIndicator={false}
-      onContentSizeChange={onContentSizeChange}
-      onEndReached={onListEndReached}
-      onEndReachedThreshold={PREFETCH_ITEMS_THRESHOLD}
-      onRefresh={onRefresh}
-      onScroll={onScroll}
+    <AnimatedFlashList<string | NFTItem>
+      {...listSharedProps}
     />
   )
 })

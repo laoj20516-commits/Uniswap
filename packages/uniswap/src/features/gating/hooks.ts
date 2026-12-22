@@ -4,6 +4,7 @@ import { DynamicConfigKeys } from 'uniswap/src/features/gating/configs'
 import { ExperimentProperties, Experiments } from 'uniswap/src/features/gating/experiments'
 import { FeatureFlags, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
 import {
+  StatsigContext,
   TypedReturn,
   getStatsigClient,
   useDynamicConfig,
@@ -13,63 +14,66 @@ import {
   useLayer,
   useStatsigClient,
 } from 'uniswap/src/features/gating/sdk/statsig'
-import { logger } from 'utilities/src/logger/logger'
-import { StatsigContext } from 'uniswap/src/features/gating/sdk/statsig'
+import { isTestEnv } from 'utilities/src/environment/env'
+import { getLogger } from 'utilities/src/logger/logger'
 
-function useSafeGateValue(name: string, options?: { disableExposureLog?: boolean }): boolean {
-  // 先检查 StatsigContext 中是否有有效的 client
-  // 使用 useStatsigClient 来获取 client，这样可以避免在 client 未初始化时产生警告
-  const client = useStatsigClient()
+/** Options for Statsig hooks / `get*` that support `disableExposureLog` (gates, experiments, configs, layers). */
+export type FeatureGateHookOptions = { disableExposureLog?: boolean }
 
-  // 如果 StatsigContext 中没有 client 或 client 是 NoopClient，直接返回 false
-  // 注意：我们不能条件性地调用 hooks，所以需要调用 useGateValue，但先检查 client
-  // useGateValue 内部会检查 client，如果无效会返回默认值（false）并发出警告
-  // 我们通过先检查 client 来避免不必要的警告
-  if (!client) {
-    return false
+/**
+ * In Jest / test env, default `disableExposureLog: true` so Statsig does not enqueue exposures for
+ * gates, experiments, dynamic configs, or layers (avoids EventLogger quick-flush timers and TLS noise).
+ * Pass `{ disableExposureLog: false }` to opt into exposure logging when testing the Statsig pipeline
+ * (with nock/stubs).
+ */
+export function mergeGateExposureOptions(
+  options?: FeatureGateHookOptions,
+): FeatureGateHookOptions | undefined {
+  if (!isTestEnv()) {
+    return options
   }
+  if (options?.disableExposureLog === false) {
+    return options
+  }
+  return { ...options, disableExposureLog: true }
+}
 
-  // 使用 useGateValue - 它直接返回布尔值，比 useFeatureGate 更简洁
-  // useGateValue 会在 client 无效时返回 false 并发出警告
-  // 由于我们已经检查了 client，这里应该不会产生警告
+function useSafeGateValue(name: string, options?: FeatureGateHookOptions): boolean {
+  const ctx = useContext(StatsigContext)
+  const merged = mergeGateExposureOptions(options)
+  // Always call useGateValue (rules-of-hooks); without StatsigProvider it no-ops to false.
+  // Wallet Jest silences @statsig/client-core Log.warn for missing client (see wallet/jest-setup.js).
   try {
-    const gateValue = useGateValue(name, options)
+    const gateValue = useGateValue(name, merged)
+    if (!ctx?.client) {
+      return false
+    }
     return gateValue ?? false
   } catch (error) {
-    // 捕获任何错误，静默返回 false
-    logger.debug('gating/hooks.ts', 'useSafeGateValue', `Error checking gate '${name}':`, error)
+    getLogger().debug('gating/hooks.ts', 'useSafeGateValue', `Error checking gate '${name}':`, error)
     return false
   }
 }
 
-export function useFeatureFlag(flag: FeatureFlags): boolean {
+export function useFeatureFlag(flag: FeatureFlags, gateOptions?: FeatureGateHookOptions): boolean {
   const name = getFeatureFlagName(flag)
-
-  // 直接检查 StatsigContext，不调用 useGateValue
-  const ctx = useContext(StatsigContext)
-
-  // 如果 StatsigContext 中没有 client，直接返回 false
-  if (!ctx?.client) {
-    return false
-  }
-
-  // 如果有 client，使用安全的 gate value 检查
-  return useSafeGateValue(name)
+  return useSafeGateValue(name, gateOptions)
 }
 
 export function useFeatureFlagWithLoading(flag: FeatureFlags): { value: boolean; isLoading: boolean } {
   const { isStatsigLoading } = useStatsigClientStatus()
   const name = getFeatureFlagName(flag)
-  const { value } = useFeatureGate(name)
+  const gateOptions = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const { value } = useFeatureGate(name, gateOptions)
   return { value, isLoading: isStatsigLoading }
 }
 
-export function getFeatureFlag(flag: FeatureFlags): boolean {
+export function getFeatureFlag(flag: FeatureFlags, gateOptions?: FeatureGateHookOptions): boolean {
   try {
     const name = getFeatureFlagName(flag)
-    return getStatsigClient().checkGate(name)
+    return getStatsigClient().checkGate(name, mergeGateExposureOptions(gateOptions))
   } catch (e) {
-    logger.debug('gating/hooks.ts', 'getFeatureFlag', JSON.stringify({ e }))
+    getLogger().debug('gating/hooks.ts', 'getFeatureFlag', JSON.stringify({ e }))
     return false
   }
 }
@@ -89,12 +93,14 @@ export function useExperimentGroupNameWithLoading(experiment: Experiments): {
   isLoading: boolean
 } {
   const { isStatsigLoading } = useStatsigClientStatus()
-  const statsigExperiment = useExperiment(experiment)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const statsigExperiment = useExperiment(experiment, exposureOpts)
   return { value: statsigExperiment.groupName, isLoading: isStatsigLoading }
 }
 
 export function useExperimentGroupName(experiment: Experiments): string | null {
-  const { groupName } = useExperiment(experiment)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const { groupName } = useExperiment(experiment, exposureOpts)
   return groupName
 }
 
@@ -103,7 +109,8 @@ export function useExperimentValue<
   Param extends ExperimentProperties[Exp],
   ValType,
 >(experiment: Exp, param: Param, defaultValue: ValType, customTypeGuard?: (x: unknown) => x is ValType): ValType {
-  const statsigExperiment = useExperiment(experiment)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const statsigExperiment = useExperiment(experiment, exposureOpts)
   const value = statsigExperiment.get(param, defaultValue)
   return checkTypeGuard(value, defaultValue, customTypeGuard)
 }
@@ -113,7 +120,7 @@ export function getExperimentValue<
   Param extends ExperimentProperties[Exp],
   ValType,
 >(experiment: Exp, param: Param, defaultValue: ValType, customTypeGuard?: (x: unknown) => x is ValType): ValType {
-  const statsigExperiment = getStatsigClient().getExperiment(experiment)
+  const statsigExperiment = getStatsigClient().getExperiment(experiment, mergeGateExposureOptions())
   const value = statsigExperiment.get(param, defaultValue)
   return checkTypeGuard(value, defaultValue, customTypeGuard)
 }
@@ -123,7 +130,11 @@ export function useExperimentValueWithExposureLoggingDisabled<
   Param extends ExperimentProperties[Exp],
   ValType,
 >(experiment: Exp, param: Param, defaultValue: ValType, customTypeGuard?: (x: unknown) => x is ValType): ValType {
-  const statsigExperiment = useExperiment(experiment, { disableExposureLog: true })
+  const exposureOpts = useMemo(
+    () => mergeGateExposureOptions({ disableExposureLog: true }),
+    [],
+  )
+  const statsigExperiment = useExperiment(experiment, exposureOpts)
   const value = statsigExperiment.get(param, defaultValue)
   return checkTypeGuard(value, defaultValue, customTypeGuard)
 }
@@ -133,7 +144,8 @@ export function useDynamicConfigValue<
   Key extends DynamicConfigKeys[Conf],
   ValType,
 >(config: Conf, key: Key, defaultValue: ValType, customTypeGuard?: (x: unknown) => x is ValType): ValType {
-  const dynamicConfig = useDynamicConfig(config)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const dynamicConfig = useDynamicConfig(config, exposureOpts)
   const value = dynamicConfig.get(key, defaultValue)
   return checkTypeGuard(value, defaultValue, customTypeGuard)
 }
@@ -143,7 +155,7 @@ export function getDynamicConfigValue<
   Key extends DynamicConfigKeys[Conf],
   ValType,
 >(config: Conf, key: Key, defaultValue: ValType, customTypeGuard?: (x: unknown) => x is ValType): ValType {
-  const dynamicConfig = getStatsigClient().getDynamicConfig(config)
+  const dynamicConfig = getStatsigClient().getDynamicConfig(config, mergeGateExposureOptions())
   const value = dynamicConfig.get(key, defaultValue)
   return checkTypeGuard(value, defaultValue, customTypeGuard)
 }
@@ -154,7 +166,7 @@ export function getExperimentValueFromLayer<Layer extends string, Exp extends ke
   defaultValue: ValType,
   customTypeGuard?: (x: unknown) => x is ValType,
 ): ValType {
-  const layer = getStatsigClient().getLayer(layerName)
+  const layer = getStatsigClient().getLayer(layerName, mergeGateExposureOptions())
   const value = layer.get(param, defaultValue)
   // we directly get param from layer; these are spread from experiments
   return checkTypeGuard(value, defaultValue, customTypeGuard)
@@ -166,7 +178,8 @@ export function useExperimentValueFromLayer<Layer extends string, Exp extends ke
   defaultValue: ValType,
   customTypeGuard?: (x: unknown) => x is ValType,
 ): ValType {
-  const layer = useLayer(layerName)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const layer = useLayer(layerName, exposureOpts)
   const value = layer.get(param, defaultValue)
   // we directly get param from layer; these are spread from experiments
   return checkTypeGuard(value, defaultValue, customTypeGuard)
@@ -199,7 +212,7 @@ export function useStatsigClientStatus(): {
       setStatsigStatus(event.status)
     }
     client.on('values_updated', handler)
-    return () => {
+    return (): void => {
       client.off('values_updated', handler)
     }
   }, [client])

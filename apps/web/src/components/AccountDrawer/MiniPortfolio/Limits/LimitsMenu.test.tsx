@@ -6,7 +6,8 @@ import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
 import { LimitsMenu } from 'components/AccountDrawer/MiniPortfolio/Limits/LimitsMenu'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { mocked } from 'test-utils/mocked'
-import { act, fireEvent, render, screen } from 'test-utils/render'
+import { act, fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -67,9 +68,7 @@ describe('LimitsMenu', () => {
       loading: false,
     })
 
-    await act(async () => {
-      return render(<LimitsMenu onClose={jest.fn()} account="0x123" />)
-    })
+    await renderAndFlush(<LimitsMenu onClose={jest.fn()} account="0x123" />)
     // TODO(WEB-4881): re-enable after identifying issue with tamagui snapshots on CI
     // expect(container).toMatchSnapshot()
     expect(screen.getByText('Open limits')).toBeInTheDocument()
@@ -81,9 +80,7 @@ describe('LimitsMenu', () => {
       openLimitOrders: [mockLimitActivity, { ...mockLimitActivity, hash: '0x456' }],
       loading: false,
     })
-    await act(async () => {
-      return render(<LimitsMenu onClose={jest.fn()} account="0x123" />)
-    })
+    await renderAndFlush(<LimitsMenu onClose={jest.fn()} account="0x123" />)
     // TODO(WEB-4881): re-enable after identifying issue with tamagui snapshots on CI
     // expect(container).toMatchSnapshot()
     expect(screen.getByText('Open limits')).toBeInTheDocument()
@@ -96,9 +93,7 @@ describe('LimitsMenu', () => {
       openLimitOrders: [mockLimitActivity],
       loading: false,
     })
-    await act(async () => {
-      render(<LimitsMenu onClose={onClose} account="0x123" />)
-    })
+    await renderAndFlush(<LimitsMenu onClose={onClose} account="0x123" />)
     act(() => {
       fireEvent.click(screen.getByTestId('wallet-back'))
     })

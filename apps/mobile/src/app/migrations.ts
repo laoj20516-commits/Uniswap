@@ -16,6 +16,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { slimPersistedSearchHistoryState } from 'uniswap/src/features/search/slimPersistedSearchHistory'
 import { unchecksumDismissedTokenWarningKeys } from 'uniswap/src/state/uniswapMigrations'
 import type { Address } from 'viem'
 import { getNFTAssetKey } from 'wallet/src/features/nfts/utils'
@@ -24,6 +25,7 @@ import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
 import {
   activatePendingAccounts,
   addCreatedOnboardingRedesignAccountBehaviorHistory,
+  backfillBatchedTransactionAtomic,
   addExploreAndWelcomeBehaviorHistory,
   addHapticSetting,
   addRoutingFieldToTransactions,
@@ -993,6 +995,16 @@ export const migrations = {
   },
 
   87: mergeOneClickSwapTransactionSettingsDefaults,
+
+  88: (state: any) => {
+    const newState = { ...state }
+    if (newState.searchHistory !== undefined) {
+      newState.searchHistory = slimPersistedSearchHistoryState(newState.searchHistory)
+    }
+    return newState
+  },
+
+  89: backfillBatchedTransactionAtomic,
 }
 
-export const MOBILE_STATE_VERSION = 87
+export const MOBILE_STATE_VERSION = 89

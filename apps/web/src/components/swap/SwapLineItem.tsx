@@ -3,7 +3,6 @@ import { formatTimestamp } from 'components/AccountDrawer/MiniPortfolio/formatTi
 import { LoadingRow } from 'components/Loader/styled'
 import RouterLabel from 'components/RouterLabel'
 import { TooltipSize } from 'components/Tooltip'
-import Row from 'components/deprecated/Row'
 import { DetailLineItem, LineItemData } from 'components/swap/DetailLineItem'
 import { GasBreakdownTooltip, UniswapXDescription } from 'components/swap/GasBreakdownTooltip'
 import GasEstimateTooltip from 'components/swap/GasEstimateTooltip'
@@ -224,10 +223,10 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
         Label: () => <Trans i18nKey="settings.maxSlippage" />,
         TooltipBody: () => <SlippageTooltipContent />,
         Value: () => (
-          <Row gap="8px">
+          <Flex row alignItems="center" gap="$gap8">
             {isAutoSlippage && <AutoBadge>{t(`common.automatic`)}</AutoBadge>}{' '}
             {formatPercent(allowedSlippage)}
-          </Row>
+          </Flex>
         ),
       }
     case SwapLineItemType.SWAP_FEE: {
@@ -295,7 +294,7 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
       }
       return {
         Label: () => <Trans i18nKey="common.expiry" />,
-        Value: () => <Row>{formatTimestamp(trade.deadline, true)}</Row>,
+        Value: () => <Flex row alignItems="center">{formatTimestamp(trade.deadline, true)}</Flex>,
       }
   }
 }

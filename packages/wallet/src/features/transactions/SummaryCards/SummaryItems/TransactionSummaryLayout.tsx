@@ -22,6 +22,38 @@ import { openTransactionLink } from 'wallet/src/utils/linking'
 
 const LOADING_SPINNER_SIZE = 20
 
+type TransactionSummaryRightBlockProps = {
+  isCancel: boolean
+  formattedAddedTime: string
+  status: TransactionStatus
+  statusIconFill: string
+  statusWarningFill: string
+}
+
+function TransactionSummaryRightBlock({
+  isCancel,
+  formattedAddedTime,
+  status,
+  statusIconFill,
+  statusWarningFill,
+}: TransactionSummaryRightBlockProps): JSX.Element {
+  if (isCancel) {
+    return <SlashCircle color="$statusCritical" fill={statusIconFill} fillOpacity={1} size={TXN_STATUS_ICON_SIZE} />
+  }
+  if (status === TransactionStatus.Failed) {
+    return (
+      <Flex grow alignItems="flex-end" justifyContent="space-between">
+        <AlertTriangleFilled color="$statusWarning" fill={statusWarningFill} size={TXN_STATUS_ICON_SIZE} />
+      </Flex>
+    )
+  }
+  return (
+    <Text color="$neutral3" variant="body3">
+      {formattedAddedTime}
+    </Text>
+  )
+}
+
 export const TransactionSummaryLayout = memo(function _TransactionSummaryLayout(
   props: TransactionSummaryLayoutProps,
 ): JSX.Element {
@@ -78,19 +110,8 @@ const TransactionSummaryLayoutContent = memo(function _TransactionSummaryLayoutC
 
   const formattedAddedTime = useFormattedTime(transaction.addedTime)
 
-  const statusIconFill = colors.surface1?.get() ?? ''
-
-  const rightBlock = isCancel ? (
-    <SlashCircle color="$statusCritical" fill={statusIconFill} fillOpacity={1} size={TXN_STATUS_ICON_SIZE} />
-  ) : status === TransactionStatus.Failed ? (
-    <Flex grow alignItems="flex-end" justifyContent="space-between">
-      <AlertTriangleFilled color="$statusWarning" fill={colors.statusWarning?.val ?? ''} size={TXN_STATUS_ICON_SIZE} />
-    </Flex>
-  ) : (
-    <Text color="$neutral3" variant="body3">
-      {formattedAddedTime}
-    </Text>
-  )
+  const statusIconFill = String(colors.surface1?.get() ?? '')
+  const statusWarningFill = String(colors.statusWarning?.val ?? '')
 
   return (
     <>
@@ -125,7 +146,15 @@ const TransactionSummaryLayoutContent = memo(function _TransactionSummaryLayoutC
                   )}
                   <TransactionSummaryTitle title={title} transaction={transaction} />
                 </Flex>
-                {!inProgress && rightBlock}
+                {!inProgress && (
+                  <TransactionSummaryRightBlock
+                    isCancel={isCancel}
+                    status={status}
+                    formattedAddedTime={formattedAddedTime}
+                    statusIconFill={statusIconFill}
+                    statusWarningFill={statusWarningFill}
+                  />
+                )}
               </Flex>
               <Flex grow row gap="$spacing16">
                 {typeof caption === 'string' ? <Text flex={1}>{caption}</Text> : caption}

@@ -13,10 +13,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { Circle, Defs, Svg } from 'react-native-svg'
-import { Flex, FlexProps, Image, isWeb, useIsDarkMode } from 'ui/src'
+import { Flex, FlexProps, FlexReanimated, Image, isWeb, useIsDarkMode } from 'ui/src'
 import { Jiggly } from 'ui/src/animations'
 import { UNISWAP_LOGO } from 'ui/src/assets'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { imageSizes } from 'ui/src/theme'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useTimeout } from 'utilities/src/time/timing'
@@ -88,7 +87,7 @@ const OnboardingAnimation = ({
           <AnimatedElements innerCircleSize={innerCircleSize} outerCircleSize={outerCircleSize} width={boxWidth} />
         </Flex>
       ) : null}
-      <AnimatedFlex alignSelf="center" position="absolute" style={animatedStyle}>
+      <FlexReanimated alignSelf="center" position="absolute" style={animatedStyle}>
         <Jiggly duration={75} offset={5}>
           <Image
             height={isWeb ? LOGO_SIZE_WEB : imageSizes.image100}
@@ -97,7 +96,7 @@ const OnboardingAnimation = ({
             width={isWeb ? LOGO_SIZE_WEB : imageSizes.image100}
           />
         </Jiggly>
-      </AnimatedFlex>
+      </FlexReanimated>
     </Flex>
   )
 }

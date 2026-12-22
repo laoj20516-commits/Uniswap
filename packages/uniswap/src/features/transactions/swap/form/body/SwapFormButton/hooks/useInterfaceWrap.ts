@@ -33,7 +33,7 @@ export function useInterfaceWrap(): {
       updateSwapForm({ exactAmountFiat: undefined, exactAmountToken: '', isSubmitting: false })
     const onFailure = (): void => updateSwapForm({ isSubmitting: false })
 
-    return () => {
+    return (): void => {
       updateSwapForm({ isSubmitting: true })
       wrapCallback({
         account,

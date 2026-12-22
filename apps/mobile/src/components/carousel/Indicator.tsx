@@ -1,7 +1,6 @@
 import React from 'react'
 import { Extrapolate, interpolate, SharedValue, useAnimatedStyle } from 'react-native-reanimated'
-import { Flex } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { Flex, FlexReanimated } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 
 export function AnimatedIndicator({
@@ -30,7 +29,7 @@ function AnimatedIndicatorPill({ index, scroll }: { index: number; scroll: Share
   })
 
   return (
-    <AnimatedFlex
+    <FlexReanimated
       key={`indicator-${index}`}
       fill
       backgroundColor="$neutral1"

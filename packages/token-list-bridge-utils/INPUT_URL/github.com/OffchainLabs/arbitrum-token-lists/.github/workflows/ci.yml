@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ['master']
+  push:
+    branches: ['master']
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+env:
+  INFURA_KEY: '${{ secrets.INFURA_KEY }}'
+  MAINNET_RPC: 'https://mainnet.infura.io/v3/${{ secrets.INFURA_KEY }}'
+  ARB_ONE_RPC: 'https://arbitrum-mainnet.infura.io/v3/${{ secrets.INFURA_KEY }}'
+  ARB_SEPOLIA_RPC: 'https://arbitrum-sepolia.infura.io/v3/${{ secrets.INFURA_KEY }}'
+  ARB_NOVA_RPC: 'https://nova.arbitrum.io/rpc'
+
+jobs:
+  check-formatting:
+    name: 'Check Formatting'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install node_modules
+        uses: OffchainLabs/actions/node-modules/install@main
+
+      - name: Generate orbit chains data
+        run: yarn generate:orbitChainsData
+
+      - name: Check formatting with Prettier
+        run: yarn prettier:check
+
+  integration-test:
+    name: 'Integration tests'
+    runs-on: ubuntu-latest
+    environment: CI
+    env:
+      INFURA_KEY: '${{ secrets.INFURA_KEY }}'
+      MAINNET_RPC: 'https://mainnet.infura.io/v3/${{ secrets.INFURA_KEY }}'
+      SEPOLIA_RPC: 'https://sepolia.infura.io/v3/${{ secrets.INFURA_KEY }}'
+      L2_GATEWAY_SUBGRAPH_URL: '${{ secrets.L2_GATEWAY_SUBGRAPH_URL }}'
+      L2_GATEWAY_SEPOLIA_SUBGRAPH_URL: '${{ secrets.L2_GATEWAY_SEPOLIA_SUBGRAPH_URL }}'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install node_modules
+        uses: OffchainLabs/actions/node-modules/install@main
+
+      - name: Generate orbit chains data
+        run: yarn generate:orbitChainsData
+
+      - name: Test
+        run: yarn test:integration
+
+  unit-test:
+    name: 'Unit tests'
+    runs-on: ubuntu-latest
+    environment: CI
+    env:
+      INFURA_KEY: '${{ secrets.INFURA_KEY }}'
+      MAINNET_RPC: 'https://mainnet.infura.io/v3/${{ secrets.INFURA_KEY }}'
+      SEPOLIA_RPC: 'https://sepolia.infura.io/v3/${{ secrets.INFURA_KEY }}'
+      L2_GATEWAY_SUBGRAPH_URL: '${{ secrets.L2_GATEWAY_SUBGRAPH_URL }}'
+      L2_GATEWAY_SEPOLIA_SUBGRAPH_URL: '${{ secrets.L2_GATEWAY_SEPOLIA_SUBGRAPH_URL }}'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install node_modules
+        uses: OffchainLabs/actions/node-modules/install@main
+
+      - name: Generate orbit chains data
+        run: yarn generate:orbitChainsData
+
+      - name: Test
+        run: yarn test:unit
+
+  generate-token-lists:
+    uses: ./.github/workflows/generate-token-lists.yml
+    with:
+      environment: 'Test'
+    secrets: inherit

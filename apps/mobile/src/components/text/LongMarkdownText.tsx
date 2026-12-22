@@ -25,10 +25,10 @@ export function LongMarkdownText(props: LongMarkdownTextProps): JSX.Element {
     initialDisplayedLines = 3,
     text,
     gap = '$spacing8',
-    color = colors.neutral1.val,
-    linkColor = colors.neutral2.val,
-    readMoreOrLessColor = colors.neutral2.val,
-    codeBackgroundColor = colors.surface3.val,
+    color = colors.neutral1!.val,
+    linkColor = colors.neutral2!.val,
+    readMoreOrLessColor = colors.neutral2!.val,
+    codeBackgroundColor = colors.surface3!.val,
     variant = 'body2',
   } = props
 

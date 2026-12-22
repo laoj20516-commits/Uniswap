@@ -17,7 +17,7 @@ import { FOR_API_HEADERS } from 'uniswap/src/features/fiatOnRamp/constants'
 import { FORTransactionRequest } from 'uniswap/src/features/fiatOnRamp/types'
 import { FiatOnRampEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export default function Updater(): null {
   const fiatOnRampTransactions = useFiatOnRampTransactions()
@@ -72,7 +72,7 @@ export default function Updater(): null {
       ) {
         const assetChange = activity.details.assetChanges[0]
         if (assetChange?.__typename !== 'OnRampTransfer') {
-          logger.error('Unexpected asset change type, expected OnRampTransfer', {
+          getLogger().error('Unexpected asset change type, expected OnRampTransfer', {
             tags: {
               file: 'AssetActivityProvider',
               function: 'useInterval',

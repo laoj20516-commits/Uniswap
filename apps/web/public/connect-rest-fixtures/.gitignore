@@ -1,0 +1,3 @@
+# 由 `yarn workspace uniswap generate:connect-rest-fixtures` 生成后复制到此；体积大，默认不提交
+*.json
+!_fixture-index.json

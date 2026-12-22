@@ -23,7 +23,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isAndroid } from 'utilities/src/platform'
 
 type PriceTextProps = {
@@ -101,13 +101,13 @@ const PriceExplorerInner = memo(function _PriceExplorerInner(): JSX.Element {
   useEffect(() => {
     if (data?.priceHistory) {
       if (data.priceHistory.length < 10) {
-        logger.warn('PriceExplorer.tsx', 'PriceExplorerInner', 'Missing token details data points', {
+        getLogger().warn('PriceExplorer.tsx', 'PriceExplorerInner', 'Missing token details data points', {
           currencyId,
           duration: selectedDuration,
           dataLength: data?.priceHistory?.length,
         })
       }
-      logger.info('PriceExplorer.tsx', 'PriceExplorerInner', 'Token details data length', {
+      getLogger().info('PriceExplorer.tsx', 'PriceExplorerInner', 'Token details data length', {
         currencyId,
         duration: selectedDuration,
         dataLength: data?.priceHistory?.length,

@@ -1,34 +1,50 @@
 import { ChainOutageData } from 'featureFlags/flags/outageBanner'
 import { useTheme } from 'lib/styled-components'
 import { useState } from 'react'
-import { Globe, X } from 'react-feather'
+import { Globe } from 'react-feather'
 import { Trans } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
-import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { capitalize } from 'tsafe'
-import { Flex, Text, styled as tamaguiStyled } from 'ui/src'
-import { iconSizes, zIndexes } from 'ui/src/theme'
+import { Flex, IconButton, Text } from 'ui/src'
+import { X } from 'ui/src/components/icons/X'
+import { zIndexes } from 'ui/src/theme'
 import { useShadowPropsShort } from 'ui/src/theme/shadows'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getChainUrlParam } from 'utils/chainParams'
+import { outageBannerCloseTestIds } from 'components/Banner/Outage/outageBannerTestIds'
 
 export function getOutageBannerSessionStorageKey(chainId: UniverseChainId) {
   return `hideOutageBanner-${chainId}`
 }
 
-// TODO replace with IconButton when it's available from buttons migration
-export const OutageCloseButton = tamaguiStyled(X, {
-  ...ClickableTamaguiStyle,
-  size: iconSizes.icon24,
-  p: '$spacing4',
-  right: 6,
-  top: 8,
-  borderRadius: '50%',
-  backgroundColor: '$surface5',
-  color: '$neutral2',
-  position: 'absolute',
-})
+type OutageBannerCloseButtonProps = {
+  onPress: () => void
+  /** Legacy E2E selector (default `getByTestId` / `cy.get('[data-testid=…]')`). */
+  'data-testid': string
+  /** Preferred selector for the close control; same node as `data-testid`. */
+  'data-testid-close': string
+}
+
+/** Close control for outage banners; uses shared IconButton (buttons migration). */
+export function OutageBannerCloseButton({
+  onPress,
+  'data-testid': dataTestIdLegacy,
+  'data-testid-close': dataTestIdClose,
+}: OutageBannerCloseButtonProps) {
+  return (
+    <Flex position="absolute" right={6} top={8} zIndex={1}>
+      <IconButton
+        size="xxsmall"
+        emphasis="secondary"
+        icon={<X />}
+        onPress={onPress}
+        data-testid={dataTestIdLegacy}
+        data-testid-close={dataTestIdClose}
+      />
+    </Flex>
+  )
+}
 
 export function OutageBanner({ chainId, version }: ChainOutageData) {
   const [hidden, setHidden] = useState(false)
@@ -98,9 +114,10 @@ export function OutageBanner({ chainId, version }: ChainOutageData) {
             </Text>
           </ExternalLink>
         </Flex>
-        <OutageCloseButton
-          data-testid="uniswap-outage-banner"
-          onClick={() => {
+        <OutageBannerCloseButton
+          data-testid={outageBannerCloseTestIds.uniswap.legacy}
+          data-testid-close={outageBannerCloseTestIds.uniswap.close}
+          onPress={() => {
             setHidden(true)
             sessionStorage.setItem(getOutageBannerSessionStorageKey(chainId), 'true')
           }}

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import { expectSaga } from 'redux-saga-test-plan'
+import { CREATE_ACCOUNTS_SAGA_TIMEOUT_MS, finishExpectSaga } from 'wallet/src/test/expectSagaTest'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { Account, SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
 import { CreateAccountsParams, createAccounts } from 'wallet/src/features/wallet/create/createAccountsSaga'
@@ -9,21 +10,22 @@ import { ACCOUNT, ACCOUNT2, ACCOUNT3 } from 'wallet/src/test/fixtures'
 const createNativeAccounts = async (
   payload: CreateAccountsParams,
   initialAccounts = {},
-  timeout = 250,
 ): Promise<{
   wallet: {
     accounts: Account
     activeAccountAddress: string
   }
 }> => {
-  const { storeState } = await expectSaga(createAccounts, payload)
-    .withReducer(walletRootReducer)
-    .withState({
-      wallet: {
-        accounts: initialAccounts as { [key: string]: Account },
-      },
-    })
-    .run(timeout)
+  const { storeState } = await finishExpectSaga(
+    expectSaga(createAccounts, payload)
+      .withReducer(walletRootReducer)
+      .withState({
+        wallet: {
+          accounts: initialAccounts as { [key: string]: Account },
+        },
+      }),
+    CREATE_ACCOUNTS_SAGA_TIMEOUT_MS,
+  )
 
   return storeState as { wallet: { accounts: Account; activeAccountAddress: string } }
 }

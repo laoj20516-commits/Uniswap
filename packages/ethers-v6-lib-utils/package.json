@@ -1,0 +1,26 @@
+{
+  "name": "@laotl5342/ethers-v6-lib-utils",
+  "description": "Re-export of ethers v6 utils with v5-style names where they differ. Use alongside Hardhat + @nomicfoundation/hardhat-ethers (ethers v6); mirrors @laotl5342/ethers-lib-utils for v5.",
+  "version": "1.0.0",
+  "dependencies": {
+    "ethers": "6.13.4"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "license": "MIT",
+  "main": "src/index.ts",
+  "module": "src/index.ts",
+  "private": true,
+  "types": "src/index.ts"
+}

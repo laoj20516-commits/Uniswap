@@ -1,0 +1,55 @@
+# Used by useNFT (wallet) for Apollo cache readFragment (MOB-227).
+# Selection set matches Nfts query nftBalances.edges.node so cache has the same shape.
+fragment NftBalanceLookup on NftBalance {
+  id
+  ownedAsset {
+    id
+    collection {
+      id
+      collectionId
+      description
+      image {
+        id
+        url
+      }
+      isVerified
+      name
+      numAssets
+      markets(currencies: [USD]) {
+        id
+        floorPrice {
+          value
+        }
+        owners
+        volume24h: volume(duration: DAY) {
+          value
+        }
+        totalVolume {
+          value
+        }
+      }
+    }
+    description
+    image {
+      id
+      url
+    }
+    name
+    nftContract {
+      id
+      address
+      chain
+      standard
+    }
+    thumbnail {
+      id
+      url
+    }
+    tokenId
+    creator {
+      id
+      address
+      username
+    }
+  }
+}

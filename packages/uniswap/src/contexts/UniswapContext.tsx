@@ -17,6 +17,8 @@ interface UniswapContextValue {
   navigateToSendFlow: (args: { chainId: UniverseChainId; currencyAddress?: Address }) => void
   navigateToReceive: () => void
   navigateToTokenDetails: (currencyId: string) => void
+  /** Web: in-app pool PDP; mobile/extension: no-op until a native pool screen exists. */
+  navigateToPoolDetails: (args: { chainId: UniverseChainId; poolId: string }) => void
   navigateToExternalProfile: (args: { address: Address }) => void
   navigateToNftCollection: (args: { collectionAddress: Address; chainId: UniverseChainId }) => void
   handleShareToken: (args: { currencyId: string }) => void
@@ -54,6 +56,7 @@ export function UniswapProvider({
   navigateToSendFlow,
   navigateToReceive,
   navigateToTokenDetails,
+  navigateToPoolDetails,
   navigateToExternalProfile,
   navigateToNftCollection,
   handleShareToken,
@@ -82,6 +85,7 @@ export function UniswapProvider({
       navigateToSendFlow,
       navigateToReceive,
       navigateToTokenDetails,
+      navigateToPoolDetails,
       navigateToExternalProfile,
       navigateToNftCollection,
       handleShareToken,
@@ -120,6 +124,7 @@ export function UniswapProvider({
       navigateToSendFlow,
       navigateToReceive,
       navigateToTokenDetails,
+      navigateToPoolDetails,
       navigateToExternalProfile,
       navigateToNftCollection,
       handleShareToken,

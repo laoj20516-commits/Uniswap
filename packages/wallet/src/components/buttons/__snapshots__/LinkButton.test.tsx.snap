@@ -4,16 +4,9 @@ exports[`LinkButton renders without error 1`] = `
 [
   <View
     cancelable={true}
-    collapsable={false}
     disabled={false}
     focusVisibleStyle={{}}
     focusable={true}
-    forwardedRef={[Function]}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     minPressDuration={0}
     onBlur={[Function]}
     onFocus={[Function]}
@@ -25,20 +18,24 @@ exports[`LinkButton renders without error 1`] = `
     onPressOut={[Function]}
     role="button"
     style={
-      {
-        "backgroundColor": "transparent",
-        "borderBottomLeftRadius": 12,
-        "borderBottomRightRadius": 12,
-        "borderTopLeftRadius": 12,
-        "borderTopRightRadius": 12,
-        "flexDirection": "column",
-        "opacity": 1,
-        "transform": [
-          {
-            "scale": 1,
-          },
-        ],
-      }
+      [
+        {
+          "backgroundColor": "transparent",
+          "borderBottomLeftRadius": 12,
+          "borderBottomRightRadius": 12,
+          "borderTopLeftRadius": 12,
+          "borderTopRightRadius": 12,
+          "flexDirection": "column",
+        },
+        {
+          "opacity": 1,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
+        },
+      ]
     }
   >
     <View
@@ -47,12 +44,7 @@ exports[`LinkButton renders without error 1`] = `
       style={
         {
           "alignItems": "center",
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#222222",
-            },
-          },
+          "color": "#222222",
           "flexDirection": "row",
           "gap": 4,
           "justifyContent": "center",
@@ -65,12 +57,7 @@ exports[`LinkButton renders without error 1`] = `
         onFocus={[Function]}
         style={
           {
-            "color": {
-              "dynamic": {
-                "dark": "#FFFFFF",
-                "light": "#131313",
-              },
-            },
+            "color": "#131313",
             "flexShrink": 1,
             "fontFamily": "Basel Grotesk",
           }
@@ -96,12 +83,7 @@ exports[`LinkButton renders without error 1`] = `
               "borderWidth": 0,
             },
             {
-              "color": {
-                "dynamic": {
-                  "dark": "#FF37C7",
-                  "light": "#FF37C7",
-                },
-              },
+              "color": "#FF37C7",
               "height": 20,
               "width": 20,
             },
@@ -116,14 +98,7 @@ exports[`LinkButton renders without error 1`] = `
         vbWidth={24}
       >
         <RNSVGGroup
-          color={
-            {
-              "dynamic": {
-                "dark": "#FF37C7",
-                "light": "#FF37C7",
-              },
-            }
-          }
+          color="#FF37C7"
           fill={null}
           propList={
             [

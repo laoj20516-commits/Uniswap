@@ -1,6 +1,6 @@
 import { Market, Snapshot, UserStateSnapshot } from '../../generated/schema'
 import { Address, BigDecimal, BigInt, Bytes, ethereum, log } from '@graphprotocol/graph-ts'
-import { getOrCreateDeposit, getOrCreateUser } from './users'
+import { getOrCreateDeposit } from './users'
 import { Multicall } from '../../generated/templates/Llamma/Multicall'
 import { toDecimal } from './snapshot'
 

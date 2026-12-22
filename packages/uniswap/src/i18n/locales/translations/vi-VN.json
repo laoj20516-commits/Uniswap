@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Không tìm thấy tên",
   "tdp.noInfoAvailable": "Không có thông tin token",
   "tdp.noTestnetSupportDescription": "Một số mạng thử nghiệm không hỗ trợ hoán đổi, gửi hoặc mua token.",
-  "tdp.stats.unsupportedChainDescription": "Thống kê và biểu đồ token cho {{chain}} khả dụng trên {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Thống kê và biểu đồ token cho {{chain}} khả dụng trên <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Không tìm thấy ký hiệu",
   "testnet.modal.swapDeepLink.description.toProdMode": "Bạn cần tắt chế độ mạng thử nghiệm để thực hiện hành động này. Bạn có thể bật lại chế độ mạng thử nghiệm bất cứ lúc nào trong phần cài đặt.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Bạn cần tắt chế độ mạng thử nghiệm để thực hiện hành động này. Các token trên mạng thử nghiệm không có giá trị thực tế. Bạn có thể tắt chế độ mạng thử nghiệm bất cứ lúc nào trong phần cài đặt.",

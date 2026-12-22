@@ -12,7 +12,7 @@ import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 
 function getTokenPillLabel(symbol: string | undefined, showChainLabel: boolean, chainId: number): string {
   const symbolPart = getSymbolDisplayText(symbol) ?? ''
-  if (!showChainLabel) return symbolPart
+  if (!showChainLabel) {return symbolPart}
   try {
     const label = getChainLabel(chainId as UniverseChainId)
     return `${symbolPart} · ${label}`

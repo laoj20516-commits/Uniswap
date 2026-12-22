@@ -150,7 +150,7 @@ export function SendFormScreen(): JSX.Element {
   }, [isFiatInput, updateSendForm])
 
   const inputShadowProps = {
-    shadowColor: colors.surface3.val,
+    shadowColor: colors.surface3!.val,
     shadowRadius: 10,
     shadowOpacity: 0.04,
     zIndex: 1,

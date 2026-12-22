@@ -9,7 +9,10 @@ import {
   STAGING_CONVERSION_PROXY_API_BASE_URL,
 } from 'uniswap/src/data/rest/conversionTracking/constants'
 import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
+import { config } from 'uniswap/src/config'
+import { getConnectRpcBaseUrl } from 'uniswap/src/data/rest/base'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const JITTER_MIN_MS = ms('10d')
 const JITTER_MAX_MS = ms('14d')
@@ -37,7 +40,9 @@ export const getExternalConversionLeadsCookie = (): { key: PlatformIdType; value
   let parsedCookie
   try {
     parsedCookie = cookieValue ? JSON.parse(cookieValue) : null
-  } catch (e) {}
+  } catch {
+    parsedCookie = null
+  }
 
   let result
   if (parsedCookie) {
@@ -56,12 +61,27 @@ export const getExternalConversionLeadsCookie = (): { key: PlatformIdType; value
   return result
 }
 
+/** ConversionProxy ConnectRPC base: explicit env, else same /v2 as Connect on localhost or apiBaseUrlV2Override, else Lambda hosts. */
 export const getConversionProxyApiBaseUrl = (): string => {
+  // Use readReactAppEnvVar: Storybook `__RUNTIME_REACT_APP_ENV__` + safe when global `process` is absent.
+  const explicit = (readReactAppEnvVar('REACT_APP_CONVERSION_PROXY_URL') ?? '').trim()
+  if (explicit) {
+    return explicit.replace(/\/$/, '')
+  }
+
+  const useConnectV2Base =
+    !!config.apiBaseUrlV2Override ||
+    (typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+
+  if (useConnectV2Base) {
+    return getConnectRpcBaseUrl()
+  }
+  if (isBetaEnv()) {
+    return STAGING_CONVERSION_PROXY_API_BASE_URL
+  }
   if (isDevEnv()) {
     return DEV_CONVERSION_PROXY_API_BASE_URL
-  } else if (isBetaEnv()) {
-    return STAGING_CONVERSION_PROXY_API_BASE_URL
-  } else {
-    return PROD_CONVERSION_PROXY_API_BASE_URL
   }
+  return PROD_CONVERSION_PROXY_API_BASE_URL
 }

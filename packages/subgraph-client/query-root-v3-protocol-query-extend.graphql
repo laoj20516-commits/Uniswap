@@ -1,0 +1,23 @@
+# 协议相关 Query 根字段（V3）：与 `operations/v3/protocol.ts` 一致。
+# 无 introspection 时拼在 `query-root-v3.graphql` 之后；有 `introspection/schema-v3.graphql` 时由 `codegen.ts` 合并（见 `codegen.ts` 注释）。
+
+extend type Query {
+  factories(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Factory!]!
+  bundles(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Bundle!]!
+  uniswapDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [UniswapDayData!]!
+}

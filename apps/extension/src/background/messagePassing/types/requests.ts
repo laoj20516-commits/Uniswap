@@ -1,4 +1,5 @@
 import { DappRequestSchema } from 'src/app/features/dappRequests/types/DappRequestTypes'
+import { EvmAddressSchema } from 'src/app/features/dappRequests/types/utilityTypes'
 import { MessageSchema } from 'uniswap/src/extension/messagePassing/messageTypes'
 import { z } from 'zod'
 
@@ -88,6 +89,6 @@ export type ExtensionChainChange = z.infer<typeof ExtensionChainChangeSchema>
 
 export const UpdateConnectionRequestSchema = BaseExtensionRequestSchema.extend({
   type: z.literal(ExtensionToDappRequestType.UpdateConnections),
-  addresses: z.array(z.string()), // TODO (Thomas): Figure out what to do for type safety here
+  addresses: z.array(EvmAddressSchema),
 })
 export type UpdateConnectionRequest = z.infer<typeof UpdateConnectionRequestSchema>

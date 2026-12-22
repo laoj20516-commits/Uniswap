@@ -12,7 +12,7 @@ import fs from 'fs'
 import path from 'path'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain } from './downloadTokenLogos.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir, getRepoRootDir } from '../utils/runtimePaths.js'
 
 const WEB_DATA_DIR = getBackendWebDir()
@@ -23,7 +23,7 @@ import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
 
 function parseChainIdAndAddress(url: string): { chainId: number; address: string } | null {
   const m = url.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-  if (!m) return null
+  if (!m) {return null}
   const chainName = m[1].toLowerCase()
   const chainMap: Record<string, number> = {
     ethereum: 1,
@@ -31,7 +31,7 @@ function parseChainIdAndAddress(url: string): { chainId: number; address: string
     optimism: 10,
   }
   const chainId = chainMap[chainName]
-  if (!chainId) return null
+  if (!chainId) {return null}
   return { chainId, address: m[2].toLowerCase() }
 }
 
@@ -66,18 +66,18 @@ async function main() {
       const destPath = path.join(TOKEN_LOGOS_DIR, target)
       fs.copyFileSync(ETHEREUM_LOGO_SOURCE, destPath)
     }
-    logger.info('downloadApprovedTokensLogos: Copied ETH logo to all ETH-gas chains', {
+    getLogger().info('downloadApprovedTokensLogos: Copied ETH logo to all ETH-gas chains', {
       source: ETHEREUM_LOGO_SOURCE,
       chains: ETH_GAS_CHAIN_IDS,
       count: ethLogoTargets.length,
     })
   } else {
-    logger.warn('downloadApprovedTokensLogos: ethereum-logo.png not found, skipping ETH', {
+    getLogger().warn('downloadApprovedTokensLogos: ethereum-logo.png not found, skipping ETH', {
       expected: ETHEREUM_LOGO_SOURCE,
     })
   }
 
-  logger.info('downloadApprovedTokensLogos: Starting', {
+  getLogger().info('downloadApprovedTokensLogos: Starting', {
     total: APPROVED_ERC20_LOGO_URLS.length,
     force,
   })
@@ -89,7 +89,7 @@ async function main() {
   for (const logoUrl of APPROVED_ERC20_LOGO_URLS) {
     const info = parseChainIdAndAddress(logoUrl)
     if (!info) {
-      logger.warn('downloadApprovedTokensLogos: Could not parse URL', { logoUrl })
+      getLogger().warn('downloadApprovedTokensLogos: Could not parse URL', { logoUrl })
       failed++
       continue
     }
@@ -116,18 +116,18 @@ async function main() {
     )
 
     if (result.success) {
-      if (result.skipped) skipped++
-      else success++
+      if (result.skipped) {skipped++}
+      else {success++}
     } else {
       failed++
-      logger.warn('downloadApprovedTokensLogos: Failed', {
+      getLogger().warn('downloadApprovedTokensLogos: Failed', {
         url: logoUrl,
         error: result.error,
       })
     }
   }
 
-  logger.info('downloadApprovedTokensLogos: Done', {
+  getLogger().info('downloadApprovedTokensLogos: Done', {
     success,
     skipped,
     failed,
@@ -136,6 +136,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  logger.error('downloadApprovedTokensLogos: Fatal', { error: String(e) })
+  getLogger().error('downloadApprovedTokensLogos: Fatal', { error: String(e) })
   process.exit(1)
 })

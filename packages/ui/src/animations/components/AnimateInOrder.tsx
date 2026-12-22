@@ -29,10 +29,12 @@ const Delay = ({ children, by }: PropsWithChildren<{ by: number }>): JSX.Element
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    const showTimer = setTimeout(async () => {
+    const showTimer = setTimeout(() => {
       setDone(true)
     }, by)
-    return () => clearTimeout(showTimer)
+    return (): void => {
+      clearTimeout(showTimer)
+    }
   }, [by])
 
   return done ? <>{children}</> : null

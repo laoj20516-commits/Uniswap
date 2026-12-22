@@ -8,13 +8,13 @@ import { GraphQLTypename } from '../../types/graphql.js'
 import { ActivityType as ActivityTypeEnum, TransactionStatus as TransactionStatusEnum, TokenStandard as TokenStandardEnum } from '../../types/graphql.js'
 import type { Chain } from '../../types/chain.js'
 import { getChainFromChainId } from '../../constants/chainAddresses.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getOffRampTransferDetails } from '../../routes/for/services/offRampTransferDetailsService.js'
 import { getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 
 function chainIdStringToChain(chainIdStr: string): Chain | null {
   const num = parseInt(chainIdStr, 10)
-  if (Number.isNaN(num)) return null
+  if (Number.isNaN(num)) {return null}
   return getChainFromChainId(num)
 }
 
@@ -28,7 +28,7 @@ function buildOffRampAssetActivity(
   senderAddress: string,
   chain: Chain
 ): ResolversParentTypes['AssetActivity'] | null {
-  if (!raw) return null
+  if (!raw) {return null}
 
   const tokenId = `token_${chain}_${raw.tokenAddress}`.toLowerCase()
   const token = {
@@ -98,21 +98,21 @@ export async function fetchOffRampActivities(
   sessionIds: string[],
   ownerAddress: string
 ): Promise<ResolversParentTypes['AssetActivity'][]> {
-  if (sessionIds.length === 0) return []
+  if (sessionIds.length === 0) {return []}
 
   const results = await Promise.all(
     sessionIds.map(async (sessionId) => {
       try {
         const raw = await getOffRampTransferDetails(sessionId)
-        if (!raw?.chainId) return null
+        if (!raw?.chainId) {return null}
         const chain = chainIdStringToChain(raw.chainId)
         if (!chain) {
-          logger.debug('assetActivityRampService: unsupported chainId for offramp', { sessionId: sessionId.slice(0, 8), chainId: raw.chainId })
+          getLogger().debug('assetActivityRampService: unsupported chainId for offramp', { sessionId: sessionId.slice(0, 8), chainId: raw.chainId })
           return null
         }
         return buildOffRampAssetActivity(sessionId, raw, ownerAddress, chain)
       } catch (err) {
-        logger.debug('assetActivityRampService: failed to fetch offramp', {
+        getLogger().debug('assetActivityRampService: failed to fetch offramp', {
           sessionId: sessionId.slice(0, 8),
           error: err instanceof Error ? err.message : String(err),
         })

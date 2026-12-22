@@ -25,7 +25,7 @@ import { UniswapV3PoolInterface } from 'uniswap/src/abis/types/v3/v3-core/artifa
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { DEFAULT_ERC20_DECIMALS } from 'utilities/src/tokens/constants'
 import { currencyKey } from 'utils/currencyKey'
 
@@ -174,7 +174,7 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
               createPositionInfo(account, chainId, positionDetails[i], slot0, ...poolPairs[i]),
             )
           } else {
-            logger.debug(
+            getLogger().debug(
               'useMultiChainPositions',
               'fetchPositionInfo',
               'slot0 fetch errored',
@@ -210,7 +210,7 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
         return fetchPositionInfo(postionDetails, chainId, multicall)
       } catch (error) {
         const wrappedError = new Error('Failed to fetch positions for chain', { cause: error })
-        logger.debug('useMultiChainPositions', 'fetchPositionsForChain', wrappedError.message, {
+        getLogger().debug('useMultiChainPositions', 'fetchPositionsForChain', wrappedError.message, {
           error: wrappedError,
           chainId,
         })

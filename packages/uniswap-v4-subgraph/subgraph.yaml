@@ -11,7 +11,7 @@ dataSources:
   - source:
       abi: PoolManager
       address: "0x498581fF718922c3f8e6A244956aF099B2652b2b"
-      startBlock: 43383842
+      startBlock: 44900000
     name: PoolManager
     network: base
     kind: ethereum/contract
@@ -45,7 +45,7 @@ dataSources:
   - source:
       abi: PositionManager
       address: "0x7C5f5A4bBd8fD63184577525326123B519429bDc"
-      startBlock: 43383842
+      startBlock: 44900000
     name: PositionManager
     network: base
     kind: ethereum/contract
@@ -71,7 +71,7 @@ dataSources:
   - source:
       abi: ArrakisHookFactory
       address: "0xeF129a430032C8183abA158C1a70799e3b840dF9"
-      startBlock: 43383842
+      startBlock: 44900000
     name: ArrakisHookFactory
     network: base
     kind: ethereum/contract
@@ -91,7 +91,7 @@ dataSources:
   - source:
       abi: EulerSwapFactory
       address: "0xf0CFe22d23699ff1B2CFe6B8f706A6DB63911262"
-      startBlock: 43383842
+      startBlock: 44900000
     name: EulerSwapFactory
     network: base
     kind: ethereum/contract

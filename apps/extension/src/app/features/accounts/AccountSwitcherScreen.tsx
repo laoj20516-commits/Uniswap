@@ -25,7 +25,7 @@ import { ModalName, WalletEventName } from 'uniswap/src/features/telemetry/event
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ImportType } from 'uniswap/src/types/onboarding'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { sleep } from 'utilities/src/time/timing'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { PlusCircle } from 'wallet/src/components/icons/PlusCircle'
@@ -91,7 +91,7 @@ export function AccountSwitcherScreen(): JSX.Element {
       setPendingWallet(await createOnboardingAccount(sortedMnemonicAccounts))
     }
     createOnboardingAccountAfterTransitionAnimation().catch((e) => {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'AccountSwitcherScreen', function: 'createOnboardingAccount' },
       })
     })
@@ -156,7 +156,7 @@ export function AccountSwitcherScreen(): JSX.Element {
   const sortedAddressesByBalance = useSortedAccountList(accountAddresses)
 
   const contentShadowProps = {
-    shadowColor: colors.shadowColor.val,
+    shadowColor: colors.shadowColor!.val,
     shadowRadius: 12,
     shadowOpacity: 0.1,
     zIndex: 1,

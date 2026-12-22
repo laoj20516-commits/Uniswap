@@ -5,7 +5,7 @@
  * with pagination, caching, and relevance sorting support.
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { SearchTokensConfig, loadSearchTokensConfig } from './config/searchTokensConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
@@ -124,7 +124,7 @@ function validateRequest(
 
   // Validate search query length
   if (searchQuery.length > config.maxSearchQueryLength) {
-    logger.warn('SearchTokens: Search query too long, truncating', {
+    getLogger().warn('SearchTokens: Search query too long, truncating', {
       originalLength: searchQuery.length,
       maxLength: config.maxSearchQueryLength,
     })
@@ -165,7 +165,7 @@ function filterByChainIds(
       } catch (error) {
         // Invalid chain, skip this token
         if (config?.enableDetailedLogging) {
-          logger.debug('SearchTokens: Invalid chain in filterByChainIds', {
+          getLogger().debug('SearchTokens: Invalid chain in filterByChainIds', {
             tokenId: token.id,
             chain: token.chain,
             error: error instanceof Error ? error.message : String(error),
@@ -255,7 +255,7 @@ function convertToSearchToken(
     } catch (error) {
       // Invalid chain, return null
       if (config?.enableDetailedLogging) {
-        logger.debug('SearchTokens: Invalid chain in convertToSearchToken', {
+        getLogger().debug('SearchTokens: Invalid chain in convertToSearchToken', {
           tokenId: token.id,
           chain: token.chain,
           error: error instanceof Error ? error.message : String(error),
@@ -371,7 +371,7 @@ export async function getSearchTokens(
       const cached = getCached<SearchTokensResponse>(cacheKey)
       if (cached) {
         if (fullConfig.enableDetailedLogging) {
-          logger.debug('SearchTokens: Cache HIT', {
+          getLogger().debug('SearchTokens: Cache HIT', {
             cacheKey,
             searchQuery,
             chainIds,
@@ -385,7 +385,7 @@ export async function getSearchTokens(
     }
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('SearchTokens: Cache MISS, fetching tokens', {
+      getLogger().debug('SearchTokens: Cache MISS, fetching tokens', {
         cacheKey,
         searchQuery,
         chainIds,
@@ -398,7 +398,7 @@ export async function getSearchTokens(
     const allLocalTokens = getLocalTokens()
 
     if (allLocalTokens.length === 0) {
-      logger.warn('SearchTokens: No local tokens available for search')
+      getLogger().warn('SearchTokens: No local tokens available for search')
       return new SearchTokensResponse()
     }
 
@@ -424,7 +424,7 @@ export async function getSearchTokens(
     const paginatedTokens = filteredTokens.slice(startIndex, endIndex)
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('SearchTokens: Results', {
+      getLogger().debug('SearchTokens: Results', {
         total: filteredTokens.length,
         page,
         size,
@@ -453,7 +453,7 @@ export async function getSearchTokens(
         const ttlMs = getSearchTokensTTLMs()
         setCached(cacheKey, response, ttlMs)
         if (fullConfig.enableDetailedLogging) {
-          logger.debug('SearchTokens: Cached result', {
+          getLogger().debug('SearchTokens: Cached result', {
             cacheKey,
             searchQuery,
             chainIds,
@@ -465,7 +465,7 @@ export async function getSearchTokens(
         }
       } catch (cacheError) {
         // Log cache error but don't fail the request
-        logger.warn('SearchTokens: Failed to cache result', {
+        getLogger().warn('SearchTokens: Failed to cache result', {
           cacheKey,
           error: cacheError instanceof Error ? cacheError.message : String(cacheError),
         })
@@ -474,7 +474,7 @@ export async function getSearchTokens(
 
     return response
   } catch (error) {
-    logger.error('Error in getSearchTokens:', error)
+    getLogger().error('Error in getSearchTokens:', error)
     throw error
   }
 }
@@ -487,7 +487,7 @@ export function cleanupSearchTokensCache(): void {
   const cleared = cleanupByCacheType('SEARCH_TOKENS')
   const effectiveConfig = loadSearchTokensConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('SearchTokens: Cleared expired cache entries', { cleared })
+    getLogger().debug('SearchTokens: Cleared expired cache entries', { cleared })
   }
 }
 

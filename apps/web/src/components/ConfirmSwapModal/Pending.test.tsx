@@ -9,7 +9,8 @@ import { useOrder } from 'state/signatures/hooks'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { LIMIT_ORDER_TRADE, TEST_TRADE_EXACT_INPUT } from 'test-utils/constants'
 import { mocked } from 'test-utils/mocked'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -114,7 +115,7 @@ describe('Pending - classic trade titles', () => {
       expectedTitle,
     ) => {
       mocked(useSwapTransactionStatus).mockReturnValue(swapTxStatus)
-      const { asFragment } = render(
+      const { asFragment } = await renderAndFlush(
         <Pending
           trade={trade}
           tokenApprovalPending={approvalPending}
@@ -154,7 +155,7 @@ describe('Pending - uniswapX trade titles', () => {
       expectedTitle,
     ) => {
       mocked(useOrder).mockReturnValue(orderDetails)
-      const { asFragment } = render(
+      const { asFragment } = await renderAndFlush(
         <Pending
           trade={trade}
           tokenApprovalPending={approvalPending}

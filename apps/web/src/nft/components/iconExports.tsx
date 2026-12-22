@@ -16,9 +16,6 @@ const LazyVerifiedIcon = React.lazy(() =>
 const LazyReversedArrowsIcon = React.lazy(() =>
   import('./icons').then((module) => ({ default: module.ReversedArrowsIcon })),
 )
-const LazyApprovedCheckmarkIcon = React.lazy(() =>
-  import('./icons').then((module) => ({ default: module.ApprovedCheckmarkIcon })),
-)
 const LazyOpenSeaMarketplaceIcon = React.lazy(() =>
   import('./icons').then((module) => ({ default: module.OpenSeaMarketplaceIcon })),
 )
@@ -60,12 +57,7 @@ export const ReversedArrowsIcon = forwardRef<SVGSVGElement, SVGProps & { size?: 
 )
 ReversedArrowsIcon.displayName = 'ReversedArrowsIcon'
 
-export const ApprovedCheckmarkIcon = forwardRef<SVGSVGElement, SVGProps>((props, ref) => (
-  <LazyIconWrapper ref={ref}>
-    <LazyApprovedCheckmarkIcon {...props} />
-  </LazyIconWrapper>
-))
-ApprovedCheckmarkIcon.displayName = 'ApprovedCheckmarkIcon'
+export { ApprovedCheckmarkIcon, BackArrowIcon } from './icons'
 
 export const OpenSeaMarketplaceIcon = forwardRef<SVGSVGElement, SVGProps>((props, ref) => (
   <LazyIconWrapper ref={ref}>

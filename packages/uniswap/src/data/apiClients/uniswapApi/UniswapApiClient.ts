@@ -5,20 +5,19 @@ import { createApiClient } from 'uniswap/src/data/apiClients/createApiClient'
 import { GasEstimate, GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { convertGasFeeToDisplayValue } from 'uniswap/src/features/gas/hooks'
 import {
+  GasFeeData,
   GasFeeResponse,
-  GasFeeResult,
   TransactionEip1559FeeParams,
   TransactionLegacyFeeParams,
   areEqualGasStrategies,
 } from 'uniswap/src/features/gas/types'
 import { createEthersProvider } from 'uniswap/src/features/providers/createEthersProvider'
 import { isInterface } from 'utilities/src/platform'
-// import { BASE_UNISWAP_HEADERS } from 'uniswap/src/constants/headers'
 
+/** x-request-source / x-app-version 由 createApiClient 内 BASE_UNISWAP_HEADERS 统一注入；此处仅追加 API Key */
 const UniswapApiClient = createApiClient(uniswapUrls.apiBaseUrl, {
   headers: {
     'x-api-key': config.uniswapApiKey,
-    // ...(!isInterface ? BASE_UNISWAP_HEADERS : {})
   },
   isBackendApi: false
 })
@@ -29,10 +28,8 @@ type FetchGasFn = ({
 }: {
   tx: TransactionRequest
   fallbackGasLimit?: number
-}) => Promise<GasFeeResultWithoutState>
+}) => Promise<GasFeeData>
 
-// TODO(WALL-6421): Remove this type once GasFeeResult shape is decoupled from state fields
-export type GasFeeResultWithoutState = Omit<GasFeeResult, 'isLoading' | 'error'>
 export function createFetchGasFee({
   activeGasStrategy,
   shadowGasStrategies,
@@ -44,7 +41,7 @@ export function createFetchGasFee({
     return { ...tx, gasStrategies: [activeGasStrategy, ...shadowGasStrategies] }
   }
 
-  const processGasFeeResponse = (gasFeeResponse: GasFeeResponse): GasFeeResultWithoutState => {
+  const processGasFeeResponse = (gasFeeResponse: GasFeeResponse): GasFeeData => {
     const activeEstimate = gasFeeResponse.gasEstimates?.find((e) =>
       areEqualGasStrategies(e.strategy, activeGasStrategy),
     )
@@ -79,7 +76,7 @@ export function createFetchGasFee({
         value: gasUseEstimate.toString(),
         displayValue: gasUseEstimate.toString(),
       }
-    } catch (e) {
+    } catch {
       // provider.estimateGas will error if the account doesn't have sufficient ETH balance, but we should show an estimated cost anyway
       return {
         value: fallbackGasLimit?.toString(),

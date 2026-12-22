@@ -1,4 +1,5 @@
 import { config } from 'uniswap/src/config'
+import { DEFAULT_GRAPHQL_HTTP_MOUNT_PATH } from 'uniswap/src/utils/graphqlHttpPath'
 import { isBetaEnv, isDevEnv, isPlaywrightEnv, isTestEnv } from 'utilities/src/environment/env'
 import { isAndroid, isExtension, isInterface, isMobileApp } from 'utilities/src/platform'
 
@@ -15,6 +16,29 @@ enum TrafficFlows {
 const FLOWS_USING_BETA = [TrafficFlows.FOR]
 
 const isDevOrBeta = isPlaywrightEnv() ? false : isDevEnv() || isBetaEnv()
+
+/**
+ * Statsig 代理 URL（与 `statsigBaseConfig.networkConfig.api` 一致，供 Statsig JS SDK 使用）。
+ *
+ * - **优先** `config.statsigProxyUrlOverride`：`STATSIG_PROXY_URL_OVERRIDE` 或（默认）由
+ *   `resolveBackendAffixedPath('/v1/statsig-proxy')` 从 `REACT_APP_BACKEND_BASE_URL` / `BACKEND_BASE_URL` 派生。
+ *   Wallet / 真机：把 backend base 设为开发机 `http://<LAN-IP>:4000`，即可得到 `http://<LAN-IP>:4000/v1/statsig-proxy`
+ *   （无 setupProxy，与 Web 同源相对路径不同，见 `.env.defaults` Statsig 节、`apps/web/src/setupProxy.js`）。
+ * - **Web** 且 override 为空、interface dev/playwright：同源 `/v1/statsig-proxy` → setupProxy → backend。
+ * - 否则：Cloudflare gating 上的 statsig-proxy。
+ */
+function resolveStatsigProxyUrl(): string {
+  if (config.statsigDisabled) {
+    return ''
+  }
+  if (config.statsigProxyUrlOverride) {
+    return config.statsigProxyUrlOverride
+  }
+  if (isInterface && (isDevEnv() || isPlaywrightEnv())) {
+    return '/v1/statsig-proxy'
+  }
+  return `${getCloudflareApiBaseUrl(TrafficFlows.Gating)}/v1/statsig-proxy`
+}
 
 export const UNISWAP_WEB_HOSTNAME = 'app.uniswap.org'
 const EMBEDDED_WALLET_HOSTNAME = isPlaywrightEnv() || isDevEnv() ? 'staging.ew.unihq.org' : UNISWAP_WEB_HOSTNAME
@@ -54,7 +78,7 @@ export const uniswapUrls = {
     fiatOnRampHelp: `${helpUrl}/articles/11306574799117`,
     fiatOffRampHelp: `${helpUrl}/articles/34006552258957`,
     transferCryptoHelp: `${helpUrl}/articles/27103878635661-How-to-transfer-crypto-from-a-Robinhood-or-Coinbase-account-to-the-Uniswap-Wallet`,
-    mismatchedImports: `${helpUrl}/articles/36393527081997`,
+    mismatchedImports: `${helpUrl}/articles/36391987158797`, // same article as smartWalletDelegation; old ID 36393527081997 404s
     mobileWalletHelp: `${helpUrl}/articles/20317941356429`,
     moonpayRegionalAvailability: `${helpUrl}/articles/11306664890381-Why-isn-t-MoonPay-available-in-my-region-`,
     multichainDelegation: `${helpUrl}/articles/36392482755341`,
@@ -96,12 +120,14 @@ export const uniswapUrls = {
   apiOrigin: 'https://api.uniswap.org',
   apiBaseUrl: config.apiBaseUrlOverride || getCloudflareApiBaseUrl(),
   apiBaseUrlV2: config.apiBaseUrlV2Override || `${getCloudflareApiBaseUrl()}/v2`,
-  graphQLUrl: config.graphqlUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.GraphQL)}/v1/graphql`,
+  graphQLUrl:
+    config.graphqlUrlOverride ||
+    `${getCloudflareApiBaseUrl(TrafficFlows.GraphQL)}${DEFAULT_GRAPHQL_HTTP_MOUNT_PATH}`,
 
   // Proxies
   amplitudeProxyUrl:
     config.amplitudeProxyUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Metrics)}/v1/amplitude-proxy`,
-  statsigProxyUrl: config.statsigProxyUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Gating)}/v1/statsig-proxy`,
+  statsigProxyUrl: resolveStatsigProxyUrl(),
 
   // Feature service URL's
   unitagsApiUrl: config.unitagsApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Unitags)}/v2/unitags`,
@@ -156,6 +182,7 @@ export const uniswapUrls = {
   // Web Interface Urls
   webInterfaceSwapUrl: `${UNISWAP_WEB_URL}/#/swap`,
   webInterfaceTokensUrl: `${UNISWAP_WEB_URL}/explore/tokens`,
+  webInterfacePoolsUrl: `${UNISWAP_WEB_URL}/explore/pools`,
   webInterfaceAddressUrl: `${UNISWAP_WEB_URL}/address`,
   webInterfaceNftItemUrl: `${UNISWAP_WEB_URL}/nfts/asset`,
   webInterfaceNftCollectionUrl: `${UNISWAP_WEB_URL}/nfts/collection`,
@@ -165,7 +192,8 @@ export const uniswapUrls = {
   walletFeedbackForm:
     'https://docs.google.com/forms/d/e/1FAIpQLSepzL5aMuSfRhSgw0zDw_gVmc2aeVevfrb1UbOwn6WGJ--46w/viewform',
 
-  dataApiServiceUrl: `${getCloudflareApiBaseUrl()}/v2/data.v1.DataApiService`,
+  dataApiServiceUrl:
+    config.dataApiServiceUrlOverride || `${getCloudflareApiBaseUrl()}/v2/data.v1.DataApiService`,
   dataApiServicePaths: {
     report: '/SubmitReport',
   },

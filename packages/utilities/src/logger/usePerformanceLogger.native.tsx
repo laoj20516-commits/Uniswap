@@ -2,7 +2,7 @@ import { DdRum, RumActionType } from '@datadog/mobile-react-native'
 import { DependencyList, useEffect, useRef } from 'react'
 import { InteractionManager } from 'react-native'
 import { DDRumAction } from 'utilities/src/logger/datadog/datadogEvents'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Hook for measuring performance between renders on target dependencies.
@@ -47,7 +47,7 @@ export function usePerformanceLogger(eventName: string, dependencyList: Dependen
         })
       })
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'usePerformanceLogger.native.tsx', function: 'logPerformance' },
       })
       isCurrentlyMeasuring.current = false

@@ -8,7 +8,7 @@ import {
   ValidatedTransactionRequest,
   validateTransactionRequest,
 } from 'uniswap/src/features/transactions/swap/utils/trade'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export interface IncreasePositionTransactionStep extends OnChainTransactionFields {
   // Doesn't require permit
@@ -49,7 +49,7 @@ export function createCreatePositionAsyncStep(
       } catch (e) {
         const message = parseErrorMessageTitle(e, { includeRequestId: true })
         if (message) {
-          logger.error(message, {
+          getLogger().error(message, {
             tags: {
               file: 'increasePosition',
               function: 'createCreatePositionAsyncStep',
@@ -92,7 +92,7 @@ export function createIncreasePositionAsyncStep(
       } catch (e) {
         const message = parseErrorMessageTitle(e, { includeRequestId: true })
         if (message) {
-          logger.error(message, {
+          getLogger().error(message, {
             tags: {
               file: 'generateTransactionSteps',
               function: 'createIncreasePositionAsyncStep',

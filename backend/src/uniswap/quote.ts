@@ -278,7 +278,7 @@ export class QuoteService {
    */
   private calculatePriceImpact(amountInUSD: number, poolTVL: string): number {
     const tvl = parseFloat(poolTVL || '0');
-    if (tvl === 0) return 100;
+    if (tvl === 0) {return 100;}
     
     const impact = (amountInUSD / tvl) * 100;
     return Math.min(impact, 100);
@@ -292,16 +292,16 @@ export class QuoteService {
     let baseGas = 150000; // 基础 swap gas
     
     // 根据费率调整
-    if (feeTier === 100) baseGas += 20000; // 0.01%
-    if (feeTier === 500) baseGas += 10000; // 0.05%
-    if (feeTier === 3000) baseGas += 5000; // 0.3%
-    if (feeTier === 10000) baseGas += 0; // 1%
+    if (feeTier === 100) {baseGas += 20000;} // 0.01%
+    if (feeTier === 500) {baseGas += 10000;} // 0.05%
+    if (feeTier === 3000) {baseGas += 5000;} // 0.3%
+    if (feeTier === 10000) {baseGas += 0;} // 1%
     
     // 根据链调整
-    if (chainId === ChainId.MAINNET) return baseGas;
-    if (chainId === ChainId.POLYGON) return baseGas * 0.8;
-    if (chainId === ChainId.ARBITRUM_ONE) return baseGas * 0.6;
-    if (chainId === ChainId.OPTIMISM) return baseGas * 0.7;
+    if (chainId === ChainId.MAINNET) {return baseGas;}
+    if (chainId === ChainId.POLYGON) {return baseGas * 0.8;}
+    if (chainId === ChainId.ARBITRUM_ONE) {return baseGas * 0.6;}
+    if (chainId === ChainId.OPTIMISM) {return baseGas * 0.7;}
     
     return baseGas;
   }

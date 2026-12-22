@@ -30,7 +30,7 @@ import { useENS } from 'uniswap/src/features/ens/useENS'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { shortenAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
   const account = useAccount()
@@ -42,7 +42,7 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
   }
 
   // monitor for third party recipient of claim
-  const { address: parsedAddress } = useENS({ nameOrAddress: typed })
+  const { address: parsedAddress } = useENS({ nameOrAddress: typed, chainId })
 
   // used for UI loading states
   const [attempting, setAttempting] = useState<boolean>(false)
@@ -71,7 +71,7 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
       // reset modal and log error
       .catch((error) => {
         setAttempting(false)
-        logger.warn('AddressClaimModal', 'onClaim', 'error', error)
+        getLogger().warn('AddressClaimModal', 'onClaim', 'error', error)
       })
   }
 
@@ -82,8 +82,8 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
     closeModal()
   }
 
-  const amount = unclaimedAmount?.toFixed(0, { groupSeparator: ',' } ?? '-')
-  const unclaimedUni = unclaimedAmount?.toFixed(0, { groupSeparator: ',' } ?? '-')
+  const amount = unclaimedAmount?.toFixed(0, { groupSeparator: ',' }) ?? '-'
+  const unclaimedUni = unclaimedAmount?.toFixed(0, { groupSeparator: ',' }) ?? '-'
 
   // Avoiding translating because the structure for "Claiming UNI for address" is wrong but this modal is rarely used
   // and ran into difficulties with testing it

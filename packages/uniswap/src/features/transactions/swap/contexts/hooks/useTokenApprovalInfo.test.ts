@@ -14,14 +14,21 @@ import {
 import { ApprovalAction } from 'uniswap/src/features/transactions/swap/types/trade'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
-jest.mock('uniswap/src/data/apiClients/tradingApi/useCheckApprovalQuery')
-jest.mock('utilities/src/logger/logger', () => ({
-  logger: {
-    error: jest.fn(),
-  },
+jest.mock('uniswap/src/data/apiClients/tradingApi/useCheckApprovalQuery', () => ({
+  useCheckApprovalQuery: jest.fn(),
 }))
+jest.mock('utilities/src/logger/logger', () => {
+  const mock = {
+    debug: jest.fn(),
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    setDatadogEnabled: jest.fn(),
+  }
+  return { getLogger: (): typeof mock => mock }
+})
 const mockUseCheckApprovalQuery = useCheckApprovalQuery as jest.Mock
 
 describe('useTokenApprovalInfo', () => {
@@ -150,7 +157,7 @@ describe('useTokenApprovalInfo', () => {
 
     const { result } = renderHook(() => useTokenApprovalInfo(mockParams))
 
-    expect(logger.error).toHaveBeenCalledWith(mockError, {
+    expect(getLogger().error).toHaveBeenCalledWith(mockError, {
       tags: { file: 'useTokenApprovalInfo', function: 'useTokenApprovalInfo' },
       extra: {
         approvalRequestArgs: expect.any(Object),

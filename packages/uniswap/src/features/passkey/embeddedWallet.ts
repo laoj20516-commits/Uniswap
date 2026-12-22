@@ -20,7 +20,7 @@ import {
 } from 'uniswap/src/data/rest/embeddedWallet/requests'
 import { authenticatePasskey, registerPasskey } from 'uniswap/src/features/passkey/passkey'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export {
   Action,
@@ -49,9 +49,9 @@ async function registerNewPasskey({
     return await registerPasskey(challenge.challengeOptions)
   } catch (registrationError: unknown) {
     if (registrationError instanceof Error && registrationError.name === 'AbortError') {
-      logger.debug('embeddedWallet.ts', 'registerNewPasskey', 'User aborted registration')
+      getLogger().debug('embeddedWallet.ts', 'registerNewPasskey', 'User aborted registration')
     } else {
-      logger.debug('embeddedWallet.ts', 'registerNewPasskey', `Error during registration: ${registrationError}`)
+      getLogger().debug('embeddedWallet.ts', 'registerNewPasskey', `Error during registration: ${registrationError}`)
     }
     throw registrationError
   }
@@ -66,13 +66,13 @@ export async function createNewEmbeddedWallet(unitag: string): Promise<`0x${stri
 
     const createWalletResp = await fetchCreateWalletRequest({ credential: passkeyCredential })
     if (createWalletResp?.walletAddress) {
-      logger.debug(
+      getLogger().debug(
         'embeddedWallet.ts',
         'createNewEmbeddedWallet',
         `New wallet created: ${createWalletResp.walletAddress}`,
       )
       if (!isAddress(createWalletResp.walletAddress)) {
-        logger.error(new Error('Invalid address returned from create wallet response'), {
+        getLogger().error(new Error('Invalid address returned from create wallet response'), {
           tags: {
             file: 'embeddedWallet.ts',
             function: 'createNewEmbeddedWallet',
@@ -84,7 +84,7 @@ export async function createNewEmbeddedWallet(unitag: string): Promise<`0x${stri
     }
     return undefined
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'createNewEmbeddedWallet',
@@ -105,9 +105,9 @@ export async function authenticateWithPasskey(action: Action): Promise<string | 
     return await authenticatePasskey(challenge.challengeOptions)
   } catch (error: unknown) {
     if (error instanceof Error && error.name === 'AbortError') {
-      logger.debug('embeddedWallet.ts', 'authenticateWithPasskey', 'User aborted the registration process')
+      getLogger().debug('embeddedWallet.ts', 'authenticateWithPasskey', 'User aborted the registration process')
     } else {
-      logger.error(new Error('Error during registration', { cause: error }), {
+      getLogger().error(new Error('Error during registration', { cause: error }), {
         tags: {
           file: 'embeddedWallet.ts',
           function: 'authenticateWithPasskey',
@@ -134,7 +134,7 @@ export async function signInWithPasskey(): Promise<`0x${string}` | undefined> {
     }
     return undefined
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'signInWithPasskey',
@@ -150,7 +150,7 @@ export async function signMessagesWithPasskey(messages: string[]): Promise<strin
     const signedMessagesResp = await fetchSignMessagesRequest({ messages, credential })
     return signedMessagesResp.signedMessages
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'signMessagesWithPasskey',
@@ -169,7 +169,7 @@ export async function signTransactionWithPasskey(transactions: string[]): Promis
     })
     return signedTransactionResp.signedTransactions
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'signTransactionWithPasskey',
@@ -188,7 +188,7 @@ export async function signTypedDataWithPasskey(typedDataBatch: string[]): Promis
     })
     return signedTypedDataResp.signature
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'signTypedDataWithPasskey',
@@ -210,7 +210,7 @@ export async function exportEncryptedSeedPhrase(encryptionKey: string): Promise<
     })
     return seedPhraseResp.encryptedSeedPhrase
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'exportEncryptedSeedPhrase',
@@ -224,7 +224,7 @@ export async function disconnectWallet(): Promise<void> {
   try {
     await fetchDisconnectRequest()
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'disconnectWallet',
@@ -240,7 +240,7 @@ export async function listAuthenticators(): Promise<Authenticator[]> {
     const listAuthenticatorsResp = await fetchListAuthenticatorsRequest({ credential: JSON.stringify(credential) })
     return listAuthenticatorsResp.authenticators
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'listAuthenticators',
@@ -276,7 +276,7 @@ export async function registerNewAuthenticator({
     }
     return false
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'registerNewAuthenticator',
@@ -305,7 +305,7 @@ export async function deleteAuthenticator({
     }
     return false
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'embeddedWallet.ts',
         function: 'deleteAuthenticator',

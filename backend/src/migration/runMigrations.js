@@ -1,4 +1,4 @@
-import logger from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
 import AppDataSource from '../ormconfig.js';
 
@@ -24,13 +24,13 @@ class DatabaseMigration {
   }
 
   async run() {
-    logger.info('Starting database migrations');
+    getLogger().info('Starting database migrations');
     
     try {
       // 初始化数据库连接
       if (!AppDataSource.isInitialized) {
         await AppDataSource.initialize();
-        logger.info('Database connection established');
+        getLogger().info('Database connection established');
       }
 
       // 创建迁移记录表
@@ -44,13 +44,13 @@ class DatabaseMigration {
         if (!executedMigrations.includes(migration.name)) {
           await this.executeMigration(migration);
         } else {
-          logger.info(`Migration ${migration.name} already executed, skipping`);
+          getLogger().info(`Migration ${migration.name} already executed, skipping`);
         }
       }
 
-      logger.info('Database migrations completed successfully');
+      getLogger().info('Database migrations completed successfully');
     } catch (error) {
-      logger.error('Database migration failed', { error: error.message, stack: error.stack });
+      getLogger().error('Database migration failed', { error: error.message, stack: error.stack });
       throw error;
     }
   }
@@ -66,9 +66,9 @@ class DatabaseMigration {
           execution_time INTEGER
         )
       `);
-      logger.info('Migration table created/verified');
+      getLogger().info('Migration table created/verified');
     } catch (error) {
-      logger.error('Failed to create migration table', { error: error.message });
+      getLogger().error('Failed to create migration table', { error: error.message });
       throw error;
     }
   }
@@ -78,14 +78,14 @@ class DatabaseMigration {
       const result = await AppDataSource.query('SELECT name FROM migrations ORDER BY id');
       return result.map(row => row.name);
     } catch (error) {
-      logger.error('Failed to get executed migrations', { error: error.message });
+      getLogger().error('Failed to get executed migrations', { error: error.message });
       return [];
     }
   }
 
   async executeMigration(migration) {
     const startTime = getCurrentTimestamp();
-    logger.info(`Executing migration: ${migration.name}`);
+    getLogger().info(`Executing migration: ${migration.name}`);
     
     try {
       await migration.up();
@@ -98,9 +98,9 @@ class DatabaseMigration {
         [migration.name, checksum, executionTime]
       );
       
-      logger.info(`Migration ${migration.name} completed`, { executionTime });
+      getLogger().info(`Migration ${migration.name} completed`, { executionTime });
     } catch (error) {
-      logger.error(`Migration ${migration.name} failed`, { error: error.message });
+      getLogger().error(`Migration ${migration.name} failed`, { error: error.message });
       throw error;
     }
   }
@@ -111,7 +111,7 @@ class DatabaseMigration {
   }
 
   async createInitialTables() {
-    logger.info('Creating initial tables');
+    getLogger().info('Creating initial tables');
     
     // PermitSig 表
     await AppDataSource.query(`
@@ -160,21 +160,21 @@ class DatabaseMigration {
       )
     `);
 
-    logger.info('Initial tables created successfully');
+    getLogger().info('Initial tables created successfully');
   }
 
   async dropInitialTables() {
-    logger.info('Dropping initial tables');
+    getLogger().info('Dropping initial tables');
     
     await AppDataSource.query('DROP TABLE IF EXISTS api_usage CASCADE');
     await AppDataSource.query('DROP TABLE IF EXISTS transactions CASCADE');
     await AppDataSource.query('DROP TABLE IF EXISTS permit_sigs CASCADE');
     
-    logger.info('Initial tables dropped successfully');
+    getLogger().info('Initial tables dropped successfully');
   }
 
   async addIndexes() {
-    logger.info('Adding database indexes');
+    getLogger().info('Adding database indexes');
     
     // PermitSig 表索引
     await AppDataSource.query('CREATE INDEX IF NOT EXISTS idx_permit_sigs_address ON permit_sigs(address)');
@@ -195,11 +195,11 @@ class DatabaseMigration {
     await AppDataSource.query('CREATE INDEX IF NOT EXISTS idx_api_usage_status_code ON api_usage(status_code)');
     await AppDataSource.query('CREATE INDEX IF NOT EXISTS idx_api_usage_created_at ON api_usage(created_at)');
 
-    logger.info('Database indexes added successfully');
+    getLogger().info('Database indexes added successfully');
   }
 
   async dropIndexes() {
-    logger.info('Dropping database indexes');
+    getLogger().info('Dropping database indexes');
     
     // 删除所有创建的索引
     await AppDataSource.query('DROP INDEX IF EXISTS idx_permit_sigs_address');
@@ -218,11 +218,11 @@ class DatabaseMigration {
     await AppDataSource.query('DROP INDEX IF EXISTS idx_api_usage_status_code');
     await AppDataSource.query('DROP INDEX IF EXISTS idx_api_usage_created_at');
     
-    logger.info('Database indexes dropped successfully');
+    getLogger().info('Database indexes dropped successfully');
   }
 
   async addAuditFields() {
-    logger.info('Adding audit fields');
+    getLogger().info('Adding audit fields');
     
     // 添加审计字段到现有表
     await AppDataSource.query(`
@@ -239,11 +239,11 @@ class DatabaseMigration {
       ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1
     `);
 
-    logger.info('Audit fields added successfully');
+    getLogger().info('Audit fields added successfully');
   }
 
   async removeAuditFields() {
-    logger.info('Removing audit fields');
+    getLogger().info('Removing audit fields');
     
     await AppDataSource.query(`
       ALTER TABLE permit_sigs 
@@ -259,7 +259,7 @@ class DatabaseMigration {
       DROP COLUMN IF EXISTS version
     `);
     
-    logger.info('Audit fields removed successfully');
+    getLogger().info('Audit fields removed successfully');
   }
 }
 
@@ -268,10 +268,10 @@ const migration = new DatabaseMigration();
 
 migration.run()
   .then(() => {
-    logger.info('Database migration completed successfully');
+    getLogger().info('Database migration completed successfully');
     process.exit(0);
   })
   .catch((error) => {
-    logger.error('Database migration failed', { error: error.message });
+    getLogger().error('Database migration failed', { error: error.message });
     process.exit(1);
   }); 

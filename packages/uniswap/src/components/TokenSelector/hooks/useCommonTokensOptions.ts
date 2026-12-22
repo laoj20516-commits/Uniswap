@@ -34,7 +34,7 @@ export function useCommonTokensOptions(
   const excludedTokens = useQuickSelectExcludedTokens()
   const filteredCommonBaseCurrencies = useMemo(() => {
     return commonBaseCurrencies?.filter((currency) => {
-      if (currency.currency.isNative) return true
+      if (currency.currency.isNative) {return true}
       return !isTokenExcludedFromQuickSelect(
         currency.currency.chainId,
         currency.currency.address,

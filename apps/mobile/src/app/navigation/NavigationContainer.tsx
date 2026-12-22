@@ -41,7 +41,7 @@ export const NavigationContainer: FC<PropsWithChildren<Props>> = ({ children, on
       // avoid white flickering background on screen navigation
       theme={{
         ...DefaultTheme,
-        colors: { ...DefaultTheme.colors, background: colors.surface1.val },
+        colors: { ...DefaultTheme.colors, background: colors.surface1!.val },
       }}
       onReady={(): void => {
         onReady?.(navigationRef)

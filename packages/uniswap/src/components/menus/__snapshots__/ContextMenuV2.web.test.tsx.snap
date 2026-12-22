@@ -2,32 +2,21 @@
 
 exports[`ContextMenu renders without error 1`] = `
 [
-  <View
+  <div
     aria-expanded={true}
-    cancelable={true}
-    disabled={false}
-    focusable={true}
-    minPressDuration={0}
-    onMouseEnter={[Function]}
-    onMouseLeave={[Function]}
+    onContextMenu={[Function]}
     onPress={[Function]}
-    onPressIn={[Function]}
-    onPressOut={[Function]}
   >
-    <div
-      onContextMenu={[Function]}
-    >
-      <View
-        style={
-          {
-            "flexDirection": "column",
-          }
+    <View
+      style={
+        {
+          "flexDirection": "column",
         }
-      >
-        Trigger
-      </View>
-    </div>
-  </View>,
+      }
+    >
+      Trigger
+    </View>
+  </div>,
   <View
     pointerEvents="box-none"
     style={
@@ -87,45 +76,24 @@ exports[`ContextMenu renders without error 1`] = `
       >
         <View
           collapsable={false}
-          forwardedRef={[Function]}
           id=":r3:"
-          jestAnimatedStyle={
-            {
-              "value": {
-                "backgroundColor": "transparent",
-                "borderBottomLeftRadius": 0,
-                "borderBottomRightRadius": 0,
-                "borderTopLeftRadius": 0,
-                "borderTopRightRadius": 0,
-                "opacity": 0,
-                "transform": [
-                  {
-                    "scale": 0.98,
-                  },
-                  {
-                    "translateY": -4,
-                  },
-                ],
-              },
-            }
-          }
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "transparent",
+              "backgroundColor": "rgba(0, 0, 0, 0)",
               "borderBottomLeftRadius": 0,
               "borderBottomRightRadius": 0,
               "borderTopLeftRadius": 0,
               "borderTopRightRadius": 0,
               "flexDirection": "column",
-              "opacity": 0,
+              "opacity": 1,
               "paddingBottom": 8,
               "paddingLeft": 8,
               "paddingRight": 8,
               "paddingTop": 8,
               "transform": [
                 {
-                  "scale": 0.98,
+                  "scale": 1,
                 },
                 {
                   "translateY": -4,
@@ -168,12 +136,6 @@ exports[`ContextMenu renders without error 1`] = `
               disabled={false}
               focusVisibleStyle={{}}
               focusable={true}
-              forwardedRef={[Function]}
-              jestAnimatedStyle={
-                {
-                  "value": {},
-                }
-              }
               minPressDuration={0}
               onBlur={[Function]}
               onFocus={[Function]}
@@ -200,8 +162,8 @@ exports[`ContextMenu renders without error 1`] = `
                   "maxWidth": 250,
                   "opacity": 1,
                   "paddingBottom": 8,
-                  "paddingLeft": 8,
-                  "paddingRight": 8,
+                  "paddingLeft": 12,
+                  "paddingRight": 12,
                   "paddingTop": 8,
                   "transform": [
                     {
@@ -225,7 +187,7 @@ exports[`ContextMenu renders without error 1`] = `
                 }
               >
                 <Text
-                  allowFontScaling={true}
+                  allowFontScaling={false}
                   ellipsizeMode="tail"
                   maxFontSizeMultiplier={1.2}
                   numberOfLines={1}
@@ -236,9 +198,9 @@ exports[`ContextMenu renders without error 1`] = `
                       "color": "#FFFFFF",
                       "flexShrink": 1,
                       "fontFamily": "Basel Grotesk",
-                      "fontSize": 17,
+                      "fontSize": 15,
                       "fontWeight": "500",
-                      "lineHeight": 19.549999999999997,
+                      "lineHeight": 17.25,
                       "opacity": 1,
                     }
                   }
@@ -300,12 +262,6 @@ exports[`ContextMenu renders without error 1`] = `
               disabled={false}
               focusVisibleStyle={{}}
               focusable={true}
-              forwardedRef={[Function]}
-              jestAnimatedStyle={
-                {
-                  "value": {},
-                }
-              }
               minPressDuration={0}
               onBlur={[Function]}
               onFocus={[Function]}
@@ -332,8 +288,8 @@ exports[`ContextMenu renders without error 1`] = `
                   "maxWidth": 250,
                   "opacity": 1,
                   "paddingBottom": 8,
-                  "paddingLeft": 8,
-                  "paddingRight": 8,
+                  "paddingLeft": 12,
+                  "paddingRight": 12,
                   "paddingTop": 8,
                   "transform": [
                     {
@@ -357,7 +313,7 @@ exports[`ContextMenu renders without error 1`] = `
                 }
               >
                 <Text
-                  allowFontScaling={true}
+                  allowFontScaling={false}
                   ellipsizeMode="tail"
                   maxFontSizeMultiplier={1.2}
                   numberOfLines={1}
@@ -368,9 +324,9 @@ exports[`ContextMenu renders without error 1`] = `
                       "color": "#FFFFFF",
                       "flexShrink": 1,
                       "fontFamily": "Basel Grotesk",
-                      "fontSize": 17,
+                      "fontSize": 15,
                       "fontWeight": "500",
-                      "lineHeight": 19.549999999999997,
+                      "lineHeight": 17.25,
                       "opacity": 1,
                     }
                   }

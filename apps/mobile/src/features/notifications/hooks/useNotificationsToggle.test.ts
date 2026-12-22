@@ -1,3 +1,5 @@
+import React from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
 import { promptPushPermission } from 'src/features/notifications/Onesignal'
 import {
@@ -6,8 +8,9 @@ import {
 } from 'src/features/notifications/hooks/useNotificationOSPermissionsEnabled'
 import { useAddressNotificationToggle } from 'src/features/notifications/hooks/useNotificationsToggle'
 import { showNotificationSettingsAlert } from 'src/features/notifications/showNotificationSettingsAlert'
-import { act, renderHook, waitFor } from 'src/test/test-utils'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useSelectAccountNotificationSetting } from 'wallet/src/features/wallet/hooks'
+import { Address } from 'viem'
 
 jest.mock('react-redux', () => ({
   ...jest.requireActual('react-redux'), // Keep all other exports
@@ -43,7 +46,7 @@ jest.mock('wallet/src/features/wallet/hooks', () => ({
 }))
 
 describe('useAddressNotificationToggle', () => {
-  const mockAddress = '0xAddress'
+  const mockAddress = '0x000000000000000000000000000000000000dEaD' as Address
   const mockDispatch = jest.fn()
   const mockUseDispatch = useDispatch as jest.MockedFunction<typeof useDispatch>
   const mockPermissionPrompt = jest.mocked(promptPushPermission)
@@ -71,7 +74,17 @@ describe('useAddressNotificationToggle', () => {
       checkNotificationPermissions: jest.fn(),
     })
     mockUseSelectAccountNotificationSetting.mockReturnValue(firebaseEnabled)
-    return renderHook(() => useAddressNotificationToggle({ address: mockAddress, onToggle: onPermissionChanged }))
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: queryClient }, children)
+    return renderHook(() => useAddressNotificationToggle({ address: mockAddress, onToggle: onPermissionChanged }), {
+      wrapper,
+    })
   }
 
   describe('initial states', () => {
@@ -116,7 +129,7 @@ describe('useAddressNotificationToggle', () => {
 
       await act(async () => {
         result.current.toggle()
-        await new Promise(requestAnimationFrame)
+        await Promise.resolve()
       })
       await waitFor(() => {
         expect(mockDispatch).toHaveBeenCalled()
@@ -134,7 +147,7 @@ describe('useAddressNotificationToggle', () => {
 
       await act(async () => {
         result.current.toggle()
-        await new Promise(requestAnimationFrame)
+        await Promise.resolve()
       })
 
       await waitFor(() => {
@@ -154,7 +167,7 @@ describe('useAddressNotificationToggle', () => {
 
       await act(async () => {
         result.current.toggle()
-        await new Promise(requestAnimationFrame)
+        await Promise.resolve()
       })
 
       await waitFor(() => {
@@ -178,7 +191,7 @@ describe('useAddressNotificationToggle', () => {
 
       await act(async () => {
         result.current.toggle()
-        await new Promise(requestAnimationFrame)
+        await Promise.resolve()
       })
 
       await waitFor(() => {
@@ -197,7 +210,7 @@ describe('useAddressNotificationToggle', () => {
 
       await act(async () => {
         result.current.toggle()
-        await new Promise(requestAnimationFrame)
+        await Promise.resolve()
       })
 
       await waitFor(() => {

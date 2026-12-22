@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { RPCType, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthTransaction } from 'uniswap/src/types/walletConnect'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function useNoYoloParser(
   transaction: EthTransaction,
@@ -52,7 +52,7 @@ export function useNoYoloParser(
       .then(setParsedTransactionData)
       .catch((error) => {
         setParsedTransactionData(undefined)
-        logger.warn('RequestMessage', 'DecodedDataDetails', 'Could not parse data', error)
+        getLogger().warn('RequestMessage', 'DecodedDataDetails', 'Could not parse data', error)
       })
       .finally(() => {
         setIsLoading(false)

@@ -1,0 +1,68 @@
+fragment QuickTokenBalanceParts on TokenBalance {
+  id
+  quantity
+  denominatedValue {
+    id
+    value
+    currency
+  }
+  token {
+    ...TokenBasicInfoParts
+  }
+}
+
+fragment PortfolioTokenBalanceParts on TokenBalance {
+  id
+  quantity
+  denominatedValue {
+    id
+    currency
+    value
+  }
+  token {
+    ...SimpleTokenDetails
+    id
+    address
+    chain
+    symbol
+    name
+    decimals
+    standard
+    project {
+      id
+      name
+      logo {
+        id
+        url
+      }
+      safetyLevel
+      isSpam
+    }
+  }
+  tokenProjectMarket {
+    id
+    pricePercentChange(duration: DAY) {
+      id
+      value
+    }
+    tokenProject {
+      id
+      logo {
+        id
+        url
+      }
+      isSpam
+    }
+  }
+}
+
+# Quick balances for web: `token` uses `TokenBasicInfoParts` so Apollo-normalized `Token` matches
+# `TokenDocument` / ITBU / `gqlTokenToCurrencyInfo` needs (avoids Quick-vs-full hydration race).
+query QuickTokenBalancesWeb($ownerAddress: String!, $chains: [Chain!]!) {
+  portfolios(ownerAddresses: [$ownerAddress], chains: $chains) {
+    id
+    tokenBalances {
+      ...QuickTokenBalanceParts
+    }
+  }
+}

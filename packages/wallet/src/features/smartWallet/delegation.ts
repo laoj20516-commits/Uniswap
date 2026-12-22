@@ -2,6 +2,7 @@ import {
   DelegationRepository,
   DelegationService,
   createDelegationService,
+  type OnDelegationDetectedPayload,
 } from 'uniswap/src/features/smartWallet/delegation/delegation'
 import { ensure0xHex } from 'uniswap/src/utils/hex'
 import { getLogger } from 'utilities/src/logger/logger'
@@ -16,7 +17,7 @@ const delegationRepository: DelegationRepository = {
 }
 
 export const getDelegationService = (ctx?: {
-  onDelegationDetected?: (input: { chainId: number; address: string }) => void
+  onDelegationDetected?: (input: OnDelegationDetectedPayload) => void
 }): DelegationService => {
   return createDelegationService({
     logger: getLogger(),

@@ -5,10 +5,8 @@ import {
   TransactionOriginType,
   type OnChainTransactionDetails,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger as loggerUtil } from 'utilities/src/logger/logger'
+import type { Logger } from 'utilities/src/logger/logger'
 import type { AnalyticsService } from 'wallet/src/features/transactions/executeTransaction/services/analyticsService'
-
-type Logger = typeof loggerUtil
 
 /**
  * Create an analytics service implementation

@@ -1,5 +1,8 @@
 # 更健壮的 PowerShell 脚本：使用 JSON 方式修改 name 字段，避免 -replace 报错
 
+$utf8NoBomModule = Join-Path $PSScriptRoot "powershell\Utf8NoBom.ps1"
+. $utf8NoBomModule
+
 $repos = @(
   "sdk-core", "v3-sdk", "v2-sdk", "v2-core", "v3-core", "v3-periphery", "universal-router", "permit2", "token-lists"
 )
@@ -11,7 +14,7 @@ foreach ($repo in $repos) {
     # 用 JSON 方式安全修改 name 字段
     $json = Get-Content $pkg -Raw | ConvertFrom-Json
     $json.name = "@laotl5342/$repo"
-    $json | ConvertTo-Json -Depth 100 | Set-Content $pkg -Encoding UTF8
+    Write-Utf8NoBomJson -Path $pkg -InputObject $json -Depth 100
     Write-Host "已修改 name 字段为 @laotl5342/$repo"
     # git 提交并推送
     Push-Location $repo

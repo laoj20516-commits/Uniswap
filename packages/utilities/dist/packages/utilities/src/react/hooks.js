@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // modified from https://usehooks.com/usePrevious/
 export function usePrevious(value) {
     // The ref object is a generic container whose current property is mutable ...
@@ -35,15 +35,20 @@ export function useAsyncData(asyncCallback, onCancel) {
             const data = await asyncCallback();
             if (isPending) {
                 lastCompletedAsyncCallbackRef.current = asyncCallback;
-                setState((prevState) => ({ ...prevState, data, isLoading: false }));
+                startTransition(() => {
+                    setState((prevState) => ({ ...prevState, data, isLoading: false }));
+                });
             }
         }
         runCallback()
             .catch((error) => {
-            setState((prevState) => ({ ...prevState, error }));
-            if (isPending) {
+            const stillPendingWhenFailed = isPending;
+            if (stillPendingWhenFailed) {
                 lastCompletedAsyncCallbackRef.current = asyncCallback;
-                setState((prevState) => ({ ...prevState, isLoading: false }));
+                setState((prevState) => ({ ...prevState, error, isLoading: false }));
+            }
+            else {
+                setState((prevState) => ({ ...prevState, error }));
             }
         })
             .finally(() => {

@@ -2,7 +2,6 @@ import { useApolloClient } from '@apollo/client'
 import { ReactNavigationPerformanceView } from '@shopify/react-native-performance-navigation'
 import React, { memo, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FadeInDown, FadeOutDown } from 'react-native-reanimated'
 import { navigate } from 'src/app/navigation/rootNavigation'
 import { AppStackScreenProp } from 'src/app/navigation/types'
 import { PriceExplorer } from 'src/components/PriceExplorer/PriceExplorer'
@@ -21,7 +20,6 @@ import { HeaderRightElement, HeaderTitleElement } from 'src/screens/TokenDetails
 import { useIsScreenNavigationReady } from 'src/utils/useIsScreenNavigationReady'
 import { Flex, Separator } from 'ui/src'
 import { ArrowDownCircle, ArrowUpCircle, Bank, SendRoundedAirplane } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { MenuOptionItem } from 'uniswap/src/components/menus/ContextMenuV2'
 import { PollingInterval } from 'uniswap/src/constants/misc'
@@ -156,9 +154,9 @@ const TokenDetailsErrorCard = memo(function _TokenDetailsErrorCard(): JSX.Elemen
   }, [apolloClient, setError])
 
   return error ? (
-    <AnimatedFlex entering={FadeInDown} exiting={FadeOutDown} px="$spacing24">
+    <Flex animation="fast" animateEnterExit="fadeInDownOutDown" px="$spacing24">
       <BaseCard.InlineErrorState onRetry={onRetry} />
-    </AnimatedFlex>
+    </Flex>
   ) : null
 })
 
@@ -319,7 +317,7 @@ const TokenDetailsActionButtonsWrapper = memo(function _TokenDetailsActionButton
     isNativeFiatOnRampCurrencyLoading ||
     isFiatOnRampCurrencyLoading ||
     isBridgingTokenLoading ? null : (
-    <AnimatedFlex backgroundColor="$surface1" entering={FadeInDown} style={{ marginBottom: insets.bottom }}>
+    <Flex animation="fast" animateEnter="fadeInDown" backgroundColor="$surface1" mb={insets.bottom}>
       <TokenDetailsActionButtons
         ctaButton={getCTAVariant}
         actionMenuOptions={actionMenuOptions}
@@ -334,7 +332,7 @@ const TokenDetailsActionButtonsWrapper = memo(function _TokenDetailsActionButton
             : openTokenWarningModal
         }
       />
-    </AnimatedFlex>
+    </Flex>
   )
 })
 
@@ -345,7 +343,7 @@ const TokenBalancesWrapper = memo(function _TokenBalancesWrapper(): JSX.Element 
   const projectTokens = useTokenBasicProjectPartsFragment({ currencyId }).data?.project?.tokens
 
   const crossChainTokens: Array<{
-    address: string | null
+    address?: string
     chain: Chain
   }> = []
 
@@ -355,7 +353,7 @@ const TokenBalancesWrapper = memo(function _TokenBalancesWrapper(): JSX.Element 
     }
 
     crossChainTokens.push({
-      address: token.address,
+      address: token.address ?? undefined,
       chain: token.chain,
     })
   }

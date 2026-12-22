@@ -5,16 +5,26 @@ import { ChainId } from '@uniswap/sdk-core'
 // Load environment variables from .env.defaults (shared config)
 require('dotenv').config({ path: '../../.env.defaults' })
 
-const ORIGIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
+const ORIGIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://localhost:3000'
 const forkingConfig = {
   httpHeaders: {
     Origin: ORIGIN, // infura allowlists requests by origin
   },
 }
 
+function resolveMainnetRpcUrl() {
+  return (
+    process.env.ETH_RPC_URL ||
+    process.env.MAINNET_RPC_URL ||
+    process.env.REACT_APP_RPC_URL_1 ||
+    process.env.REACT_APP_MAINNET_RPC_URL ||
+    `https://mainnet.infura.io/v3/${process.env.REACT_APP_INFURA_KEY}`
+  )
+}
+
 const forks = {
   [ChainId.MAINNET]: {
-    url: `https://mainnet.infura.io/v3/${process.env.REACT_APP_INFURA_KEY}`,
+    url: resolveMainnetRpcUrl(),
     ...forkingConfig,
   },
   [ChainId.POLYGON]: {

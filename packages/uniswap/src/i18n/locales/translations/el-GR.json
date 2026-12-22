@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Το όνομα δεν βρέθηκε",
   "tdp.noInfoAvailable": "Δεν υπάρχουν διαθέσιμες πληροφορίες συμβολικών",
   "tdp.noTestnetSupportDescription": "Ορισμένα δοκιμαστικά δίκτυα δεν υποστηρίζουν την ανταλλαγή, την αποστολή ή την αγορά κουπονιών.",
-  "tdp.stats.unsupportedChainDescription": "Τα στατιστικά στοιχεία και τα γραφήματα για {{chain}} είναι διαθέσιμα στο {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Τα στατιστικά στοιχεία και τα γραφήματα για {{chain}} είναι διαθέσιμα στο <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Το σύμβολο δεν βρέθηκε",
   "testnet.modal.swapDeepLink.description.toProdMode": "Αυτή η ενέργεια απαιτεί την απενεργοποίηση της λειτουργίας δοκιμαστικού δικτύου. Η λειτουργία Testnet μπορεί να ενεργοποιηθεί ξανά ανά πάσα στιγμή εντός των ρυθμίσεων.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Αυτή η ενέργεια απαιτεί την ενεργοποίηση της λειτουργίας δοκιμαστικού δικτύου. Τα διακριτικά στα δοκιμαστικά δίκτυα δεν έχουν καμία πραγματική αξία. Η λειτουργία Testnet μπορεί να απενεργοποιηθεί ανά πάσα στιγμή εντός των ρυθμίσεων.",

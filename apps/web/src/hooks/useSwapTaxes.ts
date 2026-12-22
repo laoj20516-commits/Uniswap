@@ -1,3 +1,4 @@
+import type { Currency } from '@uniswap/sdk-core'
 import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { Percent } from '@uniswap/sdk-core'
 import { WETH_ADDRESS as getWethAddress } from '@uniswap/universal-router-sdk'
@@ -8,39 +9,16 @@ import { useContract } from 'hooks/useContract'
 import { useEffect, useState } from 'react'
 import FOT_DETECTOR_ABI from 'uniswap/src/abis/fee-on-transfer-detector.json'
 import { FeeOnTransferDetector } from 'uniswap/src/abis/types'
+import { getFeeOnTransferDetectorAddress } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
-
-// TODO(WEB-4058): Move all of these contract addresses into the top-level wagmi config
-function getFeeOnTransferAddress(chainId?: UniverseChainId) {
-  switch (chainId) {
-    case UniverseChainId.Mainnet:
-      return '0x19C97dc2a25845C7f9d1d519c8C2d4809c58b43f'
-    case UniverseChainId.Optimism:
-      return '0xa7c17505B43955A474fb6AFE61E093907a7567c9'
-    case UniverseChainId.Bnb:
-      return '0x331f6D0AAB4A1F039f0d75A613a7F1593DbDE1BB'
-    case UniverseChainId.Polygon:
-      return '0x92bCCCb6c8c199AAcA38408621E38Ab6dBfA00B5'
-    case UniverseChainId.Base:
-      return '0x331f6D0AAB4A1F039f0d75A613a7F1593DbDE1BB'
-    case UniverseChainId.ArbitrumOne:
-      return '0x64CF365CC5CCf5E64380bc05Acd5df7D0618c118'
-    case UniverseChainId.Celo:
-      return '0x3dfF0145E68a5880EAbE8F56b6Bc30C4AdCF3413'
-    case UniverseChainId.Avalanche:
-      return '0xBF2B9F6A6eCc4541b31ab2dCF8156D33644Ca3F3'
-    default:
-      return undefined
-  }
-}
+import { getLogger } from 'utilities/src/logger/logger'
 
 function useFeeOnTransferDetectorContract(chainId?: UniverseChainId): FeeOnTransferDetector | null {
   const account = useAccount()
   const contract = useContract<FeeOnTransferDetector>(
-    getFeeOnTransferAddress(chainId),
+    getFeeOnTransferDetectorAddress(chainId),
     FOT_DETECTOR_ABI,
     true,
     chainId,
@@ -52,7 +30,7 @@ function useFeeOnTransferDetectorContract(chainId?: UniverseChainId): FeeOnTrans
         source: 'useFeeOnTransferDetectorContract',
         contract: {
           name: 'FeeOnTransferDetector',
-          address: getFeeOnTransferAddress(chainId),
+          address: getFeeOnTransferDetectorAddress(chainId),
         },
       })
     }
@@ -64,75 +42,133 @@ const AMOUNT_TO_BORROW = 10000 // smallest amount that has full precision over b
 
 const FEE_CACHE: { [address in string]?: { sellTax?: Percent; buyTax?: Percent } } = {}
 
-async function getSwapTaxes(
+export type UseSwapTaxesFeeMetadata = {
+  /** When set, `sellFeeBps` from this currency is used for the input side when its address matches `inputTokenAddress`. */
+  inputCurrency?: Currency
+  /** When set, `buyFeeBps` from this currency is used for the output side when its address matches `outputTokenAddress`. */
+  outputCurrency?: Currency
+}
+
+function addressMatchesCurrency(addr: string | undefined, currency: Currency | undefined): boolean {
+  if (!addr || !currency || currency.isNative) {
+    return false
+  }
+  return currency.wrapped.address.toLowerCase() === addr.toLowerCase()
+}
+
+async function validateOneToken(
   fotDetector: FeeOnTransferDetector,
+  tokenAddress: string,
+  chainId: UniverseChainId,
+): Promise<{ sellTax: Percent; buyTax: Percent } | null> {
+  try {
+    const row = await fotDetector.callStatic.validate(tokenAddress, getWethAddress(chainId), AMOUNT_TO_BORROW)
+    return {
+      sellTax: new Percent(row.sellFeeBps.toNumber(), BIPS_BASE),
+      buyTax: new Percent(row.buyFeeBps.toNumber(), BIPS_BASE),
+    }
+  } catch (e) {
+    getLogger().warn('useSwapTaxes', 'validateOneToken', 'Fee-on-transfer validate failed for token', {
+      tokenAddress,
+      chainId,
+      error: e,
+    })
+    return null
+  }
+}
+
+async function getSwapTaxes(
+  fotDetector: FeeOnTransferDetector | null,
   inputTokenAddress: string | undefined,
   outputTokenAddress: string | undefined,
   chainId: UniverseChainId,
-) {
-  const addresses = []
-  // Filter out NATIVE_CHAIN_ID and invalid addresses - only process valid Ethereum addresses
-  if (
+  feeMetadata?: UseSwapTaxesFeeMetadata,
+): Promise<{ inputTax: Percent; outputTax: Percent }> {
+  let inputTax = ZERO_PERCENT
+  let outputTax = ZERO_PERCENT
+
+  const inputMeta = feeMetadata?.inputCurrency
+  const outputMeta = feeMetadata?.outputCurrency
+
+  const inputSellFromMeta =
     inputTokenAddress &&
     inputTokenAddress !== NATIVE_CHAIN_ID &&
-    isAddress(inputTokenAddress) &&
-    FEE_CACHE[inputTokenAddress] === undefined
-  ) {
-    addresses.push(inputTokenAddress)
-  }
+    addressMatchesCurrency(inputTokenAddress, inputMeta) &&
+    inputMeta &&
+    !inputMeta.isNative &&
+    inputMeta.wrapped.sellFeeBps !== undefined
 
-  if (
+  const outputBuyFromMeta =
     outputTokenAddress &&
     outputTokenAddress !== NATIVE_CHAIN_ID &&
-    isAddress(outputTokenAddress) &&
-    FEE_CACHE[outputTokenAddress] === undefined
-  ) {
-    addresses.push(outputTokenAddress)
+    addressMatchesCurrency(outputTokenAddress, outputMeta) &&
+    outputMeta &&
+    !outputMeta.isNative &&
+    outputMeta.wrapped.buyFeeBps !== undefined
+
+  if (inputSellFromMeta && inputMeta && !inputMeta.isNative) {
+    inputTax = new Percent(inputMeta.wrapped.sellFeeBps!.toNumber(), BIPS_BASE)
+  }
+  if (outputBuyFromMeta && outputMeta && !outputMeta.isNative) {
+    outputTax = new Percent(outputMeta.wrapped.buyFeeBps!.toNumber(), BIPS_BASE)
   }
 
-  try {
-    if (addresses.length) {
-      const data = await fotDetector.callStatic.batchValidate(
-        addresses,
-        getWethAddress(chainId),
-        AMOUNT_TO_BORROW,
-      )
+  const inputAddrOk = Boolean(
+    inputTokenAddress && inputTokenAddress !== NATIVE_CHAIN_ID && isAddress(inputTokenAddress),
+  )
+  const outputAddrOk = Boolean(
+    outputTokenAddress && outputTokenAddress !== NATIVE_CHAIN_ID && isAddress(outputTokenAddress),
+  )
 
-      addresses.forEach((address, index) => {
-        const { sellFeeBps, buyFeeBps } = data[index]
-        const sellTax = new Percent(sellFeeBps.toNumber(), BIPS_BASE)
-        const buyTax = new Percent(buyFeeBps.toNumber(), BIPS_BASE)
+  const needInputChain = inputAddrOk && !inputSellFromMeta
+  const needOutputChain = outputAddrOk && !outputBuyFromMeta
 
-        FEE_CACHE[address] = { sellTax, buyTax }
-      })
+  const addressesToValidate = new Set<string>()
+  if (needInputChain && inputTokenAddress) {
+    addressesToValidate.add(inputTokenAddress)
+  }
+  if (needOutputChain && outputTokenAddress) {
+    addressesToValidate.add(outputTokenAddress)
+  }
+
+  if (addressesToValidate.size === 0 || !fotDetector) {
+    return { inputTax, outputTax }
+  }
+
+  const resultsByLower = new Map<string, { sellTax: Percent; buyTax: Percent }>()
+  await Promise.all(
+    [...addressesToValidate].map(async (addr) => {
+      const row = await validateOneToken(fotDetector, addr, chainId)
+      if (row) {
+        resultsByLower.set(addr.toLowerCase(), row)
+        FEE_CACHE[addr.toLowerCase()] = row
+      }
+    }),
+  )
+
+  if (needInputChain && inputTokenAddress) {
+    const row = resultsByLower.get(inputTokenAddress.toLowerCase())
+    if (row) {
+      inputTax = row.sellTax
     }
-  } catch (e) {
-    logger.warn(
-      'useSwapTaxes',
-      'getSwapTaxes',
-      'Failed to get swap taxes for token(s):',
-      addresses,
-      e,
-    )
   }
-
-  const inputTax: Percent =
-    inputTokenAddress && inputTokenAddress !== NATIVE_CHAIN_ID && FEE_CACHE[inputTokenAddress]?.sellTax
-      ? FEE_CACHE[inputTokenAddress]?.sellTax ?? ZERO_PERCENT
-      : ZERO_PERCENT
-  const outputTax: Percent =
-    outputTokenAddress && outputTokenAddress !== NATIVE_CHAIN_ID && FEE_CACHE[outputTokenAddress]?.buyTax
-      ? FEE_CACHE[outputTokenAddress]?.buyTax ?? ZERO_PERCENT
-      : ZERO_PERCENT
+  if (needOutputChain && outputTokenAddress) {
+    const row = resultsByLower.get(outputTokenAddress.toLowerCase())
+    if (row) {
+      outputTax = row.buyTax
+    }
+  }
 
   return { inputTax, outputTax }
 }
 
-// Use the buyFeeBps/sellFeeBps fields from Token GQL query where possible instead of this hook
+// Prefer `buyFeeBps` / `sellFeeBps` on `Currency` via `feeMetadata` when the token list / subgraph already
+// supplied fees; use on-chain `validate` only for gaps. Per-token calls avoid one revert voiding a whole batch.
 export function useSwapTaxes(
   inputTokenAddress?: string,
   outputTokenAddress?: string,
   tokenChainId?: UniverseChainId,
+  feeMetadata?: UseSwapTaxesFeeMetadata,
 ) {
   const account = useAccount()
   const chainId = tokenChainId ?? account.chainId
@@ -142,21 +178,34 @@ export function useSwapTaxes(
     outputTax: ZERO_PERCENT,
   })
 
+  const feeInputWrappedAddress = feeMetadata?.inputCurrency?.wrapped?.address
+  const feeInputSellFeeBpsStr = feeMetadata?.inputCurrency?.wrapped?.sellFeeBps?.toString()
+  const feeOutputWrappedAddress = feeMetadata?.outputCurrency?.wrapped?.address
+  const feeOutputBuyFeeBpsStr = feeMetadata?.outputCurrency?.wrapped?.buyFeeBps?.toString()
+
   useEffect(() => {
-    if (!fotDetector || !chainId) {
+    if (!chainId) {
       return
     }
 
-    getSwapTaxes(fotDetector, inputTokenAddress, outputTokenAddress, chainId)
+    getSwapTaxes(fotDetector, inputTokenAddress, outputTokenAddress, chainId, feeMetadata)
       .then(({ inputTax, outputTax }) => {
-        // inputTax and outputTax are always Percent type from getSwapTaxes
         setTaxes({ inputTax, outputTax })
       })
       .catch((e) => {
-        // Log error but don't update state to avoid invalid values
-        logger.warn('useSwapTaxes', 'getSwapTaxes', 'Failed to get taxes', e)
+        getLogger().warn('useSwapTaxes', 'getSwapTaxes', 'Failed to get taxes', e)
       })
-  }, [fotDetector, inputTokenAddress, outputTokenAddress, chainId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omit `feeMetadata` object identity; primitives below cover fee changes.
+  }, [
+    fotDetector,
+    inputTokenAddress,
+    outputTokenAddress,
+    chainId,
+    feeInputWrappedAddress,
+    feeInputSellFeeBpsStr,
+    feeOutputWrappedAddress,
+    feeOutputBuyFeeBpsStr,
+  ])
 
-  return { inputTax, outputTax };
+  return { inputTax, outputTax }
 }

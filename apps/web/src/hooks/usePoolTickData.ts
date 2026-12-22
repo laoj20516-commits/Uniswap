@@ -3,7 +3,11 @@ import { Currency, Token, V3_CORE_FACTORY_ADDRESSES } from '@uniswap/sdk-core'
 import { FeeAmount, Pool as V3Pool, tickToPrice as tickToPriceV3 } from '@uniswap/v3-sdk'
 import { Pool as V4Pool, tickToPrice as tickToPriceV4 } from '@uniswap/v4-sdk'
 import { ZERO_ADDRESS } from 'constants/misc'
-import { TickData, Ticks } from 'graphql/data/AllV3TicksQuery'
+import {
+  getPoolTicksFromAllTicksQueryData,
+  TickData,
+  Ticks,
+} from 'graphql/data/AllV3TicksQuery'
 import JSBI from 'jsbi'
 import ms from 'ms'
 import {
@@ -17,31 +21,37 @@ import {
   useAllV4TicksQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useGetPoolsByTokens } from 'uniswap/src/data/rest/getPools'
+import type { PDPSharedPoolsQueryResult } from 'hooks/usePDPSharedPoolsQuery'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { logger } from 'utilities/src/logger/logger'
-import computeSurroundingTicks, { TickProcessed } from 'utils/computeSurroundingTicks'
+import { getLogger } from 'utilities/src/logger/logger'
+import computeSurroundingTicks, {
+  clampLiquidityActiveNonNegative,
+  TickProcessed,
+} from 'utils/computeSurroundingTicks'
+import { findLiquidityTicksPivotIndex, getActiveTick } from 'utils/poolLiquidityChartMath'
 
 const PRICE_FIXED_DIGITS = 8
 
-const getActiveTick = (
-  tickCurrent: number | undefined,
-  feeAmount: FeeAmount | undefined,
-  tickSpacing: number | undefined,
-) =>
-  tickCurrent && feeAmount && tickSpacing
-    ? Math.floor(tickCurrent / tickSpacing) * tickSpacing
-    : undefined
-
 const MAX_TICK_FETCH_VALUE = 1000
+
+type AllV3TicksQueryResult = ReturnType<typeof useAllV3TicksQuery>
+type AllV4TicksQueryResult = ReturnType<typeof useAllV4TicksQuery>
+
+type InvalidPoolVersionTickQuery = {
+  data: undefined
+  error: Error
+  loading: false
+}
+
 function usePaginatedTickQuery(
   poolId: string | undefined,
   version: ProtocolVersion,
   skip = 0,
   chainId: UniverseChainId,
-) {
+): AllV3TicksQueryResult | AllV4TicksQueryResult | InvalidPoolVersionTickQuery {
   const { defaultChainId } = useEnabledChains()
   const supportedChainId = useSupportedChainId(chainId)
 
@@ -103,7 +113,7 @@ function useAllPoolTicks({
 }): {
   isLoading: boolean
   error: unknown
-  ticks?: TickData[]
+  ticks?: Ticks
 } {
   const [skipNumber, setSkipNumber] = useState(0)
 
@@ -136,9 +146,7 @@ function useAllPoolTicks({
     error,
     loading: isLoading,
   } = usePaginatedTickQuery(poolId, version, skipNumber, chainId)
-  // TODO: fix typing on usePaginatedTickQuery function to avoid casting to any
-  const ticks: Ticks =
-    ((data as any)?.v3Pool?.ticks as Ticks) ?? ((data as any)?.v4Pool?.ticks as Ticks)
+  const ticks: Ticks = getPoolTicksFromAllTicksQueryData(version, data)
 
   useEffect(() => {
     if (ticks?.length) {
@@ -166,6 +174,8 @@ export function usePoolActiveLiquidity({
   hooks,
   poolId,
   skip,
+  /** When set (e.g. PDP ChartSection), skips a second ListPools request and uses this result. */
+  sharedPoolsQuery,
 }: {
   poolId?: string
   currencyA?: Currency
@@ -176,6 +186,7 @@ export function usePoolActiveLiquidity({
   tickSpacing?: number
   hooks?: string
   skip?: boolean
+  sharedPoolsQuery?: PDPSharedPoolsQueryResult
 }): {
   isLoading: boolean
   error: any
@@ -190,17 +201,20 @@ export function usePoolActiveLiquidity({
   const poolsQueryEnabled = Boolean(
     poolEnabledProtocolVersion(version) && currencyA && currencyB && !skip,
   )
-  const { data: poolData, isLoading: poolIsLoading } = useGetPoolsByTokens(
-    {
-      fee: feeAmount,
-      chainId: chainId ?? defaultChainId,
-      protocolVersions: [version],
-      token0: getCurrencyAddressWithWrap(currencyA, version),
-      token1: getCurrencyAddressWithWrap(currencyB, version),
-      hooks: hooks ?? ZERO_ADDRESS,
-    },
-    poolsQueryEnabled,
+  const listPoolsInput = {
+    fee: feeAmount,
+    chainId: chainId ?? defaultChainId,
+    protocolVersions: [version],
+    token0: getCurrencyAddressWithWrap(currencyA, version),
+    token1: getCurrencyAddressWithWrap(currencyB, version),
+    hooks: hooks ?? ZERO_ADDRESS,
+  }
+  const internalPoolsQuery = useGetPoolsByTokens(
+    listPoolsInput,
+    poolsQueryEnabled && sharedPoolsQuery === undefined,
   )
+  const poolsQueryResult = sharedPoolsQuery ?? internalPoolsQuery
+  const { data: poolData, isLoading: poolIsLoading } = poolsQueryResult
 
   const pool = poolData?.pools && poolData.pools.length > 0 ? poolData.pools[0] : undefined
 
@@ -243,17 +257,27 @@ export function usePoolActiveLiquidity({
       }
     }
 
+    const ticksCompact = ticks.filter((t): t is NonNullable<TickData> => t != null)
+    if (ticksCompact.length === 0) {
+      return {
+        isLoading: isLoading || poolIsLoading,
+        error,
+        activeTick,
+        data: undefined,
+      }
+    }
+
     const token0 = version === ProtocolVersion.V3 ? currencyA?.wrapped : currencyA
     const token1 = version === ProtocolVersion.V3 ? currencyB?.wrapped : currencyB
 
     // find where the active tick would be to partition the array
     // if the active tick is initialized, the pivot will be an element
     // if not, take the previous tick as pivot
-    const pivot = ticks.findIndex((tickData) => tickData?.tick && tickData.tick > activeTick) - 1
+    const pivot = findLiquidityTicksPivotIndex(ticksCompact, activeTick)
 
     if (pivot < 0) {
       // consider setting a local error
-      logger.debug('usePoolTickData', 'usePoolActiveLiquidity', 'TickData pivot not found', {
+      getLogger().debug('usePoolTickData', 'usePoolActiveLiquidity', 'TickData pivot not found', {
         token0: token0.isToken ? token0.address : ZERO_ADDRESS,
         token1: token1.isToken ? token1.address : ZERO_ADDRESS,
         chainId: token0.chainId,
@@ -273,7 +297,7 @@ export function usePoolActiveLiquidity({
           ? tickToPriceV3(token0 as Token, token1 as Token, activeTick)
           : tickToPriceV4(token0, token1, activeTick)
     } catch (e) {
-      logger.debug('usePoolTickData', 'usePoolActiveLiquidity', 'Error getting price', {
+      getLogger().debug('usePoolTickData', 'usePoolActiveLiquidity', 'Error getting price', {
         error: e,
         token0: token0.isToken ? token0.address : ZERO_ADDRESS,
         token1: token1.isToken ? token1.address : ZERO_ADDRESS,
@@ -289,11 +313,11 @@ export function usePoolActiveLiquidity({
     }
 
     const activeTickProcessed: TickProcessed = {
-      liquidityActive: JSBI.BigInt(pool?.liquidity ?? 0),
+      liquidityActive: clampLiquidityActiveNonNegative(JSBI.BigInt(pool?.liquidity ?? 0)),
       tick: activeTick,
       liquidityNet:
-        Number(ticks[pivot]?.tick) === activeTick
-          ? JSBI.BigInt(ticks[pivot]?.liquidityNet ?? 0)
+        Number(ticksCompact[pivot]?.tick) === activeTick
+          ? JSBI.BigInt(ticksCompact[pivot]?.liquidityNet ?? 0)
           : JSBI.BigInt(0),
       price0: sdkPrice.toFixed(PRICE_FIXED_DIGITS),
       sdkPrice,
@@ -303,7 +327,7 @@ export function usePoolActiveLiquidity({
       token0,
       token1,
       activeTickProcessed,
-      ticks,
+      ticksCompact,
       pivot,
       true,
       version,
@@ -313,7 +337,7 @@ export function usePoolActiveLiquidity({
       token0,
       token1,
       activeTickProcessed,
-      ticks,
+      ticksCompact,
       pivot,
       false,
       version,

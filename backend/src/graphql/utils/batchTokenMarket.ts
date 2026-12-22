@@ -6,7 +6,7 @@
  * 用于排序等场景；返回简化的 DTO（BatchTokenMarketResult），非完整 GraphQL TokenMarket 类型。
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import type { Chain } from '../../types/chain.js'
 import type { Currency, HistoryDuration } from '../../types/graphql.js'
 import { Currency as CurrencyEnum } from '../../types/graphql.js'
@@ -92,7 +92,7 @@ export async function batchQueryTokenMarkets(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || tokens.length > 10) {
-    logger.debug('batchQueryTokenMarkets: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokenMarkets: Processing queries with batching and concurrency control', {
       ...opts.context,
       totalTokens: tokens.length,
       batchSize: opts.batchSize,
@@ -135,7 +135,7 @@ export async function batchQueryTokenMarkets(
             if (!opts.continueOnError) {
               throw error
             }
-            logger.debug('batchQueryTokenMarkets: Failed to fetch market data', {
+            getLogger().debug('batchQueryTokenMarkets: Failed to fetch market data', {
               tokenId,
               chain: token.chain,
               address: token.address,
@@ -228,7 +228,7 @@ export async function batchQueryTokenMarketsWithVolume(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || tokens.length > 10) {
-    logger.debug('batchQueryTokenMarketsWithVolume: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokenMarketsWithVolume: Processing queries with batching and concurrency control', {
       ...batchContext,
       totalTokens: tokens.length,
       batchSize: opts.batchSize,
@@ -283,7 +283,7 @@ export async function batchQueryTokenMarketsWithVolume(
               throw error
             }
 
-            logger.debug('batchQueryTokenMarketsWithVolume: Failed to fetch market data', {
+            getLogger().debug('batchQueryTokenMarketsWithVolume: Failed to fetch market data', {
               tokenId,
               chain: token.chain,
               address: token.address,

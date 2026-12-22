@@ -2,225 +2,21 @@
 
 exports[`Pending - classic trade titles renders classic trade correctly, with approvalPending= false , revocationPending= false, wrapTxHash= undefined 1`] = `
 <DocumentFragment>
-  .c4 {
-  -webkit-transition: display 250ms ease-in-out, -webkit-transform 250ms ease-in-out;
-  -webkit-transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  -webkit-animation: dDLNFg 250ms ease-in-out forwards;
-  animation: dDLNFg 250ms ease-in-out forwards;
-}
-
-.c4.exiting {
-  -webkit-animation: hNFZXE 250ms ease-in-out;
-  animation: hNFZXE 250ms ease-in-out;
-}
-
-.c3 {
-  height: 64px;
-  width: 64px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  border-radius: 50%;
-  overflow: visible;
-}
-
-.c5 {
-  height: 64px;
-  width: 64px;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-.c6 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c1 {
-  width: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c12 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c14 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-  margin-top: 32px;
-  min-height: 24px;
-}
-
-.c13 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.c15 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-}
-
-.c10 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c11 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c16 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-  color: #FF37C7;
-  stroke: #FF37C7;
-  font-weight: 500;
-}
-
-.c16:hover {
-  opacity: 0.6;
-}
-
-.c16:active {
-  opacity: 0.4;
-}
-
-.c2 {
-  margin: 48px 0 8px;
-}
-
-.c7 {
-  opacity: 0.5;
-  padding: 0 32px;
-  overflow: visible;
-}
-
-.c8 {
-  position: relative;
-  width: 100%;
-  min-height: 72px;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-flex: 1;
-  -webkit-flex-grow: 1;
-  -ms-flex-positive: 1;
-  flex-grow: 1;
-}
-
-.c9 {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-transition: display 250ms ease-in-out;
-  transition: display 250ms ease-in-out;
-}
-
-.c9.exiting {
-  -webkit-animation: ifZjLM 250ms ease-in-out;
-  animation: ifZjLM 250ms ease-in-out;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0 c1 c2"
+      class="sc-kAyceB sc-imWYAI sc-lcIPJg kWRJJf kfPtAH ckrDdc"
     >
       <div
-        class="c3"
+        class="sc-fqkvVR gFUiOs"
       >
         <div
-          class="c4"
+          class="sc-eqUAAy jkAXVt"
         >
           <svg
-            class="c5"
+            class="sc-gsFSXq eZQopk"
             data-testid="submitted-icon"
             fill="none"
             height="54"
@@ -236,28 +32,47 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
         </div>
       </div>
       <div
-        class="c6 c1 c7"
+        class="sc-kAyceB sc-imWYAI sc-kdBSHD kxnFqK kfPtAH bQdEQU"
       >
         <div
-          class="c8"
+          class="sc-tagGq hEAtXM"
         >
           <div
-            class="c6 c9"
+            class="sc-kAyceB sc-esYiGF kxnFqK jNeujP"
           >
             <div
-              class="c10 css-16qljo6"
+              class="sc-dhKdcB ffeVoj css-16qljo6"
               data-testid="pending-modal-content-title"
             >
               Swap submitted
             </div>
             <div
-              class="c11 css-wjxizv"
+              class="sc-dhKdcB eOPdey css-wjxizv"
             >
               <div
-                class="c12 c13"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap56"
               >
                 <div
-                  class="c10 css-142zc9n"
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
+                  data-testid="token-logo"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-8px _borderTopRightRadius-8px _borderBottomRightRadius-8px _borderBottomLeftRadius-8px"
+                  />
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                    data-testid="img-token-image"
+                  >
+                    <img
+                      height="16"
+                      src="https://example.com/logo.png"
+                      style="object-fit: contain; border-radius: 8px; z-index: 1;"
+                      width="16"
+                    />
+                  </div>
+                </div>
+                <div
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 ABC
                 </div>
@@ -283,7 +98,26 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
                   />
                 </svg>
                 <div
-                  class="c10 css-142zc9n"
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
+                  data-testid="token-logo"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-8px _borderTopRightRadius-8px _borderBottomRightRadius-8px _borderBottomLeftRadius-8px"
+                  />
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                    data-testid="img-token-image"
+                  >
+                    <img
+                      height="16"
+                      src="https://example.com/logo.png"
+                      style="object-fit: contain; border-radius: 8px; z-index: 1;"
+                      width="16"
+                    />
+                  </div>
+                </div>
+                <div
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 DEF
                 </div>
@@ -292,13 +126,13 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
           </div>
         </div>
         <div
-          class="c14 c15"
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _mt-t-space-spa[tamagui-token-hash] _minHeight-24px"
         >
           <div
-            class="c11 css-142zc9n"
+            class="sc-dhKdcB eOPdey css-142zc9n"
           >
             <a
-              class="c16"
+              class="sc-bXCLTC fvbfNZ"
               color="neutral2"
               href="https://etherscan.io/tx/0x123"
               rel="noopener noreferrer"
@@ -319,224 +153,21 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
 
 exports[`Pending - classic trade titles renders classic trade correctly, with approvalPending= false , revocationPending= false, wrapTxHash= undefined 2`] = `
 <DocumentFragment>
-  .c4 {
-  -webkit-transition: display 250ms ease-in-out, -webkit-transform 250ms ease-in-out;
-  -webkit-transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  -webkit-animation: dDLNFg 250ms ease-in-out forwards;
-  animation: dDLNFg 250ms ease-in-out forwards;
-}
-
-.c4.exiting {
-  -webkit-animation: hNFZXE 250ms ease-in-out;
-  animation: hNFZXE 250ms ease-in-out;
-}
-
-.c3 {
-  height: 64px;
-  width: 64px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  border-radius: 50%;
-  overflow: visible;
-}
-
-.c5 {
-  height: 64px;
-  width: 64px;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-.c6 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c1 {
-  width: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c12 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c14 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-  margin-top: 32px;
-  min-height: 24px;
-}
-
-.c13 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.c15 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-}
-
-.c10 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c11 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c16 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-  color: #FF37C7;
-  stroke: #FF37C7;
-  font-weight: 500;
-}
-
-.c16:hover {
-  opacity: 0.6;
-}
-
-.c16:active {
-  opacity: 0.4;
-}
-
-.c2 {
-  margin: 48px 0 8px;
-}
-
-.c7 {
-  padding: 0 32px;
-  overflow: visible;
-}
-
-.c8 {
-  position: relative;
-  width: 100%;
-  min-height: 72px;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-flex: 1;
-  -webkit-flex-grow: 1;
-  -ms-flex-positive: 1;
-  flex-grow: 1;
-}
-
-.c9 {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-transition: display 250ms ease-in-out;
-  transition: display 250ms ease-in-out;
-}
-
-.c9.exiting {
-  -webkit-animation: ifZjLM 250ms ease-in-out;
-  animation: ifZjLM 250ms ease-in-out;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0 c1 c2"
+      class="sc-kAyceB sc-imWYAI sc-lcIPJg kWRJJf kfPtAH ckrDdc"
     >
       <div
-        class="c3"
+        class="sc-fqkvVR gFUiOs"
       >
         <div
-          class="c4"
+          class="sc-eqUAAy jkAXVt"
         >
           <svg
-            class="c5"
+            class="sc-iGgWBj iDCTmi"
             data-testid="confirmed-icon"
             fill="none"
             height="54"
@@ -552,28 +183,47 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
         </div>
       </div>
       <div
-        class="c6 c1 c7"
+        class="sc-kAyceB sc-imWYAI sc-kdBSHD kxnFqK kfPtAH cbMzHb"
       >
         <div
-          class="c8"
+          class="sc-tagGq hEAtXM"
         >
           <div
-            class="c6 c9"
+            class="sc-kAyceB sc-esYiGF kxnFqK jNeujP"
           >
             <div
-              class="c10 css-16qljo6"
+              class="sc-dhKdcB ffeVoj css-16qljo6"
               data-testid="pending-modal-content-title"
             >
               Swap success!
             </div>
             <div
-              class="c11 css-wjxizv"
+              class="sc-dhKdcB eOPdey css-wjxizv"
             >
               <div
-                class="c12 c13"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap56"
               >
                 <div
-                  class="c10 css-142zc9n"
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
+                  data-testid="token-logo"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-8px _borderTopRightRadius-8px _borderBottomRightRadius-8px _borderBottomLeftRadius-8px"
+                  />
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                    data-testid="img-token-image"
+                  >
+                    <img
+                      height="16"
+                      src="https://example.com/logo.png"
+                      style="object-fit: contain; border-radius: 8px; z-index: 1;"
+                      width="16"
+                    />
+                  </div>
+                </div>
+                <div
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 ABC
                 </div>
@@ -599,7 +249,26 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
                   />
                 </svg>
                 <div
-                  class="c10 css-142zc9n"
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
+                  data-testid="token-logo"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-8px _borderTopRightRadius-8px _borderBottomRightRadius-8px _borderBottomLeftRadius-8px"
+                  />
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                    data-testid="img-token-image"
+                  >
+                    <img
+                      height="16"
+                      src="https://example.com/logo.png"
+                      style="object-fit: contain; border-radius: 8px; z-index: 1;"
+                      width="16"
+                    />
+                  </div>
+                </div>
+                <div
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 DEF
                 </div>
@@ -608,13 +277,13 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
           </div>
         </div>
         <div
-          class="c14 c15"
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _mt-t-space-spa[tamagui-token-hash] _minHeight-24px"
         >
           <div
-            class="c11 css-142zc9n"
+            class="sc-dhKdcB eOPdey css-142zc9n"
           >
             <a
-              class="c16"
+              class="sc-bXCLTC fvbfNZ"
               color="neutral2"
               href="https://etherscan.io/tx/0x123"
               rel="noopener noreferrer"
@@ -635,226 +304,21 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
 
 exports[`Pending - classic trade titles renders classic trade correctly, with approvalPending= false , revocationPending= false, wrapTxHash= undefined 3`] = `
 <DocumentFragment>
-  .c5 {
-  height: 16px;
-  width: 16px;
-}
-
-.c5 path {
-  stroke: rgba(19,19,19,0.35);
-  background: rgba(19,19,19,0.63);
-  fill: rgba(19,19,19,0.35);
-}
-
-.c6 {
-  -webkit-animation: 2s fvtopB linear infinite;
-  animation: 2s fvtopB linear infinite;
-}
-
-.c4 {
-  -webkit-transition: display 250ms ease-in-out, -webkit-transform 250ms ease-in-out;
-  -webkit-transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
-  animation: iCPeaJ 250ms ease-in-out forwards;
-}
-
-.c4.exiting {
-  -webkit-animation: bbnGid 250ms ease-in-out;
-  animation: bbnGid 250ms ease-in-out;
-}
-
-.c3 {
-  height: 64px;
-  width: 64px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  border-radius: 50%;
-  overflow: visible;
-}
-
-.c7 {
-  stroke: rgba(19,19,19,0.35);
-  fill: rgba(19,19,19,0.35);
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
-  top: -4px;
-  left: -4px;
-  position: absolute;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-.c8 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c1 {
-  width: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c14 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c16 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-  margin-top: 32px;
-  min-height: 24px;
-}
-
-.c15 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.c17 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-}
-
-.c12 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c13 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c2 {
-  margin: 48px 0 8px;
-}
-
-.c9 {
-  padding: 0 32px;
-  overflow: visible;
-}
-
-.c10 {
-  position: relative;
-  width: 100%;
-  min-height: 72px;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-flex: 1;
-  -webkit-flex-grow: 1;
-  -ms-flex-positive: 1;
-  flex-grow: 1;
-}
-
-.c11 {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-transition: display 250ms ease-in-out;
-  transition: display 250ms ease-in-out;
-}
-
-.c11.exiting {
-  -webkit-animation: ifZjLM 250ms ease-in-out;
-  animation: ifZjLM 250ms ease-in-out;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0 c1 c2"
+      class="sc-kAyceB sc-imWYAI sc-lcIPJg kWRJJf kfPtAH ckrDdc"
     >
       <div
-        class="c3"
+        class="sc-fqkvVR gFUiOs"
       >
         <div
-          class="c4"
+          class="sc-eqUAAy iGQXwt"
         >
           <svg
-            class="c5 c6 c7"
+            class="sc-aXZVg sc-gEvEer eFECaI cPJOGG sc-dcJsrY dTgUGI"
             fill="rgba(19, 19, 19, 0.35)"
             stroke="rgba(19, 19, 19, 0.35)"
             viewBox="0 0 54 54"
@@ -873,28 +337,47 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
         </div>
       </div>
       <div
-        class="c8 c1 c9"
+        class="sc-kAyceB sc-imWYAI sc-kdBSHD kxnFqK kfPtAH cbMzHb"
       >
         <div
-          class="c10"
+          class="sc-tagGq hEAtXM"
         >
           <div
-            class="c8 c11"
+            class="sc-kAyceB sc-esYiGF kxnFqK jNeujP"
           >
             <div
-              class="c12 css-16qljo6"
+              class="sc-dhKdcB ffeVoj css-16qljo6"
               data-testid="pending-modal-content-title"
             >
               Confirm swap
             </div>
             <div
-              class="c13 css-wjxizv"
+              class="sc-dhKdcB eOPdey css-wjxizv"
             >
               <div
-                class="c14 c15"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap56"
               >
                 <div
-                  class="c12 css-142zc9n"
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
+                  data-testid="token-logo"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-8px _borderTopRightRadius-8px _borderBottomRightRadius-8px _borderBottomLeftRadius-8px"
+                  />
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                    data-testid="img-token-image"
+                  >
+                    <img
+                      height="16"
+                      src="https://example.com/logo.png"
+                      style="object-fit: contain; border-radius: 8px; z-index: 1;"
+                      width="16"
+                    />
+                  </div>
+                </div>
+                <div
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 ABC
                 </div>
@@ -920,7 +403,26 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
                   />
                 </svg>
                 <div
-                  class="c12 css-142zc9n"
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
+                  data-testid="token-logo"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-8px _borderTopRightRadius-8px _borderBottomRightRadius-8px _borderBottomLeftRadius-8px"
+                  />
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                    data-testid="img-token-image"
+                  >
+                    <img
+                      height="16"
+                      src="https://example.com/logo.png"
+                      style="object-fit: contain; border-radius: 8px; z-index: 1;"
+                      width="16"
+                    />
+                  </div>
+                </div>
+                <div
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 DEF
                 </div>
@@ -929,10 +431,10 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
           </div>
         </div>
         <div
-          class="c16 c17"
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _mt-t-space-spa[tamagui-token-hash] _minHeight-24px"
         >
           <div
-            class="c13 css-142zc9n"
+            class="sc-dhKdcB eOPdey css-142zc9n"
           >
             Proceed in your wallet
           </div>
@@ -948,181 +450,21 @@ exports[`Pending - classic trade titles renders classic trade correctly, with ap
 
 exports[`Pending - uniswapX trade titles renders limit order correctly, with approvalPending= false , revocationPending= false, wrapTxHash= undefined 1`] = `
 <DocumentFragment>
-  .c4 {
-  -webkit-transition: display 250ms ease-in-out, -webkit-transform 250ms ease-in-out;
-  -webkit-transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  -webkit-animation: dDLNFg 250ms ease-in-out forwards;
-  animation: dDLNFg 250ms ease-in-out forwards;
-}
-
-.c4.exiting {
-  -webkit-animation: hNFZXE 250ms ease-in-out;
-  animation: hNFZXE 250ms ease-in-out;
-}
-
-.c3 {
-  height: 64px;
-  width: 64px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  border-radius: 50%;
-  overflow: visible;
-}
-
-.c5 {
-  height: 64px;
-  width: 64px;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-.c6 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c1 {
-  width: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c12 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c13 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.c10 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c11 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c2 {
-  margin: 48px 0 8px;
-}
-
-.c7 {
-  opacity: 0.5;
-  padding: 0 32px;
-  overflow: visible;
-}
-
-.c8 {
-  position: relative;
-  width: 100%;
-  min-height: 72px;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-flex: 1;
-  -webkit-flex-grow: 1;
-  -ms-flex-positive: 1;
-  flex-grow: 1;
-}
-
-.c9 {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-transition: display 250ms ease-in-out;
-  transition: display 250ms ease-in-out;
-}
-
-.c9.exiting {
-  -webkit-animation: ifZjLM 250ms ease-in-out;
-  animation: ifZjLM 250ms ease-in-out;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0 c1 c2"
+      class="sc-kAyceB sc-imWYAI sc-lcIPJg kWRJJf kfPtAH ckrDdc"
     >
       <div
-        class="c3"
+        class="sc-fqkvVR gFUiOs"
       >
         <div
-          class="c4"
+          class="sc-eqUAAy jkAXVt"
         >
           <svg
-            class="c5"
+            class="sc-gsFSXq eZQopk"
             data-testid="submitted-icon"
             fill="none"
             height="54"
@@ -1138,25 +480,25 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
         </div>
       </div>
       <div
-        class="c6 c1 c7"
+        class="sc-kAyceB sc-imWYAI sc-kdBSHD kxnFqK kfPtAH bQdEQU"
       >
         <div
-          class="c8"
+          class="sc-tagGq hEAtXM"
         >
           <div
-            class="c6 c9"
+            class="sc-kAyceB sc-esYiGF kxnFqK jNeujP"
           >
             <div
-              class="c10 css-16qljo6"
+              class="sc-dhKdcB ffeVoj css-16qljo6"
               data-testid="pending-modal-content-title"
             >
               Limit submitted
             </div>
             <div
-              class="c11 css-wjxizv"
+              class="sc-dhKdcB eOPdey css-wjxizv"
             >
               <div
-                class="c12 c13"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap56"
               >
                 <div
                   class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
@@ -1171,14 +513,14 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
                   >
                     <img
                       height="16"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
                       style="object-fit: contain; border-radius: 8px; z-index: 1;"
                       width="16"
                     />
                   </div>
                 </div>
                 <div
-                  class="c10 css-142zc9n"
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 DAI
                 </div>
@@ -1223,7 +565,7 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
                   </div>
                 </div>
                 <div
-                  class="c10 css-142zc9n"
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   0.0001 USDC
                 </div>
@@ -1242,224 +584,21 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
 
 exports[`Pending - uniswapX trade titles renders limit order correctly, with approvalPending= false , revocationPending= false, wrapTxHash= undefined 2`] = `
 <DocumentFragment>
-  .c4 {
-  -webkit-transition: display 250ms ease-in-out, -webkit-transform 250ms ease-in-out;
-  -webkit-transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  -webkit-animation: dDLNFg 250ms ease-in-out forwards;
-  animation: dDLNFg 250ms ease-in-out forwards;
-}
-
-.c4.exiting {
-  -webkit-animation: hNFZXE 250ms ease-in-out;
-  animation: hNFZXE 250ms ease-in-out;
-}
-
-.c3 {
-  height: 64px;
-  width: 64px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  border-radius: 50%;
-  overflow: visible;
-}
-
-.c5 {
-  height: 64px;
-  width: 64px;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-.c6 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c1 {
-  width: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c12 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c14 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-  margin-top: 32px;
-  min-height: 24px;
-}
-
-.c13 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.c15 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-}
-
-.c10 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c11 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c16 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-  color: #FF37C7;
-  stroke: #FF37C7;
-  font-weight: 500;
-}
-
-.c16:hover {
-  opacity: 0.6;
-}
-
-.c16:active {
-  opacity: 0.4;
-}
-
-.c2 {
-  margin: 48px 0 8px;
-}
-
-.c7 {
-  padding: 0 32px;
-  overflow: visible;
-}
-
-.c8 {
-  position: relative;
-  width: 100%;
-  min-height: 72px;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-flex: 1;
-  -webkit-flex-grow: 1;
-  -ms-flex-positive: 1;
-  flex-grow: 1;
-}
-
-.c9 {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-transition: display 250ms ease-in-out;
-  transition: display 250ms ease-in-out;
-}
-
-.c9.exiting {
-  -webkit-animation: ifZjLM 250ms ease-in-out;
-  animation: ifZjLM 250ms ease-in-out;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0 c1 c2"
+      class="sc-kAyceB sc-imWYAI sc-lcIPJg kWRJJf kfPtAH ckrDdc"
     >
       <div
-        class="c3"
+        class="sc-fqkvVR gFUiOs"
       >
         <div
-          class="c4"
+          class="sc-eqUAAy jkAXVt"
         >
           <svg
-            class="c5"
+            class="sc-iGgWBj iDCTmi"
             data-testid="confirmed-icon"
             fill="none"
             height="54"
@@ -1475,25 +614,25 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
         </div>
       </div>
       <div
-        class="c6 c1 c7"
+        class="sc-kAyceB sc-imWYAI sc-kdBSHD kxnFqK kfPtAH cbMzHb"
       >
         <div
-          class="c8"
+          class="sc-tagGq hEAtXM"
         >
           <div
-            class="c6 c9"
+            class="sc-kAyceB sc-esYiGF kxnFqK jNeujP"
           >
             <div
-              class="c10 css-16qljo6"
+              class="sc-dhKdcB ffeVoj css-16qljo6"
               data-testid="pending-modal-content-title"
             >
               Limit filled!
             </div>
             <div
-              class="c11 css-wjxizv"
+              class="sc-dhKdcB eOPdey css-wjxizv"
             >
               <div
-                class="c12 c13"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap56"
               >
                 <div
                   class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
@@ -1508,14 +647,14 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
                   >
                     <img
                       height="16"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
                       style="object-fit: contain; border-radius: 8px; z-index: 1;"
                       width="16"
                     />
                   </div>
                 </div>
                 <div
-                  class="c10 css-142zc9n"
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 DAI
                 </div>
@@ -1560,7 +699,7 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
                   </div>
                 </div>
                 <div
-                  class="c10 css-142zc9n"
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   0.0001 USDC
                 </div>
@@ -1569,13 +708,13 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
           </div>
         </div>
         <div
-          class="c14 c15"
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _mt-t-space-spa[tamagui-token-hash] _minHeight-24px"
         >
           <div
-            class="c11 css-142zc9n"
+            class="sc-dhKdcB eOPdey css-142zc9n"
           >
             <a
-              class="c16"
+              class="sc-bXCLTC fvbfNZ"
               color="neutral2"
               href="https://etherscan.io/tx/0x1234"
               rel="noopener noreferrer"
@@ -1596,226 +735,21 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
 
 exports[`Pending - uniswapX trade titles renders limit order correctly, with approvalPending= false , revocationPending= false, wrapTxHash= undefined 3`] = `
 <DocumentFragment>
-  .c5 {
-  height: 16px;
-  width: 16px;
-}
-
-.c5 path {
-  stroke: rgba(19,19,19,0.35);
-  background: rgba(19,19,19,0.63);
-  fill: rgba(19,19,19,0.35);
-}
-
-.c6 {
-  -webkit-animation: 2s fvtopB linear infinite;
-  animation: 2s fvtopB linear infinite;
-}
-
-.c4 {
-  -webkit-transition: display 250ms ease-in-out, -webkit-transform 250ms ease-in-out;
-  -webkit-transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  transition: display 250ms ease-in-out, transform 250ms ease-in-out;
-  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
-  animation: iCPeaJ 250ms ease-in-out forwards;
-}
-
-.c4.exiting {
-  -webkit-animation: bbnGid 250ms ease-in-out;
-  animation: bbnGid 250ms ease-in-out;
-}
-
-.c3 {
-  height: 64px;
-  width: 64px;
-  position: relative;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  border-radius: 50%;
-  overflow: visible;
-}
-
-.c7 {
-  stroke: rgba(19,19,19,0.35);
-  fill: rgba(19,19,19,0.35);
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
-  top: -4px;
-  left: -4px;
-  position: absolute;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-.c8 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c1 {
-  width: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c14 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c16 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-  margin-top: 32px;
-  min-height: 24px;
-}
-
-.c15 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.c17 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-}
-
-.c12 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c13 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c2 {
-  margin: 48px 0 8px;
-}
-
-.c9 {
-  padding: 0 32px;
-  overflow: visible;
-}
-
-.c10 {
-  position: relative;
-  width: 100%;
-  min-height: 72px;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-flex: 1;
-  -webkit-flex-grow: 1;
-  -ms-flex-positive: 1;
-  flex-grow: 1;
-}
-
-.c11 {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-transition: display 250ms ease-in-out;
-  transition: display 250ms ease-in-out;
-}
-
-.c11.exiting {
-  -webkit-animation: ifZjLM 250ms ease-in-out;
-  animation: ifZjLM 250ms ease-in-out;
-}
-
-<span
+  <span
     class=""
     style="display: contents;"
   >
     <div
-      class="c0 c1 c2"
+      class="sc-kAyceB sc-imWYAI sc-lcIPJg kWRJJf kfPtAH ckrDdc"
     >
       <div
-        class="c3"
+        class="sc-fqkvVR gFUiOs"
       >
         <div
-          class="c4"
+          class="sc-eqUAAy iGQXwt"
         >
           <svg
-            class="c5 c6 c7"
+            class="sc-aXZVg sc-gEvEer eFECaI cPJOGG sc-dcJsrY dTgUGI"
             fill="rgba(19, 19, 19, 0.35)"
             stroke="rgba(19, 19, 19, 0.35)"
             viewBox="0 0 54 54"
@@ -1834,25 +768,25 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
         </div>
       </div>
       <div
-        class="c8 c1 c9"
+        class="sc-kAyceB sc-imWYAI sc-kdBSHD kxnFqK kfPtAH cbMzHb"
       >
         <div
-          class="c10"
+          class="sc-tagGq hEAtXM"
         >
           <div
-            class="c8 c11"
+            class="sc-kAyceB sc-esYiGF kxnFqK jNeujP"
           >
             <div
-              class="c12 css-16qljo6"
+              class="sc-dhKdcB ffeVoj css-16qljo6"
               data-testid="pending-modal-content-title"
             >
               Confirm limit
             </div>
             <div
-              class="c13 css-wjxizv"
+              class="sc-dhKdcB eOPdey css-wjxizv"
             >
               <div
-                class="c14 c15"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _gap-t-space-gap56"
               >
                 <div
                   class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-16px _justifyContent-center _pointerEvents-auto _width-16px _position-relative"
@@ -1867,14 +801,14 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
                   >
                     <img
                       height="16"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
                       style="object-fit: contain; border-radius: 8px; z-index: 1;"
                       width="16"
                     />
                   </div>
                 </div>
                 <div
-                  class="c12 css-142zc9n"
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   &lt;0.00001 DAI
                 </div>
@@ -1919,7 +853,7 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
                   </div>
                 </div>
                 <div
-                  class="c12 css-142zc9n"
+                  class="sc-dhKdcB ffeVoj css-142zc9n"
                 >
                   0.0001 USDC
                 </div>
@@ -1928,10 +862,10 @@ exports[`Pending - uniswapX trade titles renders limit order correctly, with app
           </div>
         </div>
         <div
-          class="c16 c17"
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _mt-t-space-spa[tamagui-token-hash] _minHeight-24px"
         >
           <div
-            class="c13 css-142zc9n"
+            class="sc-dhKdcB eOPdey css-142zc9n"
           >
             Proceed in your wallet
           </div>

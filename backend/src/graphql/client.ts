@@ -5,11 +5,26 @@
  * - 请求级超时：由 server 从 variables.subgraphQueryTimeout 解析并写入 context.subgraphQueryTimeout，
  *   resolvers 调用 createChainApolloClient(chain, protocolVersion, { queryTimeout: context.subgraphQueryTimeout }) 即可生效。
  * - 未传时使用 graphQLConfig（环境变量 SUBGRAPH_QUERY_TIMEOUT 等）。
+ * - HTTP 响应中的 `errors: []` 会在 link 层剥离，避免与「无 errors 字段」混用时的 truthy 陷阱。
  */
-import { ApolloClient, InMemoryCache, createHttpLink, NormalizedCacheObject } from '@apollo/client/core/index.js';
+import {
+  ApolloClient,
+  ApolloLink,
+  InMemoryCache,
+  createHttpLink,
+  NormalizedCacheObject,
+} from '@apollo/client/core/index.js';
 import { setContext } from '@apollo/client/link/context/index.js';
+import { loadDevMessages, loadErrorMessages } from '@apollo/client/dev/index.js';
 import { SUBGRAPH_URLS, graphQLConfig } from '../config/graphql.js';
-import logger from '../utils/logger.js';
+
+// Apollo 3.8+ 默认不把完整错误文案打进包体，终端只显示 go.apollo.dev 链接；开发时加载完整信息便于排查子图/JSON 解析问题
+if (process.env.NODE_ENV !== 'production') {
+  loadDevMessages()
+  loadErrorMessages()
+}
+import { getLogger } from '../utils/logger.js';
+import type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js';
 // Import ChainId enum to avoid circular dependency
 import { ChainId } from '../types/tradingApi.js'
 // Import Chain enum from re-export file to ensure runtime availability
@@ -323,13 +338,13 @@ export function getSubgraphUrlForChain(chain: Chain): string {
 
   // Validate chain ID (with chain parameter for accurate validation)
   if (!isValidChainId(chainId, chain)) {
-    logger.warn(`Invalid chain ID ${chainId} for chain ${chain}, using default subgraph URL`);
+    getLogger().warn(`Invalid chain ID ${chainId} for chain ${chain}, using default subgraph URL`);
     return graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey);
   }
 
   const config = CHAIN_TO_SUBGRAPH_CONFIG[chain];
   if (!config) {
-    logger.warn(`No subgraph configuration found for chain ${chain}, using default subgraph URL`);
+    getLogger().warn(`No subgraph configuration found for chain ${chain}, using default subgraph URL`);
     return graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey);
   }
 
@@ -356,14 +371,14 @@ export function getSubgraphUrlForChain(chain: Chain): string {
 
   // If required but not found, log error and use fallback
   if (config.required) {
-    logger.error(`Required subgraph URL not found for chain ${chain} (${config.key}.${config.subKey}), using fallback`);
+    getLogger().error(`Required subgraph URL not found for chain ${chain} (${config.key}.${config.subKey}), using fallback`);
     const fallback = config.fallback || graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || SUBGRAPH_URLS.ethereum.mainnet;
     return buildSubgraphUrlWithApiKey(fallback, apiKey);
   }
 
   // If optional and not found, use configured fallback or default
   if (config.fallback) {
-    logger.debug(`Optional subgraph URL not configured for ${chain}, using fallback: ${config.fallback}`);
+    getLogger().debug(`Optional subgraph URL not configured for ${chain}, using fallback: ${config.fallback}`);
     return buildSubgraphUrlWithApiKey(config.fallback, apiKey);
   }
 
@@ -383,9 +398,9 @@ export function getSubgraphUrlForChain(chain: Chain): string {
 
   if (!loggedChains.has(fallbackLogKey)) {
     if (isTestnetChainId(chainId)) {
-      logger.debug(`Using fallback subgraph URL for testnet chain ${chain} (chainId: ${chainId}): ${finalUrl}`);
+      getLogger().debug(`Using fallback subgraph URL for testnet chain ${chain} (chainId: ${chainId}): ${finalUrl}`);
     } else {
-      logger.debug(`Using fallback subgraph URL for chain ${chain} (chainId: ${chainId}): ${finalUrl}. Consider configuring ${chain.toUpperCase()}_SUBGRAPH_URL environment variable.`);
+      getLogger().debug(`Using fallback subgraph URL for chain ${chain} (chainId: ${chainId}): ${finalUrl}. Consider configuring ${chain.toUpperCase()}_SUBGRAPH_URL environment variable.`);
     }
     loggedChains.add(fallbackLogKey);
     globalState.__fallbackSubgraphLogged = loggedChains;
@@ -448,10 +463,71 @@ function createHttpLinkWithTimeout(uri: string, timeout: number = 30000) {
 }
 
 /**
+ * 网关/Apollo 有时在「无 GraphQL 错误」时仍返回 `errors: []`。空数组在 JS 中为 truthy，易把
+ * `if (!result.errors)` 判错。在进业务代码前去掉空数组，使「无错误」统一为 `errors` 缺失或 undefined。
+ */
+const stripEmptyGraphQLErrorsLink = new ApolloLink((operation, forward) => {
+  if (!forward) {
+    throw new Error('stripEmptyGraphQLErrorsLink: forward is missing')
+  }
+  return forward(operation).map((result) => {
+    if (result.errors && result.errors.length === 0) {
+      const { errors: _omit, ...rest } = result
+      return rest
+    }
+    return result
+  })
+})
+
+/**
+ * 子图 Schema 中大量 `Query.*` 列表字段会随不同 variables（first/skip/where）整段替换。
+ * 不显式声明 merge 时，InMemoryCache 会告警 “Cache data may be lost…”
+ *（见 https://go.apollo.dev/c/merging-non-normalized-objects ）。
+ * merge: false 表示接受传入结果完全覆盖缓存，符合子图「每次查询独立」的用法。
+ *
+ * 覆盖范围与 `graphql/queries/*.ts`、protocol 脚本中的根级字段对齐（含 factories、bundles、
+ * uniswapDayDatas、swaps、mints、burns、tokenDayDatas、positions 等）。
+ */
+const SUBGRAPH_QUERY_LIST_FIELDS_WITH_REPLACE_MERGE: readonly string[] = [
+  'pools',
+  'pairs',
+  'factories',
+  'bundles',
+  'uniswapFactories',
+  'uniswapDayDatas',
+  'tokens',
+  'launchedTokens',
+  'poolManagers',
+  'dailyPoolSnapshots',
+  'swaps',
+  'mints',
+  'burns',
+  'ticks',
+  'poolDayDatas',
+  'poolHourDatas',
+  'pairDayDatas',
+  'modifyLiquiditys',
+  'positions',
+  'tokenDayDatas',
+  'chains',
+  'didToNonEvmAddresses',
+]
+
+const SUBGRAPH_INMEMORY_CACHE = new InMemoryCache({
+  typePolicies: {
+    Query: {
+      fields: Object.fromEntries(
+        SUBGRAPH_QUERY_LIST_FIELDS_WITH_REPLACE_MERGE.map((fieldName) => [fieldName, { merge: false as const }]),
+      ),
+    },
+  },
+})
+
+/**
  * Default Apollo Client configuration options
  */
 const DEFAULT_APOLLO_CLIENT_OPTIONS = {
-  cache: new InMemoryCache(),
+  cache: SUBGRAPH_INMEMORY_CACHE,
   defaultOptions: {
     watchQuery: {
       errorPolicy: 'all' as const,
@@ -463,9 +539,9 @@ const DEFAULT_APOLLO_CLIENT_OPTIONS = {
 } as const;
 
 /**
- * Get subgraph URL for a specific protocol version
+ * Get subgraph URL for a specific protocol version（与 createChainApolloClient 使用的 URI 一致，供脚本日志等使用）
  */
-function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: ProtocolVersion): string {
+export function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: ProtocolVersion): string {
   const apiKey = graphQLConfig.THEGRAPH_API_KEY;
 
   // For V2, try chain-specific V2 subgraph first, then fallback to global V2 URL or V3 URL
@@ -574,14 +650,6 @@ function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: ProtocolVersio
 }
 
 /**
- * 可选请求级配置：与 server.ts context 一致，可由 GraphQL variables 传入，resolver 将 context.subgraphQueryTimeout 传入此处。
- */
-export interface ChainApolloClientOptions {
-  /** 子图查询超时（毫秒）；未传则用 graphQLConfig.SUBGRAPH_QUERY_TIMEOUT */
-  queryTimeout?: number
-}
-
-/**
  * Create Apollo Client for a specific chain's subgraph with optional protocol version
  *
  * This function caches clients to avoid recreating them on every call.
@@ -607,13 +675,13 @@ export function createChainApolloClient(
   const authLink = createAuthLink(subgraphUrl)
 
   const client = new ApolloClient({
-    link: authLink.concat(httpLink),
+    link: authLink.concat(stripEmptyGraphQLErrorsLink).concat(httpLink),
     ...DEFAULT_APOLLO_CLIENT_OPTIONS,
   })
 
   apolloClientCache.set(cacheKey, client)
 
-  logger.debug(`Created and cached Apollo Client for chain ${chain} protocol ${protocolVersion} (subgraph: ${subgraphUrl}, timeout: ${queryTimeout}ms)`);
+  getLogger().debug(`Created and cached Apollo Client for chain ${chain} protocol ${protocolVersion} (subgraph: ${subgraphUrl}, timeout: ${queryTimeout}ms)`);
 
   return client;
 }
@@ -628,17 +696,6 @@ export function getChainApolloClient(
   options?: ChainApolloClientOptions
 ): ApolloClient<NormalizedCacheObject> {
   return createChainApolloClient(chain, protocolVersion ?? ProtocolVersionEnum.V3, options)
-}
-
-/**
- * 从 GraphQL context 提取请求级 client 选项，供 resolvers 传入 createChainApolloClient。
- * 当请求带有 variables.subgraphQueryTimeout 时，返回 { queryTimeout }，否则返回 undefined。
- */
-export function getChainApolloClientOptionsFromContext(context: { subgraphQueryTimeout?: number } | undefined): ChainApolloClientOptions | undefined {
-  if (context?.subgraphQueryTimeout != null && context.subgraphQueryTimeout > 0) {
-    return { queryTimeout: context.subgraphQueryTimeout }
-  }
-  return undefined
 }
 
 /**
@@ -669,7 +726,7 @@ const defaultHttpLink = createHttpLinkWithTimeout(graphQLConfig.UNISWAP_V3_SUBGR
 const defaultAuthLink = createAuthLink(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL);
 
 const apolloClient = new ApolloClient({
-  link: defaultAuthLink.concat(defaultHttpLink),
+  link: defaultAuthLink.concat(stripEmptyGraphQLErrorsLink).concat(defaultHttpLink),
   ...DEFAULT_APOLLO_CLIENT_OPTIONS,
 });
 
@@ -678,3 +735,7 @@ export default apolloClient;
 // 再导出 chainAddresses 的链映射与 getChainId，与 chainAddresses 完全一致（单一数据源）
 export { getChainId, CHAIN_TO_CHAIN_ID, CHAIN_ID_TO_CHAIN }
 export { isValidChainId }
+
+/** 与 chainApolloClientOptionsFromContext.ts 同源，供仍从 client 入口引用的代码使用 */
+export type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js'
+export { getChainApolloClientOptionsFromContext } from './chainApolloClientOptionsFromContext.js'

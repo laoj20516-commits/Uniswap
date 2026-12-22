@@ -8,7 +8,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import type { Logger } from 'utilities/src/logger/logger'
 import { isPrivateRpcSupportedOnChain } from 'wallet/src/features/providers/utils'
 import { ExecuteTransactionParams } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { TransactionRepository } from 'wallet/src/features/transactions/executeTransaction/services/TransactionRepository/transactionRepository'
@@ -70,7 +70,7 @@ describe('TransactionService', () => {
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn(),
-  } as unknown as typeof logger
+  } as unknown as Logger
 
   // Reset mocks before each test
   beforeEach(() => {

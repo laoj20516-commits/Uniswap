@@ -5,10 +5,9 @@ import { NativeSyntheticEvent, TextInput, TextInputSelectionChangeEventData } fr
 import { TouchableOpacity } from 'react-native-gesture-handler'
 import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useFiatOnRampContext } from 'src/features/fiatOnRamp/FiatOnRampContext'
-import { ColorTokens, Flex, Text, TouchableArea, useIsShortMobileDevice, useSporeColors } from 'ui/src'
+import { ColorTokens, Flex, FlexReanimated, Text, TouchableArea, useIsShortMobileDevice, useSporeColors } from 'ui/src'
 import { errorShakeAnimation } from 'ui/src/animations/errorShakeAnimation'
 import { ArrowUpDown } from 'ui/src/components/icons/ArrowUpDown'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { useDynamicFontSizing } from 'ui/src/hooks/useDynamicFontSizing'
 import { fonts, spacing } from 'ui/src/theme'
@@ -223,7 +222,7 @@ export const FiatOnRampAmountSection = forwardRef<FiatOnRampAmountSectionRef, Fi
             <OnRampError color="$neutral3" errorText={t('fiatOnRamp.error.usd')} />
           ) : null}
         </Flex>
-        <AnimatedFlex style={inputAnimatedStyle} width="100%">
+        <FlexReanimated style={inputAnimatedStyle} width="100%">
           <Flex alignItems="center" justifyContent="center" flexDirection={isTokenInputMode ? 'row-reverse' : 'row'}>
             <Text
               allowFontScaling
@@ -263,7 +262,7 @@ export const FiatOnRampAmountSection = forwardRef<FiatOnRampAmountSectionRef, Fi
               onSelectionChange={onSelectionChange}
             />
           </Flex>
-        </AnimatedFlex>
+        </FlexReanimated>
         {!value && predefinedAmountsSupported ? (
           <Flex centered row gap="$spacing12" mt={isShortMobileDevice ? 0 : '$spacing8'} pb="$spacing4">
             {(isOffRamp ? PREDEFINED_OFFRAMP_PERCENTAGES : PREDEFINED_ONRAMP_AMOUNTS).map((amount) => (
@@ -376,8 +375,8 @@ function PredefinedAmount({
     <TouchableOpacity disabled={disabled} onPress={handlePress}>
       <Pill
         backgroundColor={!disabled && highlighted ? '$surface2' : '$surface1'}
-        customBorderColor={disabled ? colors.surface2.val : colors.surface3.val}
-        foregroundColor={colors[disabled ? 'neutral3' : highlighted ? 'neutral1' : 'neutral2'].val}
+        customBorderColor={disabled ? colors.surface2!.val : colors.surface3!.val}
+        foregroundColor={colors[disabled ? 'neutral3' : highlighted ? 'neutral1' : 'neutral2']!.val}
         label={formattedAmount}
         px="$spacing16"
         textVariant="buttonLabel2"

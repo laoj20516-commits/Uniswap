@@ -10,7 +10,7 @@ import {
   timestampTracker,
 } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
 import { TransactionOriginType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
 
 type OnChainSwapTransactionType = WebTransactionType.SWAP | WebTransactionType.BRIDGE
@@ -58,7 +58,7 @@ export function logSwapFinalized(
 
   // log failed swaps to datadog
   if (status === TransactionStatus.Failed && type === WebTransactionType.SWAP) {
-    logger.warn('swapFlowLoggers', 'logSwapFinalized', 'Onchain Swap Failure', {
+    getLogger().warn('swapFlowLoggers', 'logSwapFinalized', 'Onchain Swap Failure', {
       hash,
       chainId: chainInId,
     })

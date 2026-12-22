@@ -46,30 +46,35 @@ describe(portfolioReducer, () => {
     })
 
     it('updates existing overrides', () => {
-      const currencyId = buildCurrencyId(TEST_CHAIN_ID, TEST_TOKEN_ADDRESS)
+      jest.useFakeTimers()
+      jest.setSystemTime(1_700_000_000_000)
+      try {
+        const currencyId = buildCurrencyId(TEST_CHAIN_ID, TEST_TOKEN_ADDRESS)
 
-      let state = portfolioReducer(
-        initialPortfolioState,
-        addTokensToBalanceOverride({
-          ownerAddress: TEST_ADDRESS1,
-          currencyIds: [currencyId],
-        }),
-      )
+        let state = portfolioReducer(
+          initialPortfolioState,
+          addTokensToBalanceOverride({
+            ownerAddress: TEST_ADDRESS1,
+            currencyIds: [currencyId],
+          }),
+        )
 
-      const firstTimestamp = state.tokenBalanceOverrides[TEST_ADDRESS1]![currencyId]!.updatedAt
+        const firstTimestamp = state.tokenBalanceOverrides[TEST_ADDRESS1]![currencyId]!.updatedAt
 
-      // Wait a small amount to ensure different timestamps
-      jest.advanceTimersByTime(1000)
+        jest.advanceTimersByTime(1000)
 
-      state = portfolioReducer(
-        state,
-        addTokensToBalanceOverride({
-          ownerAddress: TEST_ADDRESS1,
-          currencyIds: [currencyId],
-        }),
-      )
+        state = portfolioReducer(
+          state,
+          addTokensToBalanceOverride({
+            ownerAddress: TEST_ADDRESS1,
+            currencyIds: [currencyId],
+          }),
+        )
 
-      expect(state.tokenBalanceOverrides[TEST_ADDRESS1]![currencyId]!.updatedAt).toBeGreaterThan(firstTimestamp)
+        expect(state.tokenBalanceOverrides[TEST_ADDRESS1]![currencyId]!.updatedAt).toBeGreaterThan(firstTimestamp)
+      } finally {
+        jest.useRealTimers()
+      }
     })
   })
 

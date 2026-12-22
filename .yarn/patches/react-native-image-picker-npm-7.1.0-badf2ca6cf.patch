@@ -1,0 +1,13 @@
+diff --git a/src/platforms/web.ts b/src/platforms/web.ts
+index 938c7298ac6291ee48fd93d739d63af7002b4f5d..584e1f972dc82d4dd98ef11c0cd7489258efa647 100644
+--- a/src/platforms/web.ts
++++ b/src/platforms/web.ts
+@@ -64,7 +64,7 @@ export function imageLibrary(
+     input.addEventListener('change', async () => {
+       if (input.files) {
+         if (options.selectionLimit! <= 1) {
+-          const img = await readFile(input.files[0], {
++          const img = await readFile(input.files[0]!, {
+             includeBase64: options.includeBase64,
+           });
+ 

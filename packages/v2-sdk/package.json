@@ -1,0 +1,66 @@
+{
+  "name": "@laotl5342/v2-sdk",
+  "description": "🛠 An SDK for building applications on top of Uniswap V2",
+  "version": "4.15.2",
+  "dependencies": {
+    "@ethersproject/address": "^5.0.0",
+    "@ethersproject/solidity": "^5.0.0",
+    "@laotl5342/sdk-core": "4.2.0",
+    "jsbi": "patch:jsbi@npm%3A3.2.5#~/.yarn/patches/jsbi-npm-3.2.5-d7075bf5a0.patch",
+    "tiny-invariant": "^1.1.0",
+    "tiny-warning": "^1.0.3"
+  },
+  "devDependencies": {
+    "@laotl5342/v2-core": "1.0.1",
+    "@rollup/plugin-terser": "0.4.4",
+    "@types/big.js": "4.0.5",
+    "@types/jest": "24.0.25",
+    "tsdx": "0.14.1",
+    "tsup": "8.5.0"
+  },
+  "engines": {
+    "node": ">=10"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "ethereum",
+    "uniswap"
+  ],
+  "license": "MIT",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "pipeline": {
+    "build": "tsc -b"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "semi": false,
+    "singleQuote": true
+  },
+  "repository": "https://github.com/laotl5342/uniswap-v2-sdk.git",
+  "scripts": {
+    "build": "tsup",
+    "build:clean": "rm -rf dist && tsup",
+    "depcruise": "depcruise --config ../../.dependency-cruiser.js src",
+    "lint": "tsdx lint src test",
+    "prepack": "echo 'Skipping prepack build for v2-sdk'",
+    "prepublishOnly": "tsup",
+    "prune": "ts-prune",
+    "start": "tsup --watch",
+    "test": "echo 'Skipping tests due to contract compilation dependency'",
+    "test:types": "tsd",
+    "watch": "tsup --watch"
+  },
+  "type": "module",
+  "types": "dist/index.d.ts"
+}

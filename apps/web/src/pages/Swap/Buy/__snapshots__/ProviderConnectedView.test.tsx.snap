@@ -1,36 +1,12 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`ProviderConnectedView should render the component and call callbacks 1`] = `
-.c0 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-  color: #FF37C7;
-  stroke: #FF37C7;
-  font-weight: 500;
-}
-
-.c0:hover {
-  opacity: 0.6;
-}
-
-.c0:active {
-  opacity: 0.4;
-}
-
-.c1 {
-  font-weight: 535;
-  color: rgba(19,19,19,0.35);
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="_pr-_sm_t-space-spa94665593 _pl-_sm_t-space-spa94665593 _pb-_sm_t-space-spa1360334076 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa1360334076 _position-relative"
+    class="_pr-_sm_t-space-spa94665593 _pl-_sm_t-space-spa94665593 _pb-_sm_t-space-spa1360334076 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash] _position-relative"
   >
     <svg
       style="position: absolute; z-index: 0; width: 100%; height: 100%; color: rgba(19, 19, 19, 0.63);"
@@ -44,10 +20,9 @@ exports[`ProviderConnectedView should render the component and call callbacks 1`
       class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _alignItems-center _justifyContent-space-betwe3241 _zIndex-2"
     >
       <div
-        class=" is_TouchableArea  t_group_true"
+        class="is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _backgroundColor-transparent _cursor-pointer t_group_true"
         data-testid="ConnectingViewWrapper-close"
         role="button"
-        style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); transform: scale(1);"
         tabindex="0"
       >
         <div
@@ -68,13 +43,13 @@ exports[`ProviderConnectedView should render the component and call callbacks 1`
       </div>
     </div>
     <div
-      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _mt-t-space-spa1360333989 _zIndex-2 _width-10037 _height-10037"
+      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _mt-t-space-spa[tamagui-token-hash] _zIndex-2 _width-10037 _height-10037"
     >
       <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa1360333981"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
       >
         <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa1360334047"
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
         >
           <img
             height="120"
@@ -83,16 +58,16 @@ exports[`ProviderConnectedView should render the component and call callbacks 1`
             width="120"
           />
           <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa94665593"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
           >
             <span
-              class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-larg101 _lineHeight-f-lineHeigh1262266530 _fontWeight-f-weight-bo3548"
+              class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
               data-disable-theme="true"
             >
               Complete transaction with Test Provider
             </span>
             <span
-              class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-bo3548 _textAlign-center"
+              class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _textAlign-center"
               data-disable-theme="true"
             >
               Go to the Test Provider tab to continue. It’s safe to close this modal now.
@@ -100,12 +75,12 @@ exports[`ProviderConnectedView should render the component and call callbacks 1`
           </div>
         </div>
         <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral3 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-micr111 _lineHeight-f-lineHeigh1263414315 _fontWeight-f-weight-bo3548 _textAlign-center"
+          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral3 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _textAlign-center"
           data-disable-theme="true"
         >
           By continuing, you acknowledge that you’ll be subject to the 
           <a
-            class="c0 c1"
+            class="sc-gEvEer cOGYoZ sc-eqUAAy jMTJyu"
             color="rgba(19, 19, 19, 0.35)"
             href="https://uniswap.org/terms-of-service/"
             rel="noopener noreferrer"
@@ -115,7 +90,7 @@ exports[`ProviderConnectedView should render the component and call callbacks 1`
           </a>
            and 
           <a
-            class="c0 c1"
+            class="sc-gEvEer cOGYoZ sc-eqUAAy jMTJyu"
             color="rgba(19, 19, 19, 0.35)"
             href="https://uniswap.org/privacy-policy"
             rel="noopener noreferrer"

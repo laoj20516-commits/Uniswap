@@ -24,7 +24,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { useSetActiveChainId } from 'uniswap/src/features/smartWallet/delegation/hooks/useSetActiveChainId'
-import { DelegatedState } from 'uniswap/src/features/smartWallet/delegation/types'
+import { DelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/types'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
@@ -32,7 +32,7 @@ import { useGetGeneratePermitAsTransaction } from 'uniswap/src/features/transact
 import { selectTransactionSettings } from 'uniswap/src/features/transactions/components/settings/selectors'
 import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
 import { currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
-import { getTokenDetailsURL } from 'uniswap/src/utils/linking'
+import { getPoolDetailsURL, getTokenDetailsURL } from 'uniswap/src/utils/linking'
 import { useEvent, usePrevious } from 'utilities/src/react/hooks'
 import noop from 'utilities/src/react/noop'
 import { Connector } from 'wagmi'
@@ -140,6 +140,15 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
     [navigate, closeSearchModal],
   )
 
+  const navigateToPoolDetails = useCallback(
+    ({ chainId, poolId }: { chainId: UniverseChainId; poolId: string }) => {
+      const url = getPoolDetailsURL(poolId.toLowerCase(), chainId)
+      navigate(url)
+      closeSearchModal()
+    },
+    [navigate, closeSearchModal],
+  )
+
   const getHasMismatch = useHasAccountMismatchCallback()
   const isPermitMismatchUxEnabled = useFeatureFlag(FeatureFlags.EnablePermitMismatchUX)
   const getIsUniswapXSupported = useEvent((innerChainId?: UniverseChainId) => {
@@ -212,6 +221,7 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
       navigateToSendFlow={navigateToSendFlow}
       navigateToReceive={navigateToReceive}
       navigateToTokenDetails={navigateToTokenDetails}
+      navigateToPoolDetails={navigateToPoolDetails}
       navigateToExternalProfile={navigateToExternalProfile}
       navigateToNftCollection={navigateToNftCollection}
       handleShareToken={handleShareToken}
@@ -270,7 +280,7 @@ MismatchContextWrapper.displayName = 'MismatchContextWrapper'
  */
 function useAccountChainIdEffect() {
   const currentChainId = useSelector(
-    (state: { delegation: DelegatedState }) => state.delegation.activeChainId,
+    (state: { delegation: DelegateImplementationState }) => state.delegation.activeChainId,
   )
   const { chainId, connector } = useAccount()
   const { defaultChainId } = useEnabledChainsWithConnector(connector)

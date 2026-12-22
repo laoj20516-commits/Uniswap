@@ -1,8 +1,8 @@
 import { forwardRef } from 'react'
 import type { ComponentRef } from 'react'
-import { useSporeColors } from '../../hooks/useSporeColors'
-import { Input } from './Input'
-import type { InputProps } from './Input'
+import { Input } from 'ui/src/components/input/Input'
+import { useSporeColors } from 'ui/src/hooks/useSporeColors'
+import type { InputProps } from 'ui/src/components/input/Input'
 
 export type TextInputProps = InputProps
 

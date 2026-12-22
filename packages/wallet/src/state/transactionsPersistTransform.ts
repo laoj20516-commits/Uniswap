@@ -17,23 +17,26 @@ function stripTransactionDetailsForPersistence(transactions: TransactionsState):
       continue
     }
     result[address] = {}
+    const addressResult = result[address] as Record<string, unknown>
     for (const chainId of Object.keys(byChain)) {
       const byTxId = (byChain as Record<string, Record<string, unknown>>)[chainId]
       if (!byTxId || typeof byTxId !== 'object') {
-        ;(result[address] as Record<string, unknown>)[chainId] = byTxId
+        addressResult[chainId] = byTxId
         continue
       }
       const strippedByTxId: Record<string, unknown> = {}
       for (const txId of Object.keys(byTxId)) {
         const tx = byTxId[txId]
         if (tx && typeof tx === 'object' && !Array.isArray(tx)) {
-          const { receipt: _r, cancelRequest: _c, ...rest } = tx as Record<string, unknown>
-          strippedByTxId[txId] = rest
+          const txObj = { ...(tx as Record<string, unknown>) }
+          delete txObj.receipt
+          delete txObj.cancelRequest
+          strippedByTxId[txId] = txObj
         } else {
           strippedByTxId[txId] = tx
         }
       }
-      ;(result[address] as Record<string, unknown>)[chainId] = strippedByTxId
+      addressResult[chainId] = strippedByTxId
     }
   }
   return result

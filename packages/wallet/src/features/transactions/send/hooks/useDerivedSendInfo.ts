@@ -4,7 +4,7 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { useOnChainCurrencyBalance, useOnChainNativeCurrencyBalance } from 'uniswap/src/features/portfolio/api'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
+import type { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
@@ -88,7 +88,7 @@ export function useDerivedSendInfo(state: TransactionState): DerivedSendInfo {
       currencyBalances,
       currencyTypes: { [CurrencyField.INPUT]: tradeableAsset?.type },
       currencyInInfo,
-      exactAmountToken,
+      exactAmountToken: exactAmountToken ?? '',
       exactAmountFiat: exactAmountFiat ?? '',
       exactCurrencyField: CurrencyField.INPUT,
       isFiatInput,

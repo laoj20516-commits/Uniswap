@@ -4,7 +4,6 @@ import type { ApprovalTxInfo } from 'uniswap/src/features/transactions/swap/cont
 import type { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import type { SwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import type { Trade } from 'uniswap/src/features/transactions/swap/types/trade'
-import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 
 export type SwapTxAndGasInfoParameters<T extends Trade | undefined> = {
   account?: AccountMeta
@@ -21,7 +20,6 @@ export type RoutingServicesMap = { [K in Routing]: SwapTxAndGasInfoService<Trade
 
 export function createSwapTxAndGasInfoService(ctx: {
   services: RoutingServicesMap
-  tradelessWrapService: SwapTxAndGasInfoService<undefined>
 }): SwapTxAndGasInfoService<Trade | undefined> {
   function getServiceForTrade<T extends Trade>(trade: T): SwapTxAndGasInfoService<T> {
     const service = ctx.services[trade.routing]
@@ -33,12 +31,8 @@ export function createSwapTxAndGasInfoService(ctx: {
 
   const service: SwapTxAndGasInfoService<Trade | undefined> = {
     async getSwapTxAndGasInfo(params) {
-      const { trade, derivedSwapInfo } = params
-      // TODO(WEB-7243): Remove special casing for wraps once we have a Trade variant for wraps
+      const { trade } = params
       if (!trade) {
-        if (derivedSwapInfo.wrapType !== WrapType.NotApplicable) {
-          return ctx.tradelessWrapService.getSwapTxAndGasInfo({ ...params, trade })
-        }
         throw new Error('Trade is undefined')
       }
 

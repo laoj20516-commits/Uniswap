@@ -12,7 +12,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { createTransactionRepositoryRedux } from 'wallet/src/features/transactions/executeTransaction/services/TransactionRepository/transactionRepositoryImplRedux'
 import { createSagaEffectRunner } from 'wallet/src/state/createSagaEffectRunner'
 
@@ -35,7 +35,7 @@ describe('TransactionRepositoryImplRedux', () => {
   const repositoryContext = {
     actions: transactionActions,
     makeSelectAddressTransactions,
-    logger,
+    logger: getLogger(),
     runSagaEffect,
   }
 

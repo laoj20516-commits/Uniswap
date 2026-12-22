@@ -3,7 +3,8 @@ import {
   LimitCustomMarketPriceButton,
   LimitPresetPriceButton,
 } from 'components/CurrencyInputPanel/LimitPriceInputPanel/LimitPriceButton'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('LimitPresetPriceButton', () => {
   it.each([
@@ -15,7 +16,7 @@ describe('LimitPresetPriceButton', () => {
     [10, false, true],
   ])('renders %p correctly, disabled %p and selected %p', async (num, disabled, selected) => {
     const onSelect = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <LimitPresetPriceButton
         priceAdjustmentPercentage={num}
         onSelect={onSelect}
@@ -32,7 +33,7 @@ describe('LimitPresetPriceButton', () => {
 describe('LimitCustomMarketPriceButton', () => {
   it('renders the custom amount correctly', async () => {
     const onSelect = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <LimitCustomMarketPriceButton customAdjustmentPercentage={10} onSelect={onSelect} />,
     )
     await userEvent.click(screen.getByText('+10%'))
@@ -42,7 +43,7 @@ describe('LimitCustomMarketPriceButton', () => {
 
   it('renders the custom amount correctly, negative change', async () => {
     const onSelect = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <LimitCustomMarketPriceButton customAdjustmentPercentage={-10} onSelect={onSelect} />,
     )
     await userEvent.click(screen.getByText('-10%'))
@@ -52,7 +53,7 @@ describe('LimitCustomMarketPriceButton', () => {
 
   it('renders disabled correctly', async () => {
     const onSelect = jest.fn()
-    render(
+    await renderAndFlush(
       <LimitCustomMarketPriceButton
         customAdjustmentPercentage={10}
         onSelect={onSelect}
@@ -65,7 +66,7 @@ describe('LimitCustomMarketPriceButton', () => {
 
   it('renders selected correctly', async () => {
     const onSelect = jest.fn()
-    render(
+    await renderAndFlush(
       <LimitCustomMarketPriceButton
         customAdjustmentPercentage={10}
         onSelect={onSelect}

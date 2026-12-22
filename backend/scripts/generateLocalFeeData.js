@@ -37,7 +37,7 @@
  */
 
 import fs from 'fs'
-import logger from '../src/utils/logger.js'
+import { getLogger } from '../src/utils/logger.js'
 import {
   isNativeTokenAddress,
   getFrontendNativeAddress,
@@ -145,9 +145,9 @@ function getChainFromChainId(chainId) {
   // 如果验证失败，记录日志（显示友好的链名称）
   const chainName = getChainNameForLogging(chainId)
   if (isTestnetChainId(chainId)) {
-    logger.debug(`测试网 ${chainName} 不在支持的链列表中，跳过`)
+    getLogger().debug(`测试网 ${chainName} 不在支持的链列表中，跳过`)
   } else {
-    logger.debug(`未知链 ${chainName} 不在支持的链列表中，跳过`)
+    getLogger().debug(`未知链 ${chainName} 不在支持的链列表中，跳过`)
   }
   return null
 }
@@ -158,7 +158,7 @@ function getChainFromChainId(chainId) {
 function extractTokensFromLocalTokens() {
   try {
     if (!fs.existsSync(LOCAL_TOKENS_PATH)) {
-      logger.warn('localTokens.json 不存在，跳过')
+      getLogger().warn('localTokens.json 不存在，跳过')
       return []
     }
 
@@ -166,17 +166,17 @@ function extractTokensFromLocalTokens() {
     const tokens = JSON.parse(content)
 
     if (!Array.isArray(tokens)) {
-      logger.warn('localTokens.json 不是数组格式，跳过')
+      getLogger().warn('localTokens.json 不是数组格式，跳过')
       return []
     }
 
-    logger.info(`从 localTokens.json 读取 ${tokens.length} 个代币`)
+    getLogger().info(`从 localTokens.json 读取 ${tokens.length} 个代币`)
     return tokens
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error(`读取 localTokens.json 失败: ${errorMessage}`)
+    getLogger().error(`读取 localTokens.json 失败: ${errorMessage}`)
     if (error instanceof Error && error.stack) {
-      logger.debug(`错误堆栈: ${error.stack.split('\n').slice(0, 3).join('\n')}`)
+      getLogger().debug(`错误堆栈: ${error.stack.split('\n').slice(0, 3).join('\n')}`)
     }
     return []
   }
@@ -188,7 +188,7 @@ function extractTokensFromLocalTokens() {
 function extractTokensFromTokenList() {
   try {
     if (!fs.existsSync(TOKENLIST_PATH)) {
-      logger.warn('tokenlist.json 不存在，跳过')
+      getLogger().warn('tokenlist.json 不存在，跳过')
       return []
     }
 
@@ -199,17 +199,17 @@ function extractTokensFromTokenList() {
     const tokens = Array.isArray(data) ? data : (data.tokens || [])
 
     if (!Array.isArray(tokens) || tokens.length === 0) {
-      logger.warn('tokenlist.json 中没有找到代币数组，跳过')
+      getLogger().warn('tokenlist.json 中没有找到代币数组，跳过')
       return []
     }
 
-    logger.info(`从 tokenlist.json 读取 ${tokens.length} 个代币`)
+    getLogger().info(`从 tokenlist.json 读取 ${tokens.length} 个代币`)
     return tokens
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error(`读取 tokenlist.json 失败: ${errorMessage}`)
+    getLogger().error(`读取 tokenlist.json 失败: ${errorMessage}`)
     if (error instanceof Error && error.stack) {
-      logger.debug(`错误堆栈: ${error.stack.split('\n').slice(0, 3).join('\n')}`)
+      getLogger().debug(`错误堆栈: ${error.stack.split('\n').slice(0, 3).join('\n')}`)
     }
     return []
   }
@@ -273,13 +273,13 @@ function tokenToFeeData(token, source = 'localTokens') {
     let chain = token.chain || (chainId ? getChainFromChainId(chainId) : null)
 
     if (!chainId || !address) {
-      logger.debug(`跳过无效代币: chainId=${chainId}, address=${address}`)
+      getLogger().debug(`跳过无效代币: chainId=${chainId}, address=${address}`)
       return null
     }
 
     // 验证 chainId 是否为有效数字
     if (isNaN(chainId) || chainId <= 0) {
-      logger.debug(`跳过无效 chainId: ${chainId}`)
+      getLogger().debug(`跳过无效 chainId: ${chainId}`)
       return null
     }
 
@@ -288,7 +288,7 @@ function tokenToFeeData(token, source = 'localTokens') {
     if (!chain || chain === Chain.UnknownChain) {
       chain = getChainFromChainId(chainId)
       if (!chain || chain === Chain.UnknownChain) {
-        logger.debug(`无法确定链名称: chainId=${chainId}`)
+        getLogger().debug(`无法确定链名称: chainId=${chainId}`)
         return null
       }
     }
@@ -296,7 +296,7 @@ function tokenToFeeData(token, source = 'localTokens') {
     // ✅ 检查链是否支持本地数据（排除 UNKNOWN_CHAIN 和 SOLANA）
     // 参考: validation.ts 中的 isSupportedChainForLocalData
     if (!isSupportedChainForLocalData(chain)) {
-      logger.debug(`链 ${chain} (chainId: ${chainId}) 不支持本地数据查询，跳过`)
+      getLogger().debug(`链 ${chain} (chainId: ${chainId}) 不支持本地数据查询，跳过`)
       return null
     }
 
@@ -305,7 +305,7 @@ function tokenToFeeData(token, source = 'localTokens') {
     const isNative = chain ? isNativeTokenAddress(address, chain) : false
     if (isNative && chain) {
       address = getFrontendNativeAddress(chain)
-      logger.debug(`检测到原生代币，转换为前端格式: ${address} (chain: ${chain})`)
+      getLogger().debug(`检测到原生代币，转换为前端格式: ${address} (chain: ${chain})`)
     }
 
     // ✅ 统一地址格式：转换为小写（Solana 地址保持原样，但这里 FeeData 通常不涉及 Solana）
@@ -353,14 +353,14 @@ function tokenToFeeData(token, source = 'localTokens') {
 
     // 验证生成的 FeeData
     if (!validateFeeData(feeDataEntry)) {
-      logger.warn(`生成的 FeeData 验证失败: chainId=${chainId}, address=${address}`)
+      getLogger().warn(`生成的 FeeData 验证失败: chainId=${chainId}, address=${address}`)
       return null
     }
 
     return feeDataEntry
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.debug(`转换代币到 FeeData 失败: ${errorMessage}`)
+    getLogger().debug(`转换代币到 FeeData 失败: ${errorMessage}`)
     return null
   }
 }
@@ -370,11 +370,11 @@ function tokenToFeeData(token, source = 'localTokens') {
  * @param {boolean} onlyWithFees - 如果为 true，只生成有非零费用的代币；如果为 false，生成所有代币（默认）
  */
 function generateLocalFeeData(onlyWithFees = false) {
-  logger.info('开始生成 localFeeData.json...')
+  getLogger().info('开始生成 localFeeData.json...')
   if (onlyWithFees) {
-    logger.info('模式：只生成有非零费用的代币')
+    getLogger().info('模式：只生成有非零费用的代币')
   } else {
-    logger.info('模式：生成所有代币（包括费用为 0 的）')
+    getLogger().info('模式：生成所有代币（包括费用为 0 的）')
   }
 
   // 1. 从 localTokens.json 提取代币（优先）
@@ -398,9 +398,9 @@ function generateLocalFeeData(onlyWithFees = false) {
       skippedCount++
     }
   }
-  logger.debug(`处理了 ${processedCount} 个代币，跳过 ${skippedCount} 个无效或重复项`)
+  getLogger().debug(`处理了 ${processedCount} 个代币，跳过 ${skippedCount} 个无效或重复项`)
 
-  logger.info(`从 localTokens.json 生成了 ${feeDataMap.size} 个 FeeData 条目`)
+  getLogger().info(`从 localTokens.json 生成了 ${feeDataMap.size} 个 FeeData 条目`)
 
   // 2. 从 tokenlist.json 提取代币（补充）
   const tokenListTokens = extractTokensFromTokenList()
@@ -420,7 +420,7 @@ function generateLocalFeeData(onlyWithFees = false) {
     }
   }
 
-  logger.info(`从 tokenlist.json 补充了 ${addedFromTokenList} 个 FeeData 条目（跳过 ${skippedFromTokenList} 个重复项）`)
+  getLogger().info(`从 tokenlist.json 补充了 ${addedFromTokenList} 个 FeeData 条目（跳过 ${skippedFromTokenList} 个重复项）`)
 
   // 3. 转换为数组并过滤（如果只生成有费用的代币）
   let feeDataArray = Array.from(feeDataMap.values())
@@ -450,7 +450,7 @@ function generateLocalFeeData(onlyWithFees = false) {
         return hasSellFee || hasBuyFee
       }
     )
-    logger.info(`过滤后保留 ${feeDataArray.length} 个有费用的代币（过滤前: ${beforeFilter}）`)
+    getLogger().info(`过滤后保留 ${feeDataArray.length} 个有费用的代币（过滤前: ${beforeFilter}）`)
   }
 
   // 排序
@@ -470,11 +470,11 @@ function generateLocalFeeData(onlyWithFees = false) {
       'utf-8'
     )
 
-    logger.info('成功生成 localFeeData.json')
-    logger.info('\n=== 统计信息 ===')
-    logger.info(`总条目数: ${feeDataArray.length}`)
-    logger.info(`来自 localTokens.json: ${feeDataMap.size - addedFromTokenList}`)
-    logger.info(`来自 tokenlist.json: ${addedFromTokenList}`)
+    getLogger().info('成功生成 localFeeData.json')
+    getLogger().info('\n=== 统计信息 ===')
+    getLogger().info(`总条目数: ${feeDataArray.length}`)
+    getLogger().info(`来自 localTokens.json: ${feeDataMap.size - addedFromTokenList}`)
+    getLogger().info(`来自 tokenlist.json: ${addedFromTokenList}`)
 
     // 统计有非零费用的代币
     const withFees = feeDataArray.filter(
@@ -484,28 +484,28 @@ function generateLocalFeeData(onlyWithFees = false) {
         return hasSellFee || hasBuyFee
       }
     )
-    logger.info(`有费用设置的代币: ${withFees.length}`)
-    logger.info(`无费用设置的代币: ${feeDataArray.length - withFees.length}`)
+    getLogger().info(`有费用设置的代币: ${withFees.length}`)
+    getLogger().info(`无费用设置的代币: ${feeDataArray.length - withFees.length}`)
 
     // 统计各链的条目数
     const chainStats = {}
     feeDataArray.forEach((fd) => {
       chainStats[fd.chain] = (chainStats[fd.chain] || 0) + 1
     })
-    logger.info('\n各链的条目数:')
+    getLogger().info('\n各链的条目数:')
     Object.entries(chainStats)
       .sort((a, b) => b[1] - a[1])
       .forEach(([chain, count]) => {
-        logger.info(`  ${chain}: ${count}`)
+        getLogger().info(`  ${chain}: ${count}`)
       })
 
-    logger.info(`\n文件已保存到: ${LOCAL_FEEDATA_PATH}`)
-    logger.info('==================\n')
+    getLogger().info(`\n文件已保存到: ${LOCAL_FEEDATA_PATH}`)
+    getLogger().info('==================\n')
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error(`写入 localFeeData.json 失败: ${errorMessage}`)
+    getLogger().error(`写入 localFeeData.json 失败: ${errorMessage}`)
     if (error instanceof Error && error.stack) {
-      logger.debug(`错误堆栈: ${error.stack.split('\n').slice(0, 5).join('\n')}`)
+      getLogger().debug(`错误堆栈: ${error.stack.split('\n').slice(0, 5).join('\n')}`)
     }
     process.exit(1)
   }

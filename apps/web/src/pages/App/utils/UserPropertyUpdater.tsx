@@ -6,7 +6,34 @@ import { useIsDarkMode } from 'theme/components/ThemeToggle'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty } from 'uniswap/src/features/telemetry/user'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { getDevLogger } from 'utilities/src/logger/logger'
 import { Metric, getCLS, getFCP, getFID, getLCP } from 'web-vitals'
+
+function reportWebVitalLocally(metricName: string, delta: number): void {
+  if (process.env.NODE_ENV !== 'development') {
+    return
+  }
+  const payload = {
+    metric: metricName,
+    delta,
+    path: window.location.pathname,
+    href: window.location.href,
+  }
+  // Keep local visibility for debugging and perf tuning in dev (avoid raw console.* — eslint no-console).
+  getDevLogger().debug('UserPropertyUpdater', 'reportWebVitalLocally', '[web-vitals]', payload)
+  if (typeof navigator.sendBeacon === 'function') {
+    const body = new Blob([JSON.stringify(payload)], { type: 'application/json' })
+    navigator.sendBeacon('/__dev/web-vitals', body)
+    return
+  }
+  void fetch('/__dev/web-vitals', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => undefined)
+}
 
 export function UserPropertyUpdater() {
   const isDarkMode = useIsDarkMode()
@@ -24,7 +51,7 @@ export function UserPropertyUpdater() {
     setUserProperty(CustomUserProperties.SCREEN_RESOLUTION_WIDTH, window.screen.width)
     setUserProperty(
       CustomUserProperties.GIT_COMMIT_HASH,
-      process.env.REACT_APP_GIT_COMMIT_HASH ?? 'unknown',
+      readReactAppEnvVar('REACT_APP_GIT_COMMIT_HASH') ?? 'unknown',
     )
 
     // Service Worker analytics
@@ -51,8 +78,10 @@ export function UserPropertyUpdater() {
     sendAnalyticsEvent(SharedEventName.APP_LOADED, pageLoadProperties)
     const sendWebVital =
       (metric: string) =>
-      ({ delta }: Metric) =>
+      ({ delta }: Metric) => {
         sendAnalyticsEvent(SharedEventName.WEB_VITALS, { ...pageLoadProperties, [metric]: delta })
+        reportWebVitalLocally(metric, delta)
+      }
     getCLS(sendWebVital('cumulative_layout_shift'))
     getFCP(sendWebVital('first_contentful_paint_ms'))
     getFID(sendWebVital('first_input_delay_ms'))

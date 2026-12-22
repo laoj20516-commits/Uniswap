@@ -7,7 +7,29 @@ import { ContextMenu } from 'uniswap/src/components/menus/ContextMenuV2.web'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { renderWithProviders } from 'uniswap/src/test/render'
 
+/**
+ * ContextMenu uses Popover.Content with `animation="125ms"` (Tamagui AnimatePresence + RN Animated).
+ * In Jest, TimingAnimation advances via timers / rAF polyfills (see react-native/jest/setup.js).
+ * Those updates complete after the synchronous render `act()`, which triggers
+ * "not wrapped in act(...)" unless we flush pending animation timers inside `act`.
+ */
+function flushPopoverAnimationTimers(): void {
+  act(() => {
+    jest.advanceTimersByTime(300)
+  })
+}
+
 describe('ContextMenu', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ advanceTimers: true })
+  })
+
+  afterEach(() => {
+    act(() => {
+      jest.runOnlyPendingTimers()
+    })
+    jest.useRealTimers()
+  })
   const mockMenuItems: MenuOptionItem[] = [
     {
       label: 'Option 1',
@@ -33,6 +55,7 @@ describe('ContextMenu', () => {
       </ContextMenu>,
     )
 
+    flushPopoverAnimationTimers()
     expect(tree).toMatchSnapshot()
   })
 
@@ -61,6 +84,7 @@ describe('ContextMenu', () => {
           clientY: 150,
         })
       })
+      flushPopoverAnimationTimers()
 
       expect(queryByText('Option 1')).toBeTruthy()
       expect(queryByText('Option 2')).toBeTruthy()
@@ -90,6 +114,7 @@ describe('ContextMenu', () => {
           clientY: 150,
         })
       })
+      flushPopoverAnimationTimers()
       expect(queryByText('Option 1')).toBeTruthy()
       expect(queryByText('Option 2')).toBeTruthy()
     })
@@ -110,6 +135,7 @@ describe('ContextMenu', () => {
       act(() => {
         fireEvent.press(trigger)
       })
+      flushPopoverAnimationTimers()
 
       const menu = queryByRole('menu')
       expect(menu).toBeFalsy()
@@ -127,6 +153,7 @@ describe('ContextMenu', () => {
         </ContextMenu>,
       )
 
+      flushPopoverAnimationTimers()
       const menu = queryByRole('menu')
       expect(menu).toBeFalsy()
     })

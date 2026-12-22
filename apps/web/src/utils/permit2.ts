@@ -10,7 +10,7 @@ import type {
   PermitSubmissionResponse,
   SerializablePermitSingle,
 } from 'types/permit2'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address, Hash, isAddress, PublicClient, WalletClient } from 'viem'
 
 // Re-export types from types/permit2.ts for backward compatibility
@@ -248,8 +248,8 @@ export async function getPermit2Nonce(
     // allowance 返回一个对象，我们提取其中的 nonce 字段
     return BigInt(allowanceData.nonce)
   } catch (error) {
-    logger.debug('permit2', 'getPermit2Nonce', '获取 nonce 失败:', error)
-    logger.debug('permit2', 'getPermit2Nonce', '调用参数:', {
+    getLogger().debug('permit2', 'getPermit2Nonce', '获取 nonce 失败:', error)
+    getLogger().debug('permit2', 'getPermit2Nonce', '调用参数:', {
       permit2Address,
       owner,
       token,
@@ -257,7 +257,7 @@ export async function getPermit2Nonce(
       chainId,
     })
     // 如果失败，返回默认值 0
-    logger.debug('permit2', 'getPermit2Nonce', '使用默认 nonce 值 0')
+    getLogger().debug('permit2', 'getPermit2Nonce', '使用默认 nonce 值 0')
     return 0n
   }
 }
@@ -289,7 +289,7 @@ export async function updatePermit2Nonce(
 
     // 验证 nonce 值是否有效
     if (currentNonce >= nonce) {
-      logger.debug(
+      getLogger().debug(
         'permit2',
         'updatePermit2Nonce',
         '无效的 nonce 值：当前 nonce 已经大于或等于要更新的值',
@@ -320,15 +320,15 @@ export async function updatePermit2Nonce(
       account: owner,
     })
 
-    logger.debug('permit2', 'updatePermit2Nonce', '成功更新 nonce:', {
+    getLogger().debug('permit2', 'updatePermit2Nonce', '成功更新 nonce:', {
       token,
       spender,
       oldNonce: currentNonce.toString(),
       newNonce: nonce.toString(),
     })
   } catch (error) {
-    logger.debug('permit2', 'updatePermit2Nonce', '更新 nonce 失败:', error)
-    logger.debug('permit2', 'updatePermit2Nonce', '调用参数:', {
+    getLogger().debug('permit2', 'updatePermit2Nonce', '更新 nonce 失败:', error)
+    getLogger().debug('permit2', 'updatePermit2Nonce', '调用参数:', {
       permit2Address,
       owner,
       token,
@@ -347,7 +347,7 @@ export async function submitPermitSignature(
   data: PermitSubmissionRequest,
   csrfToken: string,
 ): Promise<PermitSubmissionResponse> {
-  const response = await fetch('/permit2/submit', {
+  const response = await fetch('/api/permit2/submit', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

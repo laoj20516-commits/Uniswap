@@ -1,0 +1,18 @@
+# 与托管 V2 introspection 合并时安全：仅 extend 实体，不重复定义 Query / Factory（避免与 schema-v2.graphql 冲突）。
+# 补齐 Bundle 多链字段、UniswapDayData.tvlUSD、Uni V2 Base 用 UniswapFactory 扩展字段。
+
+extend type UniswapFactory {
+  globalMinuteDataCount: BigInt
+  globalTransferCount: BigInt
+  globalAgentTokenCount: BigInt
+}
+
+extend type Bundle {
+  ethPriceUSD: BigDecimal
+  nativePriceUSD: BigDecimal
+  maticPriceUSD: BigDecimal
+}
+
+extend type UniswapDayData {
+  tvlUSD: BigDecimal
+}

@@ -6,7 +6,7 @@ export function bytesToAddress(input: Bytes): Address {
   const inputAsStr = input.toHexString()
   if (inputAsStr.length != 42) {
     return ADDRESS_ZERO
-  } else return Address.fromString(inputAsStr)
+  } else {return Address.fromString(inputAsStr)}
 }
 
 export function BigDecimalToBigInt(input: BigDecimal): BigInt {

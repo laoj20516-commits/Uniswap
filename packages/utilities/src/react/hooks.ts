@@ -52,16 +52,20 @@ export function useAsyncData<T>(
       const data = await asyncCallback()
       if (isPending) {
         lastCompletedAsyncCallbackRef.current = asyncCallback
+        // Urgent update (same as the error path). Avoid `startTransition` here: transition updates
+        // are deferred and do not flush predictably under RN test renderer / `act`, and loaded data is user-visible.
         setState((prevState) => ({ ...prevState, data, isLoading: false }))
       }
     }
 
     runCallback()
       .catch((error) => {
-        setState((prevState) => ({ ...prevState, error }))
-        if (isPending) {
+        const stillPendingWhenFailed = isPending
+        if (stillPendingWhenFailed) {
           lastCompletedAsyncCallbackRef.current = asyncCallback
-          setState((prevState) => ({ ...prevState, isLoading: false }))
+          setState((prevState) => ({ ...prevState, error, isLoading: false }))
+        } else {
+          setState((prevState) => ({ ...prevState, error }))
         }
       })
       .finally(() => {
@@ -70,7 +74,7 @@ export function useAsyncData<T>(
 
     const handleCancel = onCancelRef.current
 
-    return () => {
+    return (): void => {
       if (!isPending) {
         return
       }
@@ -141,7 +145,7 @@ export function useOnClickOutside<T extends HTMLElement>(
 
     document.addEventListener('mousedown', handleClickOutside)
 
-    return () => {
+    return (): void => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [node, ignoredNodes])

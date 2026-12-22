@@ -1,46 +1,43 @@
-import { ApolloClient, InMemoryCache } from '@apollo/client'
+import { ApolloClient, HttpLink, InMemoryCache, type NormalizedCacheObject } from '@apollo/client'
+import { buildDefaultGraphqlHttpHeaders, isLocalOrRelativeGraphqlHttpUrl } from 'uniswap/src/data/graphqlHttpHeaders'
+import { resolveGraphQLHttpUrl } from './utils/resolveGraphQLHttpUrl'
 
-/** 本地开发默认连本地后端；生产请在 Cloudflare 控制台或 .dev.vars 设置 GRAPHQL_URL_OVERRIDE */
-const DEFAULT_GRAPHQL = 'http://localhost:4000/v1/graphql'
-
-/** 从 env（.dev.vars 或 Cloudflare 控制台）或 process.env 解析 GraphQL 端点 */
-function getGraphQLEndpoint(env?: Record<string, unknown>): string {
-  const fromEnv = env &&
-    (env.GRAPHQL_URL_OVERRIDE ?? env.REACT_APP_AWS_API_ENDPOINT ?? env.REACT_APP_UNISWAP_BASE_API_URL)
-  if (typeof fromEnv === 'string') return fromEnv
-  try {
-    if (typeof process !== 'undefined' && process.env) {
-      const v =
-        process.env.GRAPHQL_URL_OVERRIDE ||
-        process.env.REACT_APP_AWS_API_ENDPOINT ||
-        process.env.REACT_APP_UNISWAP_BASE_API_URL
-      if (v) return v
-    }
-  } catch {
-    /* process 未定义时忽略 */
-  }
-  return DEFAULT_GRAPHQL
-}
+const clientsByResolvedUri = new Map<string, ApolloClient<NormalizedCacheObject>>()
 
 /**
- * Create Apollo Client with optional origin and env (from PagesFunction context)
+ * Worker 内 Apollo Client：GraphQL 地址与 {@link resolveGraphQLHttpUrl} / 诊断接口完全一致（含 `GRAPHQL_URL_OVERRIDE`）。
+ * 按解析后的 URI 缓存实例，避免同冷启动重复建链。
+ *
+ * @param origin 页面请求的 origin（`getToken` / `getPool` 可从 `new URL(url).origin` 传入）；相对路径 env 时必须提供。
  */
-export function createApolloClient(origin?: string, env?: Record<string, unknown>) {
-  return new ApolloClient({
-    connectToDevTools: false,
-    uri: getGraphQLEndpoint(env),
-    headers: {
-      'Content-Type': 'application/json',
-      ...(origin && { Origin: origin }),
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.5735.110 Safari/537.36',
-    },
-    cache: new InMemoryCache(),
-    defaultOptions: {
-      watchQuery: {
-        fetchPolicy: 'cache-first',
-      },
-    },
-  })
-}
+export function getFunctionsApolloClient(origin?: string): ApolloClient<NormalizedCacheObject> {
+  const uri = resolveGraphQLHttpUrl(origin)
+  if (!uri) {
+    throw new Error(
+      'Cannot resolve GraphQL URL: set GRAPHQL_URL_OVERRIDE or an absolute REACT_APP_GRAPHQL_URL, or pass `origin` when using a relative GraphQL path.',
+    )
+  }
 
+  let client = clientsByResolvedUri.get(uri)
+  if (!client) {
+    const addSsrOrigin = !isLocalOrRelativeGraphqlHttpUrl(uri)
+    client = new ApolloClient<NormalizedCacheObject>({
+      connectToDevTools: false,
+      link: new HttpLink({
+        uri,
+        headers: buildDefaultGraphqlHttpHeaders({
+          graphqlHttpUrl: uri,
+          addSsrOrigin,
+        }),
+      }),
+      cache: new InMemoryCache(),
+      defaultOptions: {
+        watchQuery: {
+          fetchPolicy: 'cache-first',
+        },
+      },
+    })
+    clientsByResolvedUri.set(uri, client)
+  }
+  return client
+}

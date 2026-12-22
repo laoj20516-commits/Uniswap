@@ -1980,7 +1980,7 @@
   "tdp.nameNotFound": "Numele nu a fost găsit",
   "tdp.noInfoAvailable": "Nu există informații despre simboluri disponibile",
   "tdp.noTestnetSupportDescription": "Unele rețele de testare nu acceptă schimbarea, trimiterea sau cumpărarea de jetoane.",
-  "tdp.stats.unsupportedChainDescription": "Statisticile și graficele pentru token pentru {{chain}} sunt disponibile pe {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Statisticile și graficele pentru token pentru {{chain}} sunt disponibile pe <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Simbolul nu a fost găsit",
   "testnet.modal.swapDeepLink.description.toProdMode": "Această acțiune necesită dezactivarea modului testnet. Modul Testnet poate fi reactivat oricând din setări.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Această acțiune necesită activarea modului testnet. Tokenurile de pe rețelele de testare nu au nicio valoare reală. Modul Testnet poate fi dezactivat oricând din setări.",

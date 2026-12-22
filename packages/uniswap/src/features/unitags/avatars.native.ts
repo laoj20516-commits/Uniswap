@@ -3,7 +3,7 @@ import { Address } from 'viem'
 import { getUnitagAvatarUploadUrl, updateUnitagMetadata } from 'uniswap/src/data/apiClients/unitagsApi/UnitagsApiClient'
 import { SignMessageFunc } from 'uniswap/src/data/utils'
 import { UnitagAvatarUploadCredentials, UnitagGetAvatarUploadUrlResponse } from 'uniswap/src/features/unitags/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function isLocalFileUri(imageUri: string): boolean {
   const localFilePatterns = [
@@ -62,10 +62,10 @@ export async function uploadFileToS3(
       throw new Error(`HTTP error! status: ${postResponse.status}`)
     }
 
-    logger.debug('unitags/utils.ts', 'uploadFileToS3', 'Avatar uploaded to S3 successfully')
+    getLogger().debug('unitags/utils.ts', 'uploadFileToS3', 'Avatar uploaded to S3 successfully')
     return { success: true }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'unitags/utils.ts', function: 'uploadFileToS3' },
     })
     return { success: false }
@@ -126,7 +126,7 @@ export async function uploadAndUpdateAvatarAfterClaim({
     })
     return { success: true }
   } catch (e) {
-    logger.error(e, {
+    getLogger().error(e, {
       tags: { file: 'unitags/utils.ts', function: 'uploadAndUpdateAvatarAfterClaim' },
     })
     return { success: false }

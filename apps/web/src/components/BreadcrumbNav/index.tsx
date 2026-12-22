@@ -109,7 +109,7 @@ export const CurrentPageBreadcrumb = ({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <PageTitleText>{currency ? tokenSymbolName : poolName}</PageTitleText>{' '}
+      <PageTitleText>{currency ? tokenSymbolName : poolName}</PageTitleText>
       {(!currency || (currency && !isNative)) && (
         <TokenAddressHoverContainer
           data-testid="breadcrumb-token-address"
@@ -123,7 +123,9 @@ export const CurrentPageBreadcrumb = ({
             text={t('common.copied')}
             disabled
           >
-            {shortenAddress(address)}
+            <Text color="$neutral2" fontSize={14} fontWeight="500">
+              {shortenAddress(address)}
+            </Text>
           </MouseoverTooltip>
           {shouldShowActions &&
             (isCopied ? (

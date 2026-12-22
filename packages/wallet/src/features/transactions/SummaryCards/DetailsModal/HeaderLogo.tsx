@@ -12,22 +12,17 @@ import {
 import {
   ApproveTransactionInfo,
   BridgeTransactionInfo,
-  LiquidityTransactionInfo,
   NFTApproveTransactionInfo,
   NFTMintTransactionInfo,
   NFTTradeTransactionInfo,
   OffRampSaleInfo,
   OnRampPurchaseInfo,
   OnRampTransferInfo,
-  Permit2ApproveTransactionInfo,
   ReceiveTokenTransactionInfo,
-  SendCallsTransactionInfo,
   SendTokenTransactionInfo,
   TransactionDetails,
   TransactionTypeInfo,
-  UnknownTransactionInfo,
   WCConfirmInfo,
-  WebOnlyTransactionInfo,
   WrapTransactionInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'

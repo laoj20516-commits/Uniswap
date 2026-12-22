@@ -19,7 +19,8 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { UnitagScreens } from 'uniswap/src/types/screens/mobile'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
+import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { useAccountListData } from 'wallet/src/features/accounts/useAccountListData'
 import { useAccounts } from 'wallet/src/features/wallet/hooks'
@@ -240,4 +241,4 @@ const NotificationsBadgeContainer = ({
 }: {
   children: React.ReactNode
   address: string
-}): JSX.Element => <NotificationBadge address={address}>{children}</NotificationBadge>
+}): JSX.Element => <NotificationBadge address={address as Address}>{children}</NotificationBadge>

@@ -14,8 +14,12 @@ type PreloadedMobileStateOptions = {
   account: Account | undefined
 }
 
-export const preloadedMobileState = createFixture<PreloadedState<MobileState>, PreloadedMobileStateOptions>({
+const buildPreloadedMobileState = createFixture<PreloadedState<MobileState>, PreloadedMobileStateOptions>({
   account: undefined,
-})(({ account }) => ({
-  ...preloadedWalletPackageState({ account }),
-}))
+})(({ account }): PreloadedState<MobileState> => preloadedWalletPackageState({ account }) as PreloadedState<MobileState>)
+
+export function preloadedMobileState(
+  options?: Partial<PreloadedState<MobileState> & PreloadedMobileStateOptions>,
+): PreloadedState<MobileState> {
+  return options ? buildPreloadedMobileState(options) : buildPreloadedMobileState()
+}

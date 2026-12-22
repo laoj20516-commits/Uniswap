@@ -1,7 +1,7 @@
 import type { TypedDataDomain, TypedDataField } from '@ethersproject/abstract-signer'
 import { _TypedDataEncoder } from '@ethersproject/hash'
 import type { JsonRpcProvider, JsonRpcSigner } from '@ethersproject/providers'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { WalletType, getWalletMeta } from 'utils/walletMeta'
 
 // These are WalletConnect peers which do not implement eth_signTypedData_v4, but *do* implement eth_signTypedData.
@@ -62,7 +62,7 @@ export async function signTypedData(
         error.message.match(/TrustWalletConnect.WCError error 1/) ||
         error.message.match(/Missing or invalid/))
     ) {
-      logger.warn(
+      getLogger().warn(
         'signing',
         'signTypedData',
         'signTypedData: wallet does not implement EIP-712, falling back to eth_sign',

@@ -30,7 +30,7 @@ export function SearchTokenItem({ token, searchContext }: SearchTokenItemProps):
   const dispatch = useDispatch()
   const tokenDetailsNavigation = useTokenDetailsNavigation()
 
-  const { chainId, address, name, symbol, logoUrl, safetyInfo, feeData } = token
+  const { chainId, address, name, symbol, logoUrl } = token
   const currencyId = address ? buildCurrencyId(chainId, address) : buildNativeCurrencyId(chainId as UniverseChainId)
   const currencyInfo = useCurrencyInfo(currencyId)
   const severity = getTokenWarningSeverity(currencyInfo)
@@ -54,16 +54,7 @@ export function SearchTokenItem({ token, searchContext }: SearchTokenItemProps):
     }
     dispatch(
       addToSearchHistory({
-        searchResult: {
-          type: SearchResultType.Token,
-          chainId,
-          address,
-          name,
-          symbol,
-          logoUrl,
-          safetyInfo,
-          feeData,
-        },
+        searchResult: { type: SearchResultType.Token, chainId, address },
       }),
     )
   }

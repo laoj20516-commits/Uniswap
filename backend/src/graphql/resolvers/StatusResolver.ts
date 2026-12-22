@@ -19,8 +19,8 @@ export const StatusResolvers = {
      * Resolve Status.success field
      * Schema: success: Boolean! (required)
      */
-    success: (parent: Maybe<ResolversParentTypes['Status']>, args: unknown, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): ResolversParentTypes['Status']['success'] => {
-      if (!parent || !info) return false
+    success: (parent: Maybe<ResolversParentTypes['Status']>, _args: unknown, _graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): ResolversParentTypes['Status']['success'] => {
+      if (!parent || !info) {return false}
       const fields = extractFieldsFromInfo(info)
       return fields.some(f => f.path.includes('success'))
     },

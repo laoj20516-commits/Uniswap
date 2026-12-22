@@ -1,9 +1,9 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { CurrencyAmount, Token, ChainId as UniswapSDKChainId } from '@laotl5342/sdk-core'
+import { CurrencyAmount, Token, ChainId as UniswapSDKChainId } from '@uniswap/sdk-core'
 import type { ImageSourcePropType } from 'react-native'
 import { Chain as BackendChainId } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { ElementNameType } from 'uniswap/src/features/telemetry/events'
-import { Chain as WagmiChain } from 'wagmi/chains'
+import type { ElementNameType } from 'uniswap/src/features/telemetry/constants/trace'
+import type { Chain as WagmiChain } from 'wagmi/chains'
 
 export function isUniverseChainId(chainId?: number | UniverseChainId | null): chainId is UniverseChainId {
   return !!chainId && ALL_CHAIN_IDS.includes(chainId as UniverseChainId)
@@ -156,4 +156,6 @@ export interface UniverseChainInfo extends WagmiChain {
     decimals: number // 18,
     address: string // '0xb4fbf271143f4fbf7b91a5ded31805e42b2208d6'
   }
+  /** Uniswap Fee-on-transfer detector; omit on chains where not deployed (e.g. Solana). */
+  readonly feeOnTransferDetectorAddress?: string
 }

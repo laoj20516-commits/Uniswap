@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "No s'ha trobat el nom",
   "tdp.noInfoAvailable": "No hi ha informació de testimoni disponible",
   "tdp.noTestnetSupportDescription": "Algunes xarxes de prova no admeten l'intercanvi, l'enviament o la compra de fitxes.",
-  "tdp.stats.unsupportedChainDescription": "Les estadístiques i els gràfics de testimonis per a {{chain}} estan disponibles a {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Les estadístiques i els gràfics de testimonis per a {{chain}} estan disponibles a <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "No s'ha trobat el símbol",
   "testnet.modal.swapDeepLink.description.toProdMode": "Aquesta acció requereix que el mode testnet estigui desactivat. El mode Testnet es pot tornar a activar en qualsevol moment dins de la configuració.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Aquesta acció requereix que el mode testnet estigui habilitat. Els testimonis de les xarxes de prova no tenen cap valor real. El mode Testnet es pot desactivar en qualsevol moment dins de la configuració.",

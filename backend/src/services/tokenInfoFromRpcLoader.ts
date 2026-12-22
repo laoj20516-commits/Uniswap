@@ -12,7 +12,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { parseSafe } from '../types/scalars.js'
 import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
 
@@ -31,11 +31,11 @@ function getTokenInfoFromRpcFilePath(): string | null {
 }
 
 function loadMap(): Record<string, TokenInfoFromRpc> {
-  if (cachedMap) return cachedMap
+  if (cachedMap) {return cachedMap}
   const filePath = getTokenInfoFromRpcFilePath()
   if (!filePath) {
     cachedMap = {}
-    logger.debug('tokenInfoFromRpcLoader: tokenInfoFromRpc.json not found, getTokenInfo will use chainified list / RPC')
+    getLogger().debug('tokenInfoFromRpcLoader: tokenInfoFromRpc.json not found, getTokenInfo will use chainified list / RPC')
     return cachedMap
   }
   try {
@@ -43,10 +43,10 @@ function loadMap(): Record<string, TokenInfoFromRpc> {
     const parsed = parseSafe(raw)
     cachedMap = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, TokenInfoFromRpc>) : {}
     const count = Object.keys(cachedMap).length
-    logger.info(`tokenInfoFromRpcLoader: loaded server/src/web/tokenInfoFromRpc.json (${count} tokens), getTokenInfo will use it first`)
+    getLogger().info(`tokenInfoFromRpcLoader: loaded server/src/web/tokenInfoFromRpc.json (${count} tokens), getTokenInfo will use it first`)
   } catch (e) {
     cachedMap = {}
-    logger.warn('tokenInfoFromRpcLoader: failed to load tokenInfoFromRpc.json', { path: filePath, error: e instanceof Error ? e.message : String(e) })
+    getLogger().warn('tokenInfoFromRpcLoader: failed to load tokenInfoFromRpc.json', { path: filePath, error: e instanceof Error ? e.message : String(e) })
   }
   return cachedMap
 }
@@ -62,7 +62,7 @@ export function getTokenInfoFromRpcFile(
   chainId: number,
   address: string
 ): TokenInfoFromRpc | null {
-  if (!address || !/^0x[a-f0-9]{40}$/i.test(address)) return null
+  if (!address || !/^0x[a-f0-9]{40}$/i.test(address)) {return null}
   const map = loadMap()
   const key = toKey(chainId, address)
   const entry = map[key]

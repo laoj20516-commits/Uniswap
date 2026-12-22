@@ -1,18 +1,22 @@
-import { registerInterFont } from './fontRegistration.js';
+import { ensureInterRegisteredForCanvas } from './fontRegistration.js'
 
-// 注册字体
-registerInterFont();
+let prepared = false
+function prepareCanvasFonts(): void {
+  if (prepared) {return}
+  prepared = true
+  ensureInterRegisteredForCanvas()
+}
 
-// 获取字体名称，Windows 系统使用系统字体
+/** 供 node-canvas 绘制（api/image 等）；首次调用时尝试注册 Inter TTF */
 export const getFontFamily = (size: string, weight: string = '') => {
-  const isWindows = process.platform === 'win32';
-  const fontName = isWindows ? 'Arial' : 'Inter';
-  return `${weight} ${size} ${fontName}, sans-serif`.trim();
-};
+  prepareCanvasFonts()
+  const isWindows = process.platform === 'win32'
+  const fontName = isWindows ? 'Arial' : 'Inter'
+  return `${weight} ${size} ${fontName}, sans-serif`.trim()
+}
 
-// 预定义的字体样式
 export const fonts = {
   heading: (size: string) => getFontFamily(size, 'bold'),
   body: (size: string) => getFontFamily(size),
   caption: (size: string) => getFontFamily(size),
-}; 
+}

@@ -15,7 +15,7 @@ import { RightArrow } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { ExtensionOnboardingFlow } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 
 export function Complete({
@@ -71,7 +71,7 @@ export function Complete({
       const { tabId, windowId } = await getCurrentTabAndWindowId()
       await openSidePanel(tabId, windowId)
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'onboarding/Complete.tsx', function: 'handleOpenSidebar' },
       })
     }

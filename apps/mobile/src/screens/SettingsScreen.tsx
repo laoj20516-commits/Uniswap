@@ -175,7 +175,7 @@ export function SettingsScreen(): JSX.Element {
 
   const sections: SettingsSection[] = useMemo((): SettingsSection[] => {
     const svgProps: IconProps = {
-      color: colors.neutral2.get(),
+      color: colors.neutral2!.get(),
       size: iconSizes.icon24,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
@@ -286,34 +286,36 @@ export function SettingsScreen(): JSX.Element {
                 },
               ]
             : []),
-          {
-            screen: MobileScreens.SettingsViewSeedPhrase,
-            text: t('settings.setting.recoveryPhrase.title'),
-            icon: <FileListLock {...iconProps} />,
-            screenProps: { address: signerAccount?.address ?? '', walletNeedsRestore },
-            isHidden: noSignerAccountImported,
-          },
-          {
-            screen: walletNeedsRestore
-              ? MobileScreens.OnboardingStack
-              : hasCloudBackup
-                ? MobileScreens.SettingsCloudBackupStatus
-                : MobileScreens.SettingsCloudBackupPasswordCreate,
-            screenProps: walletNeedsRestore
-              ? {
-                  screen: OnboardingScreens.RestoreCloudBackupLoading,
-                  params: {
-                    entryPoint: OnboardingEntryPoint.Sidebar,
-                    importType: ImportType.Restore,
-                  },
-                }
-              : { address: signerAccount?.address ?? '' },
-            text: t('settings.setting.backup.selected', {
-              cloudProviderName: getCloudProviderName(),
-            }),
-            icon: <Cloud color="$neutral2" size="$icon.24" />,
-            isHidden: noSignerAccountImported,
-          },
+          ...(signerAccount
+            ? [
+                {
+                  screen: MobileScreens.SettingsViewSeedPhrase,
+                  text: t('settings.setting.recoveryPhrase.title'),
+                  icon: <FileListLock {...iconProps} />,
+                  screenProps: { address: signerAccount.address, walletNeedsRestore },
+                } as SettingsSectionItem,
+                {
+                  screen: walletNeedsRestore
+                    ? MobileScreens.OnboardingStack
+                    : hasCloudBackup
+                      ? MobileScreens.SettingsCloudBackupStatus
+                      : MobileScreens.SettingsCloudBackupPasswordCreate,
+                  screenProps: walletNeedsRestore
+                    ? {
+                        screen: OnboardingScreens.RestoreCloudBackupLoading,
+                        params: {
+                          entryPoint: OnboardingEntryPoint.Sidebar,
+                          importType: ImportType.Restore,
+                        },
+                      }
+                    : { address: signerAccount.address },
+                  text: t('settings.setting.backup.selected', {
+                    cloudProviderName: getCloudProviderName(),
+                  }),
+                  icon: <Cloud color="$neutral2" size="$icon.24" />,
+                } as SettingsSectionItem,
+              ]
+            : []),
           {
             navigationModal: ModalName.PasskeyManagement,
             isHidden: !hasPasskeyBackup,

@@ -7,6 +7,7 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * Search Tokens Configuration
@@ -74,29 +75,27 @@ export function loadSearchTokensConfig(): SearchTokensConfig {
     defaultPage: process.env.SEARCH_TOKENS_DEFAULT_PAGE
       ? parseInt(process.env.SEARCH_TOKENS_DEFAULT_PAGE, 10)
       : DEFAULT_SEARCH_TOKENS_CONFIG.defaultPage,
-    enableCache: process.env.SEARCH_TOKENS_ENABLE_CACHE !== undefined
-      ? process.env.SEARCH_TOKENS_ENABLE_CACHE !== 'false'
-      : DEFAULT_SEARCH_TOKENS_CONFIG.enableCache,
+    enableCache: parseServiceEnvBool('SEARCH_TOKENS_ENABLE_CACHE', DEFAULT_SEARCH_TOKENS_CONFIG.enableCache),
     cacheTTL: process.env.SEARCH_TOKENS_CACHE_TTL
       ? parseInt(process.env.SEARCH_TOKENS_CACHE_TTL, 10)
       : CACHE_TTL.SEARCH_TOKENS,
-    enableValidation: process.env.SEARCH_TOKENS_ENABLE_VALIDATION !== undefined
-      ? process.env.SEARCH_TOKENS_ENABLE_VALIDATION !== 'false'
-      : DEFAULT_SEARCH_TOKENS_CONFIG.enableValidation,
-    enableDetailedLogging: process.env.SEARCH_TOKENS_ENABLE_DETAILED_LOGGING === 'true',
-    filterTestnets: process.env.SEARCH_TOKENS_FILTER_TESTNETS !== undefined
-      ? process.env.SEARCH_TOKENS_FILTER_TESTNETS !== 'false'
-      : DEFAULT_SEARCH_TOKENS_CONFIG.filterTestnets,
+    enableValidation: parseServiceEnvBool('SEARCH_TOKENS_ENABLE_VALIDATION', DEFAULT_SEARCH_TOKENS_CONFIG.enableValidation),
+    enableDetailedLogging: parseServiceEnvBool(
+      'SEARCH_TOKENS_ENABLE_DETAILED_LOGGING',
+      DEFAULT_SEARCH_TOKENS_CONFIG.enableDetailedLogging
+    ),
+    filterTestnets: parseServiceEnvBool('SEARCH_TOKENS_FILTER_TESTNETS', DEFAULT_SEARCH_TOKENS_CONFIG.filterTestnets),
     minSearchQueryLength: process.env.SEARCH_TOKENS_MIN_QUERY_LENGTH
       ? parseInt(process.env.SEARCH_TOKENS_MIN_QUERY_LENGTH, 10)
       : DEFAULT_SEARCH_TOKENS_CONFIG.minSearchQueryLength,
     maxSearchQueryLength: process.env.SEARCH_TOKENS_MAX_QUERY_LENGTH
       ? parseInt(process.env.SEARCH_TOKENS_MAX_QUERY_LENGTH, 10)
       : DEFAULT_SEARCH_TOKENS_CONFIG.maxSearchQueryLength,
-    enableFuzzyMatching: process.env.SEARCH_TOKENS_ENABLE_FUZZY_MATCHING === 'true',
-    sortByRelevance: process.env.SEARCH_TOKENS_SORT_BY_RELEVANCE !== undefined
-      ? process.env.SEARCH_TOKENS_SORT_BY_RELEVANCE !== 'false'
-      : DEFAULT_SEARCH_TOKENS_CONFIG.sortByRelevance,
+    enableFuzzyMatching: parseServiceEnvBool(
+      'SEARCH_TOKENS_ENABLE_FUZZY_MATCHING',
+      DEFAULT_SEARCH_TOKENS_CONFIG.enableFuzzyMatching
+    ),
+    sortByRelevance: parseServiceEnvBool('SEARCH_TOKENS_SORT_BY_RELEVANCE', DEFAULT_SEARCH_TOKENS_CONFIG.sortByRelevance),
     maxResults: process.env.SEARCH_TOKENS_MAX_RESULTS
       ? parseInt(process.env.SEARCH_TOKENS_MAX_RESULTS, 10)
       : DEFAULT_SEARCH_TOKENS_CONFIG.maxResults,

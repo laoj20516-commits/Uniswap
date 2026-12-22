@@ -1,11 +1,9 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextInput } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { RecipientScanModal } from 'src/components/RecipientSelect/RecipientScanModal'
 import { Flex, Loader, Text, TouchableArea } from 'ui/src'
 import { Scan } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
@@ -48,7 +46,7 @@ function _RecipientSelect({
   const [showQRScanner, setShowQRScanner] = useState(false)
   const [checkSpeedBumps, setCheckSpeedBumps] = useState(false)
   const [selectedRecipient, setSelectedRecipient] = useState(recipient)
-  const { sections, loading } = useFilteredRecipientSections(pattern)
+  const { sections, loading } = useFilteredRecipientSections(pattern, undefined, chainId)
 
   useEffect(() => {
     if (focusInput) {
@@ -83,7 +81,7 @@ function _RecipientSelect({
 
   return (
     <>
-      <AnimatedFlex entering={FadeIn} exiting={FadeOut} flex={1} gap="$spacing16" mt="$spacing12">
+      <Flex animation="fast" animateEnterExit="fadeInOut" fill gap="$spacing16" mt="$spacing12">
         {!renderedInModal && (
           <Flex row>
             <Text testID={TestID.SendModalHeaderLabel} variant="subheading1">
@@ -113,7 +111,7 @@ function _RecipientSelect({
         ) : (
           <RecipientList renderedInModal={renderedInModal} sections={sections} onPress={onSelect} />
         )}
-      </AnimatedFlex>
+      </Flex>
       {showQRScanner && <RecipientScanModal onClose={onCloseQRScanner} onSelectRecipient={onSelect} />}
       <RecipientSelectSpeedBumps
         chainId={chainId}

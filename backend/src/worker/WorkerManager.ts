@@ -1,4 +1,4 @@
-import { logger } from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 // @ts-ignore
 import DashboardWorker from '../worker/dashboard.js';
 // @ts-ignore
@@ -31,7 +31,7 @@ export class WorkerManager {
 
   async initialize(): Promise<void> {
     try {
-      logger.info('Initializing worker manager...');
+      getLogger().info('Initializing worker manager...');
 
       // 启动监控面板
       await this.startDashboard();
@@ -42,9 +42,9 @@ export class WorkerManager {
       // 启动调度器
       await this.startScheduler();
 
-      logger.info('All workers initialized successfully');
+      getLogger().info('All workers initialized successfully');
     } catch (error) {
-      logger.error('Failed to initialize worker manager:', error);
+      getLogger().error('Failed to initialize worker manager:', error);
       throw error;
     }
   }
@@ -52,11 +52,11 @@ export class WorkerManager {
   async startDashboard(): Promise<void> {
     try {
       if (this.workers.has('dashboard')) {
-        logger.warn('Dashboard worker already running');
+        getLogger().warn('Dashboard worker already running');
         return;
       }
 
-      logger.info('Starting dashboard worker...');
+      getLogger().info('Starting dashboard worker...');
       const dashboard = new DashboardWorker();
       this.workers.set('dashboard', dashboard);
       this.status.set('dashboard', {
@@ -65,9 +65,9 @@ export class WorkerManager {
         startTime: new Date()
       });
 
-      logger.info('Dashboard worker started successfully');
+      getLogger().info('Dashboard worker started successfully');
     } catch (error) {
-      logger.error('Failed to start dashboard worker:', error);
+      getLogger().error('Failed to start dashboard worker:', error);
       this.status.set('dashboard', {
         name: 'Dashboard',
         status: 'error',
@@ -80,11 +80,11 @@ export class WorkerManager {
   async startMonitor(): Promise<void> {
     try {
       if (this.workers.has('monitor')) {
-        logger.warn('Monitor worker already running');
+        getLogger().warn('Monitor worker already running');
         return;
       }
 
-      logger.info('Starting monitor worker...');
+      getLogger().info('Starting monitor worker...');
       const monitor = new MonitorWorker();
       this.workers.set('monitor', monitor);
       this.status.set('monitor', {
@@ -93,9 +93,9 @@ export class WorkerManager {
         startTime: new Date()
       });
 
-      logger.info('Monitor worker started successfully');
+      getLogger().info('Monitor worker started successfully');
     } catch (error) {
-      logger.error('Failed to start monitor worker:', error);
+      getLogger().error('Failed to start monitor worker:', error);
       this.status.set('monitor', {
         name: 'Monitor',
         status: 'error',
@@ -108,11 +108,11 @@ export class WorkerManager {
   async startScheduler(): Promise<void> {
     try {
       if (this.workers.has('scheduler')) {
-        logger.warn('Scheduler worker already running');
+        getLogger().warn('Scheduler worker already running');
         return;
       }
 
-      logger.info('Starting scheduler worker...');
+      getLogger().info('Starting scheduler worker...');
       const scheduler = new SchedulerWorker();
       this.workers.set('scheduler', scheduler);
       this.status.set('scheduler', {
@@ -121,9 +121,9 @@ export class WorkerManager {
         startTime: new Date()
       });
 
-      logger.info('Scheduler worker started successfully');
+      getLogger().info('Scheduler worker started successfully');
     } catch (error) {
-      logger.error('Failed to start scheduler worker:', error);
+      getLogger().error('Failed to start scheduler worker:', error);
       this.status.set('scheduler', {
         name: 'Scheduler',
         status: 'error',
@@ -137,11 +137,11 @@ export class WorkerManager {
     try {
       const worker = this.workers.get(workerName);
       if (!worker) {
-        logger.warn(`Worker ${workerName} not found`);
+        getLogger().warn(`Worker ${workerName} not found`);
         return;
       }
 
-      logger.info(`Stopping ${workerName} worker...`);
+      getLogger().info(`Stopping ${workerName} worker...`);
       
       if (worker.shutdown) {
         await worker.shutdown();
@@ -157,9 +157,9 @@ export class WorkerManager {
         status: 'stopped'
       });
 
-      logger.info(`${workerName} worker stopped successfully`);
+      getLogger().info(`${workerName} worker stopped successfully`);
     } catch (error) {
-      logger.error(`Failed to stop ${workerName} worker:`, error);
+      getLogger().error(`Failed to stop ${workerName} worker:`, error);
       this.status.set(workerName, {
         name: this.status.get(workerName)?.name || workerName,
         status: 'error',
@@ -170,7 +170,7 @@ export class WorkerManager {
 
   async restartWorker(workerName: string): Promise<void> {
     try {
-      logger.info(`Restarting ${workerName} worker...`);
+      getLogger().info(`Restarting ${workerName} worker...`);
       
       await this.stopWorker(workerName);
       await new Promise(resolve => setTimeout(resolve, 1000)); // 等待1秒
@@ -189,9 +189,9 @@ export class WorkerManager {
           throw new Error(`Unknown worker: ${workerName}`);
       }
 
-      logger.info(`${workerName} worker restarted successfully`);
+      getLogger().info(`${workerName} worker restarted successfully`);
     } catch (error) {
-      logger.error(`Failed to restart ${workerName} worker:`, error);
+      getLogger().error(`Failed to restart ${workerName} worker:`, error);
       throw error;
     }
   }
@@ -218,7 +218,7 @@ export class WorkerManager {
       }
       return null;
     } catch (error) {
-      logger.error(`Failed to get stats for ${workerName}:`, error);
+      getLogger().error(`Failed to get stats for ${workerName}:`, error);
       return null;
     }
   }
@@ -232,7 +232,7 @@ export class WorkerManager {
           stats[name] = worker.getStats();
         }
       } catch (error) {
-        logger.error(`Failed to get stats for ${name}:`, error);
+        getLogger().error(`Failed to get stats for ${name}:`, error);
         stats[name] = { error: 'Failed to get stats' };
       }
     }
@@ -253,12 +253,12 @@ export class WorkerManager {
 
   async shutdown(): Promise<void> {
     if (this.isShuttingDown) {
-      logger.warn('Worker manager already shutting down');
+      getLogger().warn('Worker manager already shutting down');
       return;
     }
 
     this.isShuttingDown = true;
-    logger.info('Shutting down worker manager...');
+    getLogger().info('Shutting down worker manager...');
 
     const shutdownPromises: Promise<void>[] = [];
 
@@ -266,7 +266,7 @@ export class WorkerManager {
     for (const [name, worker] of this.workers) {
       shutdownPromises.push(
         this.stopWorker(name).catch(error => {
-          logger.error(`Error stopping ${name} worker:`, error);
+          getLogger().error(`Error stopping ${name} worker:`, error);
           return undefined;
         }) as Promise<void>
       );
@@ -277,7 +277,7 @@ export class WorkerManager {
 
     this.workers.clear();
     this.isShuttingDown = false;
-    logger.info('Worker manager shutdown completed');
+    getLogger().info('Worker manager shutdown completed');
   }
 
   // 健康检查

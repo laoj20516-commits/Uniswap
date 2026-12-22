@@ -37,7 +37,7 @@ export function InfoModal({
   const colors = useSporeColors()
 
   return (
-    <Modal backgroundColor={colors.surface1.val} isModalOpen={isOpen} name={name} onClose={onDismiss}>
+    <Modal backgroundColor={colors.surface1!.val} isModalOpen={isOpen} name={name} onClose={onDismiss}>
       {showCloseButton && (
         <TouchableArea
           p="$spacing16"

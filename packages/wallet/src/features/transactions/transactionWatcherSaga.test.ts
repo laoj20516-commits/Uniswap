@@ -1,9 +1,10 @@
 import { faker } from '@faker-js/faker'
 import { providers } from 'ethers'
+import { call, delay } from 'redux-saga/effects'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
-import { call, delay } from 'redux-saga/effects'
 import { PollingInterval } from 'uniswap/src/constants/misc'
+import { SwapStatus } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import {
@@ -15,7 +16,6 @@ import {
   updateTransaction,
 } from 'uniswap/src/features/transactions/slice'
 import { TransactionDetails, TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { SwapStatus } from 'uniswap/src/data/tradingApi/__generated__'
 import {
   approveTransactionInfo,
   fiatPurchaseTransactionInfo,
@@ -40,6 +40,24 @@ import {
 import { getProvider, getProviderManager } from 'wallet/src/features/wallet/context'
 import { selectActiveAccountAddress } from 'wallet/src/features/wallet/selectors'
 import { getTxProvidersMocks } from 'wallet/src/test/mocks'
+import {
+  DEFAULT_EXPECT_SAGA_TIMEOUT_MS,
+  finishExpectSaga as finishExpectSagaBase,
+  finishExpectSagaSilent as finishExpectSagaSilentBase,
+  finishExpectSagaSilentNonTerminating,
+  TRANSACTION_WATCHER_EXPECT_SAGA_TIMEOUT_MS,
+} from 'wallet/src/test/expectSagaTest'
+
+/** Default long bound for mocked `sleep(1000)` etc. */
+const finishExpectSagaSilent = (
+  chain: Parameters<typeof finishExpectSagaSilentBase>[0],
+  timeoutMs: number = TRANSACTION_WATCHER_EXPECT_SAGA_TIMEOUT_MS,
+): ReturnType<typeof finishExpectSagaSilentBase> => finishExpectSagaSilentBase(chain, timeoutMs)
+
+const finishExpectSaga = (
+  chain: Parameters<typeof finishExpectSagaBase>[0],
+  timeoutMs: number = TRANSACTION_WATCHER_EXPECT_SAGA_TIMEOUT_MS,
+): ReturnType<typeof finishExpectSagaBase> => finishExpectSagaBase(chain, timeoutMs)
 
 const {
   ethersTxReceipt,
@@ -64,37 +82,39 @@ describe(transactionWatcher, () => {
     const hash1 = faker.datatype.uuid()
     const hash2 = faker.datatype.uuid()
 
-    return expectSaga(transactionWatcher, { apolloClient: mockApolloClient })
-      .withState({
-        transactions: {
-          byChainId: {
-            [UniverseChainId.Mainnet]: {
-              '0': approveTxDetailsPending,
+    return finishExpectSagaSilentNonTerminating(
+      expectSaga(transactionWatcher, { apolloClient: mockApolloClient })
+        .withState({
+          transactions: {
+            byChainId: {
+              [UniverseChainId.Mainnet]: {
+                '0': approveTxDetailsPending,
+              },
             },
           },
-        },
-        wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
-        userSettings: { isTestnetModeEnabled: false },
-      })
-      .provide([
-        [call(getProvider, UniverseChainId.Mainnet), mockProvider],
-        [call(getProviderManager), mockProviderManager],
-      ])
-      .fork(watchTransaction, {
-        transaction: approveTxDetailsPending,
-        apolloClient: mockApolloClient,
-      })
-      .dispatch(addTransaction({ ...approveTxDetailsPending, hash: hash1 }))
-      .fork(watchTransaction, {
-        transaction: { ...approveTxDetailsPending, hash: hash1 },
-        apolloClient: mockApolloClient,
-      })
-      .dispatch(updateTransaction({ ...approveTxDetailsPending, hash: hash2 }))
-      .fork(watchTransaction, {
-        transaction: { ...approveTxDetailsPending, hash: hash2 },
-        apolloClient: mockApolloClient,
-      })
-      .silentRun()
+          wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
+          userSettings: { isTestnetModeEnabled: false },
+        })
+        .provide([
+          [call(getProvider, UniverseChainId.Mainnet), mockProvider],
+          [call(getProviderManager), mockProviderManager],
+        ])
+        .fork(watchTransaction, {
+          transaction: approveTxDetailsPending,
+          apolloClient: mockApolloClient,
+        })
+        .dispatch(addTransaction({ ...approveTxDetailsPending, hash: hash1 }))
+        .fork(watchTransaction, {
+          transaction: { ...approveTxDetailsPending, hash: hash1 },
+          apolloClient: mockApolloClient,
+        })
+        .dispatch(updateTransaction({ ...approveTxDetailsPending, hash: hash2 }))
+        .fork(watchTransaction, {
+          transaction: { ...approveTxDetailsPending, hash: hash2 },
+          apolloClient: mockApolloClient,
+        }),
+      DEFAULT_EXPECT_SAGA_TIMEOUT_MS,
+    )
   })
 })
 
@@ -113,17 +133,18 @@ describe(watchTransaction, () => {
     const receiptProvider = {
       waitForTransaction: jest.fn(() => ethersTxReceipt),
     }
-    return expectSaga(watchTransaction, {
-      transaction: txDetailsPending,
-      apolloClient: mockApolloClient,
-    })
-      .withState({
-        wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
-        userSettings: { isTestnetModeEnabled: false },
+    return finishExpectSagaSilent(
+      expectSaga(watchTransaction, {
+        transaction: txDetailsPending,
+        apolloClient: mockApolloClient,
       })
-      .provide([[call(getProvider, chainId), receiptProvider]])
-      .put(finalizeTransaction(finalizedTxAction.payload))
-      .silentRun()
+        .withState({
+          wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
+          userSettings: { isTestnetModeEnabled: false },
+        })
+        .provide([[call(getProvider, chainId), receiptProvider]])
+        .put(finalizeTransaction(finalizedTxAction.payload)),
+    )
   })
 
   it('Cancels transaction', () => {
@@ -134,21 +155,22 @@ describe(watchTransaction, () => {
       }),
     }
     const cancelRequest = { to: from, from, value: '0x0' }
-    return expectSaga(watchTransaction, {
-      transaction: txDetailsPending,
-      apolloClient: mockApolloClient,
-    })
-      .withState({
-        wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
-        userSettings: { isTestnetModeEnabled: false },
+    return finishExpectSagaSilent(
+      expectSaga(watchTransaction, {
+        transaction: txDetailsPending,
+        apolloClient: mockApolloClient,
       })
-      .provide([
-        [call(getProvider, chainId), receiptProvider],
-        [call(attemptCancelTransaction, txDetailsPending, cancelRequest), true],
-      ])
-      .dispatch(cancelTransaction({ chainId, id, address: from, cancelRequest }))
-      .call(attemptCancelTransaction, txDetailsPending, cancelRequest)
-      .silentRun()
+        .withState({
+          wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
+          userSettings: { isTestnetModeEnabled: false },
+        })
+        .provide([
+          [call(getProvider, chainId), receiptProvider],
+          [call(attemptCancelTransaction, txDetailsPending, cancelRequest), true],
+        ])
+        .dispatch(cancelTransaction({ chainId, id, address: from, cancelRequest }))
+        .call(attemptCancelTransaction, txDetailsPending, cancelRequest),
+    )
   })
 
   it('Invalidates stale transaction when another transaction with same nonce is finalized', () => {
@@ -159,21 +181,22 @@ describe(watchTransaction, () => {
       }),
     }
 
-    return expectSaga(watchTransaction, {
-      transaction: txDetailsPending,
-      apolloClient: mockApolloClient,
-    })
-      .withState({
-        wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
-        userSettings: { isTestnetModeEnabled: false },
+    return finishExpectSagaSilent(
+      expectSaga(watchTransaction, {
+        transaction: txDetailsPending,
+        apolloClient: mockApolloClient,
       })
-      .provide([
-        [call(getProvider, chainId), receiptProvider],
-        [call(waitForSameNonceFinalized, chainId, id, options.request.nonce), true],
-      ])
-      .call(deleteTransaction, txDetailsPending)
-      .dispatch(transactionActions.deleteTransaction({ address: from, id, chainId }))
-      .silentRun()
+        .withState({
+          wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
+          userSettings: { isTestnetModeEnabled: false },
+        })
+        .provide([
+          [call(getProvider, chainId), receiptProvider],
+          [call(waitForSameNonceFinalized, chainId, id, options.request.nonce), true],
+        ])
+        .call(deleteTransaction, txDetailsPending)
+        .dispatch(transactionActions.deleteTransaction({ address: from, id, chainId })),
+    )
   })
 
   it('Invalidates stale transaction when bridge send is confirmed with same nonce', () => {
@@ -184,21 +207,22 @@ describe(watchTransaction, () => {
       }),
     }
 
-    return expectSaga(watchTransaction, {
-      transaction: txDetailsPending,
-      apolloClient: mockApolloClient,
-    })
-      .withState({
-        wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
-        userSettings: { isTestnetModeEnabled: false },
+    return finishExpectSagaSilent(
+      expectSaga(watchTransaction, {
+        transaction: txDetailsPending,
+        apolloClient: mockApolloClient,
       })
-      .provide([
-        [call(getProvider, chainId), receiptProvider],
-        [call(waitForBridgeSendCompleted, chainId, id, options.request.nonce), true],
-      ])
-      .call(deleteTransaction, txDetailsPending)
-      .dispatch(transactionActions.deleteTransaction({ address: from, id, chainId }))
-      .silentRun()
+        .withState({
+          wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
+          userSettings: { isTestnetModeEnabled: false },
+        })
+        .provide([
+          [call(getProvider, chainId), receiptProvider],
+          [call(waitForBridgeSendCompleted, chainId, id, options.request.nonce), true],
+        ])
+        .call(deleteTransaction, txDetailsPending)
+        .dispatch(transactionActions.deleteTransaction({ address: from, id, chainId })),
+    )
   })
 
   it('Logs timeout event without when transaction is pending for too long', () => {
@@ -215,27 +239,28 @@ describe(watchTransaction, () => {
       hash: undefined, // use undefined so the call to checkIfTransactionInvalidated returns false
     }
 
-    return expectSaga(watchTransaction, {
-      transaction,
-      apolloClient: mockApolloClient,
-    })
-      .withState({
-        wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
-        userSettings: { isTestnetModeEnabled: false },
+    return finishExpectSagaSilent(
+      expectSaga(watchTransaction, {
+        transaction,
+        apolloClient: mockApolloClient,
       })
-      .provide([
-        [call(getProvider, chainId), receiptProvider],
-        [call(logTransactionTimeout, transaction), undefined],
-      ])
-      .call(logTransactionTimeout, transaction)
-      .silentRun()
+        .withState({
+          wallet: { activeAccountAddress: ACTIVE_ACCOUNT_ADDRESS },
+          userSettings: { isTestnetModeEnabled: false },
+        })
+        .provide([
+          [call(getProvider, chainId), receiptProvider],
+          [call(logTransactionTimeout, transaction), undefined],
+        ])
+        .call(logTransactionTimeout, transaction),
+    )
   })
 })
 
 describe(watchFiatOnRampTransaction, () => {
   it('removes transactions on 404 when stale', () => {
     const staleTx = { ...txDetailsPending, status: TransactionStatus.Unknown }
-    return (
+    return finishExpectSagaSilent(
       expectSaga(watchFiatOnRampTransaction, txDetailsPending)
         .provide([
           [call(fetchFORTransaction, txDetailsPending, false, null), staleTx],
@@ -250,8 +275,7 @@ describe(watchFiatOnRampTransaction, () => {
           }),
         )
         // watcher should stop tracking
-        .not.call.fn(sleep)
-        .silentRun()
+        .not.call.fn(sleep),
     )
   })
 
@@ -261,7 +285,7 @@ describe(watchFiatOnRampTransaction, () => {
 
     let fetchCalledCount = 0
 
-    return (
+    return finishExpectSagaSilent(
       expectSaga(watchFiatOnRampTransaction, tx)
         .provide([
           {
@@ -284,8 +308,7 @@ describe(watchFiatOnRampTransaction, () => {
         ])
         .delay(PollingInterval.Fast)
         // only called once
-        .put(transactionActions.upsertFiatOnRampTransaction(confirmedTx))
-        .silentRun()
+        .put(transactionActions.upsertFiatOnRampTransaction(confirmedTx)),
     )
   })
 
@@ -295,7 +318,7 @@ describe(watchFiatOnRampTransaction, () => {
 
     let fetchCalledCount = 0
 
-    return (
+    return finishExpectSagaSilent(
       expectSaga(watchFiatOnRampTransaction, tx)
         .provide([
           {
@@ -319,22 +342,22 @@ describe(watchFiatOnRampTransaction, () => {
         .dispatch(forceFetchFiatOnRampTransactions())
         .dispatch(forceFetchFiatOnRampTransactions())
         // only called once
-        .put(transactionActions.upsertFiatOnRampTransaction(confirmedTx))
-        .silentRun()
+        .put(transactionActions.upsertFiatOnRampTransaction(confirmedTx)),
     )
   })
 
   it('updates a transactions on success network request', () => {
     const confirmedTx = { ...txDetailsPending, status: TransactionStatus.Success }
-    return expectSaga(watchFiatOnRampTransaction, txDetailsPending)
-      .provide([
-        [call(fetchFORTransaction, txDetailsPending, false, null), confirmedTx],
-        [matchers.call.fn(sendAnalyticsEvent), undefined],
-        [matchers.select(selectActiveAccountAddress), null],
-      ])
-      .put(transactionActions.upsertFiatOnRampTransaction(confirmedTx))
-      .not.call.fn(sleep)
-      .run()
+    return finishExpectSaga(
+      expectSaga(watchFiatOnRampTransaction, txDetailsPending)
+        .provide([
+          [call(fetchFORTransaction, txDetailsPending, false, null), confirmedTx],
+          [matchers.call.fn(sendAnalyticsEvent), undefined],
+          [matchers.select(selectActiveAccountAddress), null],
+        ])
+        .put(transactionActions.upsertFiatOnRampTransaction(confirmedTx))
+        .not.call.fn(sleep),
+    )
   })
 })
 
@@ -357,29 +380,35 @@ describe(checkIfTransactionInvalidated, () => {
 
   it('returns false if transaction has no nonce', () => {
     const txWithoutNonce = { ...tx, options: { ...tx.options, request: { ...tx.options.request, nonce: undefined } } }
-    return expectSaga(checkIfTransactionInvalidated, txWithoutNonce, provider).returns(false).silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, txWithoutNonce, provider).returns(false),
+    )
   })
 
   it('returns false if transaction has no hash', () => {
     const txWithoutHash = { ...tx, hash: undefined }
-    return expectSaga(checkIfTransactionInvalidated, txWithoutHash, provider).returns(false).silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, txWithoutHash, provider).returns(false),
+    )
   })
 
   it('returns false if provider finds the transaction', () => {
     mockProvider.getTransaction.mockResolvedValueOnce({ hash: tx.hash }) // Mock a valid transaction object
-    return expectSaga(checkIfTransactionInvalidated, tx, provider)
-      .provide([[call([provider, provider.getTransaction], tx.hash), { hash: tx.hash }]])
-      .returns(false)
-      .silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, tx, provider)
+        .provide([[call([provider, provider.getTransaction], tx.hash), { hash: tx.hash }]])
+        .returns(false),
+    )
   })
 
   it('returns true if provider does not find transaction and it was not submitted via private rpc', () => {
     const txPublic = { ...tx, options: { ...tx.options, submitViaPrivateRpc: false } }
     mockProvider.getTransaction.mockResolvedValueOnce(null)
-    return expectSaga(checkIfTransactionInvalidated, txPublic, provider)
-      .provide([[call([provider, provider.getTransaction], tx.hash), null]])
-      .returns(true)
-      .silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, txPublic, provider)
+        .provide([[call([provider, provider.getTransaction], tx.hash), null]])
+        .returns(true),
+    )
   })
 
   it('returns true if provider does not find transaction, submitted via private rpc, and nextNonce > requestNonce', () => {
@@ -387,13 +416,14 @@ describe(checkIfTransactionInvalidated, () => {
     const nextNonce = requestNonce + 1
     mockProvider.getTransaction.mockResolvedValueOnce(null)
     mockProvider.getTransactionCount.mockResolvedValueOnce(nextNonce)
-    return expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
-      .provide([
-        [call([provider, provider.getTransaction], txPrivate.hash), null],
-        [call([provider, provider.getTransactionCount], txPrivate.from), nextNonce],
-      ])
-      .returns(true)
-      .silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
+        .provide([
+          [call([provider, provider.getTransaction], txPrivate.hash), null],
+          [call([provider, provider.getTransactionCount], txPrivate.from), nextNonce],
+        ])
+        .returns(true),
+    )
   })
 
   it('returns false if provider does not find transaction, submitted via private rpc, and nextNonce <= requestNonce', () => {
@@ -401,13 +431,14 @@ describe(checkIfTransactionInvalidated, () => {
     const nextNonce = requestNonce // Test with equal nonce
     mockProvider.getTransaction.mockResolvedValueOnce(null)
     mockProvider.getTransactionCount.mockResolvedValueOnce(nextNonce)
-    return expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
-      .provide([
-        [call([provider, provider.getTransaction], txPrivate.hash), null],
-        [call([provider, provider.getTransactionCount], txPrivate.from), nextNonce],
-      ])
-      .returns(false)
-      .silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
+        .provide([
+          [call([provider, provider.getTransaction], txPrivate.hash), null],
+          [call([provider, provider.getTransactionCount], txPrivate.from), nextNonce],
+        ])
+        .returns(false),
+    )
   })
 
   it('returns false if provider does not find transaction, submitted via private rpc, and nextNonce < requestNonce', () => {
@@ -415,13 +446,14 @@ describe(checkIfTransactionInvalidated, () => {
     const nextNonce = requestNonce - 1 // Test with lower nonce
     mockProvider.getTransaction.mockResolvedValueOnce(null)
     mockProvider.getTransactionCount.mockResolvedValueOnce(nextNonce)
-    return expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
-      .provide([
-        [call([provider, provider.getTransaction], txPrivate.hash), null],
-        [call([provider, provider.getTransactionCount], txPrivate.from), nextNonce],
-      ])
-      .returns(false)
-      .silentRun()
+    return finishExpectSagaSilent(
+      expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
+        .provide([
+          [call([provider, provider.getTransaction], txPrivate.hash), null],
+          [call([provider, provider.getTransactionCount], txPrivate.from), nextNonce],
+        ])
+        .returns(false),
+    )
   })
 })
 

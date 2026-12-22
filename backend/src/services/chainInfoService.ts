@@ -19,6 +19,12 @@
  * - packages/uniswap/src/features/chains/types.ts (UniverseChainInfo interface)
  * - packages/uniswap/src/features/chains/chainInfo.ts (UNIVERSE_CHAIN_INFO)
  * Bridge/cross-chain data source: packages/token-list-bridge-utils (constants/bridgeLookup, bridgeChains)
+ *
+ * @see {@link ../graphql/services/localDataService.ts} `getLocalTokens` 在此仅用于链存在性校验与 chainId 枚举，不用代币行情字段
+ *
+ * GET /v1/chains 必须与前端 packages/uniswap `SUPPORTED_CHAIN_IDS` / `GQL_MAINNET_CHAINS` 一致：
+ * 主网列表须**完整**且顺序与 `GQL_MAINNET_CHAINS`（= universeChains GQL_MAINNET_CHAIN_IDS）相同。
+ * 仅按 token 合并顺序推送会导致「缺链、顺序与 Playwright / interface 不一致」。
  */
 
 import type { Chain } from '../types/chain.js'
@@ -32,9 +38,8 @@ import {
   type NativeCurrencyInfo,
   type WrappedNativeCurrencyInfo,
 } from '../types/chainInfo.types.js'
-import { getChainId } from '../graphql/client.js'
-import logger from '../utils/logger.js'
-import { getChainFromChainId } from '../constants/chainAddresses.js'
+import { getLogger } from '../utils/logger.js'
+import { getChainFromChainId, getChainId } from '../constants/chainAddresses.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { isUniverseChainId } from '../constants/chainAddresses.js'
 import { GQL_MAINNET_CHAINS } from '../constants/enabledChains.js'
@@ -60,7 +65,7 @@ export function getChainInfo(chain: Chain, chainId?: number): Partial<UniverseCh
   try {
     return getBackendChainInfo(chain, chainId)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get chain info', {
+    getLogger().error('chainInfoService: Failed to get chain info', {
       chain,
       chainId,
       error: error instanceof Error ? error.message : String(error),
@@ -112,14 +117,14 @@ export function getChainInfoFromChainId(chainId: number): Partial<UniverseChainI
         // 如果本地数据中有该链，记录日志（可选）
         // If chain exists in local data, log (optional)
         if (hasChainInLocalData && process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('chainInfoService: Chain found in local data', { chainId })
+          getLogger().debug('chainInfoService: Chain found in local data', { chainId })
         }
         return chainInfo
       }
     } catch (error) {
       // 如果从本地数据源获取失败，回退到硬编码配置
       // If getting from local data sources fails, fall back to hardcoded config
-      logger.debug('chainInfoService: Failed to verify chain in local data, using hardcoded config', {
+      getLogger().debug('chainInfoService: Failed to verify chain in local data, using hardcoded config', {
         chainId,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -129,7 +134,7 @@ export function getChainInfoFromChainId(chainId: number): Partial<UniverseChainI
     // Fallback 2: Use hardcoded configuration
     return getBackendChainInfoFromChainId(chainId)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get chain info from chainId', {
+    getLogger().error('chainInfoService: Failed to get chain info from chainId', {
       chainId,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -150,7 +155,7 @@ export function getChainNativeCurrency(chain: Chain): NativeCurrencyInfo {
   try {
     return getNativeCurrencyInfo(chain)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get native currency info', {
+    getLogger().error('chainInfoService: Failed to get native currency info', {
       chain,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -171,7 +176,7 @@ export function getChainWrappedNativeCurrency(chain: Chain): WrappedNativeCurren
   try {
     return getWrappedNativeCurrencyInfo(chain)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get wrapped native currency info', {
+    getLogger().error('chainInfoService: Failed to get wrapped native currency info', {
       chain,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -191,68 +196,72 @@ export function getChainWrappedNativeCurrency(chain: Chain): WrappedNativeCurren
  * @returns Array of chain information objects matching frontend UniverseChainInfo structure
  */
 export function getAllSupportedChainsInfo(): Array<Partial<UniverseChainInfo>> {
-  const chainsInfo: Array<Partial<UniverseChainInfo>> = []
-  const chainIdsSeen = new Set<number>()
+  /** chainId → 已从本地 token 扫描得到的条目（与硬编码 backend 信息应一致，保留 token 路径以备将来扩展） */
+  const fromLocalTokensByChainId = new Map<number, Partial<UniverseChainInfo>>()
 
   try {
-    // ✅ 1. 优先从本地数据源获取链信息
-    // Priority 1: Get chain information from local data sources
+    // ✅ 1. 从本地 token 合并结果收集「出现过」的主网 GQL 链（不决定顺序与是否完整）
     try {
       const localTokens = getLocalTokens()
 
-      // 从本地 tokens 中提取所有唯一的 chainId
-      // Extract all unique chainIds from local tokens
       for (const token of localTokens) {
         let chainId: number | null = null
 
-        // 尝试从 token.chainId 获取
         if (token.chainId) {
           chainId = typeof token.chainId === 'number' ? token.chainId : Number.parseInt(String(token.chainId), 10)
         } else if (token.chain) {
-          // 从 token.chain 枚举获取 chainId
           const chainIdValue = getChainId(token.chain as Chain)
           if (chainIdValue !== null && chainIdValue !== undefined) {
             chainId = Number(chainIdValue)
           }
         }
 
-        if (chainId && !chainIdsSeen.has(chainId) && isUniverseChainId(chainId)) {
-          chainIdsSeen.add(chainId)
-          const chain = getChainFromChainId(chainId)
-          // 仅包含与前端一致的 GQL 主网链（chainAddresses + enabledChains 为唯一数据源）
-          if (chain && (GQL_MAINNET_CHAINS as readonly Chain[]).includes(chain)) {
-            const chainInfo = getBackendChainInfo(chain, chainId)
-            if (chainInfo) {
-              chainsInfo.push(chainInfo)
-            }
+        if (!chainId || !isUniverseChainId(chainId) || fromLocalTokensByChainId.has(chainId)) {
+          continue
+        }
+
+        const chain = getChainFromChainId(chainId)
+        if (chain && (GQL_MAINNET_CHAINS as readonly Chain[]).includes(chain)) {
+          const chainInfo = getBackendChainInfo(chain, chainId)
+          if (chainInfo) {
+            fromLocalTokensByChainId.set(chainId, chainInfo)
           }
         }
       }
     } catch (error) {
-      logger.debug('chainInfoService: Failed to get chains from local data, falling back to hardcoded config', {
+      getLogger().debug('chainInfoService: Failed to get chains from local data, falling back to hardcoded config', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
 
-    // ✅ 2. 如果本地数据源没有提供足够的链信息，回退到 enabledChains 定义的主网链（与前端一致）
-    // Fallback 2: If local data sources don't provide enough chain info, use GQL_MAINNET_CHAINS (enabledChains)
-    if (chainsInfo.length === 0) {
-      for (const chain of GQL_MAINNET_CHAINS) {
-        const chainId = getChainId(chain)
-        if (chainIdsSeen.has(chainId)) continue
-        chainIdsSeen.add(chainId)
-        const chainInfo = getBackendChainInfo(chain, chainId)
-        if (chainInfo) chainsInfo.push(chainInfo)
+    // ✅ 2. 始终按 GQL_MAINNET_CHAINS 输出完整主网列表（与前端 SUPPORTED_CHAIN_IDS / chainInfo GQL_MAINNET_CHAINS 顺序一致）
+    // 本地 token 仅用于预热/可选覆盖；不可再出现「有 token 就只返回子集」导致缺链或合并顺序当排序。
+    const ordered: Array<Partial<UniverseChainInfo>> = []
+    for (const gqlChain of GQL_MAINNET_CHAINS) {
+      const chainId = getChainId(gqlChain)
+      const existing = fromLocalTokensByChainId.get(chainId)
+      const chainInfo = existing ?? getBackendChainInfo(gqlChain, chainId)
+      if (chainInfo) {
+        ordered.push(chainInfo)
       }
     }
 
-    return chainsInfo
+    return ordered
   } catch (error) {
-    logger.error('chainInfoService: Failed to get all supported chains info', {
+    getLogger().error('chainInfoService: Failed to get all supported chains info', {
       error: error instanceof Error ? error.message : String(error),
     })
     return []
   }
+}
+
+/**
+ * 与 GET /v1/chains 返回的 `chains` 数组同源；用于 GET /v1/chains/:chainId，避免「列表里没有但单项能查到」与前端主网列表不一致。
+ */
+export function findSupportedChainInfoFromTradingApiList(chainId: number): Partial<UniverseChainInfo> | null {
+  const list = getAllSupportedChainsInfo()
+  const hit = list.find((c) => c.id === chainId)
+  return hit ?? null
 }
 
 /**
@@ -311,14 +320,14 @@ export { getBridgeTokenAddressesFlat }
 
 /** 判断地址是否为桥接 base 地址（POL/BNB/MATIC 等跨链），忽略大小写 */
 export function isBridgedBaseAddress(address: Maybe<string>): boolean {
-  if (!address || typeof address !== 'string') return false
+  if (!address || typeof address !== 'string') {return false}
   const lower = address.trim().toLowerCase()
   return getBridgedBaseAddressesFlat().some((a: string) => a.toLowerCase() === lower)
 }
 
 /** 判断地址是否为已知桥接代币地址（BRIDGE_TOKEN_LOOKUP 中），忽略大小写 */
 export function isBridgeTokenAddress(address: Maybe<string>): boolean {
-  if (!address || typeof address !== 'string') return false
+  if (!address || typeof address !== 'string') {return false}
   const lower = address.trim().toLowerCase()
   return getBridgeTokenAddressesFlat().some((a: string) => a.toLowerCase() === lower)
 }

@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Image, ImageBackground, StyleSheet } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { Flex, Text, useIsDarkMode } from 'ui/src'
 import { FOR_CONNECTING_BACKGROUND_DARK, FOR_CONNECTING_BACKGROUND_LIGHT, UNISWAP_LOGO_LARGE } from 'ui/src/assets'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes } from 'ui/src/theme'
 import {
   SERVICE_PROVIDER_ICON_BORDER_RADIUS,
@@ -34,7 +32,7 @@ export function FiatOnRampConnectingView({
       source={isDarkMode ? FOR_CONNECTING_BACKGROUND_DARK : FOR_CONNECTING_BACKGROUND_LIGHT}
       style={styles.background}
     >
-      <AnimatedFlex centered grow entering={FadeIn} exiting={FadeOut} style={{ marginBottom: insets.bottom }}>
+      <Flex centered grow animation="fast" animateEnterExit="fadeInOut" mb={insets.bottom}>
         <Flex row gap="$spacing16" pb="$spacing16">
           <Flex alignItems="center" justifyContent="center" style={styles.uniswapLogoWrapper}>
             <Image source={UNISWAP_LOGO_LARGE} style={styles.uniswapLogo} />
@@ -59,7 +57,7 @@ export function FiatOnRampConnectingView({
             </Text>
           )}
         </Flex>
-      </AnimatedFlex>
+      </Flex>
     </ImageBackground>
   )
 }

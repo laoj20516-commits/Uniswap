@@ -1,0 +1,7 @@
+.idea/
+dist/
+node_modules/
+
+# Accidental emit next to .ts sources shadows TS and breaks Jest resolution
+src/**/*.js
+src/**/*.js.map

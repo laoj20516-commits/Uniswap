@@ -3,7 +3,7 @@
 import axios from 'axios';
 import { config } from '../src/config/env.js';
 
-const BASE_URL = `http://localhost:${config.PORT}`;
+const BASE_URL = `http://localhost:${config.BACKEND_PORT}`;
 
 async function checkHealth() {
   console.log('🏥 开始健康检查...\n');
@@ -47,7 +47,7 @@ async function checkHealth() {
     // 检查 API 端点
     console.log('4. 检查 API 端点...');
     try {
-      const apiResponse = await axios.get(`${BASE_URL}/api/nonexistent`, { timeout: 5000 });
+      await axios.get(`${BASE_URL}/api/nonexistent`, { timeout: 5000 });
       console.log('   ⚠️ 意外的 API 响应');
     } catch (error: any) {
       if (error.response?.status === 404) {

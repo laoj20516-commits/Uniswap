@@ -12,7 +12,7 @@ import {
   TransactionTypeInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { executeTransaction } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { createMonitoredSaga } from 'wallet/src/utils/saga'
 
@@ -70,7 +70,7 @@ export function* wrap(params: WrapParams) {
 
     return result
   } catch (error) {
-    logger.error(error, { tags: { file: 'wrapSaga', function: 'wrap' } })
+    getLogger().error(error, { tags: { file: 'wrapSaga', function: 'wrap' } })
     return undefined
   }
 }

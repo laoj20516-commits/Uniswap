@@ -6,7 +6,7 @@ import { StatsigClient, StatsigUser } from 'uniswap/src/features/gating/sdk/stat
 import { statsigBaseConfig } from 'uniswap/src/features/gating/statsigBaseConfig'
 import { initializeDatadog } from 'uniswap/src/utils/datadog'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 
 async function getStatsigUser(): Promise<StatsigUser> {
@@ -57,7 +57,7 @@ export function ExtensionStatsigProvider({
 export async function initStatSigForBrowserScripts(): Promise<void> {
   const statsigClient = new StatsigClient(config.statsigApiKey, await getStatsigUser(), statsigBaseConfig)
   await statsigClient.initializeAsync().catch((error) => {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'StatsigProvider.tsx', function: 'initStatSigForBrowserScripts' },
     })
   })

@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" translate="no">
+<html lang="en" translate="no" class="notranslate">
   <head>
     <meta charset="utf-8" />
+    <!-- Discourage Chrome / Google Translate from rewriting React-managed DOM (can crash or mis-render tabs). -->
+    <meta name="google" content="notranslate" />
 
     <title>Uniswap Interface</title>
 
@@ -14,7 +16,6 @@
     <link rel="apple-touch-icon" sizes="512x512" href="%PUBLIC_URL%/images/512x512_App_Icon.png" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- theme-color 仅在部分浏览器（如 Chrome/Edge/Android）生效，Firefox/Opera 不支持 -->
     <meta name="theme-color" content="#fff" />
     <meta name="format-detection" content="telephone=no">
 
@@ -38,9 +39,7 @@
       >
     <% } %>
 
-    <!-- 预连接到本地后端服务器 (localhost:4000) - 开发和生产环境都使用 -->
-    <link rel="preconnect" href="http://localhost:4000/" crossorigin/>
-    <!-- Infura - 以太坊节点服务 -->
+    <link rel="preconnect" href="https://interface.gateway.uniswap.org/" crossorigin/>
     <link rel="preconnect" href="https://mainnet.infura.io/" crossorigin/>
 
     <link rel="preload" href="%PUBLIC_URL%/fonts/Basel-Grotesk-Book.woff2" as="font" type="font/woff2" crossorigin />
@@ -137,7 +136,7 @@
     </style>
   </head>
 
-  <body>
+  <body class="notranslate">
     <noscript>You need to enable JavaScript to run this app.</noscript>
 
     <div id="background-radial-gradient"></div>

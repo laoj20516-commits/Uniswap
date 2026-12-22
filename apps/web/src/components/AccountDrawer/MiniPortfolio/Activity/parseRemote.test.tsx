@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import {
   MockMint,
   MockMoonpayPurchase,
@@ -27,6 +27,7 @@ import {
   useTimeSince,
 } from 'components/AccountDrawer/MiniPortfolio/Activity/parseRemote'
 import ms from 'ms'
+import { renderHook } from 'test-utils/render'
 import {
   MockExpiredUniswapXOrder,
   MockFilledUniswapXOrder,
@@ -146,7 +147,7 @@ describe('parseRemote', () => {
       expect(result.current).toBe('1m')
     })
 
-    it('should update time since every second', async () => {
+    it('should update time since every second', () => {
       const timestamp = Math.floor(Date.now() / 1000) - 50 // 50 seconds ago
       const { result, rerender } = renderHook(() => useTimeSince(timestamp))
 
@@ -239,7 +240,7 @@ describe('parseRemote', () => {
           outputCurrencyId: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
           settledOutputCurrencyAmountRaw: '100000000000000000000',
           tradeType: 0,
-          type: 1,
+          type: 'swap',
         },
         txHash: '0xHashValue',
         addedTime: 10000,
@@ -247,3 +248,4 @@ describe('parseRemote', () => {
     })
   })
 })
+

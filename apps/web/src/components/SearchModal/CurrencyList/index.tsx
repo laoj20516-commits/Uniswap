@@ -131,6 +131,7 @@ export function CurrencyRow({
   disabled,
   tooltip,
   showAddress,
+  additionalSubtitle,
 }: {
   currencyInfo: CurrencyInfo
   onSelect: (hasWarning: boolean) => void
@@ -143,6 +144,8 @@ export function CurrencyRow({
   disabled?: boolean
   tooltip?: string
   showAddress?: boolean
+  /** Shown after symbol (e.g. chain name) when the same ticker appears on multiple networks. */
+  additionalSubtitle?: string
 }) {
   const account = useAccount()
   const { currency } = currencyInfo
@@ -203,6 +206,11 @@ export function CurrencyRow({
               <Text variant="body4" ml="0px" color="$neutral2">
                 {currency.symbol}
               </Text>
+              {additionalSubtitle ? (
+                <Text variant="body4" color="$neutral3">
+                  · {additionalSubtitle}
+                </Text>
+              ) : null}
               {showAddress && currency.isToken && (
                 <Text variant="body4" color="$neutral3">
                   {shortenAddress(currency.address)}

@@ -2,10 +2,32 @@ import { SendRecipientForm } from 'pages/Swap/Send/SendRecipientForm'
 import { MultichainContext } from 'state/multichain/types'
 import { SendContext, SendContextType } from 'state/send/SendContext'
 import { SwapAndLimitContext } from 'state/swap/types'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 import { shortenAddress } from 'utilities/src/addresses'
+
+jest.mock('hooks/useGroupedRecentTransfers', () => ({
+  useGroupedRecentTransfers: () => ({ transfers: undefined, loading: false }),
+}))
+
+jest.mock('uniswap/src/features/unitags/hooks', () => {
+  const unitagIdle = { unitag: undefined, loading: false, pending: false, fetching: false }
+  return {
+    useUnitagByAddress: () => unitagIdle,
+    useUnitagByName: () => ({ unitag: undefined, loading: false }),
+  }
+})
+
+jest.mock('uniswap/src/features/ens/api', () => {
+  const idle = { data: undefined, isLoading: false, isPending: false, isFetching: false }
+  return {
+    ...jest.requireActual<typeof import('uniswap/src/features/ens/api')>('uniswap/src/features/ens/api'),
+    useENSName: () => idle,
+    useENSAvatar: () => idle,
+  }
+})
 
 const mockMultichainContextValue = {
   reset: jest.fn(),
@@ -94,8 +116,8 @@ const mockedSendContextWithUnitag: SendContextType = {
 }
 
 describe('SendCurrencyInputform', () => {
-  it('should render placeholder values', () => {
-    const { container } = render(
+  it('should render placeholder values', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextDefault}>
@@ -108,8 +130,8 @@ describe('SendCurrencyInputform', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correctly with no verified recipient', () => {
-    const { container } = render(
+  it('should render correctly with no verified recipient', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextRecipientInput}>
@@ -122,8 +144,8 @@ describe('SendCurrencyInputform', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correctly with verified recipient', () => {
-    const { container } = render(
+  it('should render correctly with verified recipient', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextWithVerifiedRecipientInput}>
@@ -139,8 +161,8 @@ describe('SendCurrencyInputform', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correctly with unitag', () => {
-    const { container } = render(
+  it('should render correctly with unitag', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextWithUnitag}>

@@ -8,7 +8,7 @@ import { MobileAppsFlyerEvents } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent, sendAppsFlyerEvent } from 'uniswap/src/features/telemetry/send'
 import { OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { setFinishedOnboarding } from 'wallet/src/features/wallet/slice'
@@ -44,7 +44,7 @@ export function useCompleteOnboardingCallback({
     // Send appsflyer event for mobile attribution
     if (entryPoint === OnboardingEntryPoint.FreshInstallOrReplace) {
       sendAppsFlyerEvent(MobileAppsFlyerEvents.OnboardingCompleted, { importType }).catch((error) =>
-        logger.debug('hooks', 'useCompleteOnboardingCallback', error),
+        getLogger().debug('hooks', 'useCompleteOnboardingCallback', error),
       )
     }
 

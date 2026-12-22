@@ -7,6 +7,7 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * Get Position Configuration
@@ -40,6 +41,11 @@ export interface GetPositionConfig {
   apiUrl: string
   /** Enable external API */
   apiEnabled: boolean
+  /**
+   * When local pool/subgraph/API miss, synthesize a minimal V2 position for the canonical
+   * Ethereum USDC–WETH pair (fixture/demo). Off by default; local `.env.defaults` sets true.
+   */
+  v2SyntheticDemo: boolean
 }
 
 /**
@@ -49,7 +55,7 @@ export const DEFAULT_GET_POSITION_CONFIG: GetPositionConfig = {
   enableCache: true,
   cacheTTL: CACHE_TTL.GET_POSITION,
   enableValidation: true,
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   filterTestnets: true,
   useExternalAPI: true,
   fallbackToLocalData: true,
@@ -60,6 +66,7 @@ export const DEFAULT_GET_POSITION_CONFIG: GetPositionConfig = {
   retryDelay: 1000, // 1 second
   apiUrl: 'https://api.uniswap.org/v2',
   apiEnabled: true,
+  v2SyntheticDemo: false,
 }
 
 /**
@@ -68,28 +75,22 @@ export const DEFAULT_GET_POSITION_CONFIG: GetPositionConfig = {
  */
 export function loadGetPositionConfig(): GetPositionConfig {
   return {
-    enableCache: process.env.GET_POSITION_ENABLE_CACHE !== undefined
-      ? process.env.GET_POSITION_ENABLE_CACHE !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.enableCache,
+    enableCache: parseServiceEnvBool('GET_POSITION_ENABLE_CACHE', DEFAULT_GET_POSITION_CONFIG.enableCache),
     cacheTTL: process.env.GET_POSITION_CACHE_TTL
       ? parseInt(process.env.GET_POSITION_CACHE_TTL, 10)
       : CACHE_TTL.GET_POSITION,
-    enableValidation: process.env.GET_POSITION_ENABLE_VALIDATION !== undefined
-      ? process.env.GET_POSITION_ENABLE_VALIDATION !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.enableValidation,
-    enableDetailedLogging: process.env.GET_POSITION_ENABLE_DETAILED_LOGGING === 'true',
-    filterTestnets: process.env.GET_POSITION_FILTER_TESTNETS !== undefined
-      ? process.env.GET_POSITION_FILTER_TESTNETS !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.filterTestnets,
-    useExternalAPI: process.env.GET_POSITION_USE_EXTERNAL_API !== undefined
-      ? process.env.GET_POSITION_USE_EXTERNAL_API !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.useExternalAPI,
-    fallbackToLocalData: process.env.GET_POSITION_FALLBACK_TO_LOCAL_DATA !== undefined
-      ? process.env.GET_POSITION_FALLBACK_TO_LOCAL_DATA !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.fallbackToLocalData,
-    useSubgraph: process.env.GET_POSITION_USE_SUBGRAPH !== undefined
-      ? process.env.GET_POSITION_USE_SUBGRAPH !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.useSubgraph,
+    enableValidation: parseServiceEnvBool('GET_POSITION_ENABLE_VALIDATION', DEFAULT_GET_POSITION_CONFIG.enableValidation),
+    enableDetailedLogging: parseServiceEnvBool(
+      'GET_POSITION_ENABLE_DETAILED_LOGGING',
+      DEFAULT_GET_POSITION_CONFIG.enableDetailedLogging
+    ),
+    filterTestnets: parseServiceEnvBool('GET_POSITION_FILTER_TESTNETS', DEFAULT_GET_POSITION_CONFIG.filterTestnets),
+    useExternalAPI: parseServiceEnvBool('GET_POSITION_USE_EXTERNAL_API', DEFAULT_GET_POSITION_CONFIG.useExternalAPI),
+    fallbackToLocalData: parseServiceEnvBool(
+      'GET_POSITION_FALLBACK_TO_LOCAL_DATA',
+      DEFAULT_GET_POSITION_CONFIG.fallbackToLocalData
+    ),
+    useSubgraph: parseServiceEnvBool('GET_POSITION_USE_SUBGRAPH', DEFAULT_GET_POSITION_CONFIG.useSubgraph),
     apiTimeout: process.env.GET_POSITION_API_TIMEOUT
       ? parseInt(process.env.GET_POSITION_API_TIMEOUT, 10)
       : DEFAULT_GET_POSITION_CONFIG.apiTimeout,
@@ -103,9 +104,11 @@ export function loadGetPositionConfig(): GetPositionConfig {
       ? parseInt(process.env.GET_POSITION_RETRY_DELAY, 10)
       : DEFAULT_GET_POSITION_CONFIG.retryDelay,
     apiUrl: process.env.GET_POSITION_API_URL || DEFAULT_GET_POSITION_CONFIG.apiUrl,
-    apiEnabled: process.env.GET_POSITION_API_ENABLED !== undefined
-      ? process.env.GET_POSITION_API_ENABLED !== 'false'
-      : DEFAULT_GET_POSITION_CONFIG.apiEnabled,
+    apiEnabled: parseServiceEnvBool('GET_POSITION_API_ENABLED', DEFAULT_GET_POSITION_CONFIG.apiEnabled),
+    v2SyntheticDemo: parseServiceEnvBool(
+      'GET_POSITION_V2_SYNTHETIC_DEMO',
+      DEFAULT_GET_POSITION_CONFIG.v2SyntheticDemo
+    ),
   }
 }
 

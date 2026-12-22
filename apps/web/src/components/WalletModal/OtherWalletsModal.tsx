@@ -9,7 +9,7 @@ import { useAtom } from 'jotai'
 import React from 'react'
 import { Trans } from 'react-i18next'
 import { transitions } from 'theme/styles'
-import { Flex, Separator, Text } from 'ui/src'
+import { Flex, Separator, Text, TouchableArea } from 'ui/src'
 import { BackArrow } from 'ui/src/components/icons/BackArrow'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 
@@ -30,18 +30,24 @@ export function OtherWalletsModal() {
       data-testid="other-wallet-modal"
     >
       <ConnectionErrorView />
-      <Flex row justifyContent="center" width="100%">
-        <BackArrow
-          color="$neutral2"
-          size={20}
-          onPress={() => setMenu(MenuState.DEFAULT)}
-          mr="auto"
-          hoverStyle={{ opacity: 0.8 }}
-          cursor="pointer"
-        />
-        <Text variant="subheading2" mr="auto" ml={-20}>
-          <Trans i18nKey="common.connectAWallet.button" />
-        </Text>
+      <Flex row alignItems="center" width="100%">
+        <Flex width={32} alignItems="flex-start" justifyContent="center">
+          <TouchableArea
+            p="$spacing4"
+            borderRadius="$rounded12"
+            hoverStyle={{ opacity: 0.8 }}
+            onPress={() => setMenu(MenuState.DEFAULT)}
+            data-testid="other-wallets-back-button"
+          >
+            <BackArrow color="$neutral2" size={20} />
+          </TouchableArea>
+        </Flex>
+        <Flex flex={1} alignItems="center" justifyContent="center">
+          <Text variant="subheading2">
+            <Trans i18nKey="common.connectAWallet.button" />
+          </Text>
+        </Flex>
+        <Flex width={32} />
       </Flex>
 
       <Flex gap="$gap16">

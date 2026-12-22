@@ -10,7 +10,7 @@
  */
 
 import { z } from 'zod'
-import { logger } from './logger.js'
+import { getLogger } from './logger.js'
 
 // ---------------------------------------------------------------------------
 // Zod schemas（与 FOR_API_CONTRACT.md 及 packages/uniswap/.../fiatOnRamp/types.ts 一致）
@@ -42,6 +42,7 @@ const FORServiceProviderSchema = z.object({
   logos: FORLogosSchema,
   paymentMethods: z.array(z.string()),
   supportUrl: stringOptional,
+  widgetUrl: z.string().min(1).optional(),
 })
 
 /** FORQuote */
@@ -54,6 +55,8 @@ const FORQuoteSchema = z.object({
   serviceProviderDetails: FORServiceProviderSchema,
   totalFee: z.number(),
   isMostRecentlyUsedProvider: z.boolean(),
+  /** Gateway may return a ready-to-open widget URL to avoid a separate WidgetUrl call. */
+  widgetUrl: z.string().min(1).optional(),
 })
 
 /** FORSupportedToken */
@@ -187,7 +190,7 @@ type LogosLike = {
  * 对 logos 对象应用 fallback：若缺少 darkFullLogo/lightFullLogo，用 darkLogo/lightLogo 补全。
  */
 export function applyLogosFallback(logos: LogosLike | undefined): LogosLike | undefined {
-  if (!logos || typeof logos !== 'object') return logos
+  if (!logos || typeof logos !== 'object') {return logos}
   const darkLogo = logos.darkLogo ?? ''
   const lightLogo = logos.lightLogo ?? ''
   return {
@@ -204,7 +207,7 @@ export function applyLogosFallback(logos: LogosLike | undefined): LogosLike | un
  * 处理 serviceProviderDetails.logos、offRampTransferDetails.logos 等嵌套结构。
  */
 export function applyForResponseFallbacks(data: unknown): unknown {
-  if (data == null) return data
+  if (data == null) {return data}
   if (Array.isArray(data)) {
     return data.map((item) => applyForResponseFallbacks(item))
   }
@@ -259,6 +262,28 @@ export type ValidateForResponseResult =
  * 契约定义见 server/src/routes/for/FOR_API_CONTRACT.md，
  * 前端类型见 packages/uniswap/src/features/fiatOnRamp/types.ts。
  */
+/** Gateway may repeat the same chain/contract; keep first occurrence for deterministic lists. */
+function dedupeSupportedTokens(data: { supportedTokens: Array<{ chainId: string; address: string; cryptoCurrencyCode: string }> }): {
+  supportedTokens: typeof data.supportedTokens
+} {
+  const seen = new Set<string>()
+  const supportedTokens = data.supportedTokens.filter((t) => {
+    const key = `${t.chainId}-${t.address.toLowerCase()}-${t.cryptoCurrencyCode.toLowerCase()}`
+    if (seen.has(key)) {
+      return false
+    }
+    seen.add(key)
+    return true
+  })
+  if (supportedTokens.length < data.supportedTokens.length) {
+    getLogger().info('FOR SupportedTokens: removed duplicate rows after validation', {
+      before: data.supportedTokens.length,
+      after: supportedTokens.length,
+    })
+  }
+  return { supportedTokens }
+}
+
 export function validateForResponse(response: unknown, responseType: ForResponseType): ValidateForResponseResult {
   if (responseType && !FOR_RESPONSE_TYPES.includes(responseType)) {
     return { success: false, error: `Unknown FOR response type: ${responseType}` }
@@ -269,7 +294,7 @@ export function validateForResponse(response: unknown, responseType: ForResponse
 
   if (!result.success) {
     const errorDetail = formatZodError(result.error.issues)
-    logger.warn('FOR API response validation failed', {
+    getLogger().warn('FOR API response validation failed', {
       responseType,
       error: errorDetail,
     })
@@ -277,6 +302,10 @@ export function validateForResponse(response: unknown, responseType: ForResponse
       success: false,
       error: `Invalid ${responseType}: ${errorDetail}`,
     }
+  }
+
+  if (responseType === 'SupportedTokens') {
+    return { success: true, data: dedupeSupportedTokens(result.data as { supportedTokens: Array<{ chainId: string; address: string; cryptoCurrencyCode: string }> }) }
   }
 
   return { success: true, data: result.data }

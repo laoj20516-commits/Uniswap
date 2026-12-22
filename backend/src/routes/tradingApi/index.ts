@@ -16,26 +16,46 @@
 import { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'crypto';
 import { parseSafe } from '../../types/scalars.js';
-import { logger } from '../../utils/logger.js';
-import { validateAndLogResponse, parseRequestBody, validateSwappableTokensOrdering } from '../../utils/validateTradingApiResponse.js';
+import { getLogger } from '../../utils/logger.js';
+import {
+  validateAndLogResponse,
+  validateSwappableTokensOrdering,
+} from '../../utils/validateTradingApiResponse.js';
+import { parseTradingApiPostBody, toValidationErrorResponse } from './parseTradingApiRequest.js';
 // Import LocalTokenDataSource to ensure type consistency with dataSource.types.ts
 import type {
+  ApprovalRequest,
+  CheckApprovalLPRequest,
+  ClaimLPFeesRequest,
+  ClaimLPRewardsRequest,
+  CreateLPPositionRequest,
+  CreateSendRequest,
+  CreateSwap5792Request,
   CreateSwap5792Response,
+  CreateSwap7702Request,
   CreateSwap7702Response,
   CreateSwapRequest,
   ClassicQuote,
+  DecreaseLPPositionRequest,
   DutchOrderInfo,
   DutchOrderInfoV3,
   DutchQuote,
   DutchQuoteV3,
-  PriorityQuote,
+  IncreaseLPPositionRequest,
+  IndicativeQuoteRequest,
   IndicativeQuoteResponse,
   IndicativeQuoteToken,
+  LimitOrderQuoteRequest,
   LimitOrderQuoteResponse,
+  MigrateLPPositionRequest,
+  OrderRequest,
+  PriorityQuote,
   Quote,
   QuoteRequest,
   QuoteResponse,
   TransactionRequest5792,
+  WalletCheckDelegationRequestBody,
+  WalletEncode7702RequestBody,
 } from '../../types/tradingApi.js';
 import { ChainId, Routing, TradeType } from '../../types/tradingApi.js';
 import {
@@ -50,7 +70,6 @@ import {
   SUPPORTED_CHAINS_FOR_LOCAL_DATA,
 } from '../../constants/chainAddresses.js';
 import { STABLECOIN_DECIMALS_BY_KEY } from '../../constants/tokenKeys.js';
-import { convertNativeAddressesInRoute as convertNativeAddressesInRouteUtil } from '../../utils/convertNativeAddressInRoute.js';
 import { generateQuote } from '../../services/quoteService.js';
 import { getTokenInfo } from '../../services/quoteService.blockchain.js';
 import { getWrappedNativeAddress, NATIVE_TOKEN_ADDRESS, getChainAddresses } from '../../services/quoteService.addresses.js';
@@ -58,6 +77,7 @@ import type {
   ClassicQuoteData,
   DutchOrderV2QuoteData,
   DutchOrderV3QuoteData,
+  LocalFirstShortcutsMeta,
   PriorityOrderQuoteData,
   URAQuoteResponse,
 } from '../../services/quoteService.types.js';
@@ -75,8 +95,15 @@ import type { Chain as GraphQLChain } from '../../types/chain.js';
 import { loadSwappableTokensConfig, getBridgingChainsFromLocalMappings } from './config/swappableTokensConfig.js';
 import { MAX_TX_HASHES_PER_REQUEST } from './config/swapsConfig.js';
 import { checkApprovalService, checkApprovalLPService } from './services/approvalService.js';
-import { createSwapService, getGasEstimatesForClassicQuote, DEFAULT_GAS_STRATEGY } from './services/swapService.js';
-import type { GasStrategy, GasEstimate } from './services/swapService.js';
+// @trading-api-generator-preserve:imports-begin
+import { createSwapService, getGasEstimatesForClassicQuote } from './services/swapService.js';
+import { DEFAULT_GAS_STRATEGY, type GasStrategy } from './services/gasEstimates.js';
+import {
+  analyzeClassicQuoteInterfaceAlignment,
+  narrowToClassicQuoteWithRoute,
+} from './quoteClassicInterfaceAlignment.js';
+import { toTradingApiClassicQuote } from './mapClassicQuoteDataToTradingApi.js';
+// @trading-api-generator-preserve:imports-end
 import {
   createLPPositionService,
   increaseLPPositionService,
@@ -98,6 +125,10 @@ import { validateSlippageTolerance, validateDeadline } from './utils/validateTra
 import { parseAndValidateChainId } from './utils/parseQueryParams.js'
 import { generateRequestId } from '../../services/hash-helpers.js';
 import { generateNonceNumber, generateEncodedOrder } from '../../services/quoteService.orderUtils.js';
+import {
+  getAllSupportedChainsInfo,
+  findSupportedChainInfoFromTradingApiList,
+} from '../../services/chainInfoService.js';
 
 const router = Router();
 
@@ -139,7 +170,7 @@ function toChainIdNumber(value: ChainId | number): number {
  */
 function getUniversalRouterVersion(req: Request): '1.2' | '2.0' {
   const raw = req.get('x-universal-router-version')?.trim();
-  if (raw === '1.2' || raw === '2.0') return raw;
+  if (raw === '1.2' || raw === '2.0') {return raw;}
   return '2.0';
 }
 
@@ -150,9 +181,22 @@ function getRequestIdFromQuote(quote: URAQuoteResponse['quote']): string | undef
 
 /** 从 URA quote 联合类型中安全取出 permitData，返回 Trading API 的 NullablePermit 类型 */
 function getPermitDataFromQuote(quote: URAQuoteResponse['quote']): QuoteResponse['permitData'] {
-  if (!('permitData' in quote)) return null;
+  if (!('permitData' in quote)) {return null;}
   const p = quote.permitData ?? null;
   return p as QuoteResponse['permitData'];
+}
+
+/**
+ * 是否在 HTTP JSON 中附带 `localFirstShortcuts`（dev/test 默认可抓包确认本地优先路径；生产需显式 QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS）。
+ */
+function shouldExposeLocalFirstShortcutsOnQuoteResponse(): boolean {
+  const env = process.env.NODE_ENV;
+  if (env === 'development' || env === 'test') {return true;}
+  if (process.env.VALIDATE_RESPONSES === 'true') {return true;}
+  const raw = process.env.QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS;
+  if (raw === undefined || raw === '') {return false;}
+  const n = raw.trim().toLowerCase();
+  return n === '1' || n === 'true' || n === 'yes' || n === 'on';
 }
 
 type CanonicalMarketPrice = {
@@ -208,12 +252,9 @@ function mapV3OrderInfoToDutchOrderInfoV3(
 router.post('/v1/check_approval', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp()
   try {
-    const parsed = parseRequestBody(req.body, 'ApprovalRequest')
+    const parsed = parseTradingApiPostBody<ApprovalRequest>(req, 'ApprovalRequest')
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      })
+      return res.status(400).json(toValidationErrorResponse(parsed)!)
     }
     const requestBody = parsed.data
 
@@ -226,7 +267,7 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime
-    logger.info(`check_approval endpoint completed in ${duration}ms`, {
+    getLogger().info(`check_approval endpoint completed in ${duration}ms`, {
       chainId: requestBody.chainId,
       token: requestBody.token,
       walletAddress: requestBody.walletAddress,
@@ -236,7 +277,7 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
     return res.status(200).json(response)
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime
-    logger.error(`Error in check_approval endpoint (${duration}ms):`, {
+    getLogger().error(`Error in check_approval endpoint (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -304,31 +345,29 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   const requestId = generateRequestId('quote');
   const timings: { validationMs?: number; chainAddressesMs?: number; generateQuoteMs?: number; gasEstimatesMs?: number; responseBuildMs?: number } = {};
-  logger.info('POST /v1/quote start', {
+  getLogger().info('POST /v1/quote start', {
     requestId,
     tokenInChainId: req.body?.tokenInChainId,
     tokenOutChainId: req.body?.tokenOutChainId,
     routingPreference: req.body?.routingPreference,
     type: req.body?.type,
+    isUSDQuote: (req.body as { isUSDQuote?: boolean } | undefined)?.isUSDQuote,
   });
   try {
     const universalRouterVersion = getUniversalRouterVersion(req);
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('x-universal-router-version', { universalRouterVersion });
+      getLogger().debug('x-universal-router-version', { universalRouterVersion });
     }
-    const parsed = parseRequestBody(req.body, 'QuoteRequest');
+    const parsed = parseTradingApiPostBody<QuoteRequest>(req, 'QuoteRequest');
     if (!parsed.success) {
-      logger.warn('POST /v1/quote validation failed', { requestId, detail: parsed.error });
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      getLogger().warn('POST /v1/quote validation failed', { requestId, detail: parsed.error });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
     // 金额下界：必须 > 0（schema 仅校验为非负整数串）
     if (!requestBody.amount || requestBody.amount === '0') {
-      logger.warn('POST /v1/quote invalid amount', { requestId, amount: requestBody.amount });
+      getLogger().warn('POST /v1/quote invalid amount', { requestId, amount: requestBody.amount });
       return res.status(400).json({
         errorCode: 'RequestValidationError',
         detail: 'amount must be a positive integer string',
@@ -370,6 +409,20 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       throw error
     }
 
+    // ✅ tokenOutChainId：与 tokenIn 同级的 GraphQL / 后端链校验（跨链 quote 时两端 chainId 都必须合法）
+    const tokenOutChainIdNum = toChainIdNumber(requestBody.tokenOutChainId)
+    try {
+      AddressValidator.validateChainFromChainId(tokenOutChainIdNum, 'tokenOutChainId')
+    } catch (error) {
+      if (error instanceof AddressValidator.ValidationError) {
+        return res.status(400).json({
+          errorCode: 'RequestValidationError',
+          detail: error.message,
+        })
+      }
+      throw error
+    }
+
     // ✅ Swap quote only for chains with Uniswap pools (excludes e.g. Solana)
     if (!SUPPORTED_CHAINS_FOR_LOCAL_DATA.includes(chain)) {
       return res.status(400).json({
@@ -401,9 +454,9 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     // ✅ 仅 VERBOSE_LOGS 时记录 native/stablecoin 检测，合并为一次 debug，减少重复与噪音
     if (process.env.VERBOSE_LOGS === 'true' && (isTokenInNativeAssetSymbol || isTokenOutNativeAssetSymbol || isTokenInStablecoin || isTokenOutStablecoin)) {
       const stablecoinInfo: { tokenIn?: string; tokenOut?: string } = {}
-      if (isTokenInStablecoin && mappedTokenIn) stablecoinInfo.tokenIn = getStablecoinSymbolByChain(chain, mappedTokenIn)
-      if (isTokenOutStablecoin && mappedTokenOut) stablecoinInfo.tokenOut = getStablecoinSymbolByChain(chain, mappedTokenOut)
-      logger.debug('Quote request token detection', {
+      if (isTokenInStablecoin && mappedTokenIn) {stablecoinInfo.tokenIn = getStablecoinSymbolByChain(chain, mappedTokenIn)}
+      if (isTokenOutStablecoin && mappedTokenOut) {stablecoinInfo.tokenOut = getStablecoinSymbolByChain(chain, mappedTokenOut)}
+      getLogger().debug('Quote request token detection', {
         chainId,
         chain,
         tokenIn: requestBody.tokenIn,
@@ -426,7 +479,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     const tokenAddress = mappedTokenIn || mappedTokenOut || undefined
     const chainAddresses = await getChainAddresses(chainId, tokenAddress)
     timings.chainAddressesMs = getCurrentTimestamp() - tBeforeChainAddresses
-    logger.debug('Quote request chain addresses', {
+    getLogger().debug('Quote request chain addresses', {
       chainId,
       permit2Address: chainAddresses.permit2Address,
       reactor: chainAddresses.reactor,
@@ -484,14 +537,11 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     // ✅ 语义约定（与 token-list-bridge-utils verify.ts / types 一致）：
     //    NATIVE_ADDRESS_FOR_TRADING_API (0x0000) + tokenInChainId=1 = L1 ETH（主网 1 原生），跨桥起点。
     //    请求中保留 0x0000，不替换为符号，以便 bridge/swappable 用 bridgeInfo[destChainId].tokenAddress 解析 L2。
-    const tokenInChainIdNum = toChainIdNumber(requestBody.tokenInChainId);
-    const tokenOutChainIdNum = toChainIdNumber(requestBody.tokenOutChainId);
-
     // protocols: user-selected quote types (V2, V3, V4, UniswapX) from frontend TradeRoutingPreferenceScreen,
     // filtered by chain in useProtocolsForChain; used to request those quote types from quoteService.
     const quoteServiceRequest = {
       tokenIn: requestBody.tokenIn,
-      tokenInChainId: tokenInChainIdNum,
+      tokenInChainId: chainId,
       tokenOut: requestBody.tokenOut,
       tokenOutChainId: tokenOutChainIdNum,
       amount: requestBody.amount,
@@ -501,7 +551,6 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
           routingType,
           protocols: requestBody.protocols,
           recipient: requestBody.swapper,
-          enableUniversalRouter: true,
           enableFeeOnTransferFeeFetching: false,
         },
       ],
@@ -516,7 +565,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       try {
         quoteServiceResponse = await generateQuote(quoteServiceRequest, { universalRouterVersion })
       } catch (dutchV2Error) {
-        logger.info('FASTEST: DUTCH_V2 failed, falling back to CLASSIC', {
+        getLogger().info('FASTEST: DUTCH_V2 failed, falling back to CLASSIC', {
           error: dutchV2Error instanceof Error ? dutchV2Error.message : String(dutchV2Error),
         })
         const classicQuoteServiceRequest = {
@@ -563,7 +612,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       const v3Internal = quoteServiceResponse.quote as DutchOrderV3QuoteData;
       const v3Order = v3Internal.orderInfo;
       if (!v3Order.outputs?.length) {
-        logger.error('POST /v1/quote DUTCH_V3 response has no outputs', { requestId, routing: quoteServiceResponse.routing });
+        getLogger().error('POST /v1/quote DUTCH_V3 response has no outputs', { requestId, routing: quoteServiceResponse.routing });
         return res.status(500).json({
           errorCode: 'QuoteGenerationError',
           detail: 'Quote response has no outputs (DUTCH_V3). Please retry or use a different route.',
@@ -615,7 +664,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
 
       const pOrder = pInternal.orderInfo;
       if (!pOrder.outputs?.length) {
-        logger.error('POST /v1/quote PRIORITY response has no outputs', { requestId, routing: quoteServiceResponse.routing });
+        getLogger().error('POST /v1/quote PRIORITY response has no outputs', { requestId, routing: quoteServiceResponse.routing });
         return res.status(500).json({
           errorCode: 'QuoteGenerationError',
           detail: 'Quote response has no outputs (PRIORITY). Please retry or use a different route.',
@@ -656,65 +705,72 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       // 其他路由类型保持简化映射（CLASSIC、BRIDGE、WRAP/UNWRAP 等）
       const quote = quoteServiceResponse.quote;
 
-      // ✅ 对于 CLASSIC 路由，转换 route 中的原生代币地址为 Trading API 格式，并映射 gasPriceWei → gasPrice
-      if (routingEnum === Routing.CLASSIC && 'route' in quote && Array.isArray(quote.route)) {
-        (quote as ClassicQuoteData).route = convertNativeAddressesInRouteUtil(
-          (quote as ClassicQuoteData).route,
-          toChainIdNumber(requestBody.tokenInChainId)
-        );
-      }
+      let classicForResponse: ClassicQuote | undefined;
       if (routingEnum === Routing.CLASSIC) {
-        const c = quote as ClassicQuoteData;
-        if (c.gasPriceWei != null) (quote as ClassicQuoteData & { gasPrice?: string }).gasPrice = c.gasPriceWei;
-        if (c.gasUseEstimate != null && c.gasPriceWei != null) {
-          (quote as ClassicQuoteData & { gasFee?: string }).gasFee = BigNumber.from(c.gasPriceWei).mul(c.gasUseEstimate).toString();
-        }
-        if (c.gasUseEstimateUSD != null) (quote as ClassicQuoteData & { gasFeeUSD?: string }).gasFeeUSD = c.gasUseEstimateUSD;
-        // Trading API ClassicQuote 使用 input/output，从 request 与内部 amount/quote 补全
-        (quote as ClassicQuoteData & { input?: { token?: string; amount: string }; output?: { token?: string; amount: string } }).input = {
-          token: requestBody.tokenIn,
-          amount: c.amount,
-        };
-        (quote as ClassicQuoteData & { output?: { token?: string; amount: string } }).output = {
-          token: requestBody.tokenOut,
-          amount: c.quote,
-        };
+        classicForResponse = toTradingApiClassicQuote(quote as ClassicQuoteData, {
+          tokenIn: requestBody.tokenIn,
+          tokenOut: requestBody.tokenOut,
+          chainId: toChainIdNumber(requestBody.tokenInChainId),
+        });
       }
 
-      // Attach gasEstimates to ClassicQuote when request sends gasStrategies (same shape as Swap/Send)
-      if (routingEnum === Routing.CLASSIC) {
+      // Attach gasEstimates to ClassicQuote when request sends gasStrategies (same shape as Swap/Send).
+      // 本地优先模式默认关闭（QUOTE_ATTACH_GAS_ESTIMATES=false 或 USE_LOCAL_ONLY=true）以避免慢 RPC 阻塞 quote。
+      if (routingEnum === Routing.CLASSIC && classicForResponse) {
+        const attachGasEstimatesByEnv = (() => {
+          const raw = process.env.QUOTE_ATTACH_GAS_ESTIMATES
+          if (raw === undefined || raw === '') {
+            return process.env.USE_LOCAL_ONLY !== 'true'
+          }
+          const normalized = raw.trim().toLowerCase()
+          return normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on'
+        })()
         const quoteRequestWithGas = requestBody as QuoteRequest & { gasStrategies?: GasStrategy[] };
+        const rawGasStrategies = (req.body as { gasStrategies?: unknown })?.gasStrategies
+        const requestExplicitlyAsksGasEstimates =
+          (Array.isArray(rawGasStrategies) && rawGasStrategies.length > 0) ||
+          (!!quoteRequestWithGas.gasStrategies && quoteRequestWithGas.gasStrategies.length > 0)
+        const shouldAttachGasEstimates = attachGasEstimatesByEnv || requestExplicitlyAsksGasEstimates
         const gasStrategies: GasStrategy[] =
-          quoteRequestWithGas.gasStrategies && quoteRequestWithGas.gasStrategies.length > 0
-            ? quoteRequestWithGas.gasStrategies
+          requestExplicitlyAsksGasEstimates
+            ? (quoteRequestWithGas.gasStrategies ?? [DEFAULT_GAS_STRATEGY])
             : [DEFAULT_GAS_STRATEGY];
         const sender =
-          (quote as ClassicQuote & { swapper?: string }).swapper ??
+          classicForResponse.swapper ??
           (requestBody as QuoteRequest & { swapper?: string }).swapper ??
           UNCONNECTED_ADDRESS;
         const chainIdNum = toChainIdNumber(requestBody.tokenInChainId);
         const tBeforeGasEstimates = getCurrentTimestamp()
-        try {
-          const gasEstimates = await getGasEstimatesForClassicQuote(
-            quote as ClassicQuote,
-            sender,
-            chainIdNum,
-            gasStrategies
-          );
-          if (gasEstimates.length > 0) {
-            (quote as ClassicQuote & { gasEstimates?: GasEstimate[] }).gasEstimates = gasEstimates;
+        if (shouldAttachGasEstimates) {
+          try {
+            const gasEstimates = await getGasEstimatesForClassicQuote(
+              classicForResponse,
+              sender,
+              chainIdNum,
+              gasStrategies
+            );
+            if (gasEstimates.length > 0) {
+              classicForResponse = { ...classicForResponse, gasEstimates };
+            }
+          } catch (gasErr) {
+            getLogger().warn('POST /v1/quote', 'Failed to attach gasEstimates to ClassicQuote', {
+              requestId,
+              error: gasErr instanceof Error ? gasErr.message : String(gasErr),
+            });
+          } finally {
+            timings.gasEstimatesMs = getCurrentTimestamp() - tBeforeGasEstimates
           }
-        } catch (gasErr) {
-          logger.warn('POST /v1/quote', 'Failed to attach gasEstimates to ClassicQuote', {
+        } else {
+          getLogger().debug('POST /v1/quote', 'skip gasEstimates (local-first)', {
             requestId,
-            error: gasErr instanceof Error ? gasErr.message : String(gasErr),
-          });
-        } finally {
+            useLocalOnly: process.env.USE_LOCAL_ONLY,
+            quoteAttachGasEstimates: process.env.QUOTE_ATTACH_GAS_ESTIMATES,
+          })
           timings.gasEstimatesMs = getCurrentTimestamp() - tBeforeGasEstimates
         }
       }
 
-      quoteForResponse = quote as Quote;
+      quoteForResponse = (classicForResponse ?? quote) as Quote;
     }
 
     // Frontend uses response.routing as the API discriminant: getClassicQuoteFromResponse uses
@@ -775,7 +831,11 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       }
     }
 
-    const response: QuoteResponse & { marketPricePerBaseUnitQuoteRaw?: string; marketPrice?: CanonicalMarketPrice } = {
+    const response: QuoteResponse & {
+      marketPricePerBaseUnitQuoteRaw?: string;
+      marketPrice?: CanonicalMarketPrice;
+      localFirstShortcuts?: LocalFirstShortcutsMeta;
+    } = {
       requestId:
         getRequestIdFromQuote(quoteServiceResponse.quote) ??
         `req_${generateTimestamp('iso')}_${Math.random().toString(36).slice(2, 11)}`,
@@ -784,9 +844,34 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       permitData: getPermitDataFromQuote(quoteServiceResponse.quote),
       ...(marketPricePerBaseUnitQuoteRaw != null && { marketPricePerBaseUnitQuoteRaw }),
       ...(marketPrice != null && { marketPrice }),
+      ...(shouldExposeLocalFirstShortcutsOnQuoteResponse() && quoteServiceResponse.localFirstShortcuts
+        ? { localFirstShortcuts: quoteServiceResponse.localFirstShortcuts }
+        : {}),
     };
 
     timings.responseBuildMs = getCurrentTimestamp() - tBeforeResponseBuild
+
+    // Dev / CI: compare classic route endpoints to request tokenIn/tokenOut (frontend validateTrade parity).
+    // Optimism canonical USDC: `quoteService` already drops USDC.e-only pools when the request uses interface USDC (see filterPoolsPreferOptimismCanonicalUsdc).
+    // Set QUOTE_INTERFACE_ALIGNMENT_CHECK=true — logs only here; does not rewrite the quote (unsafe without rebuilding calldata).
+    if (process.env.QUOTE_INTERFACE_ALIGNMENT_CHECK === 'true') {
+      const classicWithRoute = narrowToClassicQuoteWithRoute(quoteForResponse, routingEnum)
+      if (classicWithRoute) {
+        const alignment = analyzeClassicQuoteInterfaceAlignment({
+          tokenInChainId: toChainIdNumber(requestBody.tokenInChainId),
+          tokenOutChainId: toChainIdNumber(requestBody.tokenOutChainId),
+          tokenIn: String(requestBody.tokenIn),
+          tokenOut: String(requestBody.tokenOut),
+          route: classicWithRoute.route,
+        })
+        if (!alignment.ok) {
+          getLogger().warn('POST /v1/quote', 'interface_alignment', 'Classic route vs request token mismatch', {
+            requestId,
+            issues: alignment.issues,
+          })
+        }
+      }
+    }
 
     // Validate response in development or when VALIDATE_RESPONSES=true
     if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
@@ -794,7 +879,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`aggregator_quote completed in ${duration}ms`, {
+    getLogger().info(`aggregator_quote completed in ${duration}ms`, {
       requestId,
       routing: quoteServiceResponse.routing,
       durationMs: duration,
@@ -804,11 +889,24 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in aggregator_quote (${duration}ms)`, {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    getLogger().error(`Error in aggregator_quote (${duration}ms)`, {
       requestId,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessage,
       stack: error instanceof Error ? error.stack : undefined,
     });
+
+    // Bridge quote fetch failures are a known business-path failure (not an unknown server crash).
+    // Return a domain error code so frontend can classify and present actionable state.
+    if (
+      error instanceof Error &&
+      error.message.includes('Failed to fetch bridge quote and placeholder fallback is disabled')
+    ) {
+      return res.status(500).json({
+        errorCode: 'BridgeQuoteUnavailable',
+        detail: error.message,
+      });
+    }
 
     if (error instanceof Error) {
       return res.status(500).json({
@@ -841,12 +939,9 @@ router.post('/v1/order', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'OrderRequest');
+    const parsed = parseTradingApiPostBody<OrderRequest>(req, 'OrderRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -859,12 +954,12 @@ router.post('/v1/order', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`post_order completed in ${duration}ms`);
+    getLogger().info(`post_order completed in ${duration}ms`);
 
     return res.status(201).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in post_order (${duration}ms):`, {
+    getLogger().error(`Error in post_order (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -935,12 +1030,12 @@ router.get('/v1/orders', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`get_order completed in ${duration}ms`);
+    getLogger().info(`get_order completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_order (${duration}ms):`, {
+    getLogger().error(`Error in get_order (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -952,7 +1047,7 @@ router.get('/v1/orders', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -973,14 +1068,11 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
   try {
     const universalRouterVersion = getUniversalRouterVersion(req);
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('x-universal-router-version', { universalRouterVersion });
+      getLogger().debug('x-universal-router-version', { universalRouterVersion });
     }
-    const parsed = parseRequestBody(req.body, 'CreateSwapRequest');
+    const parsed = parseTradingApiPostBody<CreateSwapRequest>(req, 'CreateSwapRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1004,12 +1096,12 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_swap_transaction completed in ${duration}ms`);
+    getLogger().info(`create_swap_transaction completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in create_swap_transaction (${duration}ms):`, {
+    getLogger().error(`Error in create_swap_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1021,7 +1113,7 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -1038,11 +1130,11 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
 function parseSwapsParams(source: Record<string, unknown>): { txHashes: string[]; chainId: string } | null {
   const txHashesParam = source.txHashes
   const chainIdParam = source.chainId != null ? String(source.chainId).trim() : ''
-  if (txHashesParam === undefined || txHashesParam === '' || !chainIdParam) return null
+  if (txHashesParam === undefined || txHashesParam === '' || !chainIdParam) {return null}
   const txHashesArray: string[] = Array.isArray(txHashesParam)
     ? (txHashesParam as unknown[]).map((h) => String(h).trim()).filter((h) => h.length > 0)
     : String(txHashesParam).split(',').map((h) => h.trim()).filter((h) => h.length > 0)
-  if (txHashesArray.length === 0) return null
+  if (txHashesArray.length === 0) {return null}
   return { txHashes: txHashesArray, chainId: chainIdParam }
 }
 
@@ -1099,12 +1191,12 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`get_swaps completed in ${duration}ms`);
+    getLogger().info(`get_swaps completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_swaps (${duration}ms):`, {
+    getLogger().error(`Error in get_swaps (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1138,12 +1230,9 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'IndicativeQuoteRequest');
+    const parsed = parseTradingApiPostBody<IndicativeQuoteRequest>(req, 'IndicativeQuoteRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1177,7 +1266,6 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
           routingType: 'CLASSIC' as const,
           protocols: [],
           recipient: UNCONNECTED_ADDRESS,
-          enableUniversalRouter: true,
           enableFeeOnTransferFeeFetching: false,
         },
       ],
@@ -1189,7 +1277,7 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       });
 
       // 提取报价信息
-      let inputAmount = requestBody.amount;
+      const inputAmount = requestBody.amount;
       let outputAmount = '0';
 
       if (quoteServiceResponse.routing === 'CLASSIC' && 'route' in quoteServiceResponse.quote) {
@@ -1224,11 +1312,11 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       }
 
       const duration = getCurrentTimestamp() - startTime;
-      logger.info(`indicative_quote completed in ${duration}ms`);
+      getLogger().info(`indicative_quote completed in ${duration}ms`);
 
       return res.status(200).json(response);
     } catch (quoteError) {
-      logger.error('Failed to generate indicative quote:', {
+      getLogger().error('Failed to generate indicative quote:', {
         error: quoteError instanceof Error ? quoteError.message : String(quoteError),
         stack: quoteError instanceof Error ? quoteError.stack : undefined,
       });
@@ -1239,7 +1327,7 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
     }
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in indicative_quote (${duration}ms):`, {
+    getLogger().error(`Error in indicative_quote (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1251,7 +1339,7 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -1271,12 +1359,9 @@ router.post('/v1/send', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'CreateSendRequest');
+    const parsed = parseTradingApiPostBody<CreateSendRequest>(req, 'CreateSendRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1311,12 +1396,12 @@ router.post('/v1/send', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_send completed in ${duration}ms`);
+    getLogger().info(`create_send completed in ${duration}ms`);
 
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in create_send (${duration}ms):`, {
+    getLogger().error(`Error in create_send (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1345,10 +1430,14 @@ router.post('/v1/send', async (req: Request, res: Response) => {
  */
 router.get('/v1/bridging/chains', (_req: Request, res: Response) => {
   const chains = getBridgingChainsFromLocalMappings()
-  res.status(200).json({
+  const payload = {
     requestId: generateRequestId(),
     chains,
-  })
+  }
+  if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    validateAndLogResponse(payload, 'BridgingChainsResponse', 'get_bridging_chains')
+  }
+  res.status(200).json(payload)
 })
 
 /**
@@ -1366,12 +1455,12 @@ function parseSwappableTokensParams(source: Record<string, unknown>): { tokenIn:
   const chainIdRaw = source.tokenInChainId
   const tokenIn = tokenInRaw != null ? String(tokenInRaw).trim() : ''
   const tokenInChainId = chainIdRaw != null ? String(chainIdRaw).trim() : ''
-  if (!tokenIn || !tokenInChainId) return null
+  if (!tokenIn || !tokenInChainId) {return null}
   const targetRaw = source.targetChainId
   let targetChainId: number | undefined
   if (targetRaw != null) {
     const n = typeof targetRaw === 'number' ? targetRaw : parseInt(String(targetRaw).trim(), 10)
-    if (!Number.isNaN(n) && n > 0) targetChainId = n
+    if (!Number.isNaN(n) && n > 0) {targetChainId = n}
   }
   return { tokenIn, tokenInChainId, targetChainId }
 }
@@ -1474,7 +1563,7 @@ async function handleSwappableTokensRequest(
 
     // ✅ 如果输入是原生资产符号，记录日志以便调试
     if (isNativeAssetSymbolResult) {
-      logger.debug('Swappable tokens request with native asset symbol', {
+      getLogger().debug('Swappable tokens request with native asset symbol', {
         tokenInRaw,
         nativeAssetSymbol: tokenInRaw,
         chain: finalChain,
@@ -1495,7 +1584,7 @@ async function handleSwappableTokensRequest(
       if (wrappedNativeAddress && tokenIn.toLowerCase() === wrappedNativeAddress.toLowerCase()) {
         isNativeToken = true
         tokenIn = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
-        logger.debug('Swappable tokens: treating wrapped native as native', {
+        getLogger().debug('Swappable tokens: treating wrapped native as native', {
           tokenInRaw: tokenInRaw || '',
           chain: finalChain,
           wrappedAddress: wrappedNativeAddress,
@@ -1544,7 +1633,7 @@ async function handleSwappableTokensRequest(
     }
 
     // ✅ 12. 记录请求信息（包括原生代币和稳定币检测结果）；稳定币时在同一条日志中体现，避免重复 debug
-    logger.debug('Swappable tokens request', {
+    getLogger().debug('Swappable tokens request', {
       chainName: finalChain,
       chainId: backendChainId,
       frontendChainId,
@@ -1574,13 +1663,13 @@ async function handleSwappableTokensRequest(
         const config = loadSwappableTokensConfig()
         const ordering = validateSwappableTokensOrdering(response, Array.from(config.configuredSubgraphChainIds))
         if (!ordering.valid) {
-          logger.warn('Swappable tokens ordering validation failed', { errors: ordering.errors })
+          getLogger().warn('Swappable tokens ordering validation failed', { errors: ordering.errors })
         }
       }
     }
 
     const duration = getCurrentTimestamp() - startTime
-    logger.info(`swappable_tokens endpoint completed in ${duration}ms`, {
+    getLogger().info(`swappable_tokens endpoint completed in ${duration}ms`, {
       chainName: finalChain,
       chainId: backendChainId,
       tokenInRaw: tokenInRaw || 'empty (defaulted to native)',
@@ -1592,25 +1681,43 @@ async function handleSwappableTokensRequest(
     })
 
     res.status(200).json(response)
+    return
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_swappable_tokens (${duration}ms):`, {
-      error: error instanceof Error ? error.message : String(error),
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    getLogger().error(`Error in get_swappable_tokens (${duration}ms):`, {
+      error: errorMessage,
       stack: error instanceof Error ? error.stack : undefined,
     });
 
-    if (error instanceof Error) {
-      res.status(500).json({
-        errorCode: 'InternalServerError',
-        detail: error.message,
-      });
-      return;
+    // Contract hardening: invalid token/chain combinations should be deterministic client errors, not 500.
+    if (error instanceof AddressValidator.ValidationError) {
+      res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: error.reason ?? error.message,
+      })
+      return
+    }
+    if (errorMessage.startsWith('Token not found on-chain:')) {
+      res.status(404).json({
+        errorCode: 'ResourceNotFound',
+        detail: errorMessage,
+      })
+      return
+    }
+    if (errorMessage.startsWith('Invalid tokenInChainId:') || errorMessage.startsWith('Invalid tokenIn address format:')) {
+      res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: errorMessage,
+      })
+      return
     }
 
     res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
-    });
+    })
+    return
   }
 }
 
@@ -1627,12 +1734,9 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'LimitOrderQuoteRequest');
+    const parsed = parseTradingApiPostBody<LimitOrderQuoteRequest>(req, 'LimitOrderQuoteRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1665,7 +1769,6 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
           routingType: 'CLASSIC' as const,
           protocols: [],
           recipient: requestBody.swapper,
-          enableUniversalRouter: true,
           enableFeeOnTransferFeeFetching: false,
         },
       ],
@@ -1729,7 +1832,7 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
         // ✅ Use formatUnits to format wei values for better logging readability
         // classicQuote.quote is in wei format, format it for human-readable logging
         const quoteFormatted = formatUnits(BigNumber.from(classicQuote.quote), tokenOutDecimals);
-        logger.debug('limit_order_quote', 'Calculated limitPrice from classic quote', {
+        getLogger().debug('limit_order_quote', 'Calculated limitPrice from classic quote', {
           amount: requestBody.amount,
           quoteWei: classicQuote.quote,
           quoteFormatted: `${quoteFormatted} (tokenOut)`,
@@ -1753,7 +1856,6 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
               routingType: 'LIMIT_ORDER' as const,
               protocols: [],
               recipient: requestBody.swapper,
-              enableUniversalRouter: true,
               enableFeeOnTransferFeeFetching: false,
             },
           ],
@@ -1864,13 +1966,12 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
       }
 
       const duration = getCurrentTimestamp() - startTime;
-      logger.info(`get_limit_order_quote completed in ${duration}ms`);
+      getLogger().info(`get_limit_order_quote completed in ${duration}ms`);
 
-      res.status(200).json(response);
-      return;
+      return res.status(200).json(response);
     } catch (quoteError) {
       const detailMessage = quoteError instanceof Error ? quoteError.message : String(quoteError);
-      logger.error('Failed to generate limit order quote:', {
+      getLogger().error('Failed to generate limit order quote:', {
         error: detailMessage,
         stack: quoteError instanceof Error ? quoteError.stack : undefined,
       });
@@ -1881,7 +1982,7 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
     }
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_limit_order_quote (${duration}ms):`, {
+    getLogger().error(`Error in get_limit_order_quote (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1893,7 +1994,7 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -1916,12 +2017,9 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'CheckApprovalLPRequest');
+    const parsed = parseTradingApiPostBody<CheckApprovalLPRequest>(req, 'CheckApprovalLPRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1933,12 +2031,12 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`check_approval_lp completed in ${duration}ms`);
+    getLogger().info(`check_approval_lp completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in check_approval_lp (${duration}ms):`, {
+    getLogger().error(`Error in check_approval_lp (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1950,7 +2048,7 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -1975,12 +2073,9 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'CreateLPPositionRequest');
+    const parsed = parseTradingApiPostBody<CreateLPPositionRequest>(req, 'CreateLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1991,9 +2086,9 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_lp_position completed in ${duration}ms`);
+    getLogger().info(`create_lp_position completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
@@ -2002,7 +2097,7 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
         detail: error.message,
       });
     }
-    logger.error(`Error in create_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in create_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2014,7 +2109,7 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2035,12 +2130,9 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'IncreaseLPPositionRequest');
+    const parsed = parseTradingApiPostBody<IncreaseLPPositionRequest>(req, 'IncreaseLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2051,15 +2143,15 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`increase_lp_position completed in ${duration}ms`);
+    getLogger().info(`increase_lp_position completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in increase_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in increase_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2071,7 +2163,7 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2092,12 +2184,9 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'DecreaseLPPositionRequest');
+    const parsed = parseTradingApiPostBody<DecreaseLPPositionRequest>(req, 'DecreaseLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2108,15 +2197,15 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`decrease_lp_position completed in ${duration}ms`);
+    getLogger().info(`decrease_lp_position completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in decrease_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in decrease_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2128,7 +2217,7 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2149,12 +2238,9 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'ClaimLPFeesRequest');
+    const parsed = parseTradingApiPostBody<ClaimLPFeesRequest>(req, 'ClaimLPFeesRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2165,15 +2251,15 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`claim_lp_fees completed in ${duration}ms`);
+    getLogger().info(`claim_lp_fees completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in claim_lp_fees (${duration}ms):`, {
+    getLogger().error(`Error in claim_lp_fees (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2185,7 +2271,7 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2206,12 +2292,9 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'MigrateLPPositionRequest');
+    const parsed = parseTradingApiPostBody<MigrateLPPositionRequest>(req, 'MigrateLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2222,15 +2305,15 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`migrate_lp_position completed in ${duration}ms`);
+    getLogger().info(`migrate_lp_position completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in migrate_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in migrate_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2242,7 +2325,7 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2263,12 +2346,9 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'ClaimLPRewardsRequest');
+    const parsed = parseTradingApiPostBody<ClaimLPRewardsRequest>(req, 'ClaimLPRewardsRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2279,15 +2359,15 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`claim_lp_rewards completed in ${duration}ms`);
+    getLogger().info(`claim_lp_rewards completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in claim_lp_rewards (${duration}ms):`, {
+    getLogger().error(`Error in claim_lp_rewards (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2299,7 +2379,7 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2320,12 +2400,9 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'WalletEncode7702RequestBody');
+    const parsed = parseTradingApiPostBody<WalletEncode7702RequestBody>(req, 'WalletEncode7702RequestBody');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2336,9 +2413,9 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`wallet_encode_7702 completed in ${duration}ms`);
+    getLogger().info(`wallet_encode_7702 completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof Encode7702ValidationError) {
@@ -2347,7 +2424,7 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
     if (error instanceof Encode7702NotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in wallet_encode_7702 (${duration}ms):`, {
+    getLogger().error(`Error in wallet_encode_7702 (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2359,7 +2436,7 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2380,12 +2457,9 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'WalletCheckDelegationRequestBody');
+    const parsed = parseTradingApiPostBody<WalletCheckDelegationRequestBody>(req, 'WalletCheckDelegationRequestBody');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2396,15 +2470,15 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`wallet_check_delegation completed in ${duration}ms`);
+    getLogger().info(`wallet_check_delegation completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof CheckDelegationNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in wallet_check_delegation (${duration}ms):`, {
+    getLogger().error(`Error in wallet_check_delegation (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2416,7 +2490,7 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2436,12 +2510,9 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
     getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
-    const parsed = parseRequestBody(req.body, 'CreateSwap5792Request');
+    const parsed = parseTradingApiPostBody<CreateSwap5792Request>(req, 'CreateSwap5792Request');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2468,7 +2539,7 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
     const swap = swapResponse.swap;
 
     if (!swap?.to || !swap?.data || swap?.chainId == null) {
-      logger.error('create_swap_5792_transaction: swap missing required fields', {
+      getLogger().error('create_swap_5792_transaction: swap missing required fields', {
         hasTo: Boolean(swap?.to),
         hasData: Boolean(swap?.data),
         hasChainId: swap?.chainId != null,
@@ -2504,12 +2575,12 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_swap_5792_transaction completed in ${duration}ms`);
+    getLogger().info(`create_swap_5792_transaction completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in create_swap_5792_transaction (${duration}ms):`, {
+    getLogger().error(`Error in create_swap_5792_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2521,7 +2592,7 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2542,12 +2613,9 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
   try {
     getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'CreateSwap7702Request');
+    const parsed = parseTradingApiPostBody<CreateSwap7702Request>(req, 'CreateSwap7702Request');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2574,7 +2642,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     const swap = swapResponse.swap;
 
     if (!swap?.to || !swap?.data || swap?.chainId == null) {
-      logger.error('create_swap_7702_transaction: swap missing required fields', {
+      getLogger().error('create_swap_7702_transaction: swap missing required fields', {
         hasTo: Boolean(swap?.to),
         hasData: Boolean(swap?.data),
         hasChainId: swap?.chainId != null,
@@ -2628,9 +2696,9 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_swap_7702_transaction completed in ${duration}ms`);
+    getLogger().info(`create_swap_7702_transaction completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof Encode7702ValidationError) {
@@ -2639,7 +2707,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     if (error instanceof Encode7702NotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in create_swap_7702_transaction (${duration}ms):`, {
+    getLogger().error(`Error in create_swap_7702_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2651,7 +2719,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -2666,7 +2734,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
  *
  * @route GET /csrf-token
  */
-router.get('/csrf-token', async (req: Request, res: Response) => {
+router.get('/csrf-token', async (_req: Request, res: Response) => {
   try {
     // Generate a secure random token (32 bytes = 64 hex characters)
     const token = randomBytes(32).toString('hex');
@@ -2687,204 +2755,97 @@ router.get('/csrf-token', async (req: Request, res: Response) => {
     res.setHeader('Set-Cookie', cookieOptions);
 
     // Return token in response body (for client-side JavaScript access)
-    res.json({ token });
-
-    logger.debug('CSRF token generated and sent', {
+    getLogger().debug('CSRF token generated and sent', {
       hasToken: !!token,
       tokenLength: token.length,
     });
+    return res.json({ token });
   } catch (error: unknown) {
-    logger.error('Error generating CSRF token:', {
+    getLogger().error('Error generating CSRF token:', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Failed to generate CSRF token',
     });
   }
 });
 
-/**
- * POST /v1/screen
- * TRM (Token Risk Management) Screen endpoint
- * This endpoint screens addresses for risk management purposes.
- *
- * Note: This is a proxy endpoint for compatibility with frontend requests to /api/trading/v1/screen
- * The actual endpoint is registered at /v1/screen in backend/src/routes/trm.ts
- */
-router.post('/v1/screen', async (req: Request, res: Response) => {
-  const startTime = getCurrentTimestamp();
-  logger.debug('POST /v1/screen received', {
-    method: req.method,
-    path: req.path,
-    originalUrl: req.originalUrl,
-    url: req.url,
-    body: req.body ? Object.keys(req.body) : 'no body',
-    contentType: req.headers['content-type'],
-  });
-
-  try {
-    const parsed = parseRequestBody(req.body, 'ScreenRequest');
-    if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
-    }
-    const requestBody = parsed.data;
-    const trimmedAddress = requestBody.address.trim();
-    if (!trimmedAddress) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: 'Address parameter cannot be empty',
-      });
-    }
-
-    // Basic address format validation (Ethereum address format)
-    // Allow both standard 0x addresses, native token addresses, and native asset symbols
-    // ✅ Use AddressValidator.isNativePlaceholder and isNativeAssetSymbol for consistent checking
-    const isValidFormat = /^0x[a-fA-F0-9]{40}$/i.test(trimmedAddress) ||
-                         AddressValidator.isNativePlaceholder(trimmedAddress) ||
-                         isNativeAssetSymbol(trimmedAddress); // ✅ 支持原生资产符号（ETH, MATIC, BNB, AVAX, MON）
-
-    if (!isValidFormat) {
-      logger.debug('TRM screen: Address format validation warning (but allowing)', {
-        address: trimmedAddress,
-        note: 'Non-standard address format, but allowing for compatibility',
-      });
-      // Don't block, just log a warning - some addresses might be in different formats
-    }
-
-    // Import service dynamically after validation so invalid requests return 400 without loading trmService (Jest-friendly)
-    const { screenAddress } = await import('./services/trmService.js');
-    const response = await screenAddress(
-      { address: trimmedAddress },
-      {
-        enableCache: true,
-        strictValidation: false, // Allow non-standard formats for compatibility
-      }
-    )
-
-    const duration = getCurrentTimestamp() - startTime;
-    logger.debug('TRM screen request (via Trading API proxy)', {
-      address: trimmedAddress,
-      block: response.block,
-      duration: `${duration}ms`,
-    });
-
-    res.status(200).json(response);
-  } catch (error) {
-    const duration = getCurrentTimestamp() - startTime;
-    logger.error('Error in TRM screen endpoint (via Trading API proxy):', {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-      duration: `${duration}ms`,
-      body: req.body,
-    });
-    res.status(500).json({
-      errorCode: 'InternalServerError',
-      detail: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
+// POST /v1/screen（TRM）见 backend/src/routes/trm.ts；挂载于 /v1/screen 与 /api/v1/screen（backend/src/index.ts），不再在 Trading API 重复注册。
 
 // ============================================================================
 // Chain Info Endpoints
 // ============================================================================
+//
+// 前端实际链配置以 packages/uniswap/src/features/chains/chainInfo.ts（UNIVERSE_CHAIN_INFO）为准；
+// App 不通过 Trading API 拉链列表。本组为可选 HTTP 镜像，与「GET /v1/chains 的 chains 数组」严格同源：
+// getAllSupportedChainsInfo()（主网 GQL 列表，与 chainInfoService 注释一致）。
 
-/**
- * GET /v1/chains
- *
- * Get all supported chains information
- * Returns chain information that matches frontend UniverseChainInfo interface structure
- *
- * @returns Array of chain information objects matching frontend UniverseChainInfo structure
- */
-router.get('/v1/chains', async (req: Request, res: Response) => {
+router.get('/v1/chains', (_req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-    const { getAllSupportedChainsInfo } = await import('../../services/chainInfoService.js');
-    const chainsInfo = getAllSupportedChainsInfo();
-
+    const chains = getAllSupportedChainsInfo();
     const duration = getCurrentTimestamp() - startTime;
-    logger.info('GET /v1/chains: Success', {
-      chainCount: chainsInfo.length,
-      duration: `${duration}ms`,
-    });
-
-    res.status(200).json({
-      chains: chainsInfo,
-    });
+    getLogger().info('GET /v1/chains: Success', { chainCount: chains.length, duration: `${duration}ms` });
+    const payload = { chains };
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(payload, 'ChainsListResponse', 'get_chains');
+    }
+    return res.status(200).json(payload);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error('GET /v1/chains: Error', {
+    getLogger().error('GET /v1/chains: Error', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       duration: `${duration}ms`,
     });
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: error instanceof Error ? error.message : 'Unknown error',
     });
   }
 });
 
-/**
- * GET /v1/chains/:chainId
- *
- * Get chain information by chain ID
- * Returns chain information that matches frontend UniverseChainInfo interface structure
- *
- * @param chainId - Chain ID (number)
- * @returns Chain information object matching frontend UniverseChainInfo structure
- */
-router.get('/v1/chains/:chainId', async (req: Request, res: Response) => {
+router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } }, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-    const chainIdParam = req.params.chainId;
-    const chainId = parseInt(chainIdParam, 10);
+    const chainIdParam = req.params.chainId ?? '';
+    const chainId = Number.parseInt(chainIdParam, 10);
 
-    if (isNaN(chainId) || chainId <= 0) {
-      logger.warn('GET /v1/chains/:chainId: Invalid chainId parameter', {
-        chainIdParam,
-        chainId,
-      });
+    if (Number.isNaN(chainId) || chainId <= 0) {
+      getLogger().warn('GET /v1/chains/:chainId: Invalid chainId parameter', { chainIdParam, chainId });
       return res.status(400).json({
         errorCode: 'RequestValidationError',
         detail: `Invalid chainId parameter: ${chainIdParam}. Must be a positive integer.`,
       });
     }
 
-    const { getChainInfoFromChainId } = await import('../../services/chainInfoService.js');
-    const chainInfo = getChainInfoFromChainId(chainId);
-
-    if (!chainInfo) {
-      logger.warn('GET /v1/chains/:chainId: Chain not found', {
-        chainId,
-      });
+    const chain = findSupportedChainInfoFromTradingApiList(chainId);
+    if (!chain) {
+      getLogger().warn('GET /v1/chains/:chainId: Chain not in supported list (same as GET /v1/chains)', { chainId });
       return res.status(404).json({
         errorCode: 'NotFound',
-        detail: `Chain with chainId ${chainId} not found.`,
+        detail: `Chain with chainId ${chainId} not found in supported chains list.`,
       });
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info('GET /v1/chains/:chainId: Success', {
-      chainId,
-      duration: `${duration}ms`,
-    });
-
-    res.status(200).json(chainInfo);
+    getLogger().info('GET /v1/chains/:chainId: Success', { chainId, duration: `${duration}ms` });
+    const payload = { chain };
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(payload, 'ChainByIdResponse', 'get_chain_by_id');
+    }
+    return res.status(200).json(payload);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error('GET /v1/chains/:chainId: Error', {
+    getLogger().error('GET /v1/chains/:chainId: Error', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       duration: `${duration}ms`,
       chainId: req.params.chainId,
     });
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: error instanceof Error ? error.message : 'Unknown error',
     });

@@ -4,7 +4,7 @@ import { initReactI18next } from 'react-i18next'
 import { Locale } from 'uniswap/src/features/language/constants'
 import enUsLocale from 'uniswap/src/i18n/locales/source/en-US.json'
 import { I18N_SHARED_CONFIG } from 'uniswap/src/i18n/sharedConfig'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 let isSetup = false
 
@@ -46,7 +46,7 @@ export function setupi18n(): undefined {
       }),
     )
     .on('failedLoading', (language, namespace, msg) => {
-      logger.error(new Error(`Error loading language ${language} ${namespace}: ${msg}`), {
+      getLogger().error(new Error(`Error loading language ${language} ${namespace}: ${msg}`), {
         tags: {
           file: 'i18n',
           function: 'onFailedLoading',
@@ -60,7 +60,7 @@ export function setupi18n(): undefined {
       lng: 'en-US',
     })
     .catch((err) => {
-      logger.error(new Error(`Error initializing i18n ${err}`), {
+      getLogger().error(new Error(`Error initializing i18n ${err}`), {
         tags: {
           file: 'i18n',
           function: 'onFailedInit',
@@ -76,7 +76,7 @@ export function setupi18n(): undefined {
   })
 
   i18n.changeLanguage('en-US').catch((err) => {
-    logger.error(new Error(`${err}`), {
+    getLogger().error(new Error(`${err}`), {
       tags: {
         file: 'i18n',
         function: 'setupi18n',

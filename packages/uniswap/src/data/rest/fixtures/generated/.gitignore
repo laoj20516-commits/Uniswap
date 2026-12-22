@@ -1,0 +1,6 @@
+# Official ConnectRPC snapshots (can be very large). Recreate with:
+#   yarn workspace uniswap generate:connect-rest-fixtures
+#   yarn workspace uniswap generate:connect-rest-fixtures -- --all
+*
+!.gitignore
+!_fixture-index.json

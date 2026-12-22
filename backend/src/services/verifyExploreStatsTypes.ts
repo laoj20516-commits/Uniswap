@@ -6,7 +6,7 @@
  */
 
 import { getExploreStats } from './exploreStatsService.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import {
   validateExploreStatsResponse,
   type ExploreStatsValidationResult,
@@ -78,57 +78,58 @@ export async function verifyExploreStatsTypes(chainId?: string): Promise<Validat
  * Print validation results
  */
 export function printValidationResults(result: ValidationResult): void {
-  console.log('\n=== ExploreStats Type Validation Results ===\n')
+  const log = getLogger()
+  log.info('\n=== ExploreStats Type Validation Results ===\n')
 
   if (result.success) {
-    console.log('✅ Validation PASSED\n')
+    log.info('✅ Validation PASSED\n')
   } else {
-    console.log('❌ Validation FAILED\n')
+    log.info('❌ Validation FAILED\n')
   }
 
-  console.log('Statistics:')
-  console.log(`  Total pools: ${result.details.poolStatsCount}`)
-  console.log(`  V2 pools: ${result.details.poolStatsV2Count}`)
-  console.log(`  V3 pools: ${result.details.poolStatsV3Count}`)
-  console.log(`  V4 pools: ${result.details.poolStatsV4Count}`)
-  console.log(`  Token stats: ${result.details.tokenStatsCount}\n`)
+  log.info('Statistics:')
+  log.info(`  Total pools: ${result.details.poolStatsCount}`)
+  log.info(`  V2 pools: ${result.details.poolStatsV2Count}`)
+  log.info(`  V3 pools: ${result.details.poolStatsV3Count}`)
+  log.info(`  V4 pools: ${result.details.poolStatsV4Count}`)
+  log.info(`  Token stats: ${result.details.tokenStatsCount}\n`)
 
-  console.log('V2 Validation:')
-  console.log(`  Valid: ${result.details.v2Validation.valid}/${result.details.v2Validation.total}`)
+  log.info('V2 Validation:')
+  log.info(`  Valid: ${result.details.v2Validation.valid}/${result.details.v2Validation.total}`)
   if (result.details.v2Validation.invalid > 0) {
-    console.log(`  Invalid: ${result.details.v2Validation.invalid}`)
+    log.info(`  Invalid: ${result.details.v2Validation.invalid}`)
   }
 
-  console.log('\nV3 Validation:')
-  console.log(`  Valid: ${result.details.v3Validation.valid}/${result.details.v3Validation.total}`)
+  log.info('\nV3 Validation:')
+  log.info(`  Valid: ${result.details.v3Validation.valid}/${result.details.v3Validation.total}`)
   if (result.details.v3Validation.invalid > 0) {
-    console.log(`  Invalid: ${result.details.v3Validation.invalid}`)
+    log.info(`  Invalid: ${result.details.v3Validation.invalid}`)
   }
 
-  console.log('\nV4 Validation:')
-  console.log(`  Valid: ${result.details.v4Validation.valid}/${result.details.v4Validation.total}`)
+  log.info('\nV4 Validation:')
+  log.info(`  Valid: ${result.details.v4Validation.valid}/${result.details.v4Validation.total}`)
   if (result.details.v4Validation.invalid > 0) {
-    console.log(`  Invalid: ${result.details.v4Validation.invalid}`)
+    log.info(`  Invalid: ${result.details.v4Validation.invalid}`)
   }
 
   if (result.errors.length > 0) {
-    console.log('\n❌ Errors:')
-    result.errors.forEach((error) => console.log(`  - ${error}`))
+    log.info('\n❌ Errors:')
+    result.errors.forEach((error) => log.info(`  - ${error}`))
   }
 
   if (result.warnings.length > 0) {
-    console.log('\n⚠️  Warnings:')
-    result.warnings.forEach((warning) => console.log(`  - ${warning}`))
+    log.warn('\n⚠️  Warnings:')
+    result.warnings.forEach((warning) => log.warn(`  - ${warning}`))
   }
 
-  console.log('\n==========================================\n')
+  log.info('\n==========================================\n')
 }
 
 /**
  * Run validation (can be called from CLI or tests)
  */
 export async function runValidation(chainId?: string): Promise<void> {
-  logger.info('Starting ExploreStats type validation', { chainId })
+  getLogger().info('Starting ExploreStats type validation', { chainId })
   const result = await verifyExploreStatsTypes(chainId)
   printValidationResults(result)
 
@@ -145,7 +146,10 @@ const invokedAsMainModule =
 if (invokedAsMainModule) {
   const chainId = process.argv[2]
   runValidation(chainId).catch((error) => {
-    logger.error('Validation failed', error)
+    getLogger().error('Validation failed', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     process.exit(1)
   })
 }

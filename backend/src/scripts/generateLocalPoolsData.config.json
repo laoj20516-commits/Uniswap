@@ -3,11 +3,21 @@
   "delayBetweenBatches": 3000,
   "poolsPerChain": 100,
   "incrementalUpdate": true,
+  "pruneChainProtocolOnEmptyFetch": true,
   "includeTestnets": true,
   "useAllValidChains": false,
   "progressBar": true,
-  "mergeIntoUnifiedDataSource": true,
+  "mergeIntoUnifiedDataSource": false,
   "protocolVersions": { "V2": true, "V3": true, "V4": true },
+  "subgraphQueryTimeoutMs": 120000,
+  "v3Ticks": {
+    "enabled": true,
+    "maxTicksPerPool": 500,
+    "pageSize": 250,
+    "delayMsBetweenPools": 200,
+    "skipIfTicksPresent": false,
+    "queryTimeoutMs": 90000
+  },
   "chains": {
     "ETHEREUM": { "enabled": true, "priority": 1 },
     "UNICHAIN": { "enabled": true, "priority": 2 },

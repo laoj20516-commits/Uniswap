@@ -6,7 +6,7 @@
  */
 
 import { getCached, setCached, clearCacheKeysByPattern } from './graphQLcache.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getTTLByKeySync, msToSeconds, secondsToMs } from './CacheTTL.js'
 import { CacheKeys } from './CacheKeyBuilder.js'
 import { Chain } from '../../types/chain.js'
@@ -71,7 +71,7 @@ export function getCachedWithTier<T>(
     const freshKey = `${baseKey}:${freshTier.keySuffix}`
     const freshData = getCached<T>(freshKey)
     if (freshData) {
-      logger.debug(`Cache HIT (fresh tier): ${freshKey}`)
+      getLogger().debug(`Cache HIT (fresh tier): ${freshKey}`)
       return { data: freshData, tier: 'fresh' }
     }
   }
@@ -82,7 +82,7 @@ export function getCachedWithTier<T>(
     const staleKey = `${baseKey}:${staleTier.keySuffix}`
     const staleData = getCached<T>(staleKey)
     if (staleData) {
-      logger.debug(`Cache HIT (stale tier): ${staleKey}`)
+      getLogger().debug(`Cache HIT (stale tier): ${staleKey}`)
       return { data: staleData, tier: 'stale' }
     }
   }
@@ -105,7 +105,7 @@ export function setCachedWithTier<T>(
     setCached(tierKey, data, secondsToMs(tier.ttl)) // graphQLcache.setCached 要求 TTL 为 ms
   }
 
-  logger.debug(`Cache SET (all tiers): ${baseKey}`, {
+  getLogger().debug(`Cache SET (all tiers): ${baseKey}`, {
     tiers: tiers.length,
     cacheType,
   })
@@ -128,7 +128,7 @@ export async function prefetchRelated<T>(
   // Use setTimeout to make it non-blocking
   setTimeout(async () => {
     try {
-      logger.debug(`Prefetching: ${baseKey} (priority: ${priority})`)
+      getLogger().debug(`Prefetching: ${baseKey} (priority: ${priority})`)
       const data = await Promise.race([
         fetchFn(),
         new Promise<T>((_, reject) =>
@@ -137,9 +137,9 @@ export async function prefetchRelated<T>(
       ])
 
       setCachedWithTier(baseKey, data, cacheType)
-      logger.debug(`Prefetch completed: ${baseKey}`)
+      getLogger().debug(`Prefetch completed: ${baseKey}`)
     } catch (error) {
-      logger.debug(`Prefetch failed: ${baseKey}`, {
+      getLogger().debug(`Prefetch failed: ${baseKey}`, {
         error: error instanceof Error ? error.message : String(error),
         priority,
       })
@@ -161,13 +161,13 @@ export async function invalidateRelatedCache(patterns: string[]): Promise<{
   let redisCleared = 0
 
   if (!patterns.length) {
-    logger.debug('Cache invalidation: no patterns provided')
+    getLogger().debug('Cache invalidation: no patterns provided')
     return { memoryCleared: 0, redisCleared: 0 }
   }
 
   for (const pattern of patterns) {
     const trimmed = (pattern || '').trim()
-    if (!trimmed) continue
+    if (!trimmed) {continue}
     memoryCleared += clearCacheKeysByPattern(trimmed)
   }
 
@@ -175,23 +175,23 @@ export async function invalidateRelatedCache(patterns: string[]): Promise<{
     const { deleteRedisKeysByPattern } = await import('./redis.js')
     for (const pattern of patterns) {
       const trimmed = (pattern || '').trim()
-      if (!trimmed) continue
+      if (!trimmed) {continue}
       redisCleared += await deleteRedisKeysByPattern(trimmed)
     }
   } catch (error) {
-    logger.debug('Cache invalidation: Redis unavailable or disabled', {
+    getLogger().debug('Cache invalidation: Redis unavailable or disabled', {
       error: error instanceof Error ? error.message : String(error),
     })
   }
 
   if (memoryCleared > 0 || redisCleared > 0) {
-    logger.info(`Cache invalidation completed`, {
+    getLogger().info(`Cache invalidation completed`, {
       patterns,
       memoryCleared,
       redisCleared,
     })
   } else {
-    logger.debug(`Cache invalidation requested (no keys matched)`, { patterns })
+    getLogger().debug(`Cache invalidation requested (no keys matched)`, { patterns })
   }
 
   return { memoryCleared, redisCleared }
@@ -205,7 +205,7 @@ export async function warmCache<T>(
   fetchFn: (key: string) => Promise<T>,
   cacheType: keyof typeof CACHE_TIERS
 ): Promise<void> {
-  logger.info(`Cache warming started: ${keys.length} entries`, { cacheType })
+  getLogger().info(`Cache warming started: ${keys.length} entries`, { cacheType })
 
   const results = await Promise.allSettled(
     keys.map(async (key) => {
@@ -214,7 +214,7 @@ export async function warmCache<T>(
         setCachedWithTier(key, data, cacheType)
         return { key, success: true }
       } catch (error) {
-        logger.debug(`Cache warming failed for key: ${key}`, {
+        getLogger().debug(`Cache warming failed for key: ${key}`, {
           error: error instanceof Error ? error.message : String(error),
         })
         return { key, success: false }
@@ -225,7 +225,7 @@ export async function warmCache<T>(
   const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
   const failed = results.length - succeeded
 
-  logger.info(`Cache warming completed`, {
+  getLogger().info(`Cache warming completed`, {
     cacheType,
     total: keys.length,
     succeeded,
@@ -236,7 +236,7 @@ export async function warmCache<T>(
 /**
  * Cache hit rate monitoring
  */
-let cacheHitStats = new Map<string, { hits: number; misses: number }>()
+const cacheHitStats = new Map<string, { hits: number; misses: number }>()
 
 export function recordCacheAccess(cacheKey: string, hit: boolean): void {
   const stats = cacheHitStats.get(cacheKey) || { hits: 0, misses: 0 }

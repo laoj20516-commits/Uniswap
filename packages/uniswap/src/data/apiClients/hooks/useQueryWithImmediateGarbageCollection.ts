@@ -1,6 +1,6 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * This is a wrapper around react-query's `useQuery` that immediately clears the cache if the data is older than `gcTime`,
@@ -34,7 +34,7 @@ export function useQueryWithImmediateGarbageCollection<T>(
       const state = queryClient.getQueryCache().find({ queryKey })?.state
 
       if (!state) {
-        logger.debug('TradingApiClient.ts', 'useQueryWithImmediateGarbageCollection', 'Cache not found', { queryKey })
+        getLogger().debug('TradingApiClient.ts', 'useQueryWithImmediateGarbageCollection', 'Cache not found', { queryKey })
         return
       }
 
@@ -49,7 +49,7 @@ export function useQueryWithImmediateGarbageCollection<T>(
       const latestTimeSinceLastUpdate = Date.now() - latestDataUpdatedAt
 
       if (latestTimeSinceLastUpdate >= immediateGcTime) {
-        logger.debug('TradingApiClient.ts', 'useQueryWithImmediateGarbageCollection', 'Clearing stale data', {
+        getLogger().debug('TradingApiClient.ts', 'useQueryWithImmediateGarbageCollection', 'Clearing stale data', {
           queryKey,
           immediateGcTime,
           latestDataUpdatedAt,
@@ -61,7 +61,9 @@ export function useQueryWithImmediateGarbageCollection<T>(
       }
     }, immediateGcTime - timeSinceLastUpdate)
 
-    return () => clearTimeout(timeout)
+    return (): void => {
+      clearTimeout(timeout)
+    }
   }, [dataUpdatedAt, immediateGcTime, queryClient, queryKey, skip])
 
   return result

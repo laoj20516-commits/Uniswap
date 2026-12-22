@@ -45,9 +45,13 @@ type AddressDisplayProps = {
   gapBetweenLines?: SpaceTokens
   showViewOnlyBadge?: boolean
 
-  // TODO WALL-4545 Added flag to disable forced width causing trouble in other screens
+  /**
+   * When false (default), web measures the row and sets a fixed width on the name row so long ENS/unitag
+   * strings ellipsize predictably. Set true in tight flex rows (send review, QR header, modals) where that
+   * width breaks `space-between` / list layouts.
+   */
   disableForcedWidth?: boolean
-  // TODO WALL-4545 Consider if this is still needed after removing forced width implementation
+  /** Overrides automatic display-name alignment; leave unset to use centered/forced-width defaults below. */
   displayNameTextAlign?: TextProps['textAlign']
 }
 
@@ -102,6 +106,12 @@ export function AddressDisplay({
   const { avatar } = useAvatar(address)
   const [wrapperWidth, setWrapperWidth] = useState<number | undefined>()
 
+  const trackLayoutForForcedWidth = !disableForcedWidth && Platform.OS === 'web'
+
+  const resolvedDisplayNameTextAlign =
+    displayNameTextAlign ??
+    (centered ? 'center' : trackLayoutForForcedWidth ? 'left' : undefined)
+
   const showAddressAsSubtitle = !hideAddressInSubtitle && displayName?.type !== DisplayNameType.Address
 
   const onPressCopyAddress = async (): Promise<void> => {
@@ -144,9 +154,13 @@ export function AddressDisplay({
       flexDirection={direction}
       alignItems={alignItems}
       gap={horizontalGap}
-      onLayout={(e: LayoutChangeEvent) => {
-        Platform.OS === 'web' && setWrapperWidth(e.nativeEvent.layout.width)
-      }}
+      onLayout={
+        trackLayoutForForcedWidth
+          ? (e: LayoutChangeEvent): void => {
+              setWrapperWidth(e.nativeEvent.layout.width)
+            }
+          : undefined
+      }
     >
       {showAccountIcon &&
         (notificationsBadgeContainer ? notificationsBadgeContainer({ children: icon, address }) : icon)}
@@ -156,7 +170,7 @@ export function AddressDisplay({
             <DisplayNameText
               disableForcedWidth={disableForcedWidth}
               displayName={displayName}
-              forcedWidth={wrapperWidth}
+              forcedWidth={disableForcedWidth ? undefined : wrapperWidth}
               gap="$spacing4"
               includeUnitagSuffix={includeUnitagSuffix}
               textProps={{
@@ -169,7 +183,7 @@ export function AddressDisplay({
                 lineHeight: lineHeight ?? fonts[variant].lineHeight,
                 numberOfLines: 1,
                 testID: `address-display/name/${displayName?.name}`,
-                textAlign: displayNameTextAlign,
+                textAlign: resolvedDisplayNameTextAlign,
               }}
               unitagIconSize={mainSize}
               flexShrink={1}

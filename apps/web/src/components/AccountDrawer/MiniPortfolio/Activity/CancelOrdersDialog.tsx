@@ -8,7 +8,6 @@ import { useCancelOrdersGasEstimate } from 'components/AccountDrawer/MiniPortfol
 import { Container, Dialog, DialogButtonType, DialogProps } from 'components/Dialog/Dialog'
 import { LoaderV3 } from 'components/Icons/LoadingSpinner'
 import { GetHelpHeader } from 'components/Modal/GetHelpHeader'
-import Row from 'components/deprecated/Row'
 import { DetailLineItem } from 'components/swap/DetailLineItem'
 import styled, { useTheme } from 'lib/styled-components'
 import { Slash } from 'react-feather'
@@ -113,7 +112,7 @@ export function CancelOrdersDialog(
           <ThemedText.SubHeaderLarge width="100%" textAlign="center">
             {title}
           </ThemedText.SubHeaderLarge>
-          <Row justify="center" marginTop="32px" minHeight="24px">
+          <Flex row justifyContent="center" alignItems="center" mt="$spacing32" minHeight={24}>
             {cancelSubmitted ? (
               <ExternalLink
                 href={
@@ -135,7 +134,7 @@ export function CancelOrdersDialog(
                 <Trans i18nKey="common.proceedInWallet" />
               </ThemedText.BodySmall>
             )}
-          </Row>
+          </Flex>
         </Container>
       </Modal>
     )

@@ -50,13 +50,18 @@ export type GasFeeResponse = {
   gasEstimates: GasEstimate[]
 }
 
-export type GasFeeResult = {
+/** Gas 估算纯数据（API / 计算结果），不含加载态与错误 */
+export type GasFeeData = {
   value?: string
   displayValue?: string
-  isLoading: boolean
-  error: FetchError | Error | null
   params?: TransactionLegacyFeeParams | TransactionEip1559FeeParams
   gasEstimates?: GasFeeEstimates
+}
+
+/** UI / 查询层：在 GasFeeData 上叠加异步状态 */
+export type GasFeeResult = GasFeeData & {
+  isLoading: boolean
+  error: FetchError | Error | null
 }
 
 export type ValidatedGasFeeResult = GasFeeResult & { value: string; error: null }

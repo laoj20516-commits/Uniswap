@@ -1,7 +1,7 @@
 import { safeToNumber } from '../../services/math-helpers/index.js'
 import type { PoolInfo, V2PairFromSubgraph } from '../../services/quoteService.types.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../utils/validation.js'
-import { resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
+import { applyApiNativeDisplayForWrappedNative, resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
 
 type QuotePoolTokenInput = {
   id: string
@@ -38,9 +38,9 @@ type BuildV2PairOutputInput = {
 }
 
 export function normalizeQuoteFeeTier(feeTier: string | number | null | undefined): string {
-  if (!feeTier) return '3000'
+  if (!feeTier) {return '3000'}
   const num = typeof feeTier === 'number' ? feeTier : parseFloat(String(feeTier))
-  if (isNaN(num) || !isFinite(num)) return '3000'
+  if (isNaN(num) || !isFinite(num)) {return '3000'}
   if (num < 1) {
     const result = num * 10000
     return isNaN(result) || !isFinite(result) ? '3000' : String(Math.round(result))
@@ -50,10 +50,11 @@ export function normalizeQuoteFeeTier(feeTier: string | number | null | undefine
 
 function buildQuotePoolTokenInfo(input: QuotePoolTokenInput, chainId: number): PoolInfo['token0'] {
   const display = resolveTokenDisplayInfo(input.id, input.symbol, input.name, chainId)
+  const api = applyApiNativeDisplayForWrappedNative(chainId, input.id, display)
   return {
-    id: input.id,
-    symbol: display.symbol || UNKNOWN_TOKEN_SYMBOL,
-    name: display.name || 'Unknown Token',
+    id: api.id,
+    symbol: api.symbol || UNKNOWN_TOKEN_SYMBOL,
+    name: api.name || 'Unknown Token',
     decimals: safeToNumber(input.decimals, 18),
     priceUSD: input.priceUSD !== undefined && input.priceUSD !== null ? String(input.priceUSD) : '0',
   }
@@ -64,10 +65,11 @@ function buildQuoteV2PairTokenInfo(
   chainId: number
 ): V2PairFromSubgraph['token0'] {
   const display = resolveTokenDisplayInfo(input.id, input.symbol, input.name, chainId)
+  const api = applyApiNativeDisplayForWrappedNative(chainId, input.id, display)
   return {
-    id: input.id,
-    symbol: display.symbol || UNKNOWN_TOKEN_SYMBOL,
-    name: display.name || 'Unknown Token',
+    id: api.id,
+    symbol: api.symbol || UNKNOWN_TOKEN_SYMBOL,
+    name: api.name || 'Unknown Token',
     decimals: String(safeToNumber(input.decimals, 18)),
   }
 }

@@ -2,7 +2,11 @@ import {
   CONVERSION_LEADS_EXTERNAL_COOKIE_NAME,
   CONVERSION_LEADS_EXTERNAL_COOKIE_DOMAIN,
 } from 'uniswap/src/data/rest/conversionTracking/constants'
-import { getExternalConversionLeadsCookie } from 'uniswap/src/data/rest/conversionTracking/utils'
+import * as restBase from 'uniswap/src/data/rest/base'
+import {
+  getConversionProxyApiBaseUrl,
+  getExternalConversionLeadsCookie,
+} from 'uniswap/src/data/rest/conversionTracking/utils'
 import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
 
 describe('getExternalConversionLeadsCookie', () => {
@@ -76,5 +80,45 @@ describe('getExternalConversionLeadsCookie', () => {
     expect(result).toBeDefined()
     expect([PlatformIdType.Google, PlatformIdType.Reddit]).toContain(result!.key)
     expect(['google-lead', 'reddit-lead']).toContain(result!.value)
+  })
+})
+
+describe('getConversionProxyApiBaseUrl', () => {
+  const envRecord = process.env as Record<string, string | undefined>
+  const KEY = 'REACT_APP_CONVERSION_PROXY_URL'
+  const ORIG = envRecord[KEY]
+
+  beforeEach(() => {
+    if (ORIG === undefined) {
+      delete envRecord[KEY]
+    } else {
+      envRecord[KEY] = ORIG
+    }
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+    if (ORIG === undefined) {
+      delete envRecord[KEY]
+    } else {
+      envRecord[KEY] = ORIG
+    }
+  })
+
+  it('should use REACT_APP_CONVERSION_PROXY_URL when set and strip trailing slash', () => {
+    envRecord[KEY] = 'https://custom.example/proxy/'
+    expect(getConversionProxyApiBaseUrl()).toBe('https://custom.example/proxy')
+  })
+
+  it('should trim REACT_APP_CONVERSION_PROXY_URL', () => {
+    envRecord[KEY] = '  https://custom.example  '
+    expect(getConversionProxyApiBaseUrl()).toBe('https://custom.example')
+  })
+
+  it('should delegate to getConnectRpcBaseUrl when using local Connect v2 resolution path', () => {
+    envRecord[KEY] = ''
+    const spy = jest.spyOn(restBase, 'getConnectRpcBaseUrl').mockReturnValue('http://delegated.example/v2')
+    expect(getConversionProxyApiBaseUrl()).toBe('http://delegated.example/v2')
+    expect(spy).toHaveBeenCalled()
   })
 })

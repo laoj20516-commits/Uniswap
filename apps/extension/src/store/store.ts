@@ -70,7 +70,7 @@ export async function initializeReduxStore(args?: { readOnly?: boolean }): Promi
           _persist: { version: REDUXED_INBOUND_VERSION, rehydrated: false },
         } as PersistedState,
         EXTENSION_STATE_VERSION,
-      )) ?? undefined)
+      )) as unknown as PreloadedState<ExtensionState>)
     : undefined
 
   store = setupStore(preloadedState)

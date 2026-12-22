@@ -7,7 +7,9 @@ import { createGasFeeEstimates } from 'uniswap/src/test/fixtures/tradingApi'
 import { renderHookWithProviders } from 'uniswap/src/test/render'
 import { CurrencyField } from 'uniswap/src/types/currency'
 
-jest.mock('uniswap/src/features/transactions/swap/contexts/SwapFormContext')
+jest.mock('uniswap/src/features/transactions/swap/contexts/SwapFormContext', () => ({
+  useSwapFormContext: jest.fn(),
+}))
 const mockUseSwapFormContext = useSwapFormContext as jest.MockedFunction<typeof useSwapFormContext>
 
 describe(usePriceDifference, () => {

@@ -1,7 +1,5 @@
 import { memo, useCallback, useState } from 'react'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { Flex, Text, TouchableArea, useIsShortMobileDevice, useMedia } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes } from 'ui/src/theme'
 import { WarningWithStyle } from 'uniswap/src/components/modals/WarningModal/types'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
@@ -116,14 +114,14 @@ const FormWarning = memo(function FormWarning({
 }): JSX.Element {
   return (
     <TouchableArea onPress={onSwapWarningClick}>
-      <AnimatedFlex centered row entering={FadeIn} exiting={FadeOut} gap="$spacing8" px="$spacing24">
+      <Flex centered row animation="fast" animateEnterExit="fadeInOut" gap="$spacing8" px="$spacing24">
         {Icon && <Icon color={textColor} size="$icon.16" strokeWidth={1.5} />}
         <Flex row>
           <Text color={textColor} textAlign="center" variant="body3">
             {warningTitle}
           </Text>
         </Flex>
-      </AnimatedFlex>
+      </Flex>
     </TouchableArea>
   )
 })

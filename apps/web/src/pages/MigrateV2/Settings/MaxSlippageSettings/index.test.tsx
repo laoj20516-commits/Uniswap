@@ -3,12 +3,13 @@ import MaxSlippageSettings from 'pages/MigrateV2/Settings/MaxSlippageSettings'
 import store from 'state'
 import { updateUserSlippageTolerance } from 'state/user/reducer'
 import { SlippageTolerance } from 'state/user/types'
-import { fireEvent, render, screen } from 'test-utils/render'
+import { fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 const AUTO_SLIPPAGE = new Percent(5, 10_000)
 
-const renderSlippageSettings = () => {
-  render(<MaxSlippageSettings autoSlippage={AUTO_SLIPPAGE} />)
+const renderSlippageSettings = async () => {
+  await renderAndFlush(<MaxSlippageSettings autoSlippage={AUTO_SLIPPAGE} />)
 }
 
 // Switch to custom mode by tapping on `Custom` label
@@ -24,31 +25,31 @@ describe('MaxSlippageSettings', () => {
     beforeEach(() => {
       store.dispatch(updateUserSlippageTolerance({ userSlippageTolerance: SlippageTolerance.Auto }))
     })
-    it('is not expanded by default', () => {
-      renderSlippageSettings()
+    it('is not expanded by default', async () => {
+      await renderSlippageSettings()
       expect(getSlippageInput()).not.toBeVisible()
     })
-    it('is expanded by default when custom slippage is set', () => {
+    it('is expanded by default when custom slippage is set', async () => {
       store.dispatch(updateUserSlippageTolerance({ userSlippageTolerance: 10 }))
-      renderSlippageSettings()
+      await renderSlippageSettings()
       expect(getSlippageInput()).not.toBeNull()
     })
-    it('does not render auto slippage as a value, but a placeholder', () => {
-      renderSlippageSettings()
+    it('does not render auto slippage as a value, but a placeholder', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       expect(getSlippageInput().value).toBe('')
     })
-    it('renders custom slippage above the input', () => {
-      renderSlippageSettings()
+    it('renders custom slippage above the input', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       fireEvent.change(getSlippageInput(), { target: { value: '0.5' } })
 
       expect(screen.queryAllByText('0.5%').length).toEqual(1)
     })
-    it('updates input value on blur with the slippage in store', () => {
-      renderSlippageSettings()
+    it('updates input value on blur with the slippage in store', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       const input = getSlippageInput()
@@ -57,8 +58,8 @@ describe('MaxSlippageSettings', () => {
 
       expect(input.value).toBe('0.5')
     })
-    it('clears errors on blur and overwrites incorrect value with the latest correct value', () => {
-      renderSlippageSettings()
+    it('clears errors on blur and overwrites incorrect value with the latest correct value', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       const input = getSlippageInput()
@@ -69,8 +70,8 @@ describe('MaxSlippageSettings', () => {
 
       expect(input.value).toBe('50')
     })
-    it('does not allow to enter more than 2 digits after the decimal point', () => {
-      renderSlippageSettings()
+    it('does not allow to enter more than 2 digits after the decimal point', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       const input = getSlippageInput()
@@ -79,8 +80,8 @@ describe('MaxSlippageSettings', () => {
 
       expect(input.value).toBe('0.01')
     })
-    it('does not accept non-numerical values', () => {
-      renderSlippageSettings()
+    it('does not accept non-numerical values', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       const input = getSlippageInput()
@@ -88,8 +89,8 @@ describe('MaxSlippageSettings', () => {
 
       expect(input.value).toBe('')
     })
-    it('does not set slippage when user enters `.` value', () => {
-      renderSlippageSettings()
+    it('does not set slippage when user enters `.` value', async () => {
+      await renderSlippageSettings()
       switchToCustomSlippage()
 
       const input = getSlippageInput()

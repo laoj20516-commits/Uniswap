@@ -4,19 +4,17 @@ import { useTranslation } from 'react-i18next'
 import { Alert, LayoutChangeEvent, LayoutRectangle, StyleSheet } from 'react-native'
 import DeviceInfo from 'react-native-device-info'
 import { launchImageLibrary } from 'react-native-image-picker'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { Defs, LinearGradient, Path, Rect, Stop, Svg } from 'react-native-svg'
 import RNQRGenerator from 'rn-qr-generator'
 import { useCameraPermissionQuery } from 'src/components/QRCodeScanner/hooks/useCameraPermissionQuery'
 import { useRequestCameraPermissionOnMountEffect } from 'src/components/QRCodeScanner/hooks/useRequestCameraPermissionOnMountEffect'
 import { Button, Flex, SpinningLoader, Text, ThemeName, useSporeColors } from 'ui/src'
 import { CameraScan, Global, PhotoStacked } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { useSporeColorsForTheme } from 'ui/src/hooks/useSporeColors'
 import { iconSizes, spacing } from 'ui/src/theme'
 import PasteButton from 'uniswap/src/components/buttons/PasteButton'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 enum BarcodeType {
   QR = 'qr',
@@ -106,7 +104,7 @@ export function QRCodeScanner(props: QRCodeScannerProps | WCScannerProps): JSX.E
         Alert.alert(t('qrScanner.error.none'))
       }
     } catch (error) {
-      logger.error(`Cannot detect QR code in image: ${error}`, {
+      getLogger().error(`Cannot detect QR code in image: ${error}`, {
         tags: { file: 'QRCodeScanner.tsx', function: 'onPickImageFilePress' },
       })
       Alert.alert(t('qrScanner.error.none'))
@@ -128,7 +126,14 @@ export function QRCodeScanner(props: QRCodeScannerProps | WCScannerProps): JSX.E
     mode: 'picture',
   }
   return (
-    <AnimatedFlex grow theme={theme} borderRadius="$rounded12" entering={FadeIn} exiting={FadeOut} overflow="hidden">
+    <Flex
+      grow
+      theme={theme}
+      borderRadius="$rounded12"
+      animation="fast"
+      animateEnterExit="fadeInOut"
+      overflow="hidden"
+    >
       <Flex justifyContent="center" style={StyleSheet.absoluteFill}>
         <Flex height={cameraHeight} overflow="hidden" width={cameraWidth}>
           {permission.data?.granted && !isReadingImageFile && (
@@ -169,7 +174,7 @@ export function QRCodeScanner(props: QRCodeScannerProps | WCScannerProps): JSX.E
             width="100%"
             onLayout={(event: LayoutChangeEvent): void => setInfoLayout(event.nativeEvent.layout)}
           >
-            <Text color={colors.neutral1.val} variant="heading3">
+            <Text color={colors.neutral1!.val} variant="heading3">
               {t('qrScanner.title')}
             </Text>
           </Flex>
@@ -227,7 +232,7 @@ export function QRCodeScanner(props: QRCodeScannerProps | WCScannerProps): JSX.E
           >
             <Flex
               centered
-              backgroundColor={colors.surface1.val}
+              backgroundColor={colors.surface1!.val}
               borderRadius="$roundedFull"
               p="$spacing12"
               onPress={onPickImageFilePress}
@@ -247,7 +252,7 @@ export function QRCodeScanner(props: QRCodeScannerProps | WCScannerProps): JSX.E
           </Flex>
         </Flex>
       </Flex>
-    </AnimatedFlex>
+    </Flex>
   )
 }
 
@@ -307,18 +312,18 @@ const GradientOverlay = memo(function GradientOverlay({
       <Svg height="100%" width="100%">
         <Defs>
           <LinearGradient id="scan-top-fadeout" x1="0" x2="0" y1="0" y2="1">
-            <Stop offset={gradientOffset} stopColor={colors.surface1.val} stopOpacity="1" />
-            <Stop offset="0.4" stopColor={colors.surface1.val} stopOpacity={shouldFreezeCamera ? '0.5' : '0'} />
+            <Stop offset={gradientOffset} stopColor={colors.surface1!.val} stopOpacity="1" />
+            <Stop offset="0.4" stopColor={colors.surface1!.val} stopOpacity={shouldFreezeCamera ? '0.5' : '0'} />
           </LinearGradient>
           <LinearGradient id="scan-bottom-fadeout" x1="0" x2="0" y1="1" y2="0">
-            <Stop offset={gradientOffset} stopColor={colors.surface1.val} stopOpacity="1" />
-            <Stop offset="0.4" stopColor={colors.surface1.val} stopOpacity={shouldFreezeCamera ? '0.5' : '0'} />
+            <Stop offset={gradientOffset} stopColor={colors.surface1!.val} stopOpacity="1" />
+            <Stop offset="0.4" stopColor={colors.surface1!.val} stopOpacity={shouldFreezeCamera ? '0.5' : '0'} />
           </LinearGradient>
         </Defs>
         {!shouldFreezeCamera ? (
-          <Path d={pathWithHole} fill={colors.scrim.val} strokeWidth="32" />
+          <Path d={pathWithHole} fill={colors.scrim!.val} strokeWidth="32" />
         ) : (
-          <Rect fill={colors.scrim.val} height="100%" width="100%" x="0" y="0" />
+          <Rect fill={colors.scrim!.val} height="100%" width="100%" x="0" y="0" />
         )}
         {/* gradient from top of modal to top of QR code, of color DEP_background1 to transparent */}
         <Rect fill="url(#scan-top-fadeout)" height="100%" width="100%" x="0" y="0" />

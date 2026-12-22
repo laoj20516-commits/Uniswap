@@ -11,7 +11,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useEvent } from 'utilities/src/react/hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useInterval } from 'utilities/src/time/timing'
 import { useApolloClient } from '@apollo/client'
 
@@ -35,7 +35,7 @@ function useAssetActivitySubscription(account: string | null | undefined) {
     onError: (error) => {
       // 如果订阅失败（例如认证错误），禁用订阅并回退到轮询
       if (enableSubscription) {
-        logger.warn('AssetActivityProvider.tsx', 'useAssetActivitySubscription', 'Asset activity subscription failed, falling back to polling', { error })
+        getLogger().warn('AssetActivityProvider.tsx', 'useAssetActivitySubscription', 'Asset activity subscription failed, falling back to polling', { error })
         setEnableSubscription(false)
       }
     },
@@ -43,7 +43,7 @@ function useAssetActivitySubscription(account: string | null | undefined) {
       // 订阅数据更新时的处理
       // Apollo Client 会自动更新缓存
       if (data?.data?.onAssetActivity) {
-        logger.debug('AssetActivityProvider.tsx', 'useAssetActivitySubscription', 'Asset activity updated via subscription', { activity: data.data.onAssetActivity })
+        getLogger().debug('AssetActivityProvider.tsx', 'useAssetActivitySubscription', 'Asset activity updated via subscription', { activity: data.data.onAssetActivity })
       }
     },
   })
@@ -93,7 +93,7 @@ function AssetActivityProviderInternal({ children }: PropsWithChildren) {
       })
     } catch (error) {
       // 静默处理错误，避免影响用户体验
-      logger.debug('AssetActivityProvider.tsx', 'refetchActivities', 'Failed to refetch activities after subscription update', error)
+      getLogger().debug('AssetActivityProvider.tsx', 'refetchActivities', 'Failed to refetch activities after subscription update', error)
     }
   }, [apolloClient])
 

@@ -1,6 +1,0 @@
-[submodule "packages/permit2-sdk/lib/forge-std"]
-	path = packages/permit2-sdk/lib/forge-std
-	url = https://github.com/foundry-rs/forge-std
-[submodule "packages/permit2-sdk/lib/solmate"]
-	path = packages/permit2-sdk/lib/solmate
-	url = https://github.com/transmissions11/solmate

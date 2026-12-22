@@ -2,7 +2,6 @@ import { Currency, Token } from '@uniswap/sdk-core'
 import Card, { OutlineCard } from 'components/Card/cards'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
 import { AutoColumn } from 'components/deprecated/Column'
-import { AutoRow, RowBetween } from 'components/deprecated/Row'
 import { useCurrencyInfo } from 'hooks/Tokens'
 import { useAccount } from 'hooks/useAccount'
 import styled from 'lib/styled-components'
@@ -10,7 +9,7 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
-import { Z_INDEX } from 'theme/zIndex'
+import { zIndexes } from 'ui/src/theme'
 import { Button, Flex, ModalCloseIcon, Text } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -31,7 +30,7 @@ const DetailsFooter = styled.div<{ show: boolean }>`
   border-bottom-right-radius: 20px;
   color: ${({ theme }) => theme.neutral2};
   background-color: ${({ theme }) => theme.surface2};
-  z-index: ${Z_INDEX.deprecated_zero};
+  z-index: ${zIndexes.background};
 
   transform: ${({ show }) => (show ? 'translateY(0%)' : 'translateY(-100%)')};
   transition: transform 300ms ease-in-out;
@@ -75,12 +74,12 @@ export default function UnsupportedCurrencyFooter({
       >
         <Card p="2rem">
           <AutoColumn gap="lg">
-            <RowBetween>
+            <Flex row width="100%" alignItems="center" justifyContent="space-between">
               <ThemedText.DeprecatedMediumHeader>
                 <Trans i18nKey="common.unsupportedAsset_other" />
               </ThemedText.DeprecatedMediumHeader>
               <ModalCloseIcon onClose={() => setShowDetails(false)} testId="close-icon" />
-            </RowBetween>
+            </Flex>
             {tokens.map((token) => {
               return (
                 <UnsupportedTokenCard
@@ -124,10 +123,10 @@ function UnsupportedTokenCard({ token, chainId }: { token?: Token; chainId?: Uni
   return (
     <OutlineCard key={token?.address?.concat('not-supported')} data-testid="unsupported-token-card">
       <AutoColumn gap="10px">
-        <AutoRow gap="5px" align="center">
+        <Flex row flexWrap="wrap" alignItems="center" gap={5}>
           <CurrencyLogo currency={token} size={24} />
           <ThemedText.DeprecatedBody fontWeight={535}>{token.symbol}</ThemedText.DeprecatedBody>
-        </AutoRow>
+        </Flex>
         {chainId && (
           <ExternalLink href={getExplorerLink(chainId, token.address, ExplorerDataType.ADDRESS)}>
             <AddressText>{shortenAddress(token.address)}</AddressText>

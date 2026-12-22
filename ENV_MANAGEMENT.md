@@ -1,5 +1,7 @@
 # 环境变量管理最佳实践
 
+> 规范优先级说明：本文件如与 `ENV_LAYERING_STANDARD.md` 有冲突，以 `ENV_LAYERING_STANDARD.md` 为准。
+
 ## 文件结构
 
 ```text

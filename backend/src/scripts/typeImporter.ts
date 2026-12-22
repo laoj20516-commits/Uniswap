@@ -17,7 +17,7 @@ import { getPackagesDir } from '../utils/runtimePaths.js'
 
 // 动态导入类型模块（延迟加载）
 let DataSourceTypes: any = null
-let BackendChain: any = null
+const BackendChain: any = null
 let FrontendTypes: any = null
 let FrontendChainEnum: any = null
 let hasFrontendTypes = false
@@ -27,7 +27,7 @@ let typesLoaded = false
  * 加载所有类型模块
  */
 async function loadTypes() {
-  if (typesLoaded) return
+  if (typesLoaded) {return}
 
   try {
     // 导入后端类型
@@ -195,9 +195,9 @@ export async function getTypeImporter(config: TypeImportConfig = {}) {
       const hasBackend = (DataSourceTypes && typeName in DataSourceTypes) ||
                         (DataSourceTypes && typeMapping[typeName] in DataSourceTypes)
 
-      if (hasFrontend && hasBackend) return 'both'
-      if (hasFrontend) return 'frontend'
-      if (hasBackend) return 'backend'
+      if (hasFrontend && hasBackend) {return 'both'}
+      if (hasFrontend) {return 'frontend'}
+      if (hasBackend) {return 'backend'}
       return 'none'
     },
   }

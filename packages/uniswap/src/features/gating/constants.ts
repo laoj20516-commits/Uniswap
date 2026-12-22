@@ -4,8 +4,11 @@ export enum StatsigCustomAppValue {
 }
 
 /**
- * Client SDK Key 用于本地 Statsig 后端（server/src/routes/statsig.ts）
- * 当使用本地代理且未配置 STATSIG_API_KEY 时，前端自动使用此 key
- * 本地后端接受任意 key，此常量仅用于标识「本地开发模式」
+ * 本地 Statsig 占位 Client SDK Key（唯一字面量定义处）。
+ *
+ * - 前端：`config.statsigApiKey` 在走本地代理 / 本地 backend 时选用此值（见 packages/uniswap/src/config.ts）。
+ * - 后端：`backend/src/constants.ts` 仅 re-export，请求须打到自有 `/v1/statsig-proxy`，勿发往 api.statsig.com。
+ *
+ * @see backend/src/routes/statsig.ts
  */
 export const LOCAL_STATSIG_CLIENT_SDK_KEY = 'local-statsig-dev-client-key'

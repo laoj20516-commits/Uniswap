@@ -1,7 +1,6 @@
 import { Currency } from '@uniswap/sdk-core'
 import UniswapXRouterLabel, { UniswapXGradient } from 'components/RouterLabel/UniswapXRouterLabel'
 import { AutoColumn } from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
 import { ReactNode } from 'react'
 import { Trans } from 'react-i18next'
@@ -15,6 +14,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { getChainLabel } from 'uniswap/src/features/chains/utils'
+import { Flex } from 'ui/src'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 const Container = styled(AutoColumn)`
@@ -32,10 +32,10 @@ const GasCostItem = ({ title, amount, itemValue }: GasCostItemProps) => {
 
   const value = itemValue ?? formatNumber({ input: amount, type: NumberType.FiatGasPrice })
   return (
-    <Row justify="space-between">
+    <Flex row width="100%" alignItems="center" justifyContent="space-between">
       <ThemedText.SubHeaderSmall>{title}</ThemedText.SubHeaderSmall>
       <ThemedText.SubHeaderSmall color="neutral1">{value}</ThemedText.SubHeaderSmall>
-    </Row>
+    </Flex>
   )
 }
 

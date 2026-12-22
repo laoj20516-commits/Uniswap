@@ -1,27 +1,66 @@
-import { useState } from 'react'
-import { View, useEvent } from 'tamagui'
+import { useState, type Ref } from 'react'
+import type { LayoutChangeEvent } from 'react-native'
+import { type GetProps, type TamaguiElement, View, useEvent } from 'tamagui'
 
-export const WidthAnimator = View.styleable<{ open?: boolean; height: number }>((props, ref) => {
-  const { open = true, height, children, ...rest } = props
+export type WidthAnimatorProps = {
+  open?: boolean
+  /**
+   * Fixed outer height. When omitted, height follows children `onLayout` (`visibleHeight`).
+   */
+  height?: number
+  /**
+   * When `open` is false: if false (default), only width collapses to 0 (horizontal collapse).
+   * If true, height also goes to 0 (full collapse).
+   */
+  collapseHeightWhenClosed?: boolean
+}
+
+type WidthAnimatorStyledProps = GetProps<typeof View> & WidthAnimatorProps
+
+export const WidthAnimator = View.styleable<WidthAnimatorProps>((props: WidthAnimatorStyledProps, ref: Ref<TamaguiElement>) => {
+  const {
+    open = true,
+    height: heightProp,
+    collapseHeightWhenClosed = false,
+    children,
+    pointerEvents,
+    ...rest
+  } = props
   const [visibleWidth, setVisibleWidth] = useState(0)
+  const [visibleHeight, setVisibleHeight] = useState(0)
 
-  const onLayout = useEvent(({ nativeEvent }) => {
-    if (nativeEvent.layout.width) {
-      setVisibleWidth(nativeEvent.layout.width)
+  const onLayout = useEvent(({ nativeEvent }: LayoutChangeEvent) => {
+    const { width, height } = nativeEvent.layout
+    if (width > 0) {
+      setVisibleWidth(width)
+    }
+    if (height > 0) {
+      setVisibleHeight(height)
     }
   })
 
+  const resolvedHeight =
+    heightProp !== undefined
+      ? !open && collapseHeightWhenClosed
+        ? 0
+        : heightProp
+      : !open && collapseHeightWhenClosed
+        ? 0
+        : visibleHeight
+
+  const resolvedWidth = open ? visibleWidth : 0
+
   return (
-    // TODO: figure out how to allow dynamic height based on content
     <View
       ref={ref}
       animation="fast"
       enterStyle={{ opacity: 0 }}
       exitStyle={{ opacity: 0 }}
-      height={height}
+      height={resolvedHeight}
       overflow="hidden"
-      width={open ? visibleWidth : 0}
+      width={resolvedWidth}
       {...rest}
+      pointerEvents={!open ? 'none' : pointerEvents}
     >
       <View position="absolute" onLayout={onLayout}>
         {children}

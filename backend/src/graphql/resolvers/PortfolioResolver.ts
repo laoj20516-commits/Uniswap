@@ -7,7 +7,8 @@
  * Resolver signatures aligned with MutationResolver / NetworkFeeResolver: (parent, args, context, info?).
  */
 
-import logger from '../../utils/logger.js'
+import { isAddress } from '@ethersproject/address'
+import { getLogger } from '../../utils/logger.js'
 import { AddressValidator } from '../utils/validation.js'
 import { getTokenProjectData, parseProjectId } from '../services/tokenProjectService.js'
 import {
@@ -32,6 +33,7 @@ import type {
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type {
   PortfolioAssetActivitiesArgs,
+  PortfolioAssetActivitiesConnectionArgs,
   PortfolioTokensTotalDenominatedValueChangeArgs,
   TokenProjectMarketPriceHighLowArgs,
   TokenProjectMarketPriceHistoryArgs,
@@ -41,11 +43,16 @@ import type { NFTCollectionDataSourceStructure, NFTAssetDataSourceStructure } fr
 import type { PoolTransaction } from '../services/transactionsService.js'
 import type { GraphQLResolveInfo } from 'graphql'
 import type { GraphQLContext } from '../server.js'
-import { getChainApolloClientOptionsFromContext } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import { getCachedForResolvedField } from '../utils/resolveFieldCache.js'
 import { createConnection, createEmptyConnection } from '../utils/pagination.js'
 import type { PaginationArgs } from '../utils/pagination.js'
 import { generateTimestamp, getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
+import { normalizePortfolioTokenBalancesForGraphQL } from '../utils/portfolioTokenBalanceNormalize.js'
+import type { TokenBalanceParent, TokenBalanceTokenResolverParent } from './portfolioResolverParentTypes.js'
+
+/** 链上 native getBalance 上限，避免 RPC 挂起拖死 portfolios 查询 */
+const NATIVE_BALANCE_FALLBACK_TIMEOUT_MS = 12_000
 
 function createErrorContext(operation: string, params: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -65,7 +72,7 @@ function logErrorWithContext(
 ): void {
   const errorMessage = error instanceof Error ? error.message : String(error)
   const errorStack = error instanceof Error ? error.stack : undefined
-  logger.error('PortfolioResolver', operation, errorMessage, {
+  getLogger().error('PortfolioResolver', operation, errorMessage, {
     ...context,
     errorStack,
   })
@@ -76,10 +83,10 @@ function logErrorWithContext(
  * Prevents GraphQL "Float cannot represent non numeric value: NaN" errors
  */
 function safeParseFloat(value: number | string | null | undefined, allowNegative = false): number | null {
-  if (value === null || value === undefined) return null
+  if (value === null || value === undefined) {return null}
   const numValue = typeof value === 'number' ? value : parseFloat(String(value))
-  if (isNaN(numValue) || !isFinite(numValue)) return null
-  if (!allowNegative && numValue < 0) return null
+  if (isNaN(numValue) || !isFinite(numValue)) {return null}
+  if (!allowNegative && numValue < 0) {return null}
   return numValue
 }
 
@@ -92,9 +99,9 @@ function createSafeAmount(
   defaultCurrency: Currency,
   allowNegative = false
 ): ResolversParentTypes['Amount'] | null {
-  if (!amount || amount.value === null || amount.value === undefined) return null
+  if (!amount || amount.value === null || amount.value === undefined) {return null}
   const safeValue = safeParseFloat(amount.value, allowNegative)
-  if (safeValue === null) return null
+  if (safeValue === null) {return null}
   return {
     id: amount.id || defaultId,
     value: safeValue,
@@ -126,14 +133,14 @@ async function validateChainFromProjectId(
         if (mappedChain) {
           validatedChain = mappedChain
         } else {
-          logger.debug(`${operation}: Cannot map chainId to Chain`, {
+          getLogger().debug(`${operation}: Cannot map chainId to Chain`, {
             ...context,
             chainId,
           })
           return null
         }
       } else {
-        logger.debug(`${operation}: Invalid chain format`, {
+        getLogger().debug(`${operation}: Invalid chain format`, {
           ...context,
           chainStr,
         })
@@ -142,7 +149,7 @@ async function validateChainFromProjectId(
     }
   }
   if (!validatedChain) {
-    logger.debug(`${operation}: Cannot validate chain`, {
+    getLogger().debug(`${operation}: Cannot validate chain`, {
       ...context,
       chainStr,
     })
@@ -161,7 +168,7 @@ async function extractChainAndAddressFromProject(
   operation: string
 ): Promise<{ chain: Chain; address: string } | null> {
   if (!tokenProject || !tokenProject.id) {
-    logger.debug(`${operation}: Missing tokenProject in parent`, context)
+    getLogger().debug(`${operation}: Missing tokenProject in parent`, context)
     return null
   }
 
@@ -173,7 +180,7 @@ async function extractChainAndAddressFromProject(
   )
 
   if (!parsed) {
-    logger.debug(`${operation}: Cannot parse project ID`, {
+    getLogger().debug(`${operation}: Cannot parse project ID`, {
       ...context,
       projectId: tokenProject.id,
     })
@@ -184,7 +191,7 @@ async function extractChainAndAddressFromProject(
 
   // Handle simple project IDs - they cannot be used for price queries
   if (isSimpleProjectId || !chainStr || !address) {
-    logger.debug(`${operation}: Missing chain or address`, {
+    getLogger().debug(`${operation}: Missing chain or address`, {
       ...context,
       projectId: tokenProject.id,
       isSimpleProjectId,
@@ -197,7 +204,7 @@ async function extractChainAndAddressFromProject(
   // Validate chain
   const validatedChain = await validateChainFromProjectId(chain, chainStr, { ...context, projectId: tokenProject.id }, operation)
   if (!validatedChain || !address) {
-    logger.debug(`${operation}: Missing chain or address after validation`, {
+    getLogger().debug(`${operation}: Missing chain or address after validation`, {
       ...context,
       projectId: tokenProject.id,
     })
@@ -345,7 +352,7 @@ async function calculateTokenHistoricalValue(
         }
       } catch (error) {
         // If price history fetch fails, return null for this token
-        logger.debug(`PortfolioResolver: Failed to get price history for ${chain}:${address}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`PortfolioResolver: Failed to get price history for ${chain}:${address}: ${error instanceof Error ? error.message : String(error)}`)
         return null
       }
     }
@@ -362,7 +369,7 @@ async function calculateTokenHistoricalValue(
 
     return null
   } catch (error) {
-    logger.debug(`PortfolioResolver: Error calculating historical value for ${chain}:${address}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().debug(`PortfolioResolver: Error calculating historical value for ${chain}:${address}: ${error instanceof Error ? error.message : String(error)}`)
     return null
   }
 }
@@ -455,9 +462,96 @@ async function calculateValueChange(
       },
     }
   } catch (error) {
-    logger.debug(`PortfolioResolver: Error calculating value change: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().debug(`PortfolioResolver: Error calculating value change: ${error instanceof Error ? error.message : String(error)}`)
     return null
   }
+}
+
+type PortfolioAssetActivityParent = ResolversParentTypes['Portfolio'] & {
+  portfolioData: LocalPortfolioDataSource & { tokenBalances?: PortfolioTokenBalance[] }
+}
+
+async function loadMergedSortedPortfolioAssetActivities(
+  parent: PortfolioAssetActivityParent,
+  options: {
+    ownerAddress: string
+    chains?: Chain[] | null
+    includeOffChain: boolean
+    offRampTransactionIDs?: string[] | null
+    onRampTransactionIDs?: string[] | null
+    txFetchFirst: number
+  },
+  logContext: Record<string, unknown>,
+  graphQLContext: GraphQLContext,
+): Promise<{
+  activities: ResolversParentTypes['AssetActivity'][]
+  poolCount: number
+  rampCount: number
+}> {
+  const { convertPoolTransactionsToAssetActivities, sortAssetActivitiesNewestFirst } = await import(
+    '../services/assetActivityService.js'
+  )
+
+  let poolActivities: ResolversParentTypes['AssetActivity'][] = []
+
+  const tokenBalances = (parent.portfolioData.tokenBalances || []) as PortfolioTokenBalance[]
+  const tokenAddresses = tokenBalances
+    .map((balance) => {
+      const chainAndAddress = extractChainAndAddress(balance)
+      return chainAndAddress ? { chain: chainAndAddress.chain, address: chainAndAddress.address } : null
+    })
+    .filter((item): item is { chain: Chain; address: string } => item !== null)
+
+  const chainFilter = options.chains ?? []
+  const filteredTokenAddresses =
+    chainFilter.length > 0 ? tokenAddresses.filter((item) => chainFilter.includes(item.chain)) : tokenAddresses
+
+  if (filteredTokenAddresses.length > 0) {
+    const { getTokenTransactions } = await import('../services/transactionsService.js')
+    const { ProtocolVersion } = await import('../../types/graphql.js')
+    const clientOpts = getChainApolloClientOptionsFromContext(graphQLContext)
+
+    const allTransactions = await Promise.all(
+      filteredTokenAddresses.map(async ({ chain, address }) => {
+        try {
+          const [v2Txs, v3Txs, v4Txs] = await Promise.all([
+            getTokenTransactions(chain, address, ProtocolVersion.V2, { first: options.txFetchFirst }, clientOpts).catch(() => []),
+            getTokenTransactions(chain, address, ProtocolVersion.V3, { first: options.txFetchFirst }, clientOpts).catch(() => []),
+            getTokenTransactions(chain, address, ProtocolVersion.V4, { first: options.txFetchFirst }, clientOpts).catch(() => []),
+          ])
+          const relevantTxs = [...v2Txs, ...v3Txs, ...v4Txs].filter((tx: PoolTransaction) => {
+            return tx.account && tx.account.toLowerCase() === options.ownerAddress.toLowerCase()
+          })
+          return relevantTxs
+        } catch (error) {
+          getLogger().debug(`Portfolio.assetActivities: Error fetching transactions for ${chain}:${address}`, {
+            ...logContext,
+            error: error instanceof Error ? error.message : String(error),
+          })
+          return []
+        }
+      }),
+    )
+
+    const flattenedTransactions = allTransactions.flat().sort((a, b) => {
+      const timestampA = a.timestamp || 0
+      const timestampB = b.timestamp || 0
+      return timestampB - timestampA
+    })
+
+    poolActivities = convertPoolTransactionsToAssetActivities(flattenedTransactions)
+  }
+
+  let rampActivities: ResolversParentTypes['AssetActivity'][] = []
+  if (options.includeOffChain && (options.offRampTransactionIDs?.length || options.onRampTransactionIDs?.length)) {
+    if (options.offRampTransactionIDs?.length) {
+      const { fetchOffRampActivities } = await import('../services/assetActivityRampService.js')
+      rampActivities = await fetchOffRampActivities(options.offRampTransactionIDs, options.ownerAddress)
+    }
+  }
+
+  const activities = sortAssetActivitiesNewestFirst([...poolActivities, ...rampActivities])
+  return { activities, poolCount: poolActivities.length, rampCount: rampActivities.length }
 }
 
 export const PortfolioResolvers = {
@@ -469,7 +563,7 @@ export const PortfolioResolvers = {
     id: (parent: ResolversParentTypes['Portfolio'], _args: unknown, context: GraphQLContext, info?: GraphQLResolveInfo) => {
       if (info) {
         const cached = getCachedForResolvedField<ResolversParentTypes['Portfolio']['id']>(info, context.cacheDataSource, parent)
-        if (cached != null) return cached
+        if (cached != null) {return cached}
       }
       return (parent as unknown as ResolversParentTypes['Portfolio'] & { portfolioData?: LocalPortfolioDataSource }).portfolioData?.id || `portfolio_${getCurrentTimestamp()}` as unknown as ResolversParentTypes['Portfolio']['id']
     },
@@ -607,76 +701,151 @@ export const PortfolioResolvers = {
 
         // If no local token balances found, try to fetch on-chain balances as fallback
         if (tokenBalances.length === 0 && parent.portfolioData.ownerAddress && parent.portfolioData.chainId) {
-          try {
-            const { getRpcProviderByChainId } = await import('../../utils/rpc.js')
-            const provider = getRpcProviderByChainId(parent.portfolioData.chainId)
+          const chainId = parent.portfolioData.chainId
+          const ownerAddress = parent.portfolioData.ownerAddress
+          const nativeDisplay = getNativeDisplayByChainId(chainId)
+          const isSolanaPortfolio = chainId === 101 || parent.portfolioData.chain === ChainEnum.Solana
+          const ownerForBalanceId = isSolanaPortfolio ? ownerAddress.trim() : ownerAddress.toLowerCase()
 
-            if (provider) {
-              // Fetch native balance on-chain
-              const nativeBalance = await provider.getBalance(parent.portfolioData.ownerAddress)
-              if (nativeBalance && !nativeBalance.isZero()) {
-                const chain = AddressValidator.validateChainFromChainIdSafe(parent.portfolioData.chainId, 'chainId') || parent.portfolioData.chain
-                if (!chain) {
-                  logger.debug('PortfolioResolver', 'tokens.nativeBalance', 'Cannot resolve chain for native balance fallback', {
-                    chainId: parent.portfolioData.chainId,
-                    portfolioChain: parent.portfolioData.chain,
-                  })
-                  return tokenBalances
-                }
-                const nativeTokenAddress = AddressValidator.getBackendNativeAddress(chain)
-                const balanceAmount = parseFloat(nativeBalance.toString()) / Math.pow(10, 18) // Convert from wei
-
-                // Get token project data for native token
-                const tokenProject = await getTokenProjectData(chain, nativeTokenAddress)
-
-                // Create token balance from on-chain data
-                const onChainBalance: PortfolioTokenBalance = {
-                  id: `tokenBalance_${parent.portfolioData.ownerAddress.toLowerCase()}_${parent.portfolioData.chainId}_${nativeTokenAddress}`,
-                  token: {
-                    id: `${parent.portfolioData.chainId}:${nativeTokenAddress}`,
-                    chain: chain,
-                    address: nativeTokenAddress,
-                    symbol: getNativeDisplayByChainId(parent.portfolioData.chainId).symbol,
-                    name: getNativeDisplayByChainId(parent.portfolioData.chainId).name,
-                    decimals: 18,
-                    project: tokenProject ? {
+          const buildNativeFallbackBalance = async (balanceAmount: number): Promise<PortfolioTokenBalance[]> => {
+            const chain = AddressValidator.validateChainFromChainIdSafe(chainId, 'chainId') || parent.portfolioData.chain
+            if (!chain) {
+              getLogger().debug('PortfolioResolver', 'tokens.nativeBalance', 'Cannot resolve chain for native balance fallback', {
+                chainId,
+                portfolioChain: parent.portfolioData.chain,
+              })
+              return tokenBalances
+            }
+            const nativeTokenAddress = AddressValidator.getBackendNativeAddress(chain)
+            let tokenProject: Awaited<ReturnType<typeof getTokenProjectData>> | null = null
+            try {
+              tokenProject = await getTokenProjectData(chain, nativeTokenAddress)
+            } catch (projectErr) {
+              getLogger().debug(
+                'Portfolio.tokenBalances: getTokenProjectData failed for native fallback; continuing without project metadata',
+                {
+                  ...context,
+                  chainId,
+                  chain,
+                  error: projectErr instanceof Error ? projectErr.message : String(projectErr),
+                },
+              )
+            }
+            const onChainBalance: PortfolioTokenBalance = {
+              id: `tokenBalance_${ownerForBalanceId}_${chainId}_${nativeTokenAddress}`,
+              token: {
+                id: `${chainId}:${nativeTokenAddress}`,
+                chain,
+                address: nativeTokenAddress,
+                symbol: nativeDisplay.symbol,
+                name: nativeDisplay.name,
+                decimals: nativeDisplay.decimals,
+                project: tokenProject
+                  ? {
                       id: tokenProject.id,
                       name: tokenProject.name,
-                      logo: tokenProject.logo ? {
-                        id: tokenProject.logo.id || tokenProject.logo.url || '',
-                        url: tokenProject.logo.url,
-                        __typename: GraphQLTypename.Image,
-                      } : undefined,
+                      logo: tokenProject.logo
+                        ? {
+                            id: tokenProject.logo.id || tokenProject.logo.url || '',
+                            url: tokenProject.logo.url,
+                            __typename: GraphQLTypename.Image,
+                          }
+                        : undefined,
                       logoUrl: tokenProject.logo?.url || undefined,
                       isSpam: tokenProject.isSpam,
                       safetyLevel: tokenProject.safetyLevel,
-                      spamCode: typeof tokenProject.spamCode === 'string' ? parseInt(tokenProject.spamCode) || null : (typeof tokenProject.spamCode === 'number' ? tokenProject.spamCode : null),
-                    } : undefined,
-                  },
-                  quantity: balanceAmount.toString(),
-                  denominatedValue: {
-                    id: `amount_${parent.portfolioData.ownerAddress.toLowerCase()}_${parent.portfolioData.chainId}_${nativeTokenAddress}`,
-                    value: balanceAmount,
-                    currency: CurrencyEnum.Usd,
-                  },
-                  isHidden: false,
-                }
-                tokenBalances = [onChainBalance]
+                      spamCode:
+                        typeof tokenProject.spamCode === 'string'
+                          ? parseInt(tokenProject.spamCode) || null
+                          : typeof tokenProject.spamCode === 'number'
+                            ? tokenProject.spamCode
+                            : null,
+                    }
+                  : undefined,
+              },
+              quantity: balanceAmount.toString(),
+              denominatedValue: {
+                id: `amount_${ownerForBalanceId}_${chainId}_${nativeTokenAddress}`,
+                value: balanceAmount,
+                currency: CurrencyEnum.Usd,
+              },
+              isHidden: false,
+            }
+            return [onChainBalance]
+          }
 
-                logger.debug('Portfolio.tokenBalances: Fetched on-chain native balance as fallback', {
+          if (isSolanaPortfolio) {
+            try {
+              const { getSolanaNativeBalanceLamports } = await import('../services/solanaService.js')
+              const lamports = await getSolanaNativeBalanceLamports(ownerAddress)
+              if (lamports != null && lamports > 0) {
+                const balanceAmount = lamports / Math.pow(10, nativeDisplay.decimals)
+                tokenBalances = await buildNativeFallbackBalance(balanceAmount)
+                getLogger().debug('Portfolio.tokenBalances: Fetched Solana native balance as fallback', {
                   ...context,
-                  chainId: parent.portfolioData.chainId,
+                  chainId,
                   balance: balanceAmount,
                 })
               }
+            } catch (fallbackError) {
+              getLogger().debug('Portfolio.tokenBalances: Failed to fetch Solana native balance as fallback', {
+                ...context,
+                error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+              })
             }
-          } catch (fallbackError) {
-            logger.debug('Portfolio.tokenBalances: Failed to fetch on-chain balances as fallback', {
-              ...context,
-              error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
-            })
+          } else {
+            if (!isAddress(ownerAddress)) {
+              getLogger().debug('Portfolio.tokenBalances: Skipping EVM on-chain fallback (owner is not an EVM hex address)', {
+                ...context,
+                chainId,
+              })
+            } else {
+              try {
+                const { getRpcProviderByChainId } = await import('../../utils/rpc.js')
+                const provider = getRpcProviderByChainId(chainId)
+
+                if (!provider) {
+                  getLogger().debug('Portfolio.tokenBalances: No RPC provider for chain; skipping native balance fallback', {
+                    ...context,
+                    chainId,
+                  })
+                } else {
+                  const nativeBalance = await Promise.race([
+                    provider.getBalance(ownerAddress),
+                    new Promise<never>((_, reject) => {
+                      setTimeout(() => {
+                        reject(
+                          new Error(`getBalance timed out after ${NATIVE_BALANCE_FALLBACK_TIMEOUT_MS}ms (chainId=${chainId})`),
+                        )
+                      }, NATIVE_BALANCE_FALLBACK_TIMEOUT_MS)
+                    }),
+                  ])
+                  if (nativeBalance && !nativeBalance.isZero()) {
+                    const balanceAmount = parseFloat(nativeBalance.toString()) / Math.pow(10, nativeDisplay.decimals)
+                    tokenBalances = await buildNativeFallbackBalance(balanceAmount)
+                    getLogger().debug('Portfolio.tokenBalances: Fetched on-chain native balance as fallback', {
+                      ...context,
+                      chainId,
+                      balance: balanceAmount,
+                    })
+                  } else {
+                    getLogger().debug('Portfolio.tokenBalances: Native balance zero; no on-chain fallback row', {
+                      ...context,
+                      chainId,
+                    })
+                  }
+                }
+              } catch (fallbackError) {
+                getLogger().debug('Portfolio.tokenBalances: Failed to fetch on-chain balances as fallback', {
+                  ...context,
+                  error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+                })
+              }
+            }
           }
         }
+
+        tokenBalances = normalizePortfolioTokenBalancesForGraphQL(tokenBalances)
 
         // Return token balances with portfolioData attached for nested resolvers
         return tokenBalances.map((balance: PortfolioTokenBalance) => {
@@ -692,7 +861,7 @@ export const PortfolioResolvers = {
             ownerAddress: parent.portfolioData.ownerAddress || undefined,
             portfolioData: parent.portfolioData, // Attach portfolioData for nested resolvers
             __typename: GraphQLTypename.TokenBalance,
-          } as ResolversParentTypes['TokenBalance'] & { portfolioData: LocalPortfolioDataSource & { tokenBalances?: PortfolioTokenBalance[] } }
+          } as TokenBalanceTokenResolverParent
         })
       } catch (error) {
         if (error instanceof AddressValidator.ValidationError) {
@@ -711,7 +880,7 @@ export const PortfolioResolvers = {
     assetActivities: async (
       parent: ResolversParentTypes['Portfolio']['assetActivities'] & { portfolioData: LocalPortfolioDataSource & { tokenBalances?: PortfolioTokenBalance[] } },
       args: PortfolioAssetActivitiesArgs,
-      _graphQLContext: GraphQLContext,
+      graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Promise<Maybe<ResolversParentTypes['AssetActivity'][]>> => {
       const {
@@ -736,13 +905,15 @@ export const PortfolioResolvers = {
       try {
         const ownerAddress = parent.portfolioData.ownerAddress
         if (!ownerAddress) {
-          logger.debug('Portfolio.assetActivities: No owner address', context)
+          getLogger().debug('Portfolio.assetActivities: No owner address', context)
           return []
         }
 
-        let poolActivities: ResolversParentTypes['AssetActivity'][] = []
+        const { paginateAssetActivitiesWithValidDetails, resolveAssetActivityTxFetchFirst } = await import(
+          '../services/assetActivityService.js'
+        )
 
-        // Get token balances to extract token addresses for activity lookup
+        const txFetchFirst = resolveAssetActivityTxFetchFirst(page, pageSize)
         const tokenBalances = (parent.portfolioData.tokenBalances || []) as PortfolioTokenBalance[]
         const tokenAddresses = tokenBalances
           .map((balance) => {
@@ -750,73 +921,32 @@ export const PortfolioResolvers = {
             return chainAndAddress ? { chain: chainAndAddress.chain, address: chainAndAddress.address } : null
           })
           .filter((item): item is { chain: Chain; address: string } => item !== null)
+        const filteredTokenAddresses =
+          chains && chains.length > 0 ? tokenAddresses.filter((item) => chains.includes(item.chain)) : tokenAddresses
 
-        const filteredTokenAddresses = chains && chains.length > 0
-          ? tokenAddresses.filter((item) => chains.includes(item.chain))
-          : tokenAddresses
+        const { activities: allActivities, poolCount, rampCount } = await loadMergedSortedPortfolioAssetActivities(
+          parent as unknown as PortfolioAssetActivityParent,
+          {
+            ownerAddress,
+            chains: chains as Chain[] | undefined,
+            includeOffChain,
+            offRampTransactionIDs: offRampTransactionIDs ?? undefined,
+            onRampTransactionIDs: onRampTransactionIDs ?? undefined,
+            txFetchFirst,
+          },
+          context,
+          graphQLContext,
+        )
 
-        if (filteredTokenAddresses.length > 0) {
-          const { getTokenTransactions } = await import('../services/transactionsService.js')
-          const { ProtocolVersion } = await import('../../types/graphql.js')
+        const assetActivities = paginateAssetActivitiesWithValidDetails(allActivities, page, pageSize)
 
-          const allTransactions = await Promise.all(
-            filteredTokenAddresses.map(async ({ chain, address }) => {
-              try {
-                const clientOpts = getChainApolloClientOptionsFromContext(context)
-                const [v2Txs, v3Txs, v4Txs] = await Promise.all([
-                  getTokenTransactions(chain, address, ProtocolVersion.V2, { first: pageSize * 2 }, clientOpts).catch(() => []),
-                  getTokenTransactions(chain, address, ProtocolVersion.V3, { first: pageSize * 2 }, clientOpts).catch(() => []),
-                  getTokenTransactions(chain, address, ProtocolVersion.V4, { first: pageSize * 2 }, clientOpts).catch(() => []),
-                ])
-                const relevantTxs = [...v2Txs, ...v3Txs, ...v4Txs].filter((tx: PoolTransaction) => {
-                  return tx.account && tx.account.toLowerCase() === ownerAddress.toLowerCase()
-                })
-                return relevantTxs
-              } catch (error) {
-                logger.debug(`Portfolio.assetActivities: Error fetching transactions for ${chain}:${address}`, {
-                  ...context,
-                  error: error instanceof Error ? error.message : String(error),
-                })
-                return []
-              }
-            })
-          )
-
-          const flattenedTransactions = allTransactions.flat().sort((a, b) => {
-            const timestampA = a.timestamp || 0
-            const timestampB = b.timestamp || 0
-            return timestampB - timestampA
-          })
-
-          const { convertPoolTransactionsToAssetActivities } = await import('../services/assetActivityService.js')
-          poolActivities = convertPoolTransactionsToAssetActivities(flattenedTransactions)
-        }
-
-        let rampActivities: ResolversParentTypes['AssetActivity'][] = []
-        if (includeOffChain && (offRampTransactionIDs?.length || onRampTransactionIDs?.length)) {
-          if (offRampTransactionIDs?.length) {
-            const { fetchOffRampActivities } = await import('../services/assetActivityRampService.js')
-            rampActivities = await fetchOffRampActivities(offRampTransactionIDs, ownerAddress)
-          }
-          // onRampTransactionIDs: could be implemented via FOR Transaction(sessionId) and conversion to OnRampTransactionDetails
-        }
-
-        const allActivities = [...poolActivities, ...rampActivities].sort((a, b) => {
-          const tsA = (a as { timestamp?: number }).timestamp ?? 0
-          const tsB = (b as { timestamp?: number }).timestamp ?? 0
-          return tsB - tsA
-        })
-
-        const startIndex = (page - 1) * pageSize
-        const endIndex = startIndex + pageSize
-        const assetActivities = allActivities.slice(startIndex, endIndex)
-
-        logger.debug('Portfolio.assetActivities: Returning activities', {
+        getLogger().debug('Portfolio.assetActivities: Returning activities', {
           ...context,
-          poolCount: poolActivities.length,
-          rampCount: rampActivities.length,
-          totalCount: allActivities.length,
+          poolCount,
+          rampCount,
+          mergedCount: allActivities.length,
           paginatedCount: assetActivities.length,
+          txFetchFirst: filteredTokenAddresses.length > 0 ? txFetchFirst : undefined,
         })
 
         return assetActivities
@@ -827,6 +957,110 @@ export const PortfolioResolvers = {
         }
         logErrorWithContext('Portfolio.assetActivities', error, context)
         return []
+      }
+    },
+
+    assetActivitiesConnection: async (
+      parent: ResolversParentTypes['Portfolio'] & {
+        portfolioData: LocalPortfolioDataSource & { tokenBalances?: PortfolioTokenBalance[] }
+      },
+      args: PortfolioAssetActivitiesConnectionArgs,
+      graphQLContext: GraphQLContext,
+      _info?: GraphQLResolveInfo
+    ): Promise<ResolversParentTypes['AssetActivityConnection']> => {
+      const {
+        after,
+        first,
+        includeOffChain = false,
+        chains,
+        includeBridging = false,
+        offRampTransactionIDs,
+        onRampTransactionIDs,
+      } = args
+      const context = createErrorContext('Portfolio.assetActivitiesConnection', {
+        portfolioId: parent.portfolioData.id || undefined,
+        ownerAddress: parent.portfolioData.ownerAddress || undefined,
+        after: after ?? undefined,
+        first: first ?? undefined,
+        includeOffChain,
+        chains: chains as Chain[] | undefined,
+        includeBridging,
+      })
+
+      const emptyConnection = (): ResolversParentTypes['AssetActivityConnection'] =>
+        createEmptyConnection<ResolversParentTypes['AssetActivity']>() as ResolversParentTypes['AssetActivityConnection']
+
+      try {
+        const ownerAddress = parent.portfolioData.ownerAddress
+        if (!ownerAddress) {
+          getLogger().debug('Portfolio.assetActivitiesConnection: No owner address', context)
+          return emptyConnection()
+        }
+
+        const {
+          paginateAssetActivitiesConnectionWithValidDetails,
+          resolveAssetActivityConnectionTxFetchFirst,
+        } = await import('../services/assetActivityService.js')
+
+        const firstNorm = first ?? 25
+        const txFetchFirst = resolveAssetActivityConnectionTxFetchFirst(firstNorm, Boolean(after))
+        const tokenBalances = (parent.portfolioData.tokenBalances || []) as PortfolioTokenBalance[]
+        const tokenAddresses = tokenBalances
+          .map((balance) => {
+            const chainAndAddress = extractChainAndAddress(balance)
+            return chainAndAddress ? { chain: chainAndAddress.chain, address: chainAndAddress.address } : null
+          })
+          .filter((item): item is { chain: Chain; address: string } => item !== null)
+        const filteredTokenAddresses =
+          chains && chains.length > 0 ? tokenAddresses.filter((item) => chains.includes(item.chain)) : tokenAddresses
+
+        const { activities: allActivities, poolCount, rampCount } = await loadMergedSortedPortfolioAssetActivities(
+          parent as unknown as PortfolioAssetActivityParent,
+          {
+            ownerAddress,
+            chains: chains as Chain[] | undefined,
+            includeOffChain,
+            offRampTransactionIDs: offRampTransactionIDs ?? undefined,
+            onRampTransactionIDs: onRampTransactionIDs ?? undefined,
+            txFetchFirst,
+          },
+          context,
+          graphQLContext,
+        )
+
+        const { edges, pageInfo } = paginateAssetActivitiesConnectionWithValidDetails(allActivities, {
+          after,
+          first: firstNorm,
+        })
+
+        getLogger().debug('Portfolio.assetActivitiesConnection: Returning connection', {
+          ...context,
+          poolCount,
+          rampCount,
+          mergedCount: allActivities.length,
+          edgeCount: edges.length,
+          txFetchFirst: filteredTokenAddresses.length > 0 ? txFetchFirst : undefined,
+        })
+
+        return {
+          pageInfo: {
+            hasPreviousPage: pageInfo.hasPreviousPage,
+            hasNextPage: pageInfo.hasNextPage,
+            startCursor: pageInfo.startCursor,
+            endCursor: pageInfo.endCursor,
+          },
+          edges: edges.map((e) => ({
+            cursor: e.cursor,
+            node: e.node,
+          })),
+        } as ResolversParentTypes['AssetActivityConnection']
+      } catch (error) {
+        if (error instanceof AddressValidator.ValidationError) {
+          logErrorWithContext('Portfolio.assetActivitiesConnection', error, context)
+          return emptyConnection()
+        }
+        logErrorWithContext('Portfolio.assetActivitiesConnection', error, context)
+        return emptyConnection()
       }
     },
 
@@ -848,7 +1082,7 @@ export const PortfolioResolvers = {
       try {
         const ownerAddress = parent.portfolioData.ownerAddress
         if (!ownerAddress) {
-          logger.debug('Portfolio.nftBalances: No owner address', context)
+          getLogger().debug('Portfolio.nftBalances: No owner address', context)
           return createEmptyConnection<ResolversParentTypes['NftBalance']>() as ResolversParentTypes['NftBalanceConnection']
         }
 
@@ -870,7 +1104,7 @@ export const PortfolioResolvers = {
                 return nftOwner && typeof nftOwner === 'string' && nftOwner.toLowerCase() === ownerAddress.toLowerCase()
               })
             } catch (error) {
-              logger.debug(`Portfolio.nftBalances: Error fetching NFTs for chain ${chain}`, {
+              getLogger().debug(`Portfolio.nftBalances: Error fetching NFTs for chain ${chain}`, {
                 ...context,
                 chain,
                 error: error instanceof Error ? error.message : String(error),
@@ -951,13 +1185,13 @@ export const PortfolioResolvers = {
             // Create owned asset object (ownerAddresses/owners for ERC-1155; ownerAddress deprecated)
             const ownedAsset: ResolversParentTypes['NftAsset'] = {
               id: nft.id || `${collectionId}:${tokenId}`,
-              tokenId: tokenId,
+              tokenId,
               name: nft.name || undefined,
               description: nft.description || undefined,
               imageUrl: nft.imageUrl || undefined,
               image: nft.image ? (typeof nft.image === 'string' ? { id: `${nft.id}_image`, url: nft.image } : nft.image) : undefined,
               animationUrl: nft.animationUrl || undefined,
-              ownerAddress: ownerAddress,
+              ownerAddress,
               ownerAddresses: ownerAddress ? [ownerAddress] : [],
               owners: ownerAddress ? [{ address: ownerAddress, quantity: 1 }] : [],
               chain: nft.chain || portfolioChain || ChainEnum.Ethereum,
@@ -998,7 +1232,7 @@ export const PortfolioResolvers = {
             ownedAsset: balance.ownedAsset,
             listedMarketplaces: balance.listedMarketplaces
               .filter((m): m is NftMarketplace => {
-                if (typeof m !== 'string') return false
+                if (typeof m !== 'string') {return false}
                 const marketplaceValues = Object.values(NftMarketplace) as string[]
                 return marketplaceValues.includes(m.toUpperCase())
               })
@@ -1021,7 +1255,7 @@ export const PortfolioResolvers = {
           } as ResolversParentTypes['NftBalance']
         })
 
-        logger.debug('Portfolio.nftBalances: Returning NFT balances', {
+        getLogger().debug('Portfolio.nftBalances: Returning NFT balances', {
           ...context,
           count: nftBalances.length,
         })
@@ -1051,12 +1285,12 @@ export const TokenBalanceResolvers = {
      * Returns the block number when the balance was queried
      */
     blockNumber: (
-      parent: ResolversParentTypes['TokenBalance'],
+      parent: TokenBalanceParent,
       _args: unknown,
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Maybe<number> => {
-      return (parent as { blockNumber?: number | null }).blockNumber ?? undefined
+      return parent.blockNumber ?? undefined
     },
 
     /**
@@ -1064,12 +1298,12 @@ export const TokenBalanceResolvers = {
      * Returns the block timestamp when the balance was queried (Unix timestamp in seconds)
      */
     blockTimestamp: (
-      parent: ResolversParentTypes['TokenBalance'],
+      parent: TokenBalanceParent,
       _args: unknown,
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Maybe<number> => {
-      return (parent as { blockTimestamp?: number | null }).blockTimestamp ?? undefined
+      return parent.blockTimestamp ?? undefined
     },
 
     /**
@@ -1077,7 +1311,7 @@ export const TokenBalanceResolvers = {
      * Returns token information, potentially enriched with project and market data
      */
     token: async (
-      parent: ResolversParentTypes['TokenBalance'] & { portfolioData: LocalPortfolioDataSource & { tokenBalances?: PortfolioTokenBalance[] }; token: Token | null | undefined },
+      parent: TokenBalanceTokenResolverParent,
       _args: unknown,
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
@@ -1146,7 +1380,7 @@ export const TokenBalanceResolvers = {
         }
 
         if (!address) {
-          logger.debug('TokenBalance.tokenProjectMarket: Invalid address format', context)
+          getLogger().debug('TokenBalance.tokenProjectMarket: Invalid address format', context)
           return undefined
         }
 
@@ -1156,7 +1390,7 @@ export const TokenBalanceResolvers = {
           symbol: parent.token.symbol ?? undefined,
         })
         if (!projectData) {
-          logger.debug('TokenBalance.tokenProjectMarket: No project data found', context)
+          getLogger().debug('TokenBalance.tokenProjectMarket: No project data found', context)
           return undefined
         }
 
@@ -1294,7 +1528,7 @@ export const TokenBalanceResolvers = {
         // Fetch price high/low from service
         const priceHighLow = await getTokenPriceHighLow(validatedChain, address, duration as HistoryDuration, currency as Currency)
         if (!priceHighLow) {
-          logger.debug('TokenProjectMarket.priceHighLow: No price high/low data available', context)
+          getLogger().debug('TokenProjectMarket.priceHighLow: No price high/low data available', context)
           return undefined
         }
 
@@ -1318,7 +1552,7 @@ export const TokenBalanceResolvers = {
         }
 
         if (!selectedAmount) {
-          logger.debug('TokenProjectMarket.priceHighLow: No data for requested highLow value', context)
+          getLogger().debug('TokenProjectMarket.priceHighLow: No data for requested highLow value', context)
           return undefined
         }
 
@@ -1328,7 +1562,7 @@ export const TokenBalanceResolvers = {
           : parseFloat(String(selectedAmount.value || 0))
 
         if (isNaN(value) || !isFinite(value)) {
-          logger.debug('TokenProjectMarket.priceHighLow: Invalid value', context)
+          getLogger().debug('TokenProjectMarket.priceHighLow: Invalid value', context)
           return undefined
         }
 
@@ -1393,7 +1627,7 @@ export const TokenBalanceResolvers = {
         // Fetch price history from service
         const priceHistoryData = await getTokenPriceHistory(validatedChain, address, duration as HistoryDuration, currency)
         if (!priceHistoryData || priceHistoryData.length === 0) {
-          logger.debug('TokenProjectMarket.priceHistory: No price history data available', context)
+          getLogger().debug('TokenProjectMarket.priceHistory: No price history data available', context)
           return undefined
         }
 
@@ -1456,7 +1690,7 @@ export const TokenBalanceResolvers = {
         // Fetch price percent change from service
         const pricePercentChange = await getTokenPricePercentChange(validatedChain, address, duration as HistoryDuration, currency)
         if (!pricePercentChange) {
-          logger.debug('TokenProjectMarket.pricePercentChange: No price percent change data available', context)
+          getLogger().debug('TokenProjectMarket.pricePercentChange: No price percent change data available', context)
           return null
         }
 
@@ -1466,7 +1700,7 @@ export const TokenBalanceResolvers = {
           : parseFloat(String(pricePercentChange.value || 0))
 
         if (isNaN(value) || !isFinite(value)) {
-          logger.debug('TokenProjectMarket.pricePercentChange: Invalid value', context)
+          getLogger().debug('TokenProjectMarket.pricePercentChange: Invalid value', context)
           return null
         }
 
@@ -1488,3 +1722,4 @@ export const TokenBalanceResolvers = {
   },
 }
 
+export type { TokenBalanceParent, TokenBalanceTokenResolverParent } from './portfolioResolverParentTypes.js'

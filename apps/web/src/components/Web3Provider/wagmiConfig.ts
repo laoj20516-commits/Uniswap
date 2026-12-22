@@ -1,7 +1,12 @@
-import { getRpcProxyUrl } from 'constants/rpcProxy'
+// 加载 `utilities` 的全局 `Window` 增强（如 `Cypress`），与 packages/utilities/src/index.ts 对齐。
+import 'utilities'
+import { coinbaseWalletWithSafeAuth } from 'components/Web3Provider/coinbaseWalletWithSafeAuth'
+import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { injectedWithFallback } from 'components/Web3Provider/injectedWithFallback'
 import { WC_PARAMS } from 'components/Web3Provider/walletConnect'
 import { embeddedWallet } from 'connection/EmbeddedWalletConnector'
+import { getTheme } from 'theme/index'
+import { applyInterfaceThemeToWalletConnectModal } from 'theme/walletConnectModalTheme'
 import { UNISWAP_LOGO } from 'ui/src/assets'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
@@ -9,12 +14,12 @@ import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/type
 import type { UniverseChainInfo } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
 import { isPlaywrightEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { type Chain, type Client, type Transport } from 'viem'
 import { createClient, fallback, http } from 'viem'
 import { createConfig } from 'wagmi'
 import { connect } from 'wagmi/actions'
-import { coinbaseWallet, injected, mock, safe, walletConnect } from 'wagmi/connectors'
+import { injected, mock, safe, walletConnect } from 'wagmi/connectors'
 
 declare module 'wagmi' {
   interface LocalRegister {
@@ -22,16 +27,36 @@ declare module 'wagmi' {
   }
 }
 
-/** RPC 统一走后端代理，单 URL：/api/rpc?chainId=... */
+/** 默认直连 RPC；`REACT_APP_RPC_USE_BACKEND_PROXY=true` 时为 `/api/rpc?chainId=...`。 */
 export const orderedTransportUrls = (chain: { id: number }): string[] => {
-  return [getRpcProxyUrl(chain.id)]
+  return getOrderedJsonRpcHttpUrls(chain.id)
 }
+
+/**
+ * Sync Reown AppKit CSS variables once at wagmi module load — before React `ThemeProvider` runs.
+ * Covers bare HTML / Storybook / tests that mount WalletConnect without wrapping `ThemeProvider`.
+ * Uses `prefers-color-scheme` only; the real user theme still comes from `ThemeProvider`’s
+ * `useLayoutEffect` → `applyInterfaceThemeToWalletConnectModal` (overwrites this when the app shell mounts).
+ */
+export function applyWalletConnectModalThemeBootstrap(): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+  try {
+    const darkMode = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false
+    applyInterfaceThemeToWalletConnectModal(getTheme(darkMode))
+  } catch {
+    // ThemeController may be unavailable; same tolerance as applyInterfaceThemeToWalletConnectModal.
+  }
+}
+
+applyWalletConnectModalThemeBootstrap()
 
 const baseConnectors = [
   injectedWithFallback(),
   walletConnect(WC_PARAMS),
   embeddedWallet(),
-  coinbaseWallet({
+  coinbaseWalletWithSafeAuth({
     appName: 'Uniswap',
     // CB SDK doesn't pass the parent origin context to their passkey site
     // Flagged to CB team and can remove UNISWAP_WEB_URL once fixed
@@ -76,7 +101,7 @@ const onFetchResponse = (response: Response, chain: Chain, url: string) => {
 
     // only warn for testnet chains
     if (isTestnetChain(chain.id)) {
-      logger.warn('wagmiConfig.ts', 'client', message, {
+      getLogger().warn('wagmiConfig.ts', 'client', message, {
         extra: {
           chainId: chain.id,
           url,
@@ -84,7 +109,7 @@ const onFetchResponse = (response: Response, chain: Chain, url: string) => {
       })
     } else {
       // log errors for mainnet chains so we can fix them
-      logger.error(new Error(message), {
+      getLogger().error(new Error(message), {
         extra: {
           chainId: chain.id,
           url,
@@ -99,7 +124,7 @@ const onFetchResponse = (response: Response, chain: Chain, url: string) => {
 }
 
 // Automatically connect if running in Cypress environment
-if ((window as unknown as { Cypress?: { eagerlyConnect?: boolean } }).Cypress?.eagerlyConnect) {
+if (typeof window !== 'undefined' && window.Cypress?.eagerlyConnect) {
   connect(wagmiConfig, { connector: injected() })
 }
 

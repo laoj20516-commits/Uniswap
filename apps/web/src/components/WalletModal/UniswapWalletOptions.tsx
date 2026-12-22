@@ -3,12 +3,12 @@ import { GooglePlayStoreLogo } from 'components/Icons/GooglePlayStoreLogo'
 import { DownloadWalletOption } from 'components/WalletModal/DownloadWalletOption'
 import { DetectedBadge } from 'components/WalletModal/shared'
 import { useConnectorWithId } from 'components/WalletModal/useOrderedConnections'
-import { uniswapWalletConnect } from 'components/Web3Provider/walletConnect'
 import { useConnect } from 'hooks/useConnect'
 import { useAtom } from 'jotai'
 import { PropsWithChildren } from 'react'
 import { Trans } from 'react-i18next'
 import { persistHideMobileAppPromoBannerAtom } from 'state/application/atoms'
+import type { Connector } from 'wagmi'
 import { Flex, Image, Text } from 'ui/src'
 import { UNISWAP_LOGO } from 'ui/src/assets'
 import { AppStoreLogo } from 'ui/src/components/icons/AppStoreLogo'
@@ -60,16 +60,14 @@ export function UniswapWalletOptions() {
   const uniswapExtensionConnector = useConnectorWithId(
     CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS,
   )
+  const uniswapMobileConnector = useConnectorWithId(
+    CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID,
+  )
   const [, setPersistHideMobileAppPromoBanner] = useAtom(persistHideMobileAppPromoBannerAtom)
   const connection = useConnect()
 
-  // 使用类型守卫确保 connect 存在，否则使用 connectWallet
-  const handleConnect = (connector: any) => {
-    if ('connect' in connection && connection.connect) {
-      connection.connect({ connector })
-    } else if ('connectWallet' in connection) {
-      connection.connectWallet(connector)
-    }
+  const handleConnect = (connector: Connector) => {
+    void connection.connectWallet(connector)
   }
 
   return (
@@ -92,39 +90,41 @@ export function UniswapWalletOptions() {
         ) : !isMobileWeb ? (
           <DownloadWalletOption />
         ) : null}
-        <OptionContainer
-          onPress={() => {
-            setPersistHideMobileAppPromoBanner(true)
-            handleConnect(uniswapWalletConnect())
-          }}
-        >
-          {isMobileWeb ? (
-            <Image height={iconSizes.icon40} source={UNISWAP_LOGO} width={iconSizes.icon40} />
-          ) : (
-            <ScanQr
-              size={iconSizes.icon40}
-              minWidth={iconSizes.icon40}
-              color="$accent1"
-              backgroundColor="$accent2"
-              borderRadius={8}
-              p={7}
-            />
-          )}
-          <Flex row justifyContent="space-between">
-            <Flex>
-              <Text variant="buttonLabel2" color="$neutral1" whiteSpace="nowrap">
-                <Trans i18nKey="common.uniswapMobile" />
-              </Text>
-              <Text variant="body4" color="$neutral2" whiteSpace="nowrap">
-                {isMobileWeb ? (
-                  <Trans i18nKey="wallet.appSignIn" />
-                ) : (
-                  <Trans i18nKey="wallet.scanToConnect" />
-                )}
-              </Text>
+        {uniswapMobileConnector ? (
+          <OptionContainer
+            onPress={() => {
+              setPersistHideMobileAppPromoBanner(true)
+              handleConnect(uniswapMobileConnector)
+            }}
+          >
+            {isMobileWeb ? (
+              <Image height={iconSizes.icon40} source={UNISWAP_LOGO} width={iconSizes.icon40} />
+            ) : (
+              <ScanQr
+                size={iconSizes.icon40}
+                minWidth={iconSizes.icon40}
+                color="$accent1"
+                backgroundColor="$accent2"
+                borderRadius={8}
+                p={7}
+              />
+            )}
+            <Flex row justifyContent="space-between">
+              <Flex>
+                <Text variant="buttonLabel2" color="$neutral1" whiteSpace="nowrap">
+                  <Trans i18nKey="common.uniswapMobile" />
+                </Text>
+                <Text variant="body4" color="$neutral2" whiteSpace="nowrap">
+                  {isMobileWeb ? (
+                    <Trans i18nKey="wallet.appSignIn" />
+                  ) : (
+                    <Trans i18nKey="wallet.scanToConnect" />
+                  )}
+                </Text>
+              </Flex>
             </Flex>
-          </Flex>
-        </OptionContainer>
+          </OptionContainer>
+        ) : null}
 
         {isMobileWeb && (
           // If on a mobile web browser show the relevant app store download link

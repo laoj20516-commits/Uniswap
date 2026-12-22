@@ -4,6 +4,7 @@ import {
   JsonRpcSigner,
   Web3Provider,
 } from '@ethersproject/providers'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Mutable } from 'types/mutable'
 import { signTypedData } from 'utils/signing'
 
@@ -65,12 +66,12 @@ describe('signing', () => {
               }
               throw new Error('Unimplemented')
             })
-          jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+          jest.spyOn(getLogger(), 'warn').mockImplementation(() => undefined)
 
           await signTypedData(signer, domain, types, value)
-          expect(console.warn).toHaveBeenCalledWith(
-            expect.anything(),
-            expect.anything(),
+          expect(getLogger().warn).toHaveBeenCalledWith(
+            'signing',
+            'signTypedData',
             expect.stringContaining(
               'signTypedData: wallet does not implement EIP-712, falling back to eth_sign',
             ),
@@ -162,7 +163,7 @@ describe('signing', () => {
       })
 
       it('signs using eth_sign', async () => {
-        jest.spyOn(console, 'warn').mockReturnValue()
+        jest.spyOn(getLogger(), 'warn').mockImplementation(() => undefined)
         const send = jest.spyOn(signer.provider, 'send').mockImplementation((method) => {
           if (method === 'eth_sign') {
             return Promise.resolve()

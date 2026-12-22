@@ -17,11 +17,11 @@ import {
 } from '@laotl5342/universal-router/constants'
 import { getWrappedNativeAddress, getUniversalRouterAddress, type UniversalRouterVersion } from './quoteService.addresses.js'
 import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute, V4PoolInRoute } from './quoteService.types.js'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 /** 是否为原生代币占位地址（0x0000... 或 0xeee...，与 Trading API 约定一致） */
 function isNativePlaceholder(addr: string): boolean {
-  if (!addr || typeof addr !== 'string') return false
+  if (!addr || typeof addr !== 'string') {return false}
   const lower = addr.toLowerCase()
   return (
     lower === '0x0000000000000000000000000000000000000000' ||
@@ -35,7 +35,7 @@ function encodeV3PathFromRoute(
   exactOutput: boolean
 ): string | null {
   const v3Only = path.every((p) => p.type === 'v3-pool') ? (path as V3PoolInRoute[]) : null
-  if (!v3Only || v3Only.length === 0) return null
+  if (!v3Only || v3Only.length === 0) {return null}
   const types: string[] = []
   const values: (string | number)[] = []
   for (let i = 0; i < v3Only.length; i++) {
@@ -58,7 +58,7 @@ function encodeV3PathFromRoute(
 /** 将 Classic 报价中的一条 path 编码为 V2 的 address[] */
 function getV2PathAddresses(path: (V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]): string[] | null {
   const v2Only = path.every((p) => p.type === 'v2-pool') ? (path as V2PoolInRoute[]) : null
-  if (!v2Only || v2Only.length === 0) return null
+  if (!v2Only || v2Only.length === 0) {return null}
   const addresses: string[] = [v2Only[0].tokenIn.address]
   for (const p of v2Only) {
     addresses.push(p.tokenOut.address)
@@ -98,7 +98,7 @@ export async function encodeUniversalRouterFromClassicQuote(
   const chainId = quote.chainId ?? 0
   const route = quote.route
   if (!route || route.length === 0) {
-    logger.debug('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Empty route')
+    getLogger().debug('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Empty route')
     return null
   }
 
@@ -132,7 +132,7 @@ export async function encodeUniversalRouterFromClassicQuote(
 
   const firstPath = route[0]
   if (!firstPath || firstPath.length === 0) {
-    logger.warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'First path empty')
+    getLogger().warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'First path empty')
     return null
   }
 
@@ -178,7 +178,7 @@ export async function encodeUniversalRouterFromClassicQuote(
       ])
     }
   } else {
-    logger.warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Unsupported mixed or empty path')
+    getLogger().warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Unsupported mixed or empty path')
     return null
   }
 

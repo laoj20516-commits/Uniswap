@@ -1,1 +1,2 @@
 - `tsconfig` for specific TypeScript configuration for each package
+- `jest-presets` for shared Jest helpers (e.g. `jest/web-app-jest.cjs`, `jest/web-root.config.cjs` for root `yarn web:test:jest`)

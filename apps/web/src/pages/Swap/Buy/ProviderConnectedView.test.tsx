@@ -1,13 +1,14 @@
 import { BuyFormContext } from 'pages/Swap/Buy/BuyFormContext'
 import { ProviderConnectedView } from 'pages/Swap/Buy/ProviderConnectedView'
 import { mockBuyFormContext, mockServiceProvider } from 'pages/Swap/Buy/test/constants'
-import { fireEvent, render, screen } from 'test-utils/render'
+import { fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('ProviderConnectedView', () => {
-  it('should render the component and call callbacks', () => {
+  it('should render the component and call callbacks', async () => {
     const closeModal = jest.fn()
 
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <BuyFormContext.Provider value={mockBuyFormContext}>
         <ProviderConnectedView
           closeModal={closeModal}

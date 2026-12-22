@@ -1,4 +1,11 @@
+import { isAddress, type Address } from 'viem'
 import { z } from 'zod'
+
+/** Parsed EIP-1193 / internal messages use `Address` (`0x${string}`) for type-safe comparisons. */
+export const EvmAddressSchema = z.custom<Address>(
+  (val): val is Address => typeof val === 'string' && isAddress(val),
+  { message: 'Invalid Ethereum address' },
+)
 
 export const HexadecimalNumberSchema = z
   .union([z.number(), z.string()])

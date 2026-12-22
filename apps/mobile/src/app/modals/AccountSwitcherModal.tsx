@@ -35,7 +35,7 @@ export function AccountSwitcherModal(): JSX.Element {
   const { onClose } = useReactNavigationModal()
 
   return (
-    <Modal backgroundColor={colors.surface1.val} name={ModalName.AccountSwitcher} onClose={onClose}>
+    <Modal backgroundColor={colors.surface1!.val} name={ModalName.AccountSwitcher} onClose={onClose}>
       <Flex backgroundColor="$surface1">
         <AccountSwitcher onClose={onClose} />
       </Flex>

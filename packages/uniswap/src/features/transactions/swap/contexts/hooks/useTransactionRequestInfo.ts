@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useUniswapContextSelector } from 'uniswap/src/contexts/UniswapContext'
 import { useTradingApiSwapQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
-import { useActiveGasStrategy, useShadowGasStrategies, useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
+import { useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
 import { DynamicConfigs, SwapConfigKey } from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { usePermit2SignatureWithData } from 'uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature'
 import { useWrapTransactionRequest } from 'uniswap/src/features/transactions/swap/contexts/hooks/useWrapTransactionRequest'
-import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
+import { useSwapTxGasExecutionConfigForChain } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/useSwapTxGasExecutionConfig'
 import {
   FALLBACK_SWAP_REQUEST_POLL_INTERVAL_MS,
-  WRAP_FALLBACK_GAS_LIMIT_IN_GWEI,
+  getWrapFallbackFeeWeiEstimate,
 } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/constants'
 import { processUniswapXResponse } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/uniswapx/utils'
 import {
@@ -39,11 +38,15 @@ export function useWrapTransactionRequestInfo({
   account?: AccountMeta
 }): TransactionRequestInfo {
   const wrapTxRequest = useWrapTransactionRequest(derivedSwapInfo, account)
+  const wrapFallbackFeeWei = useMemo(
+    () => getWrapFallbackFeeWeiEstimate(derivedSwapInfo.chainId),
+    [derivedSwapInfo.chainId],
+  )
   const gasFeeResult = useTransactionGasFee(
     wrapTxRequest,
     !getIsWrapApplicable({ derivedSwapInfo }),
     undefined,
-    WRAP_FALLBACK_GAS_LIMIT_IN_GWEI * 10e9,
+    wrapFallbackFeeWei,
   ) // Skip Gas Fee API call on transactions that don't need wrapping
 
   const result = useMemo(() => processWrapResponse({ gasFeeResult, wrapTxRequest }), [gasFeeResult, wrapTxRequest])
@@ -78,9 +81,8 @@ export function useSwapTransactionRequestInfo({
   tokenApprovalInfo: TokenApprovalInfo | undefined
 }): TransactionRequestInfo {
   const trace = useTrace()
-  const activeGasStrategy = useActiveGasStrategy(derivedSwapInfo.chainId, 'general')
-  const shadowGasStrategies = useShadowGasStrategies(derivedSwapInfo.chainId, 'general')
-  const v4SwapEnabled = useV4SwapEnabled(derivedSwapInfo.chainId)
+  const swapTxGasExecutionConfig = useSwapTxGasExecutionConfigForChain(derivedSwapInfo.chainId)
+  const { activeGasStrategy, shadowGasStrategies, v4SwapEnabled, getCanBatchTransactions } = swapTxGasExecutionConfig
   const transactionSettings = useTransactionSettingsContext()
 
   const permitData = derivedSwapInfo.trade.trade?.quote?.permitData
@@ -116,11 +118,8 @@ export function useSwapTransactionRequestInfo({
     tokenApprovalInfo?.action,
   ])
 
-  const canBatchTransactions = useUniswapContextSelector((ctx) =>
-    ctx.getCanBatchTransactions?.(derivedSwapInfo.chainId),
-  )
-
-  const permitsDontNeedSignature = !!canBatchTransactions
+  const canBatchTransactions = !!getCanBatchTransactions?.(derivedSwapInfo.chainId)
+  const permitsDontNeedSignature = canBatchTransactions
   const shouldSkipSwapRequest = getShouldSkipSwapRequest({
     derivedSwapInfo,
     tokenApprovalInfo,

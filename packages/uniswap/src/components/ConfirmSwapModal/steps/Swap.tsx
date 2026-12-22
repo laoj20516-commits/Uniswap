@@ -85,7 +85,9 @@ function useSecondsUntilDeadline(deadline: number | undefined, status: StepStatu
       })
     }, 1000)
 
-    return () => clearInterval(timer)
+    return (): void => {
+      clearInterval(timer)
+    }
   }, [deadline, status])
 
   return secondsRemaining

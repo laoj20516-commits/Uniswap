@@ -15,6 +15,8 @@ import {
   DutchOrderInfo,
   DutchOrderInfoJSON,
   DutchOrderTrade as IDutchOrderTrade,
+  getReactor,
+  OrderType,
   PriorityOrderTrade as IPriorityOrderTrade,
   V2DutchOrderTrade as IV2DutchOrderTrade,
   V3DutchOrderTrade as IV3DutchOrderTrade,
@@ -25,11 +27,18 @@ import {
   UnsignedV3DutchOrderInfo,
   UnsignedV3DutchOrderInfoJSON,
 } from '@uniswap/uniswapx-sdk'
-import { Route as V2Route } from '@uniswap/v2-sdk'
+import { Route as V2Route } from '@laotl5342/v2-sdk'
 import { Route as V3Route } from '@uniswap/v3-sdk'
+import { Route as V4Route } from '@uniswap/v4-sdk'
 import { ZERO_PERCENT } from 'constants/misc'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { INTERNAL_ROUTER_PREFERENCE_PRICE, RouterPreference } from 'state/routing/routerPreference'
 import { isExactInput } from 'state/routing/tradeTypeUtils'
+import type {
+  TokenInRoute,
+  V2PoolInRoute,
+  V3PoolInRoute,
+} from '@uniswap/trading-api-route-types'
 
 export enum TradeState {
   LOADING = 'loading',
@@ -45,22 +54,21 @@ export enum QuoteMethod {
   CLIENT_SIDE_FALLBACK = 'CLIENT_SIDE_FALLBACK', // If client-side was used after the routing-api call failed.
 }
 
-// This is excluded from `RouterPreference` enum because it's only used
-// internally for token -> USDC trades to get a USD value.
-export const INTERNAL_ROUTER_PREFERENCE_PRICE = 'price' as const
+export { INTERNAL_ROUTER_PREFERENCE_PRICE, RouterPreference }
 
 // Buffer to add to the gas estimate to account for potential underestimation
 const GAS_ESTIMATE_BUFFER = 1.15
 
-export enum RouterPreference {
-  X = 'uniswapx',
-  API = 'api',
-}
-
-// TODO(limits): add Limit market price intent
+/** Sent as `intent` on Unified Routing API quote requests. */
 export enum QuoteIntent {
+  /** Chart / USD / display-only price fetches (`INTERNAL_ROUTER_PREFERENCE_PRICE`). */
   Pricing = 'pricing',
+  /** Default swap / limit execution quote. */
   Quote = 'quote',
+  /**
+   * Limit flow: spot / reference price used for UI (e.g. `useMarketPriceAndFee`), distinct from `Pricing` and execution `Quote`.
+   */
+  LimitMarketPrice = 'limit_market_price',
 }
 
 export interface GetQuoteArgs {
@@ -81,6 +89,11 @@ export interface GetQuoteArgs {
   uniswapXForceSyntheticQuotes: boolean
   sendPortionEnabled: boolean
   routingType: URAQuoteType
+  /**
+   * When set, overrides the intent derived from `routerPreference` (pricing vs quote).
+   * Use {@link QuoteIntent.LimitMarketPrice} for limit “market reference” fetches.
+   */
+  quoteIntent?: QuoteIntent
 }
 
 export type GetQuickQuoteArgs = {
@@ -98,45 +111,10 @@ export type GetQuickQuoteArgs = {
   outputTax: Percent
 }
 
-// from https://github.com/Uniswap/routing-api/blob/main/lib/handlers/schema.ts
-export type TokenInRoute = Pick<Token, 'address' | 'chainId' | 'symbol' | 'decimals'> & {
-  buyFeeBps?: string
-  sellFeeBps?: string
-}
+export type { TokenInRoute, V2PoolInRoute, V3PoolInRoute }
 
-export type V3PoolInRoute = {
-  type: 'v3-pool'
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  sqrtRatioX96: string
-  liquidity: string
-  tickCurrent: string
-  fee: string
-  amountIn?: string
-  amountOut?: string
-
-  // not used in the interface
-  address?: string
-}
-
-type V2Reserve = {
-  token: TokenInRoute
-  quotient: string
-}
-
-export type V2PoolInRoute = {
-  type: 'v2-pool'
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  reserve0: V2Reserve
-  reserve1: V2Reserve
-  amountIn?: string
-  amountOut?: string
-
-  // not used in the interface
-  // avoid returning it from the client-side smart-order-router
-  address?: string
-}
+/** Classic route v4 hop: flat wire shape (OpenAPI `V4PoolInRoute` / backend `ClassicQuoteData`). */
+export type V4PoolInRoute = import('@uniswap/trading-api-route-types').FlatV4PoolInRoute
 
 // From `ClassicQuoteDataJSON` in https://github.com/Uniswap/unified-routing-api/blob/main/lib/entities/quote/ClassicQuote.ts
 export interface ClassicQuoteData {
@@ -145,6 +123,11 @@ export interface ClassicQuoteData {
   blockNumber: string
   amount: string
   amountDecimals: string
+  /**
+   * Specified-side trade type from URA/SOR: `amount`/`amountDecimals` refer to the specified leg;
+   * `quote`/`quoteDecimals` to the counterparty. Used when mapping limit reference `limitPrice` to tokenIn/tokenOut decimals.
+   */
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
   gasPriceWei?: string
   gasUseEstimate?: string
   gasUseEstimateQuote?: string
@@ -155,7 +138,11 @@ export interface ClassicQuoteData {
   quoteDecimals: string
   quoteGasAdjusted: string
   quoteGasAdjustedDecimals: string
-  route: Array<(V3PoolInRoute | V2PoolInRoute)[]>
+  /**
+   * Pool hops from the API: native requests appear as **wrapped native** (e.g. WETH) in `tokenIn` /
+   * `tokenOut`. Use `alignNativeEndpointsWithClassicRoute` in `state/routing/utils.ts` when building SDK routes.
+   */
+  route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>
   routeString: string
   portionBips?: number
   portionRecipient?: string
@@ -163,6 +150,8 @@ export interface ClassicQuoteData {
   portionAmountDecimals?: string
   quoteGasAndPortionAdjusted?: string
   quoteGasAndPortionAdjustedDecimals?: string
+  /** 后端 `computeMidPriceFormatted`：每 1 单位 input 对应 output 人类比（toFixed(6)） */
+  midPriceFormatted?: string
 }
 
 // From `DutchQuoteDataJSON` https://github.com/Uniswap/unified-routing-api/blob/main/lib/entities/quote/DutchQuote.ts
@@ -254,12 +243,44 @@ type URAPriorityOrderQuoteResponse = {
   quote: URAPriorityOrderQuoteData
   allQuotes: Array<URAQuoteResponse>
 }
+
+/** Top-level quote when routing is LIMIT_ORDER (anchor classic lives in `allQuotes`). */
+export type UraLimitOrderQuoteData = {
+  requestId?: string
+  quoteId?: string
+  chainId?: number
+  limitPrice?: string
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  input?: { token?: string; amount?: string; decimals?: string | number }
+  output?: { token?: string; amount?: string; decimals?: string | number }
+  classicReferenceAmounts?: { inputRaw: string; outputRaw: string }
+  midPriceFormatted?: string
+  midPriceFormattedInverted?: string
+  [key: string]: unknown
+}
+
+type URALimitOrderQuoteResponse = {
+  routing: URAQuoteType.LIMIT_ORDER
+  quote: UraLimitOrderQuoteData
+  allQuotes: Array<URAQuoteResponse>
+}
+
+/**
+ * Optional envelope fields from backend URA-compatible responses (`quoteService.types.ts`).
+ * `classicRouteEndpointsUseWrappedNative` documents that `ClassicQuoteData.route` pool hops use
+ * wrapped native (e.g. WETH) when the request used native; clients still align Native ↔ Wrapped for SDK `Route`.
+ */
+type URAQuoteResponseMeta = {
+  classicRouteEndpointsUseWrappedNative?: boolean
+}
+
 export type URAQuoteResponse =
-  | URAClassicQuoteResponse
-  | URADutchOrderQuoteResponse
-  | URADutchOrderV2QuoteResponse
-  | URADutchOrderV3QuoteResponse
-  | URAPriorityOrderQuoteResponse
+  | (URAClassicQuoteResponse & URAQuoteResponseMeta)
+  | (URADutchOrderQuoteResponse & URAQuoteResponseMeta)
+  | (URADutchOrderV2QuoteResponse & URAQuoteResponseMeta)
+  | (URADutchOrderV3QuoteResponse & URAQuoteResponseMeta)
+  | (URAPriorityOrderQuoteResponse & URAQuoteResponseMeta)
+  | (URALimitOrderQuoteResponse & URAQuoteResponseMeta)
 
 export type QuickRouteResponse = {
   tokenIn: {
@@ -283,6 +304,10 @@ export type QuickRouteResponse = {
 
 export function isClassicQuoteResponse(data: URAQuoteResponse): data is URAClassicQuoteResponse {
   return data.routing === URAQuoteType.CLASSIC
+}
+
+export function isLimitOrderQuoteResponse(data: URAQuoteResponse): data is URALimitOrderQuoteResponse {
+  return data.routing === URAQuoteType.LIMIT_ORDER
 }
 
 export enum TradeFillType {
@@ -356,6 +381,11 @@ export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
     }[]
     v3Routes: {
       routev3: V3Route<Currency, Currency>
+      inputAmount: CurrencyAmount<Currency>
+      outputAmount: CurrencyAmount<Currency>
+    }[]
+    v4Routes?: {
+      routev4: V4Route<Currency, Currency>
       inputAmount: CurrencyAmount<Currency>
       outputAmount: CurrencyAmount<Currency>
     }[]
@@ -835,9 +865,6 @@ export class PreviewTrade {
   }
 }
 
-// TODO(limits): get this from uniswapx-sdk
-const UNISWAPX_REACTOR = '0x6000da47483062a0d734ba3dc7576ce6a0b645c4'
-
 export class LimitOrderTrade {
   public readonly fillType = TradeFillType.UniswapX
   public readonly offchainOrderType = OffchainOrderType.LIMIT_ORDER
@@ -899,14 +926,18 @@ export class LimitOrderTrade {
     swapper: string
   }): IDutchOrderTrade<Currency, Currency, TradeType> {
     const swapperOutput = {
-      token: this.amountOut.currency.isNative ? AddressZero : this.amountOut.currency.address,
+      token: this.amountOut.currency.isNative
+        ? AddressZero
+        : (this.amountOut.currency as Token).address,
       recipient: options?.swapper ?? this.swapper,
       startAmount: BigNumber.from(this.amountOut.quotient.toString()),
       endAmount: BigNumber.from(this.amountOut.quotient.toString()),
     }
 
     const swapFee = this.swapFee && {
-      token: this.amountOut.currency.isNative ? AddressZero : this.amountOut.currency.address,
+      token: this.amountOut.currency.isNative
+        ? AddressZero
+        : (this.amountOut.currency as Token).address,
       recipient: this.swapFee.recipient,
       startAmount: BigNumber.from(
         this.amountOut.multiply(this.swapFee.percent).quotient.toString(),
@@ -917,11 +948,12 @@ export class LimitOrderTrade {
     const outputs = swapFee ? [swapperOutput, swapFee] : [swapperOutput]
 
     const nowSecs = Math.floor(Date.now() / 1000)
+    const chainId = this.amountIn.currency.chainId
     return new IDutchOrderTrade({
       currencyIn: this.amountIn.currency,
       currenciesOut: [this.amountOut.currency],
       orderInfo: {
-        reactor: UNISWAPX_REACTOR,
+        reactor: getReactor(chainId, OrderType.Dutch),
         swapper: options?.swapper ?? this.swapper,
         deadline: (nowSecs + this.deadlineBufferSecs) * 1000,
         additionalValidationContract: AddressZero,
@@ -1010,16 +1042,39 @@ export enum QuoteState {
   NOT_FOUND = 'Not found',
 }
 
+/**
+ * LIMIT_ORDER 顶层 `quote` 里、还原参考市价所需的字段子集（`limitPrice` + `input`/`output.decimals`）。
+ * 与后端 `LimitOrderQuoteData` 对应片段一致；区别于完整 {@link UraLimitOrderQuoteData} / URA 响应体。
+ */
+/**
+ * 来自 LIMIT_ORDER 顶层 `quote`。
+ * - 有 `classicReferenceAmounts` 时：参考价与嵌套 CLASSIC 的 raw 比例一致（限价页市价）。
+ * - 否则：`limitPrice` 人类整数比例 + 调用方 `Currency.decimals`（decimals 为 API 回显）。
+ */
+export type LimitOrderMarketPriceFields = {
+  limitPrice: string
+  inputDecimals: number
+  outputDecimals: number
+  classicReferenceAmounts?: { inputRaw: string; outputRaw: string }
+  /** 与嵌套 CLASSIC `midPriceFormatted` 一致（未反转） */
+  midPriceFormatted?: string
+  /** 与后端 `computeMidPriceFormatted` 的倒数同规则 toFixed(6)，供 `limitPriceInverted` 输入框 */
+  midPriceFormattedInverted?: string
+}
+
 export type TradeResult =
   | {
       state: QuoteState.NOT_FOUND
       trade?: undefined
       latencyMs?: number
+      errorCode?: string
     }
   | {
       state: QuoteState.SUCCESS
       trade: SubmittableTrade
       latencyMs?: number
+      /** 顶层 routing 为 LIMIT_ORDER 时，从 `quote` 抽取的市价相关字段 */
+      limitOrderQuote?: LimitOrderMarketPriceFields
     }
 
 export type PreviewTradeResult =
@@ -1037,6 +1092,7 @@ export type PreviewTradeResult =
 export enum PoolType {
   V2Pool = 'v2-pool',
   V3Pool = 'v3-pool',
+  V4Pool = 'v4-pool',
 }
 
 // swap router API special cases these strings to represent native currencies
@@ -1056,6 +1112,8 @@ export enum URAQuoteType {
   DUTCH_V2 = 'DUTCH_V2',
   DUTCH_V3 = 'DUTCH_V3',
   PRIORITY = 'PRIORITY',
+  /** On-chain limit order quote (backend `generateQuote` LIMIT_ORDER branch). */
+  LIMIT_ORDER = 'LIMIT_ORDER',
 }
 
 /* Config types should match URA config schemas https://github.com/Uniswap/backend/blob/main/packages/services/unified-routing-api/lib/util/validator.ts */
@@ -1071,7 +1129,6 @@ export type ClassicAPIConfig = {
   permitExpiration?: number
   permitAmount?: string
   permitSigDeadline?: number
-  enableUniversalRouter?: boolean
   deadline?: number
   minSplits?: number
   forceCrossProtocol?: boolean
@@ -1120,10 +1177,17 @@ export type UniswapXv3Config = {
   slippageTolerance?: string
 }
 
+export type LimitOrderAPIConfig = {
+  routingType: URAQuoteType.LIMIT_ORDER
+  swapper?: string
+  recipient?: string
+}
+
 export type RoutingConfig = (
   | UniswapXConfig
   | UniswapXv2Config
   | UniswapXv3Config
   | ClassicAPIConfig
   | UniswapXPriorityOrdersConfig
+  | LimitOrderAPIConfig
 )[]

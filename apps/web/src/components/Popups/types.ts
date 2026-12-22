@@ -7,7 +7,9 @@ export enum PopupType {
   FailedSwitchNetwork = 'failedSwitchNetwork',
   SwitchNetwork = 'switchNetwork',
   Bridge = 'bridge',
+  BridgeQuoteUnavailable = 'bridgeQuoteUnavailable',
   Mismatch = 'mismatch',
+  Permit2Error = 'permit2Error',
 }
 
 export type PopupContent =
@@ -34,5 +36,13 @@ export type PopupContent =
       outputChainId: UniverseChainId
     }
   | {
+      type: PopupType.BridgeQuoteUnavailable
+    }
+  | {
       type: PopupType.Mismatch
+    }
+  | {
+      type: PopupType.Permit2Error
+      title: string
+      description?: string
     }

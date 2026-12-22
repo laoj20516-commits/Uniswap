@@ -58,7 +58,7 @@ import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import i18next from 'uniswap/src/i18n'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utils/formatNumbers'
 import { useEvent } from 'utilities/src/react/hooks'
 import { isPathBlocked } from 'utils/blockedPaths'
 

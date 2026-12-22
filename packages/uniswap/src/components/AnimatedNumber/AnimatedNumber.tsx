@@ -413,11 +413,11 @@ const ReanimatedNumber = ({
     <Animated.View style={scaleWrapper} testID={TestID.PortfolioBalance}>
       {/* Measure digit widths at runtime (same font as RollNumber) so we don't rely on a manual width array */}
       <Flex
+        row
         position="absolute"
         left={-9999}
         opacity={0}
         pointerEvents="none"
-        row
       >
         {NUMBER_ARRAY.map((digit, i) => (
           <Text

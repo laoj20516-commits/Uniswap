@@ -3,7 +3,29 @@
 // This is dangerous as it hides accidentally undefined variables.
 // We blocklist the globals that we deem potentially confusing.
 // To use them, explicitly reference them, e.g. `window.name` or `window.status`.
+const path = require('path')
 const restrictedGlobals = require('confusing-browser-globals')
+
+/** Monorepo root (…/packages/eslint-config → two levels up). Used so import/typescript resolves the same `paths` as each package tsconfig. */
+const monorepoRoot = path.resolve(__dirname, '../..')
+const typescriptProjects = [
+  path.join(monorepoRoot, 'backend/tsconfig.json'),
+  /** CLI under `backend/scripts` (NodeNext); catches missing imports / undefined identifiers without `tsc -p` */
+  path.join(monorepoRoot, 'backend/tsconfig.scripts.json'),
+  path.join(monorepoRoot, 'apps/web/tsconfig.json'),
+  /** `src/…` imports (baseUrl); required for `import/no-unused-modules` / resolver in extension */
+  path.join(monorepoRoot, 'apps/extension/tsconfig.json'),
+  path.join(monorepoRoot, 'packages/uniswap/tsconfig.json'),
+  path.join(monorepoRoot, 'packages/routing-api/tsconfig.json'),
+  path.join(monorepoRoot, 'packages/trading-api-route-types/tsconfig.json'),
+  path.join(monorepoRoot, 'packages/permit2-sdk/tsconfig.json'),
+  path.join(monorepoRoot, 'packages/uniswap-permit2-sdk/tsconfig.json'),
+  /** 与根 `package.json` 中 `@uniswap/sdk-core` → `@laotl5342/sdk-core` 别名一致；import 解析需覆盖 fork 与 SOR 双入口 */
+  path.join(monorepoRoot, 'packages/sdk-core/tsconfig.json'),
+  path.join(monorepoRoot, 'packages/smart-order-router/tsconfig.eslint.json'),
+  /** Hardhat + workspace `paths` for `@laotl5342/v3-sdk` without a package.json dependency (Turbo cycle). */
+  path.join(monorepoRoot, 'packages/v3-periphery/tsconfig.json'),
+]
 
 module.exports = {
   env: {
@@ -66,7 +88,7 @@ module.exports = {
     'no-restricted-globals': ['error'].concat(restrictedGlobals),
 
     // Custom Rules
-    'local-rules/no-unwrapped-t': ['error', { blockedElements: ['Flex', 'AnimatedFlex', 'TouchableArea', 'Trace'] }],
+    'local-rules/no-unwrapped-t': ['error', { blockedElements: ['Flex', 'FlexReanimated', 'TouchableArea', 'Trace'] }],
 
     '@typescript-eslint/no-unused-vars': [
       'error',
@@ -74,7 +96,7 @@ module.exports = {
         args: 'all',
         argsIgnorePattern: '^_',
         caughtErrors: 'all',
-        caughtErrorsIgnorePattern: 'e',
+        caughtErrorsIgnorePattern: '^(_|e|error)$',
         destructuredArrayIgnorePattern: '^_',
         varsIgnorePattern: '^_',
         ignoreRestSiblings: true,
@@ -84,7 +106,7 @@ module.exports = {
   overrides: [
     // All Typescript Files
     {
-      files: ['*.ts', '*.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
       parser: '@typescript-eslint/parser',
       plugins: ['@typescript-eslint/eslint-plugin'],
       extends: ['plugin:@typescript-eslint/recommended', 'plugin:import/typescript'],
@@ -95,24 +117,37 @@ module.exports = {
         'import/resolver': {
           typescript: {
             alwaysTryTypes: true,
+            project: typescriptProjects,
           },
         },
       },
       rules: {
         'local-rules/prevent-this-method-destructure': 'error',
         curly: 'error',
+        // TS + React: allow `a && b()`, ternary expressions, tagged templates (aligns with native.js).
+        '@typescript-eslint/no-unused-expressions': [
+          'error',
+          {
+            allowShortCircuit: true,
+            allowTernary: true,
+            allowTaggedTemplates: true,
+          },
+        ],
+        // PropTypes are redundant for .ts/.tsx; recommended enables them and floods interface builds.
+        'react/prop-types': 'off',
         '@typescript-eslint/prefer-enum-initializers': 'error',
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/ban-ts-comment': 'off',
-        '@typescript-eslint/ban-ts-ignore': 'off',
         '@typescript-eslint/explicit-module-boundary-types': 'off',
         '@typescript-eslint/explicit-function-return-type': 'off',
+        // Branding / empty extends patterns; stricter than legacy no-empty-interface for shared code.
+        '@typescript-eslint/no-empty-object-type': 'off',
       },
     },
     // Non-Test Typescript Files
     {
-      files: ['*.ts', '*.tsx'],
-      excludedFiles: ['*.test.ts', '*.test.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
+      excludedFiles: ['**/*.test.ts', '**/*.test.tsx'],
       rules: {
         'no-console': 'error',
         'react/forbid-elements': [

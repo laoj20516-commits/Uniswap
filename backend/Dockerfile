@@ -50,7 +50,7 @@ COPY --from=builder /app/package.json ./
 
 # 设置环境变量
 ENV NODE_ENV=production
-ENV PORT=4000
+ENV BACKEND_PORT=4000
 
 # 切换到非 root 用户
 USER nodejs

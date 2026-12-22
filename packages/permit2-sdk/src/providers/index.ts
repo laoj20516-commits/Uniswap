@@ -1,1 +1,1 @@
-export * from './AllowanceProvider.js'
+export * from './AllowanceProvider'

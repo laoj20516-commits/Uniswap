@@ -23,14 +23,14 @@ module.exports = {
   },
   overrides: [
     {
-      files: ['*.ts', '*.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
       excludedFiles: ['functions/**'],
       rules: {
         'import/no-unused-modules': ['error', { unusedExports: true }],
       },
     },
     {
-      files: ['*.ts', '*.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
       excludedFiles: ['*.native.*', '*.ios.*', '*.android.*'],
       rules: {
         '@typescript-eslint/no-restricted-imports': ['error', restrictedImports],

@@ -22,7 +22,12 @@ import {
   getChainAddressesV2,
   getChainAddressesV3,
 } from './quoteService.addresses.js'
-import { calculateDutchAuctionAmounts, calculateMpsPerPriorityFeeWei } from './quoteService.calculations.js'
+import {
+  calculateDutchAuctionAmounts,
+  calculateMpsPerPriorityFeeWei,
+  computeMidPriceFormatted,
+  computeMidPriceFormattedInverted,
+} from './quoteService.calculations.js'
 import type {
   QuoteRequest,
   ClassicQuoteData,
@@ -44,7 +49,9 @@ import {
   isUniswapXv3Config,
   isUniswapXPriorityOrdersConfig,
 } from './quoteService.types.js'
-import { logger } from '../utils/logger.js'
+import { getChainFromChainId, getStablecoinSymbolByChain } from '../constants/chainAddresses.js'
+import { STABLECOIN_DECIMALS_BY_KEY } from '../constants/tokenKeys.js'
+import { getLogger } from '../utils/logger.js'
 import { generateRequestId } from './hash-helpers.js'
 import {
   BRIDGE_EXCLUSIVITY_DEADLINE_MINUTES,
@@ -326,7 +333,7 @@ export function generateOrderHashV3(
           swapper: orderInfo.swapper,
           deadline: BigNumber.from(orderInfo.deadline),
           nonce: BigNumber.from(orderInfo.nonce),
-          inputToken: inputToken,
+          inputToken,
           inputStartAmount: BigNumber.from(orderInfo.input.startAmount),
           inputEndAmount: BigNumber.from(orderInfo.input.maxAmount),
           outputToken: orderInfo.outputs[0].token,
@@ -560,7 +567,7 @@ export async function generateDutchV1Quote(
   const currentTime = getCurrentTimestamp()
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generateDutchV1Quote', 'DUTCH_V1 orders only support same-chain swaps', {
+    getLogger().error('quoteService.orderUtils', 'generateDutchV1Quote', 'DUTCH_V1 orders only support same-chain swaps', {
       tokenInChainId,
       tokenOutChainId,
     })
@@ -585,7 +592,7 @@ export async function generateDutchV1Quote(
 
   // 验证链地址配置
   if (!permit2Address || !reactor) {
-    logger.error('quoteService.orderUtils', 'generateDutchV1Quote', 'Missing chain addresses', {
+    getLogger().error('quoteService.orderUtils', 'generateDutchV1Quote', 'Missing chain addresses', {
       tokenInChainId,
       permit2Address,
       reactor,
@@ -678,7 +685,7 @@ export async function generateDutchV2Quote(
   const currentTime = getCurrentTimestamp()
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generateDutchV2Quote', 'DUTCH_V2 orders only support same-chain swaps', {
+    getLogger().error('quoteService.orderUtils', 'generateDutchV2Quote', 'DUTCH_V2 orders only support same-chain swaps', {
       tokenInChainId,
       tokenOutChainId,
     })
@@ -698,7 +705,7 @@ export async function generateDutchV2Quote(
 
   // 验证链地址配置
   if (!permit2Address || !reactor || !cosigner) {
-    logger.error('quoteService.orderUtils', 'generateDutchV2Quote', 'Missing chain addresses', {
+    getLogger().error('quoteService.orderUtils', 'generateDutchV2Quote', 'Missing chain addresses', {
       tokenInChainId,
       permit2Address,
       reactor,
@@ -785,7 +792,7 @@ export async function generateDutchV3Quote(
   validateQuoteRequestParams(request)
 
   if (gasPriceWei.lte(0)) {
-    logger.warn('quoteService.orderUtils', 'generateDutchV3Quote', 'gasPriceWei is zero or negative', {
+    getLogger().warn('quoteService.orderUtils', 'generateDutchV3Quote', 'gasPriceWei is zero or negative', {
       gasPriceWei: gasPriceWei.toString(),
     })
   }
@@ -794,7 +801,7 @@ export async function generateDutchV3Quote(
   const currentTime = getCurrentTimestamp()
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generateDutchV3Quote', 'DUTCH_V3 orders only support same-chain swaps', {
+    getLogger().error('quoteService.orderUtils', 'generateDutchV3Quote', 'DUTCH_V3 orders only support same-chain swaps', {
       tokenInChainId,
       tokenOutChainId,
     })
@@ -814,7 +821,7 @@ export async function generateDutchV3Quote(
 
   // 验证链地址配置
   if (!chainAddressesV3.permit2Address || !chainAddressesV3.reactor) {
-    logger.error('quoteService.orderUtils', 'generateDutchV3Quote', 'Missing chain addresses', {
+    getLogger().error('quoteService.orderUtils', 'generateDutchV3Quote', 'Missing chain addresses', {
       tokenInChainId,
       permit2Address: chainAddressesV3.permit2Address,
       reactor: chainAddressesV3.reactor,
@@ -917,13 +924,13 @@ export async function generatePriorityQuote(
   validateQuoteRequestParams(request)
 
   if (gasPriceWei.lte(0)) {
-    logger.warn('quoteService.orderUtils', 'generatePriorityQuote', 'gasPriceWei is zero or negative', {
+    getLogger().warn('quoteService.orderUtils', 'generatePriorityQuote', 'gasPriceWei is zero or negative', {
       gasPriceWei: gasPriceWei.toString(),
     })
   }
 
   if (currentBlockNumber < 0) {
-    logger.warn('quoteService.orderUtils', 'generatePriorityQuote', 'currentBlockNumber is negative', {
+    getLogger().warn('quoteService.orderUtils', 'generatePriorityQuote', 'currentBlockNumber is negative', {
       currentBlockNumber,
     })
   }
@@ -932,7 +939,7 @@ export async function generatePriorityQuote(
   const currentTime = getCurrentTimestamp()
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generatePriorityQuote', 'PRIORITY orders only support same-chain swaps', {
+    getLogger().error('quoteService.orderUtils', 'generatePriorityQuote', 'PRIORITY orders only support same-chain swaps', {
       tokenInChainId,
       tokenOutChainId,
     })
@@ -952,7 +959,7 @@ export async function generatePriorityQuote(
 
   // 验证链地址配置
   if (!chainAddresses.permit2Address || !chainAddresses.reactor) {
-    logger.error('quoteService.orderUtils', 'generatePriorityQuote', 'Missing chain addresses', {
+    getLogger().error('quoteService.orderUtils', 'generatePriorityQuote', 'Missing chain addresses', {
       tokenInChainId,
       permit2Address: chainAddresses.permit2Address,
       reactor: chainAddresses.reactor,
@@ -980,7 +987,7 @@ export async function generatePriorityQuote(
 
   // 验证金额有效性
   if (inputAmount.lte(0) || outputAmount.lte(0)) {
-    logger.error('quoteService.orderUtils', 'generatePriorityQuote', 'Invalid amounts', {
+    getLogger().error('quoteService.orderUtils', 'generatePriorityQuote', 'Invalid amounts', {
       inputAmount: inputAmount.toString(),
       outputAmount: outputAmount.toString(),
     })
@@ -1005,7 +1012,7 @@ export async function generatePriorityQuote(
 
   // 验证计算结果
   if (mpsPerPriorityFeeWei.lte(0)) {
-    logger.warn('quoteService.orderUtils', 'generatePriorityQuote', 'mpsPerPriorityFeeWei is zero or negative', {
+    getLogger().warn('quoteService.orderUtils', 'generatePriorityQuote', 'mpsPerPriorityFeeWei is zero or negative', {
       inputMpsPerPriorityFeeWei: inputMpsPerPriorityFeeWei.toString(),
       outputMpsPerPriorityFeeWei: outputMpsPerPriorityFeeWei.toString(),
       mpsPerPriorityFeeWei: mpsPerPriorityFeeWei.toString(),
@@ -1052,7 +1059,7 @@ export async function generatePriorityQuote(
 
   // 验证转换结果
   if (!Number.isFinite(amountInMpsPerPriorityFeeWei) || !Number.isFinite(amountOutMpsPerPriorityFeeWei)) {
-    logger.warn('quoteService.orderUtils', 'generatePriorityQuote', 'Invalid mpsPerPriorityFeeWei values', {
+    getLogger().warn('quoteService.orderUtils', 'generatePriorityQuote', 'Invalid mpsPerPriorityFeeWei values', {
       inputMpsPerPriorityFeeWei: inputMpsPerPriorityFeeWei.toString(),
       outputMpsPerPriorityFeeWei: outputMpsPerPriorityFeeWei.toString(),
     })
@@ -1098,14 +1105,14 @@ export async function generateBridgeQuote(
   } = request
 
   if (tokenInChainId === tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generateBridgeQuote', 'BRIDGE routing requires different chain IDs', {
+    getLogger().error('quoteService.orderUtils', 'generateBridgeQuote', 'BRIDGE routing requires different chain IDs', {
       tokenInChainId,
       tokenOutChainId,
     })
     throw new Error('BRIDGE routing requires different chain IDs')
   }
 
-  logger.debug('quoteService.orderUtils', 'generateBridgeQuote', 'Generating bridge quote', {
+  getLogger().debug('quoteService.orderUtils', 'generateBridgeQuote', 'Generating bridge quote', {
     tokenIn,
     tokenInChainId,
     tokenOut,
@@ -1143,7 +1150,7 @@ export async function generateBridgeQuote(
   const requestId = classicQuote.requestId || generateRequestId('req')
   const quoteId = generateQuoteId(requestId)
 
-  logger.info('quoteService.orderUtils', 'generateBridgeQuote', 'Bridge quote generated', {
+  getLogger().info('quoteService.orderUtils', 'generateBridgeQuote', 'Bridge quote generated', {
     requestId,
     quoteId,
     chainId: tokenInChainId,
@@ -1160,7 +1167,7 @@ export async function generateBridgeQuote(
     swapper,
     input: {
       token: tokenIn,
-      amount: amount,
+      amount,
       decimals: inputTokenInfo.decimals.toString(),
     },
     output: {
@@ -1187,7 +1194,8 @@ export async function generateLimitOrderQuote(
   request: QuoteRequest,
   classicQuote: ClassicQuoteData,
   swapper: string,
-  limitPrice: string // Price in output token per input token (e.g., "2000" means 2000 USDC per ETH)
+  limitPrice: string, // Price in output token per input token (e.g., "2000" means 2000 USDC per ETH)
+  options?: { syncAmountsWithClassic?: boolean }
 ): Promise<LimitOrderQuoteData> {
   const {
     tokenIn,
@@ -1199,14 +1207,14 @@ export async function generateLimitOrderQuote(
   } = request
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generateLimitOrderQuote', 'LIMIT_ORDER routing only supports same-chain swaps', {
+    getLogger().error('quoteService.orderUtils', 'generateLimitOrderQuote', 'LIMIT_ORDER routing only supports same-chain swaps', {
       tokenInChainId,
       tokenOutChainId,
     })
     throw new Error('LIMIT_ORDER routing only supports same-chain swaps')
   }
 
-  logger.debug('quoteService.orderUtils', 'generateLimitOrderQuote', 'Generating limit order quote', {
+  getLogger().debug('quoteService.orderUtils', 'generateLimitOrderQuote', 'Generating limit order quote', {
     tokenIn,
     tokenInChainId,
     tokenOut,
@@ -1216,12 +1224,32 @@ export async function generateLimitOrderQuote(
     tradeType,
   })
 
-  // Get token info
+  // Get token info；限价页 `priceFromLimitOrderQuote` 要求 input/output.decimals 为 **tokenIn / tokenOut 链上语义**，
+  // 不能与 classic.amountDecimals/quoteDecimals 混用（SOR 的 classic 在 EXACT_OUTPUT 下 amount=输出侧 raw、decimals 为输出精度，
+  // 若误当作 input.decimals 会导致天文数字）。
   const { getTokenInfo } = await import('./quoteService.blockchain.js')
-  const [inputTokenInfo, outputTokenInfo] = await Promise.all([
-    getTokenInfo(tokenIn, tokenInChainId),
-    getTokenInfo(tokenOut, tokenOutChainId),
-  ])
+  let inputTokenInfo = await getTokenInfo(tokenIn, tokenInChainId)
+  let outputTokenInfo = await getTokenInfo(tokenOut, tokenOutChainId)
+
+  const chainIn = getChainFromChainId(tokenInChainId)
+  const chainOut = getChainFromChainId(tokenOutChainId)
+  const stableKeyIn = chainIn ? getStablecoinSymbolByChain(chainIn, tokenIn) : undefined
+  const stableKeyOut = chainOut ? getStablecoinSymbolByChain(chainOut, tokenOut) : undefined
+  if (stableKeyIn && stableKeyIn in STABLECOIN_DECIMALS_BY_KEY) {
+    const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyIn]
+    if (inputTokenInfo.decimals !== expected) {
+      inputTokenInfo = { ...inputTokenInfo, decimals: expected }
+    }
+  }
+  if (stableKeyOut && stableKeyOut in STABLECOIN_DECIMALS_BY_KEY) {
+    const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyOut]
+    if (outputTokenInfo.decimals !== expected) {
+      outputTokenInfo = { ...outputTokenInfo, decimals: expected }
+    }
+  }
+
+  const inputDecimals = inputTokenInfo.decimals
+  const outputDecimals = outputTokenInfo.decimals
 
   // Calculate output amount based on limit price
   // limitPrice is in output token per input token
@@ -1232,16 +1260,20 @@ export async function generateLimitOrderQuote(
 
   let outputAmount: BigNumber
   if (tradeType === 'EXACT_INPUT') {
-    // outputAmount = (amount * limitPrice * 10^outputDecimals) / 10^inputDecimals
-    const decimalsDiff = outputTokenInfo.decimals - inputTokenInfo.decimals
-    if (decimalsDiff >= 0) {
-      outputAmount = amountBN.mul(limitPriceBN).mul(BigNumber.from(10).pow(decimalsDiff))
+    if (options?.syncAmountsWithClassic === true) {
+      outputAmount = BigNumber.from(classicQuote.quote)
     } else {
-      outputAmount = amountBN.mul(limitPriceBN).div(BigNumber.from(10).pow(-decimalsDiff))
+      // outputAmount = (amount * limitPrice * 10^outputDecimals) / 10^inputDecimals
+      const decimalsDiff = outputDecimals - inputDecimals
+      if (decimalsDiff >= 0) {
+        outputAmount = amountBN.mul(limitPriceBN).mul(BigNumber.from(10).pow(decimalsDiff))
+      } else {
+        outputAmount = amountBN.mul(limitPriceBN).div(BigNumber.from(10).pow(-decimalsDiff))
+      }
     }
   } else {
     // inputAmount = (outputAmount * 10^inputDecimals) / (limitPrice * 10^outputDecimals)
-    const decimalsDiff = inputTokenInfo.decimals - outputTokenInfo.decimals
+    const decimalsDiff = inputDecimals - outputDecimals
     if (decimalsDiff >= 0) {
       outputAmount = amountBN.mul(BigNumber.from(10).pow(decimalsDiff)).div(limitPriceBN)
     } else {
@@ -1258,13 +1290,35 @@ export async function generateLimitOrderQuote(
   const requestId = classicQuote.requestId || generateRequestId('req')
   const quoteId = generateQuoteId(requestId)
 
-  logger.info('quoteService.orderUtils', 'generateLimitOrderQuote', 'Limit order quote generated', {
+  getLogger().info('quoteService.orderUtils', 'generateLimitOrderQuote', 'Limit order quote generated', {
     requestId,
     quoteId,
     limitPrice,
     outputAmount: outputAmount.toString(),
     gasFee: BigNumber.from(gasUseEstimate).mul(gasPriceWei).toString(),
   })
+
+  const classicReferenceAmounts =
+    options?.syncAmountsWithClassic === true && tradeType === 'EXACT_INPUT'
+      ? { inputRaw: classicQuote.amount, outputRaw: classicQuote.quote }
+      : undefined
+
+  const parseClassicDecimals = (raw: string | undefined, fallback: number): number => {
+    if (raw === undefined || raw === '') {return fallback}
+    const n = parseInt(String(raw), 10)
+    return Number.isFinite(n) && n >= 0 && n <= 255 ? n : fallback
+  }
+  const dInMid = parseClassicDecimals(classicQuote.amountDecimals, inputDecimals)
+  const dOutMid = parseClassicDecimals(classicQuote.quoteDecimals, outputDecimals)
+  const midPriceFormatted =
+    classicQuote.midPriceFormatted?.trim() ||
+    computeMidPriceFormatted(classicQuote.amount, classicQuote.quote, dInMid, dOutMid)
+  const midPriceFormattedInverted = computeMidPriceFormattedInverted(
+    classicQuote.amount,
+    classicQuote.quote,
+    dInMid,
+    dOutMid,
+  )
 
   return {
     requestId,
@@ -1273,16 +1327,19 @@ export async function generateLimitOrderQuote(
     swapper,
     input: {
       token: tokenIn,
-      amount: amount,
-      decimals: inputTokenInfo.decimals.toString(),
+      amount,
+      decimals: inputDecimals.toString(),
     },
     output: {
       token: tokenOut,
       amount: outputAmount.toString(),
-      decimals: outputTokenInfo.decimals.toString(),
+      decimals: outputDecimals.toString(),
     },
     tradeType,
     limitPrice,
+    ...(classicReferenceAmounts ? { classicReferenceAmounts } : {}),
+    ...(midPriceFormatted ? { midPriceFormatted } : {}),
+    ...(midPriceFormattedInverted ? { midPriceFormattedInverted } : {}),
     gasFee: BigNumber.from(gasUseEstimate).mul(gasPriceWei).toString(),
     gasUseEstimate: gasUseEstimate.toString(),
     gasPrice: gasPriceWei.toString(),
@@ -1308,14 +1365,14 @@ export async function generateWrapUnwrapQuote(
   } = request
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.error('quoteService.orderUtils', 'generateWrapUnwrapQuote', 'WRAP/UNWRAP routing only supports same-chain operations', {
+    getLogger().error('quoteService.orderUtils', 'generateWrapUnwrapQuote', 'WRAP/UNWRAP routing only supports same-chain operations', {
       tokenInChainId,
       tokenOutChainId,
     })
     throw new Error('WRAP/UNWRAP routing only supports same-chain operations')
   }
 
-  logger.debug('quoteService.orderUtils', 'generateWrapUnwrapQuote', 'Generating wrap/unwrap quote', {
+  getLogger().debug('quoteService.orderUtils', 'generateWrapUnwrapQuote', 'Generating wrap/unwrap quote', {
     tokenIn,
     tokenInChainId,
     tokenOut,
@@ -1361,7 +1418,7 @@ export async function generateWrapUnwrapQuote(
   const exclusivityDeadline = quoteTimestamp + BRIDGE_EXCLUSIVITY_DEADLINE_MINUTES * 60
   const fillDeadline = quoteTimestamp + BRIDGE_FILL_DEADLINE_MINUTES * 60
 
-  logger.info('quoteService.orderUtils', 'generateWrapUnwrapQuote', `${isWrap ? 'WRAP' : 'UNWRAP'} quote generated`, {
+  getLogger().info('quoteService.orderUtils', 'generateWrapUnwrapQuote', `${isWrap ? 'WRAP' : 'UNWRAP'} quote generated`, {
     requestId,
     quoteId,
     isWrap,
@@ -1379,7 +1436,7 @@ export async function generateWrapUnwrapQuote(
     swapper,
     input: {
       token: inputToken || (NATIVE_TOKEN_ADDRESS || ''),
-      amount: amount,
+      amount,
       decimals: inputTokenInfo.decimals.toString(),
     },
     output: {
@@ -1392,7 +1449,7 @@ export async function generateWrapUnwrapQuote(
     fillDeadline,
     tradeType,
     gasFee: gasFeeBN.toString(),
-    gasFeeUSD: gasFeeUSD,
+    gasFeeUSD,
     gasFeeQuote: gasFeeBN.toString(), // Same as gasFee for wrap/unwrap
     gasUseEstimate: gasUseEstimate.toString(),
     gasPrice: gasPriceWei.toString(),

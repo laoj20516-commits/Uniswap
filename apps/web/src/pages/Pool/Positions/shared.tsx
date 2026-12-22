@@ -1,5 +1,6 @@
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Anchor, Flex, Main, Text, styled } from 'ui/src'
+import { exploreMaxContentWidthPx } from 'ui/src/theme'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
 import { ThemeTextVariantKeys, fonts, iconSizes } from 'ui/src/theme'
 
@@ -54,7 +55,7 @@ export const BodyWrapper = styled(Main, {
   flexDirection: 'column',
   gap: '$spacing32',
   width: '100%',
-  maxWidth: 1200,
+  maxWidth: exploreMaxContentWidthPx,
   zIndex: '$default',
   py: '$spacing24',
   px: '$spacing40',

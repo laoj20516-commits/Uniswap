@@ -2,7 +2,8 @@ import { default as React } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader } from 'src/components/loading/loaders'
 import { PriceAmount } from 'src/features/nfts/collection/ListPriceCard'
-import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
+import { Flex, Text, TouchableArea } from 'ui/src'
+import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { RotatableChevron, Verified } from 'ui/src/components/icons'
 import { iconSizes, imageSizes, spacing } from 'ui/src/theme'
 import { Currency, NftItemScreenQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -41,7 +42,7 @@ export function CollectionPreviewCard({
       <Flex
         row
         alignItems="center"
-        backgroundColor={colors.surface2.val}
+        backgroundColor={colors.surface2!.val}
         borderRadius="$rounded16"
         gap="$spacing8"
         justifyContent="space-between"
@@ -59,7 +60,7 @@ export function CollectionPreviewCard({
               {/* Width chosen to ensure truncation of collection name on both small
                 and large screens with sufficient padding */}
               <Flex shrink>
-                <Text color={colors.neutral1.val} numberOfLines={1} variant="subheading2">
+                <Text color={colors.neutral1!.val} numberOfLines={1} variant="subheading2">
                   {collection?.name || fallbackData?.collectionName || '-'}
                 </Text>
               </Flex>

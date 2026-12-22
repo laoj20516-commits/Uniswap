@@ -3,13 +3,17 @@
  *
  * Reads data from backend/src/web JSON files as a data source for GraphQL resolvers.
  * This serves as an alternative or fallback to subgraph queries.
+ * 与线上一致：将 apps/web/public/web 镜像合并进本目录请运行 `yarn sync:public-web-to-backend-web`（覆盖同名文件，不删除后端独有 JSON）。
  *
  * ✅ 与后端系统完全实现匹配：
- * - 数据源优先级：unifiedDataSource.json → localTokens.json / localPools.json → stablecoins.json / tokenlist.json；
- *   getLocalTokens 合并上述 token 源并过滤无效链/地址；getLocalPools 优先 unifiedDataSource.pools。
+ * - 数据源优先级：unifiedDataSource.json → localTokens.json / localPools.json → stablecoins.json → tokenlist.json（路径可由 TOKENLIST_JSON_PATH 覆盖，与 chainifiedTokenList 一致）；
+ *   另：`src/web/tokens.coingecko.com/.../all.json`、`gateway.ipfs.io/ipns/tokens.uniswap.org/default.json`、`raw.githubusercontent.com/.../ba-sec-list.json`
+ *   是前端 `LOCAL_WEB_TOKEN_LIST_PATHS`（apps/web）用的静态「/web/…」镜像，本模块不直接读。一份数据喂前后端：先 `yarn sync:public-web-to-backend-web`（或自行更新上述镜像），再于 backend 执行 `yarn build:tokenlist`（合并镜像 + workspace 默认列表 → chainify → `tokenlist.json`）；运行时只读 `tokenlist.json`，不扫三路径。
+ *   getLocalTokens 合并上述 token 源并过滤无效链/地址；getLocalPools 合并 unifiedDataSource.pools 与 localPools.json（unified 优先，同池去重），避免仅有 unified 时丢掉文件中的直连池。
  *   不再合并 pools-*.json（已弃用）；各链池子请由 generateLocalPoolsData 写入 localPools.json / unifiedDataSource。
  * - 原生/空地址：getLocalToken、getLocalHistoricalPrice 仅按实际请求参数查（null/空 → ''），不做 getNativeAddress 等约定转换；数据源由调用方按实际请求修正。
  * - 调用方：quoteService.blockchain（getCurrentBlockNumber）、quoteService.multihop（getLocalPoolsForTokenPair）、poolService（getPoolsFromLocalData）、
+ *   ConnectRPC getPoolService / getPairService（getLocalPool；getPool 未命中时可再走 getPoolService.subgraph）、listPoolsService（getLocalPoolsByChainId / getLocalPoolsForTokenPair）、
  *   GraphQL resolvers（token、pools、transactions 等）均从本模块读取本地数据。
  *
  * ✅ 「全部网络」（ALL_NETWORKS）精准实现：
@@ -19,12 +23,20 @@
  *   (1) exploreStatsService：getLocalPoolsByChainId(chainId)、getLocalTokensByChainId(chainId)。
  *   (2) protocolStatsService：getLocalPoolsByChainId(chainIdNorm)；aggregateProtocolStats 仅做数值聚合，不再按 chainId 过滤。
  *   (3) tokenRankingsService：getLocalTokensByChainId(chainId)。
+ *
+ * ## Token 列表 = 元数据为主（不要当行情源）
+ * 以下数据源条目通常只有 **chainId / address / name / symbol / decimals / logoURI** 等（与 CoinGecko `tokens.coingecko.com/.../all.json` 同类），
+ * **没有** 可用的价格曲线、OHLC、分桶成交量序列；行情应走 `tokenMarketService` + `historicalPrice.json` / `historicalVolume.json` 等，或显式允许的 CoinGecko `market_chart` / 汇率 API。
+ * - **宜只当元数据用的合并结果**：`getLocalTokens` / `getTokensFromTokenList` / `tokenlist.json` / default-token-list。
+ * - **主要消费「列表/元数据」的后端服务**（不应单靠列表推图表）：`tokenProjectService`、`tokenProjectBatchService`、`tokenProjectsService`、`tokenDisplayResolver`、`tokensService`（getLocalTokenForLookup）、
+ *   `tradingApi` 的 `swappableTokensService`（chainifiedTokenList）、`chainInfoService`（桥接常量 + `getLocalTokens` 仅用于链存在性/链 ID 枚举）、`protectionInfoService`（符号/名称等；TVL/成交量多来自传入/链上/fee，非 tokenlist）。
+ * - **行情与历史序列**：`tokenMarketService`；`exploreStatsService` 等若从 `localTokens.market` 读价量，依赖的是 **enrich 脚本写入** 的字段，不是 tokenlist 文件本身。
  */
 
 import fs from 'fs'
 import path from 'path'
 import { parseSafe } from '../../types/scalars.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { Chain, Chain as ChainEnum } from '../../types/chain.js'
 import { GraphQLTypename } from '../../types/graphql.js'
 import { getChainId, isValidChainId } from '../client.js'
@@ -33,11 +45,11 @@ import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currency
 // ✅ 使用 chainAddresses 作为 chainId ↔ Chain 的唯一数据源（与 quote、validation 等一致）
 import type { Maybe } from '../../constants/chainAddresses.js'
 import {
-  DEFAULT_NATIVE_ADDRESS,
   getChainFromChainId,
   getErc20SymbolByChainAndAddress,
   getNativeAndWrappedAddressesForPoolMatching,
   NATIVE_ADDRESS_FOR_TRADING_API,
+  VALID_CHAINS,
 } from '../../constants/chainAddresses.js'
 import { isAllNetworksRequest } from '../../constants/enabledChains.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
@@ -82,9 +94,15 @@ import {
 import { resolveLogoUrlFromJson } from '../../utils/tokenLogoResolver.js'
 import { urlToLocalPath } from '../../utils/urlPathUtils.js'
 import { getBackendWebDir } from '../../utils/runtimePaths.js'
+import { resolveOptionalTokenListJsonPathFromEnv } from '../../utils/tokenListCommitPath.js'
 
 // File paths
 const WEB_DATA_DIR = getBackendWebDir()
+
+/** tokenlist.json：与 chainifiedTokenList / listsStore 同源；TOKENLIST_JSON_PATH 覆盖 web 默认路径 */
+function getResolvedTokenListPathForMerge(): string {
+  return resolveOptionalTokenListJsonPathFromEnv() ?? path.join(WEB_DATA_DIR, 'tokenlist.json')
+}
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 const UNIFIED_DATA_SOURCE_PATH = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
 
@@ -96,7 +114,7 @@ let resolvedUnifiedDataSourcePath: string | null = null
  * so that local data is found whether the backend runs from backend/ or monorepo root.
  */
 function getResolvedUnifiedDataSourcePath(): string {
-  if (resolvedUnifiedDataSourcePath !== null) return resolvedUnifiedDataSourcePath
+  if (resolvedUnifiedDataSourcePath !== null) {return resolvedUnifiedDataSourcePath}
   if (fs.existsSync(UNIFIED_DATA_SOURCE_PATH)) {
     resolvedUnifiedDataSourcePath = UNIFIED_DATA_SOURCE_PATH
     return resolvedUnifiedDataSourcePath
@@ -116,7 +134,6 @@ function getResolvedUnifiedDataSourcePath(): string {
   return resolvedUnifiedDataSourcePath
 }
 const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
-const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
 const LOCAL_POOLS_PATH = path.join(WEB_DATA_DIR, 'localPools.json')
 /** 已打过「按 chainId 过滤后剩余池数量」或「No pools found」的 chainId，同一进程内每个 chainId 只打一次 */
 const loggedGetLocalPoolsByChainIdChainIds = new Set<number>()
@@ -135,12 +152,21 @@ const VERSION_INFO_PATH = path.join(WEB_DATA_DIR, 'versionInfo.json')
 interface CacheEntry<T> {
   data: T
   timestamp: number
+  sourceMtimeMs?: number
+}
+
+const LOCAL_DATA_MEMORY_CACHE_ENABLED =
+  (process.env.LOCAL_DATA_MEMORY_CACHE_ENABLED || 'true').toLowerCase() !== 'false' &&
+  (process.env.LOCAL_DATA_MEMORY_CACHE_ENABLED || 'true').toLowerCase() !== '0'
+
+function shouldSampleDebug(rate: number = 0.02): boolean {
+  return Math.random() < rate
 }
 
 
 /**
  * Unified data source types are now imported from dataSource.types.ts
- * This ensures consistency across the codebase and matches unifiedDataSource.schema.json
+ * This ensures consistency across the codebase（以 TypeScript 类型为准，不再维护独立 JSON Schema 文件）
  *
  * Imported types:
  * - VersionInfo
@@ -169,6 +195,107 @@ let historicalProtocolStatsCache: CacheEntry<Record<string, Array<HistoricalProt
 
 let unifiedDataSourceMetadataCache: CacheEntry<UnifiedDataSourceMetadata> | null = null
 
+/** Per-source counters while merging token lists in getLocalTokens (avoid per-token log spam). */
+type LocalTokenChainMergeSourceStats = {
+  alignedFromChainId: number
+  unknownChainId: number
+  canonicalizedFromChain: number
+  unknownChainIdCounts: Map<number, number>
+}
+
+type LocalTokenChainMergeStats = {
+  bySource: Map<string, LocalTokenChainMergeSourceStats>
+}
+
+function ensureMergeSourceRow(stats: LocalTokenChainMergeStats, sourceName: string): LocalTokenChainMergeSourceStats {
+  let row = stats.bySource.get(sourceName)
+  if (!row) {
+    row = {
+      alignedFromChainId: 0,
+      unknownChainId: 0,
+      canonicalizedFromChain: 0,
+      unknownChainIdCounts: new Map(),
+    }
+    stats.bySource.set(sourceName, row)
+  }
+  return row
+}
+
+function bumpChainIdCount(m: Map<number, number>, chainId: number): void {
+  m.set(chainId, (m.get(chainId) ?? 0) + 1)
+}
+
+/** One line + structured meta after all normalizeTokenForMerge passes. */
+function logLocalTokenChainMergeSummary(stats: LocalTokenChainMergeStats): void {
+  let totalAligned = 0
+  let totalUnknown = 0
+  let totalCanon = 0
+  const unknownGlobal = new Map<number, number>()
+  for (const s of stats.bySource.values()) {
+    totalAligned += s.alignedFromChainId
+    totalUnknown += s.unknownChainId
+    totalCanon += s.canonicalizedFromChain
+    for (const [id, c] of s.unknownChainIdCounts) {
+      unknownGlobal.set(id, (unknownGlobal.get(id) ?? 0) + c)
+    }
+  }
+  if (totalAligned === 0 && totalUnknown === 0 && totalCanon === 0) {
+    return
+  }
+
+  const bySource = Object.fromEntries(
+    [...stats.bySource.entries()].map(([name, s]) => [
+      name,
+      {
+        alignedFromChainId: s.alignedFromChainId,
+        unknownChainId: s.unknownChainId,
+        canonicalizedFromChain: s.canonicalizedFromChain,
+      },
+    ]),
+  )
+
+  const topUnknownChainIds = [...unknownGlobal.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 20)
+    .map(([chainId, count]) => ({ chainId, count }))
+
+  const msg =
+    `localDataService.getLocalTokens: token chain normalization summary — ` +
+    `alignedFromChainId=${totalAligned}, unknownChainId=${totalUnknown}, canonicalizedFromChain=${totalCanon}`
+
+  const meta: Record<string, unknown> = {
+    alignedFromChainIdTotal: totalAligned,
+    unknownChainIdTotal: totalUnknown,
+    canonicalizedFromChainTotal: totalCanon,
+    bySource,
+  }
+  if (topUnknownChainIds.length > 0) {
+    meta.topUnknownChainIds = topUnknownChainIds
+  }
+
+  if (totalUnknown > 0) {
+    getLogger().warn(msg, meta)
+  } else {
+    getLogger().info(msg, meta)
+  }
+}
+
+/**
+ * 正整数 chainId（与 unifiedDataSourceChainAlignment、前端 UniverseChainId 一致）。
+ */
+function parsePositiveIntegerChainId(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw === Math.trunc(raw) && raw > 0) {
+    return raw
+  }
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    const n = Number(raw.trim())
+    if (Number.isFinite(n) && n === Math.trunc(n) && n > 0) {
+      return n
+    }
+  }
+  return null
+}
+
 let versionInfoCache: CacheEntry<VersionInfo> | null = null
 
 /** Cache for getLocalTransactionsByChainAndVersion(chain, version). TTL 与 LocalinMemoryCache.TTL_60_SEC_MS 统一 */
@@ -179,6 +306,119 @@ let localTransactionsMergedCache: CacheEntry<LocalTransactionDataSource[]> | nul
 
 /** Cache for getLocalTransactionsByChain(chain) to avoid re-filtering 18k+ items per version (V2/V3/V4). TTL 60s. */
 const transactionsByChainCache = new Map<string, CacheEntry<LocalTransactionDataSource[]>>()
+
+/** chainId -> pools index, built from getLocalPools() result to avoid repeated full scans. */
+let poolsByChainIdIndex: Map<number, LocalPoolDataSource[]> | null = null
+/** chainId -> (sorted token-pair key) -> pools index for fast token-pair lookup. */
+let poolsByTokenPairIndex: Map<number, Map<string, LocalPoolDataSource[]>> | null = null
+type PoolProtocolBucket = 'V2' | 'V3' | 'V4' | 'UNKNOWN'
+/** chainId -> pairKey -> protocolBucket -> pools index for direct version lookup. */
+let poolsByTokenPairAndVersionIndex: Map<number, Map<string, Map<PoolProtocolBucket, LocalPoolDataSource[]>>> | null = null
+/** chainId -> pool lookup key -> pool (best-effort; first wins). */
+let poolByLookupKeyIndex: Map<number, Map<string, LocalPoolDataSource>> | null = null
+/** chainId -> protocolBucket -> pool lookup key -> pool (best-effort; first wins). */
+let poolByLookupKeyAndVersionIndex: Map<number, Map<PoolProtocolBucket, Map<string, LocalPoolDataSource>>> | null = null
+/** chainId -> poolId(66) -> address(42) mapping cache, invalidated by unifiedDataSource mtime. */
+const poolIdToAddressMapCacheByChainId = new Map<number, CacheEntry<Record<string, string>>>()
+
+function buildTokenPairKey(a: string, b: string): string {
+  const x = a.toLowerCase()
+  const y = b.toLowerCase()
+  return x <= y ? `${x}|${y}` : `${y}|${x}`
+}
+
+function getPoolProtocolBucket(pool: LocalPoolDataSource): PoolProtocolBucket {
+  const pv = (pool.protocolVersion ?? '').toUpperCase()
+  if (pv === 'V2' || pv === 'V3' || pv === 'V4') {return pv}
+  return 'UNKNOWN'
+}
+
+function addPoolLookupKey(
+  chainId: number,
+  map: Map<number, Map<string, LocalPoolDataSource>>,
+  key: string | null | undefined,
+  pool: LocalPoolDataSource
+): void {
+  if (!key || typeof key !== 'string') {return}
+  const k = key.trim().toLowerCase()
+  if (!k) {return}
+  if (!map.has(chainId)) {map.set(chainId, new Map<string, LocalPoolDataSource>())}
+  const byChain = map.get(chainId)!
+  if (!byChain.has(k)) {byChain.set(k, pool)}
+}
+
+function addPoolLookupKeyByVersion(
+  chainId: number,
+  version: PoolProtocolBucket,
+  map: Map<number, Map<PoolProtocolBucket, Map<string, LocalPoolDataSource>>>,
+  key: string | null | undefined,
+  pool: LocalPoolDataSource
+): void {
+  if (!key || typeof key !== 'string') {return}
+  const k = key.trim().toLowerCase()
+  if (!k) {return}
+  if (!map.has(chainId)) {map.set(chainId, new Map<PoolProtocolBucket, Map<string, LocalPoolDataSource>>())}
+  const byChain = map.get(chainId)!
+  if (!byChain.has(version)) {byChain.set(version, new Map<string, LocalPoolDataSource>())}
+  const byVersion = byChain.get(version)!
+  if (!byVersion.has(k)) {byVersion.set(k, pool)}
+}
+
+function rebuildPoolsByChainIdIndex(pools: LocalPoolDataSource[]): void {
+  const index = new Map<number, LocalPoolDataSource[]>()
+  const pairIndex = new Map<number, Map<string, LocalPoolDataSource[]>>()
+  const pairVersionIndex = new Map<number, Map<string, Map<PoolProtocolBucket, LocalPoolDataSource[]>>>()
+  const lookupIndex = new Map<number, Map<string, LocalPoolDataSource>>()
+  const lookupVersionIndex = new Map<number, Map<PoolProtocolBucket, Map<string, LocalPoolDataSource>>>()
+  for (const pool of pools) {
+    let cid: number | null = null
+    if (pool.chainId != null) {
+      const parsed = typeof pool.chainId === 'number' ? pool.chainId : Number.parseInt(String(pool.chainId), 10)
+      cid = Number.isFinite(parsed) ? parsed : null
+    } else if (pool.chain != null) {
+      cid = getChainIdNumber(pool.chain as Chain)
+    }
+    if (cid == null) {continue}
+    if (!index.has(cid)) {index.set(cid, [])}
+    index.get(cid)!.push(pool)
+
+    // Pool lookup keys (fast path for getLocalPool / getPoolByVersion).
+    const bucket = getPoolProtocolBucket(pool)
+    const id = (typeof pool.id === 'string' ? pool.id : null) ?? null
+    const address = (typeof pool.address === 'string' ? pool.address : null) ?? null
+    const poolId = (typeof pool.poolId === 'string' ? pool.poolId : null) ?? null
+    addPoolLookupKey(cid, lookupIndex, id, pool)
+    addPoolLookupKey(cid, lookupIndex, address, pool)
+    addPoolLookupKey(cid, lookupIndex, poolId, pool)
+    // Also accept "chainId:address" lookup shape used by callers.
+    if (address) {addPoolLookupKey(cid, lookupIndex, `${cid}:${address}`, pool)}
+    addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, id, pool)
+    addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, address, pool)
+    addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, poolId, pool)
+    if (address) {addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, `${cid}:${address}`, pool)}
+
+    const token0 = getPoolTokenAddress(pool.token0)
+    const token1 = getPoolTokenAddress(pool.token1)
+    if (!token0 || !token1) {continue}
+    if (!pairIndex.has(cid)) {pairIndex.set(cid, new Map<string, LocalPoolDataSource[]>())}
+    const chainPairIndex = pairIndex.get(cid)!
+    const key = buildTokenPairKey(token0, token1)
+    if (!chainPairIndex.has(key)) {chainPairIndex.set(key, [])}
+    chainPairIndex.get(key)!.push(pool)
+
+    if (!pairVersionIndex.has(cid)) {pairVersionIndex.set(cid, new Map<string, Map<PoolProtocolBucket, LocalPoolDataSource[]>>())}
+    const chainPairVersionIndex = pairVersionIndex.get(cid)!
+    if (!chainPairVersionIndex.has(key)) {chainPairVersionIndex.set(key, new Map<PoolProtocolBucket, LocalPoolDataSource[]>())}
+    const byVersion = chainPairVersionIndex.get(key)!
+    if (!byVersion.has(bucket)) {byVersion.set(bucket, [])}
+    byVersion.get(bucket)!.push(pool)
+  }
+  poolsByChainIdIndex = index
+  poolsByTokenPairIndex = pairIndex
+  poolsByTokenPairAndVersionIndex = pairVersionIndex
+  poolByLookupKeyIndex = lookupIndex
+  poolByLookupKeyAndVersionIndex = lookupVersionIndex
+}
 
 
 /**
@@ -209,37 +449,48 @@ export function getVersionInfo(): VersionInfo | null {
  */
 function readJsonFile<T>(filePath: string, cache: CacheEntry<T> | null, chain: Chain, address: string): CacheEntry<T> | null {
   try {
-    // 统一内存缓存策略：TTL 为毫秒（getTTLByKeySync 返回 ms），与 getCurrentTimestamp 一致
-    const ttlMs = getTTLByKeySync(CacheKeys.token({ chain, address: address || '' }))
-    if (isInMemoryCacheValid(cache, ttlMs ?? 0)) {
-      return cache!
-    }
-
     // Check if file exists
     if (!fs.existsSync(filePath)) {
-      logger.debug(`localDataService.readJsonFile: File not found: ${filePath}`)
+      getLogger().debug(`localDataService.readJsonFile: File not found: ${filePath}`)
       return null
+    }
+
+    const stats = fs.statSync(filePath)
+    const mtimeMs = stats.mtimeMs
+
+    // 统一内存缓存策略：TTL 为毫秒（getTTLByKeySync 返回 ms），与 getCurrentTimestamp 一致
+    const ttlMs = getTTLByKeySync(CacheKeys.token({ chain, address: address || '' }))
+    if (
+      LOCAL_DATA_MEMORY_CACHE_ENABLED &&
+      isInMemoryCacheValid(cache, ttlMs ?? 0) &&
+      cache?.sourceMtimeMs === mtimeMs
+    ) {
+      return cache!
     }
 
     // Read and parse file (RFC 8259)
     const fileContent = fs.readFileSync(filePath, 'utf-8')
     const parsed = parseSafe(fileContent)
-    if (parsed === null) return null
+    if (parsed === null) {
+      getLogger().warn('localDataService.readJsonFile: JSON parse failed, treat as unavailable data', { filePath })
+      return null
+    }
     const data = parsed as T
 
     const entry: CacheEntry<T> = {
       data,
       timestamp: getCurrentTimestamp(),
+      sourceMtimeMs: mtimeMs,
     }
 
     // Only log file loading in development mode with VERBOSE_LOGS to reduce noise
     if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.readJsonFile: Loaded ${filePath} (${Array.isArray(data) ? data.length : 'object'} items)`)
+      getLogger().debug(`localDataService.readJsonFile: Loaded ${filePath} (${Array.isArray(data) ? data.length : 'object'} items)`)
     }
 
     return entry
   } catch (error) {
-    logger.error(`localDataService.readJsonFile: Failed to read ${filePath}:`, {
+    getLogger().error(`localDataService.readJsonFile: Failed to read ${filePath}:`, {
       error: error instanceof Error ? error.message : String(error)
     })
     return null
@@ -273,7 +524,7 @@ export function getTokensFromTokenList(context?: Record<string, unknown>): Local
   const mergedContext = {
     ...(context ? { ...context } : {}),
   }
-  const entry = readJsonFile(TOKENLIST_PATH, tokenlistCache, ChainEnum.Ethereum, NATIVE_ADDRESS_FOR_TRADING_API)
+  const entry = readJsonFile(getResolvedTokenListPathForMerge(), tokenlistCache, ChainEnum.Ethereum, NATIVE_ADDRESS_FOR_TRADING_API)
   if (!entry?.data) {
     return []
   }
@@ -286,7 +537,7 @@ export function getTokensFromTokenList(context?: Record<string, unknown>): Local
     if (tokenListData.tokens && isLocalTokenDataSourceArray(tokenListData.tokens)) {
       return tokenListData.tokens.map((token) => ({
         ...token,
-        context: context,
+        context,
       }))
     }
   }
@@ -339,6 +590,10 @@ export function preloadUnifiedDataForStartup(): {
   const fileExists = fs.existsSync(resolvedPath)
   const data = getUnifiedDataSource()
   const localTokens = getLocalTokens()
+  // Hot-path prewarm: frequently requested chains to reduce first-query latency.
+  void getLocalPoolsByChainId(1)
+  void getLocalPoolsByChainId(8453)
+  void getLocalPoolsByChainId(42161)
   return {
     resolvedPath,
     fileExists,
@@ -374,16 +629,16 @@ function buildProjectIdToTokensIndex(tokens: LocalTokenDataSource[]): Map<string
   const index = new Map<string, Array<{ chain: Chain; address: string }>>()
   for (const token of tokens) {
     const projectId = (token.project as { id?: string } | undefined)?.id ?? token.id
-    if (!projectId || typeof projectId !== 'string') continue
+    if (!projectId || typeof projectId !== 'string') {continue}
     let chain: Chain | undefined = token.chain as Chain | undefined
     if (!chain && token.chainId != null) {
       chain = getChainFromChainId(Number(token.chainId)) ?? undefined
     }
-    if (!chain) continue
+    if (!chain) {continue}
     const address = token.address ?? (typeof token.id === 'string' ? token.id.split(':')[1] : '') ?? ''
-    if (!address) continue
+    if (!address) {continue}
     const key = projectId.toLowerCase().trim()
-    if (!index.has(key)) index.set(key, [])
+    if (!index.has(key)) {index.set(key, [])}
     index.get(key)!.push({ chain, address: address.toLowerCase() })
   }
   return index
@@ -394,9 +649,9 @@ function buildProjectIdToTokensIndex(tokens: LocalTokenDataSource[]): Map<string
  * 与 TokenProject.tokens 的 simple project ID 路径一致。
  */
 export function getTokensByProjectId(projectId: string): Array<{ chain: Chain; address: string }> {
-  if (!projectId || typeof projectId !== 'string') return []
+  if (!projectId || typeof projectId !== 'string' || projectId.trim() === '') {return []}
   getLocalTokens()
-  if (!projectIdToTokensIndex) return []
+  if (!projectIdToTokensIndex) {return []}
   const key = projectId.toLowerCase().trim()
   return projectIdToTokensIndex.get(key) ?? []
 }
@@ -421,7 +676,7 @@ function getTokensFromStablecoins(): LocalTokenDataSource[] {
     ChainEnum.Ethereum,
     NATIVE_ADDRESS_FOR_TRADING_API
   )
-  if (!entry?.data) return []
+  if (!entry?.data) {return []}
   stablecoinsCache = entry
   return Array.isArray(entry.data) ? entry.data : []
 }
@@ -443,103 +698,227 @@ export function getLocalTokens(context?: Record<string, unknown>): LocalTokenDat
 
   // ✅ 合并所有数据源，优先级从高到低：
   // Merge all data sources, priority from high to low:
-  // 1. unifiedDataSource.json (highest priority - complete and matched to frontend queries)
-  // 2. localTokens.json (more complete GraphQL format)
-  // 3. stablecoins.json (stable data source - always included)
+  // 1. unifiedDataSource.json
+  // 2. localTokens.json
+  // 3. stablecoins.json (field-level override: symbol/name/decimals only)
   // 4. tokenlist.json (fallback)
 
   const allTokens: LocalTokenDataSource[] = []
   const tokenMap = new Map<string, LocalTokenDataSource>() // Use Map to deduplicate by chainId:address
+  const mergeStats: LocalTokenChainMergeStats = { bySource: new Map() }
+
+  const normalizeTokenForMerge = (
+    token: LocalTokenDataSource,
+    sourceName: string,
+    stats: LocalTokenChainMergeStats,
+  ): LocalTokenDataSource => {
+    if (!token || typeof token !== 'object') {return token}
+
+    // ① 与 unifiedDataSourceChainAlignment、前端 chainInfo 一致：只要 JSON 里存在**有效正整数 chainId**，就以它为真源，绝不用 `chain` 去覆盖该 chainId。
+    //    - 可映射（CHAIN_ID_TO_CHAIN）：对齐 `chain` 为 GraphQL 枚举。
+    //    - 不可映射（新链/未入库 ID）：保留 chainId，仅规范为 number；不因 `chain: ETHEREUM` 把 99999 改成 1。
+    const parsedId = parsePositiveIntegerChainId(token.chainId)
+    if (parsedId !== null) {
+      const chainFromId = getChainFromChainId(parsedId)
+      if (chainFromId !== null) {
+        const rawLabel =
+          token.chain != null && String(token.chain).trim() !== '' ? String(token.chain).trim().toUpperCase() : ''
+        const declaredOk = rawLabel !== '' && VALID_CHAINS.includes(rawLabel as Chain)
+        const needsAlign = !declaredOk || (rawLabel as Chain) !== chainFromId
+        if (needsAlign) {
+          const row = ensureMergeSourceRow(stats, sourceName)
+          row.alignedFromChainId += 1
+        }
+        return {
+          ...token,
+          chain: chainFromId,
+          chainId: parsedId,
+        }
+      }
+      const row = ensureMergeSourceRow(stats, sourceName)
+      row.unknownChainId += 1
+      bumpChainIdCount(row.unknownChainIdCounts, parsedId)
+      return {
+        ...token,
+        chainId: parsedId,
+      }
+    }
+
+    // ② 无有效数字 chainId（缺失/非整数/≤0）：才用 `chain` → canonical chainId（兼容仅写 chain 的 tokenlist）
+    if (!token.chain) {return token}
+    try {
+      const canonicalChainId = getChainId(token.chain as Chain)
+      const parsedChainId = Number(token.chainId)
+      if (!Number.isFinite(parsedChainId) || parsedChainId !== canonicalChainId) {
+        const row = ensureMergeSourceRow(stats, sourceName)
+        row.canonicalizedFromChain += 1
+        return {
+          ...token,
+          chainId: canonicalChainId,
+        }
+      }
+      return token
+    } catch {
+      return token
+    }
+  }
 
   // 1. First load from unifiedDataSource.json
   const unifiedData = getUnifiedDataSource()
   if (unifiedData?.tokens && unifiedData.tokens.length > 0) {
-    for (const token of unifiedData.tokens) {
+    for (const rawToken of unifiedData.tokens) {
+      const token = normalizeTokenForMerge(rawToken, 'unifiedDataSource.json', mergeStats)
       const key = `${token.chainId}:${token.address?.toLowerCase() || ''}`
       if (!tokenMap.has(key)) {
         tokenMap.set(key, token)
       }
     }
     if (!cachedLocalTokens || process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalTokens: Loaded ${unifiedData.tokens.length} tokens from unifiedDataSource.json`)
+      getLogger().debug(`localDataService.getLocalTokens: Loaded ${unifiedData.tokens.length} tokens from unifiedDataSource.json`)
     }
   }
 
   // 2. Then load from localTokens.json
   const localTokens = getTokensFromLocalTokens()
   if (localTokens.length > 0) {
-    for (const token of localTokens) {
+    for (const rawToken of localTokens) {
+      const token = normalizeTokenForMerge(rawToken, 'localTokens.json', mergeStats)
       const key = `${token.chainId}:${token.address?.toLowerCase() || ''}`
       if (!tokenMap.has(key)) {
         tokenMap.set(key, token)
       }
     }
     if (!cachedLocalTokens || process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalTokens: Loaded ${localTokens.length} tokens from localTokens.json`)
+      getLogger().debug(`localDataService.getLocalTokens: Loaded ${localTokens.length} tokens from localTokens.json`)
     }
   }
 
-  // 3. Then load from stablecoins.json (stable data source - always included)
+  // 3. Apply stablecoins.json as field-level override (symbol/name/decimals only)
   const stablecoins = getTokensFromStablecoins()
   if (stablecoins.length > 0) {
-    for (const token of stablecoins) {
+    let overrideCount = 0
+    let insertCount = 0
+    for (const rawToken of stablecoins) {
+      const token = normalizeTokenForMerge(rawToken, 'stablecoins.json', mergeStats)
       const key = `${token.chainId}:${token.address?.toLowerCase() || ''}`
-      if (!tokenMap.has(key)) {
+      const existing = tokenMap.get(key)
+      if (!existing) {
         tokenMap.set(key, token)
-        if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug(`localDataService.getLocalTokens: Added stablecoin ${token.symbol} from stablecoins.json`)
+        insertCount++
+        continue
+      }
+
+      let changed = false
+      if (token.symbol && existing.symbol !== token.symbol) {
+        existing.symbol = token.symbol
+        changed = true
+      }
+      if (token.name && existing.name !== token.name) {
+        existing.name = token.name
+        changed = true
+      }
+      if (typeof token.decimals === 'number' && Number.isFinite(token.decimals) && existing.decimals !== token.decimals) {
+        existing.decimals = token.decimals
+        changed = true
+      }
+
+      const stableAddr = String(token.address ?? '').toLowerCase()
+      const syncFields = (target?: LocalTokenDataSource): void => {
+        if (!target) {return}
+        if (token.symbol && target.symbol !== token.symbol) {
+          target.symbol = token.symbol
+          changed = true
         }
+        if (token.name && target.name !== token.name) {
+          target.name = token.name
+          changed = true
+        }
+        if (typeof token.decimals === 'number' && Number.isFinite(token.decimals) && target.decimals !== token.decimals) {
+          target.decimals = token.decimals
+          changed = true
+        }
+      }
+
+      // Also sync nested snapshots, but only symbol/name/decimals.
+      const marketToken = existing.market?.token as LocalTokenDataSource | undefined
+      const marketAddr = String(marketToken?.address ?? '').toLowerCase()
+      if (marketToken && (!marketAddr || marketAddr === stableAddr)) {
+        syncFields(marketToken)
+      }
+      const projectTokens = existing.project?.tokens as LocalTokenDataSource[] | undefined
+      if (Array.isArray(projectTokens)) {
+        for (const projectToken of projectTokens) {
+          const projectAddr = String(projectToken?.address ?? '').toLowerCase()
+          if (!projectAddr || projectAddr === stableAddr) {
+            syncFields(projectToken)
+          }
+        }
+      }
+
+      if (changed) {
+        tokenMap.set(key, existing)
+        overrideCount++
       }
     }
     if (!cachedLocalTokens || process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalTokens: Loaded ${stablecoins.length} stablecoins from stablecoins.json`)
+      getLogger().debug(
+        `localDataService.getLocalTokens: Applied stablecoins field override symbol/name/decimals (overrides=${overrideCount}, inserts=${insertCount})`
+      )
     }
   }
 
   // 4. Fallback to tokenlist.json
   const tokenlistTokens = getTokensFromTokenList(context)
   if (tokenlistTokens.length > 0) {
-    for (const token of tokenlistTokens) {
+    for (const rawToken of tokenlistTokens) {
+      const token = normalizeTokenForMerge(rawToken, 'tokenlist.json', mergeStats)
       const key = `${token.chainId}:${token.address?.toLowerCase() || ''}`
       if (!tokenMap.has(key)) {
         tokenMap.set(key, token)
       }
     }
     if (!cachedLocalTokens || process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalTokens: Loaded ${tokenlistTokens.length} tokens from tokenlist.json`)
+      getLogger().debug(`localDataService.getLocalTokens: Loaded ${tokenlistTokens.length} tokens from tokenlist.json`)
     }
   }
 
-  // 5. Fallback to default-token-list (swappable / bridgeInfo)
-  try {
-    const defaultListTokens = getDefaultListTokensAsLocal()
-    if (defaultListTokens.length > 0) {
-      let addedCount = 0
-      for (const t of defaultListTokens) {
-        const key = `${t.chainId}:${t.address?.toLowerCase() || ''}`
-        if (!tokenMap.has(key)) {
-          tokenMap.set(key, {
-            chainId: t.chainId,
-            address: t.address,
-            symbol: t.symbol,
-            name: t.name,
-            decimals: t.decimals ?? 18,
-            extensions: t.extensions,
-          } as LocalTokenDataSource)
-          addedCount++
+  // 5. Fallback：与 tokenlist.json 同源（listsStore）；LOCAL_MERGE_SKIP_DEFAULT_TOKENLIST=true 时跳过，避免与第 4 步重复读同一 committed 列表
+  const skipDefaultListDup =
+    process.env.LOCAL_MERGE_SKIP_DEFAULT_TOKENLIST === 'true' ||
+    process.env.LOCAL_MERGE_SKIP_DEFAULT_TOKENLIST === '1'
+  if (!skipDefaultListDup) {
+    try {
+      const defaultListTokens = getDefaultListTokensAsLocal()
+      if (defaultListTokens.length > 0) {
+        let addedCount = 0
+        for (const t of defaultListTokens) {
+          const key = `${t.chainId}:${t.address?.toLowerCase() || ''}`
+          if (!tokenMap.has(key)) {
+            tokenMap.set(key, {
+              chainId: t.chainId,
+              address: t.address,
+              symbol: t.symbol,
+              name: t.name,
+              decimals: t.decimals ?? 18,
+              extensions: t.extensions,
+            } as LocalTokenDataSource)
+            addedCount++
+          }
+        }
+        if (addedCount > 0 && (!cachedLocalTokens || process.env.VERBOSE_LOGS === 'true')) {
+          getLogger().debug(`localDataService.getLocalTokens: Added ${addedCount} tokens from default-token-list (fallback)`)
         }
       }
-      if (addedCount > 0 && (!cachedLocalTokens || process.env.VERBOSE_LOGS === 'true')) {
-        logger.debug(`localDataService.getLocalTokens: Added ${addedCount} tokens from default-token-list (fallback)`)
+    } catch (err) {
+      if (process.env.VERBOSE_LOGS === 'true') {
+        getLogger().debug('localDataService.getLocalTokens: default-token-list fallback skipped', {
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
     }
-  } catch (err) {
-    if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('localDataService.getLocalTokens: default-token-list fallback skipped', {
-        error: err instanceof Error ? err.message : String(err),
-      })
-    }
   }
+
+  logLocalTokenChainMergeSummary(mergeStats)
 
   // Convert Map to array
   allTokens.push(...tokenMap.values())
@@ -547,7 +926,7 @@ export function getLocalTokens(context?: Record<string, unknown>): LocalTokenDat
   // Filter out tokens with mismatched chain+address (e.g. Solana chain with 0x address) to prevent resolver validation errors
   const filteredTokens = filterTokensWithValidChainAddress(allTokens, getChainFromChainId)
   if (filteredTokens.length < allTokens.length && process.env.VERBOSE_LOGS === 'true') {
-    logger.debug(`localDataService.getLocalTokens: Filtered ${allTokens.length - filteredTokens.length} tokens with invalid chain/address`, {
+    getLogger().debug(`localDataService.getLocalTokens: Filtered ${allTokens.length - filteredTokens.length} tokens with invalid chain/address`, {
       total: allTokens.length,
       filtered: filteredTokens.length,
     })
@@ -586,9 +965,19 @@ export function getLocalTokensByChainId(
   }
   const all = getLocalTokens(context)
   return all.filter((token: LocalTokenDataSource) => {
+    // 脏数据容错：token.chain 非法枚举时，跳过该 token，而不是让整次查询抛错。
+    // This keeps ranking/explore endpoints resilient when local JSON contains malformed chain values.
+    let chainIdFromEnum: number | null = null
+    if (token.chain != null) {
+      try {
+        chainIdFromEnum = getChainId(token.chain as Chain)
+      } catch {
+        chainIdFromEnum = null
+      }
+    }
     const tokenChainId =
       token.chainId ??
-      (token.chain != null ? getChainId(token.chain as Chain) : null)
+      chainIdFromEnum
     return tokenChainId === chainIdNum
   })
 }
@@ -602,10 +991,8 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
   // ✅ 统一使用 validation.normalizeChain：空 chain 视为主网（与前端 getQuicknodeChainId(Mainnet) 返回 '' 一致）
   const effectiveChain = normalizeChain(chain)
 
-  // ✅ 仅 chain 语义：若调用方误传了 "native"/''（如从 tokenId 拆出），按「只按链查」处理，不把 "native" 当真实地址、不写进日志
-  const isChainOnly =
-    address == null ||
-    (typeof address === 'string' && (address.trim() === '' || address.trim().toLowerCase() === 'native'))
+  // ✅ 仅 chain 语义：空、NATIVE、0xeeee…、0x000… 等与 AddressValidator.isChainOnlyForLookup 一致，按链查原生
+  const isChainOnly = AddressValidator.isChainOnlyForLookup(address)
   const effectiveAddress: Maybe<string> = isChainOnly ? undefined : address
 
   // ✅ 性能优化：直接传递 context，避免不必要的对象创建
@@ -632,7 +1019,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
         : requestAddress
   // ✅ 「仅 chain」时按 sdk-core Currency 类型精准判断：解析为 Ether/Token 后取 wrapped.address + 原生地址变体
   const addressesToTry: (string | null | undefined)[] = (() => {
-    if (!isChainOnly) return [lowerAddress]
+    if (!isChainOnly) {return [lowerAddress]}
     const currency = currencyFromChainAndAddress(effectiveChain, undefined)
     const fromCurrency =
       currency && isNativeCurrency(currency)
@@ -683,23 +1070,23 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
       // ✅ 请求为 null/undefined 时：只按 chain 匹配「无 address」的 token
       if (addrToTryLower == null) {
         const tokenAddrEmpty = tokenAddress == null || tokenAddress === '' || (typeof tokenAddress === 'string' && tokenAddress.trim() === '')
-        if (!tokenAddrEmpty) continue
-        if (tokenChainId !== null && tokenChainId === chainId) return true
+        if (!tokenAddrEmpty) {continue}
+        if (tokenChainId !== null && tokenChainId === chainId) {return true}
         if (tokenChain) {
           const tokenChainStr = String(tokenChain as unknown as string)
           const chainStr = typeof effectiveChain === 'string' ? effectiveChain : String(effectiveChain)
-          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) return true
+          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) {return true}
         }
         continue
       }
 
       // ✅ 优先级 0: 请求参数为完整 tokenId（如 "196:native"）时，按 token.id 匹配
       if (addrToTryLower && typeof tokenId === 'string' && tokenId.toLowerCase() === (typeof addrToTryLower === 'string' ? addrToTryLower : '')) {
-        if (tokenChainId !== null && tokenChainId === chainId) return true
+        if (tokenChainId !== null && tokenChainId === chainId) {return true}
         if (tokenChain) {
           const tokenChainStr = String(tokenChain as unknown as string)
           const chainStr = typeof effectiveChain === 'string' ? effectiveChain : String(effectiveChain)
-          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) return true
+          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) {return true}
         }
       }
 
@@ -762,7 +1149,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
       // 仅在详细日志模式输出，减少正常情况下的日志噪音
       if (process.env.VERBOSE_LOGS === 'true') {
         const addressLabel = requestAddress == null ? '(chain only)' : String(requestAddress)
-        logger.debug(`localDataService.getLocalToken: Found token in local data: ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
+        getLogger().debug(`localDataService.getLocalToken: Found token in local data: ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
           tokenChainId: getTokenChainIdNumber(token) ?? 'unknown',
           tokenChain: token.chain ? String(token.chain as unknown as string) : 'unknown',
           tokenAddress: token.address ?? 'unknown',
@@ -806,7 +1193,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
             const tokenFromPool: LocalTokenDataSource = {
               id: token0Id || `${chainId}:${extractedToken0Address}`,
               chain: pool.token0.chain || effectiveChain,
-              chainId: chainId,
+              chainId,
               address: extractedToken0Address,
               decimals: pool.token0.decimals,
               name: pool.token0.name,
@@ -817,7 +1204,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
 
             if (process.env.VERBOSE_LOGS === 'true') {
               const addressLabel = requestAddress == null ? '(chain only)' : String(requestAddress)
-              logger.debug(`localDataService.getLocalToken: Found token in pool data (token0): ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
+              getLogger().debug(`localDataService.getLocalToken: Found token in pool data (token0): ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
                 tokenChainId: chainId,
                 tokenChain: String(effectiveChain as unknown as string),
                 tokenAddress: extractedToken0Address,
@@ -858,7 +1245,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
             const tokenFromPool: LocalTokenDataSource = {
               id: token1Id || `${chainId}:${extractedToken1Address}`,
               chain: pool.token1.chain || effectiveChain,
-              chainId: chainId,
+              chainId,
               address: extractedToken1Address,
               decimals: pool.token1.decimals,
               name: pool.token1.name,
@@ -869,7 +1256,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
 
             if (process.env.VERBOSE_LOGS === 'true') {
               const addressLabel = requestAddress == null ? '(chain only)' : String(requestAddress)
-              logger.debug(`localDataService.getLocalToken: Found token in pool data (token1): ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
+              getLogger().debug(`localDataService.getLocalToken: Found token in pool data (token1): ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
                 tokenChainId: chainId,
                 tokenChain: String(effectiveChain as unknown as string),
                 tokenAddress: extractedToken1Address,
@@ -894,7 +1281,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
   } catch (error) {
     // 如果从 pools 查找失败，继续执行后续逻辑
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalToken: Error searching in pools: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().debug(`localDataService.getLocalToken: Error searching in pools: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
   // ✅ 严格在请求的链上查找，不进行跨链映射
@@ -911,7 +1298,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
     const minimalToken: LocalTokenDataSource = {
       id: `${chainId}:${addrForErc20}`,
       chain: effectiveChain,
-      chainId: chainId,
+      chainId,
       address: addrForErc20,
       symbol: erc20Symbol,
       name: erc20Symbol,
@@ -920,7 +1307,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
       __typename: 'Token' as const,
     }
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalToken: Found token via chainAddresses (ERC20): ${String(effectiveChain as unknown as string)}:${String(requestAddress)}`, {
+      getLogger().debug(`localDataService.getLocalToken: Found token via chainAddresses (ERC20): ${String(effectiveChain as unknown as string)}:${String(requestAddress)}`, {
         symbol: erc20Symbol,
         source: 'chainAddresses',
       })
@@ -942,7 +1329,15 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
     // tokenBatchService.ts 中的逻辑：const tokenChainId = t.chainId ? Number(t.chainId) : (t.chain ? getChainId(t.chain) : null)
     // ✅ 注意：getChainId 返回 ChainId 类型，需要转换为 number 进行比较
     // Note: getChainId returns ChainId type, need to convert to number for comparison
-    const tokenChainId = t.chainId ? Number(t.chainId) : (t.chain ? Number(getChainId(t.chain)) : null)
+    let chainIdFromEnum: number | null = null
+    if (t.chain) {
+      try {
+        chainIdFromEnum = Number(getChainId(t.chain))
+      } catch {
+        chainIdFromEnum = null
+      }
+    }
+    const tokenChainId = t.chainId ? Number(t.chainId) : chainIdFromEnum
     return tokenChainId === chainId
   })
 
@@ -955,7 +1350,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
     ? tokensForChain
         .filter((t) => {
           const tokenAddress = t.address?.toLowerCase()
-          if (!tokenAddress) return false
+          if (!tokenAddress) {return false}
           return tokenAddress.slice(-8) === lowerAddrStr.slice(-8) || lowerAddrStr.slice(-8) === tokenAddress.slice(-8)
         })
         .slice(0, 3)
@@ -981,7 +1376,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
   const shouldLog = process.env.VERBOSE_LOGS === 'true' || process.env.NODE_ENV === 'development'
   if (shouldLog) {
     const addressLabel = requestAddress == null ? '(chain only)' : String(requestAddress)
-    logger.debug(`localDataService.getLocalToken: Token not found in local data: ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
+    getLogger().debug(`localDataService.getLocalToken: Token not found in local data: ${String(effectiveChain as unknown as string)}:${addressLabel}`, {
       requestedChainId: chainId,
       requestedChain: String(effectiveChain as unknown as string),
       requestedAddress: requestAddress,
@@ -1006,6 +1401,13 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
       })),
       addressesToTry,
     })
+  }
+
+  // 与 tokenBatchService 一致：EVM 合约地址在全数据源未命中时异步跑 addTokenToLocalTokens（见 localDataBackfillOnMiss）
+  if (!isChainOnly && typeof lowerAddress === 'string' && /^0x[a-f0-9]{40}$/i.test(lowerAddress)) {
+    void import('../../services/localDataBackfillOnMiss.js')
+      .then((m) => m.scheduleLocalDataBackfillOnTokenMiss(effectiveChain, lowerAddress))
+      .catch(() => {})
   }
 
   return null
@@ -1064,34 +1466,39 @@ export function getChainIdNumber(chain: Chain): number | null {
   return Number(chainId)
 }
 
-/** 已知地址 -> symbol 映射（用于 symbol 命名的 logo 回退，如 usdt.png、eth.png） */
-const KNOWN_ADDRESS_TO_SYMBOL: Record<string, string> = {
-  '0xdac17f958d2ee523a2206206994597c13d831ec7': 'usdt',
-  '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'usdc',
-  '0x6b175474e89094c44da98b954eedeac495271d0f': 'dai',
-  '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': 'weth',
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-const LOGO_EXTENSIONS = ['png', 'webp', 'jpg', 'jpeg', 'svg'] as const
+/**
+ * 在目录中按 basename 动态查找图片文件，避免硬编码扩展名集合。
+ * 例如 basename=1_0xabc... 时，匹配 1_0xabc....png / .svg / .webp 等任意后缀。
+ */
+function tryLogoByBasePath(basePath: string): string | null {
+  const dir = path.dirname(basePath)
+  const baseName = path.basename(basePath)
+  if (!fs.existsSync(dir)) {return null}
 
-function tryLogoByBase(base: string): string | null {
-  for (const ext of LOGO_EXTENSIONS) {
-    const p = path.join(TOKEN_LOGOS_DIR, `${base}.${ext}`)
-    if (fs.existsSync(p) && fs.statSync(p).size > 0) return p
+  const matcher = new RegExp(`^${escapeRegex(baseName)}\\.[a-z0-9]+$`, 'i')
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isFile() || !matcher.test(entry.name)) {continue}
+    const candidate = path.join(dir, entry.name)
+    if (fs.statSync(candidate).size > 0) {return candidate}
   }
   return null
+}
+
+function tryLogoByBase(base: string): string | null {
+  return tryLogoByBasePath(path.join(TOKEN_LOGOS_DIR, base))
 }
 
 /** 检查 URL 对应的本地文件是否存在（URL 结构目录） */
 function tryLogoByUrl(logoUrl: string): string | null {
   const basePath = urlToLocalPath(logoUrl, WEB_DATA_DIR)
-  if (!basePath) return null
+  if (!basePath) {return null}
   const baseWithoutExt = basePath.replace(/\.(png|jpg|jpeg|svg|webp)$/i, '')
-  for (const ext of LOGO_EXTENSIONS) {
-    const p = `${baseWithoutExt}.${ext}`
-    if (fs.existsSync(p) && fs.statSync(p).size > 0) return p
-  }
-  return null
+  return tryLogoByBasePath(baseWithoutExt)
 }
 
 export function getLocalLogoPath(chain: Chain, address: string): string | null {
@@ -1100,35 +1507,37 @@ export function getLocalLogoPath(chain: Chain, address: string): string | null {
     if (chainIdNumber === null) {
       return null
     }
+    if (typeof address !== 'string' || address.trim() === '') {
+      return null
+    }
     const localAddress = address.toLowerCase()
-    const currency = currencyFromChainAndAddress(chain, address)
 
     // 1) 优先：从 chain_logo_uris / logo_uris / coingecko_uris 解析 URL，检查 URL 结构目录
     const logoUrl = resolveLogoUrlFromJson(chainIdNumber, address)
     if (logoUrl) {
       const urlPath = tryLogoByUrl(logoUrl)
-      if (urlPath) return urlPath
+      if (urlPath) {return urlPath}
     }
 
     // 2) 回退：chainId_address 格式（token-logos/ 子目录，向后兼容）
     const chainAddrBase = `${chainIdNumber}_${localAddress}`
     const chainAddrPath = tryLogoByBase(chainAddrBase)
-    if (chainAddrPath) return chainAddrPath
+    if (chainAddrPath) {return chainAddrPath}
 
     // 3) 回退：按 symbol 查找（usdt.png、eth.png 等）
     const symbol =
       getLocalTokenForLookup(chain, address)?.symbol?.trim() ||
-      KNOWN_ADDRESS_TO_SYMBOL[localAddress]
+      getErc20SymbolByChainAndAddress(chain, address)
     if (symbol) {
       const symbolBase = symbol.toLowerCase().trim()
       const symbolPath = tryLogoByBase(symbolBase)
-      if (symbolPath) return symbolPath
+      if (symbolPath) {return symbolPath}
     }
 
     return null
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalLogoPath: Failed to get local logo path: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().debug(`localDataService.getLocalLogoPath: Failed to get local logo path: ${error instanceof Error ? error.message : String(error)}`)
     }
     return null
   }
@@ -1166,7 +1575,7 @@ export function batchGetLocalLogoPaths(
       results.set(tokenId, logoPath)
     } catch (error) {
       if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`localDataService.batchGetLocalLogoPaths: Failed to get local logo path for ${tokenId}`, {
+        getLogger().debug(`localDataService.batchGetLocalLogoPaths: Failed to get local logo path for ${tokenId}`, {
           error: error instanceof Error ? error.message : String(error),
         })
       }
@@ -1177,39 +1586,129 @@ export function batchGetLocalLogoPaths(
   return results
 }
 
+/** 将 64/66 字符 poolId 规范为 66 字符 (0x + 64 hex)，用于映射键 */
+function normalizePoolId64ForMap(poolId: string): string | null {
+  const t = poolId.trim().toLowerCase()
+  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
+  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
+  return null
+}
+
+function protocolForPoolSanitize(pool: LocalPoolDataSource): 'V2' | 'V3' | 'V4' {
+  const pv = String(pool.protocolVersion ?? 'V3').toUpperCase()
+  if (pv === 'V2' || pv === 'V3' || pv === 'V4') {return pv}
+  return 'V3'
+}
+
+function resolvePoolChainIdForDedupe(pool: LocalPoolDataSource): number | null {
+  if (pool.chainId != null) {
+    const parsed = typeof pool.chainId === 'number' ? pool.chainId : Number.parseInt(String(pool.chainId), 10)
+    if (Number.isFinite(parsed) && parsed >= 0) {return parsed}
+  }
+  if (pool.chain != null) {
+    try {
+      const n = getChainIdNumber(pool.chain as Chain)
+      if (n !== null && n >= 0) {return n}
+    } catch {
+      // ignore
+    }
+  }
+  if (pool.id && typeof pool.id === 'string') {
+    const [idChainId] = pool.id.split(':')
+    if (idChainId) {
+      const parsedChainId = Number.parseInt(String(idChainId), 10)
+      if (!Number.isNaN(parsedChainId) && parsedChainId >= 0) {return parsedChainId}
+    }
+  }
+  return null
+}
+
 /**
- * Get all pools from unifiedDataSource.json or localPools.json。
+ * 合并 unified 与 localPools.json 时的去重键：chainId + 池合约地址（或规范 poolId / 完整 id）。
+ * unified 中的条目优先保留；文件侧重复键跳过。
+ */
+function getLocalPoolDedupeKey(pool: LocalPoolDataSource): string | null {
+  const cid = resolvePoolChainIdForDedupe(pool)
+  if (cid == null) {return null}
+
+  const pv = protocolForPoolSanitize(pool)
+  if (pool.address && typeof pool.address === 'string') {
+    const sanitized = AddressValidator.sanitizePool(pool.address, pv) || AddressValidator.sanitize(pool.address)
+    if (sanitized) {return `${cid}:${sanitized.toLowerCase()}`}
+  }
+
+  if (pool.id && typeof pool.id === 'string') {
+    const idTrim = pool.id.trim()
+    if (/^0x[a-fA-F0-9]{40}$/i.test(idTrim)) {
+      return `${cid}:${idTrim.toLowerCase()}`
+    }
+    const id64 = normalizePoolId64ForMap(idTrim)
+    if (id64) {return `${cid}:${id64}`}
+  }
+
+  if ('poolId' in pool && pool.poolId && typeof pool.poolId === 'string') {
+    const id64 = normalizePoolId64ForMap(pool.poolId)
+    if (id64) {return `${cid}:${id64}`}
+  }
+
+  if (pool.id && typeof pool.id === 'string' && pool.id.trim()) {
+    return `${cid}:${pool.id.trim().toLowerCase()}`
+  }
+
+  return null
+}
+
+function mergePoolArraysPreferFirst(
+  primary: LocalPoolDataSource[],
+  secondary: LocalPoolDataSource[]
+): LocalPoolDataSource[] {
+  const seen = new Set<string>()
+  const out: LocalPoolDataSource[] = []
+  for (const p of primary) {
+    const k = getLocalPoolDedupeKey(p)
+    if (k) {seen.add(k)}
+    out.push(p)
+  }
+  for (const p of secondary) {
+    const k = getLocalPoolDedupeKey(p)
+    if (k != null && seen.has(k)) {continue}
+    if (k != null) {seen.add(k)}
+    out.push(p)
+  }
+  return out
+}
+
+/**
+ * Get all pools from unifiedDataSource.json 与 localPools.json（合并，unified 优先去重）。
  * 各链池数据请通过 `yarn generate:local-pools-data`（generateLocalPoolsData.ts）写入上述文件；不再读取 pools-*.json。
  *
  * ✅ V3/V4：返回前就地规范化每条池子的 `tick`，使其与由 sqrtPrice / 价格推导的 sqrtRatioX96 满足 v3-sdk PRICE_BOUNDS，
  * 与链上 slot0 语义一致；不改写磁盘 JSON，仅统一内存中的本地数据源供 GraphQL / quote / 多跳共用。
  */
 export function getLocalPools(): LocalPoolDataSource[] {
-  let pools: LocalPoolDataSource[] = []
-
-  // First try unifiedDataSource.json (highest priority)
   const unifiedData = getUnifiedDataSource()
-  if (unifiedData?.pools && unifiedData.pools.length > 0) {
-    pools = unifiedData.pools
+  const unifiedPools = unifiedData?.pools && unifiedData.pools.length > 0 ? unifiedData.pools : []
+
+  const entry = readJsonFile(LOCAL_POOLS_PATH, poolsCache, ChainEnum.Ethereum, NATIVE_ADDRESS_FOR_TRADING_API)
+  const filePools = entry?.data ?? []
+  if (entry) {
+    poolsCache = entry
+  }
+
+  let pools: LocalPoolDataSource[]
+  if (unifiedPools.length > 0 && filePools.length > 0) {
+    pools = mergePoolArraysPreferFirst(unifiedPools, filePools)
+  } else if (unifiedPools.length > 0) {
+    pools = unifiedPools
   } else {
-    // Fallback to localPools.json
-    const entry = readJsonFile(LOCAL_POOLS_PATH, poolsCache, ChainEnum.Ethereum, NATIVE_ADDRESS_FOR_TRADING_API)
-    if (entry) {
-      poolsCache = entry
-      pools = entry.data ?? []
-    }
+    pools = filePools
   }
 
   normalizeLocalPoolsV3V4TicksInPlace(pools)
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED) {
+    rebuildPoolsByChainIdIndex(pools)
+  }
   return pools
-}
-
-/** 将 64/66 字符 poolId 规范为 66 字符 (0x + 64 hex)，用于映射键 */
-function normalizePoolId64ForMap(poolId: string): string | null {
-  const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) return t
-  if (/^0x[a-f0-9]{62}$/.test(t)) return '0x00' + t.slice(2)
-  return null
 }
 
 /**
@@ -1221,13 +1720,33 @@ function normalizePoolId64ForMap(poolId: string): string | null {
  * @returns poolId (66-char normalized) → address (42-char) 的映射
  */
 export function getPoolIdToAddressMap(chainId: number): Record<string, string> {
+  // Ensure unified data is loaded so we can use its file mtime as invalidation signal.
   const unifiedData = getUnifiedDataSource()
+
+  const unifiedMtimeMs =
+    unifiedDataSourceCache?.sourceMtimeMs ??
+    (() => {
+      try {
+        const p = getResolvedUnifiedDataSourcePath()
+        return fs.existsSync(p) ? fs.statSync(p).mtimeMs : undefined
+      } catch {
+        return undefined
+      }
+    })()
+
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && unifiedMtimeMs != null) {
+    const cached = poolIdToAddressMapCacheByChainId.get(chainId)
+    if (cached && cached.sourceMtimeMs === unifiedMtimeMs) {
+      return cached.data
+    }
+  }
+
   const result: Record<string, string> = { ...(unifiedData?.poolIdToAddress?.[String(chainId)] ?? {}) }
 
   const pools = unifiedData?.pools ?? []
   for (const pool of pools) {
     const pv = pool.protocolVersion
-    if (pv !== 'V2' && pv !== 'V3') continue
+    if (pv !== 'V2' && pv !== 'V3') {continue}
 
     let poolChainId: number | null = null
     if (pool.chain) {
@@ -1244,18 +1763,26 @@ export function getPoolIdToAddressMap(chainId: number): Record<string, string> {
       const [idPart] = pool.id.split(':')
       if (idPart) {
         const parsed = Number.parseInt(idPart, 10)
-        if (!Number.isNaN(parsed) && parsed >= 0) poolChainId = parsed
+        if (!Number.isNaN(parsed) && parsed >= 0) {poolChainId = parsed}
       }
     }
-    if (poolChainId !== chainId) continue
+    if (poolChainId !== chainId) {continue}
 
     const addr42 =
       (pool.address && (AddressValidator.sanitizePool(pool.address, pv) || AddressValidator.sanitize(pool.address))) ||
       (pool.id && /^0x[a-f0-9]{40}$/i.test(pool.id.trim()) ? pool.id.trim().toLowerCase() : null)
-    if (!addr42) continue
+    if (!addr42) {continue}
 
     const id64 = (pool.id && normalizePoolId64ForMap(pool.id)) || ('poolId' in pool && pool.poolId && normalizePoolId64ForMap(pool.poolId))
-    if (id64) result[id64] = addr42
+    if (id64) {result[id64] = addr42}
+  }
+
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && unifiedMtimeMs != null) {
+    poolIdToAddressMapCacheByChainId.set(chainId, {
+      data: result,
+      timestamp: getCurrentTimestamp(),
+      sourceMtimeMs: unifiedMtimeMs,
+    })
   }
 
   return result
@@ -1293,13 +1820,17 @@ export function getLocalPoolsByChainId(chainId: number | string): LocalPoolDataS
 
   const chainIdNum = typeof chainId === 'number' ? chainId : Number.parseInt(String(chainId), 10)
   if (!chainIdNum || chainIdNum < 0 || Number.isNaN(chainIdNum)) {
-    logger.debug('localDataService.getLocalPoolsByChainId: Invalid chainId', { chainId })
+    getLogger().debug('localDataService.getLocalPoolsByChainId: Invalid chainId', { chainId })
     return []
   }
 
   const pools = getLocalPools()
   if (pools.length === 0) {
     return []
+  }
+
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && poolsByChainIdIndex) {
+    return poolsByChainIdIndex.get(chainIdNum) ?? []
   }
 
   /**
@@ -1321,7 +1852,7 @@ export function getLocalPoolsByChainId(chainId: number | string): LocalPoolDataS
       } catch (error) {
         // 如果从 chain 枚举获取失败，继续尝试其他方式
         // If getting from chain enum fails, continue trying other methods
-        logger.debug('localDataService.getLocalPoolsByChainId: Failed to get chainId from pool.chain', {
+        getLogger().debug('localDataService.getLocalPoolsByChainId: Failed to get chainId from pool.chain', {
           chain: String(pool.chain as unknown as string),
           error: error instanceof Error ? error.message : String(error),
         })
@@ -1395,19 +1926,19 @@ export function getLocalPoolsByChainId(chainId: number | string): LocalPoolDataS
     // This is normal behavior when local data doesn't have pools for a specific chain
     if (!loggedGetLocalPoolsByChainIdChainIds.has(chainIdNum)) {
       loggedGetLocalPoolsByChainIdChainIds.add(chainIdNum)
-      logger.debug('localDataService.getLocalPoolsByChainId: No pools found for chainId (will fallback to other data sources)', logData)
+      getLogger().debug('localDataService.getLocalPoolsByChainId: No pools found for chainId (will fallback to other data sources)', logData)
     }
   } else {
     // ✅ 按 chainId 过滤后剩余池数量：同一进程内每个 chainId 只打一条，便于排查各链本地池数量
     if (!loggedGetLocalPoolsByChainIdChainIds.has(chainIdNum)) {
       loggedGetLocalPoolsByChainIdChainIds.add(chainIdNum)
-      logger.debug(
+      getLogger().debug(
         `localDataService.getLocalPoolsByChainId: Filtered pools by chainId (chainId=${chainIdNum}, poolsCount=${filtered.length})`,
         { chainId: chainIdNum, poolsCount: filtered.length }
       )
     }
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('localDataService.getLocalPoolsByChainId: Filtered pools (verbose)', {
+      getLogger().debug('localDataService.getLocalPoolsByChainId: Filtered pools (verbose)', {
         chainId: String(chainIdNum),
         totalPools: pools.length,
         filteredCount: filtered.length,
@@ -1433,15 +1964,20 @@ export function getLocalPoolsByChainId(chainId: number | string): LocalPoolDataS
  * 🎯 完整处理所有链的 pool 数据，包括包含原生代币的池子
  * Complete handling of pool data for all chains, including pools with native tokens
  *
- * ✅ 支持多种 pool 地址格式：
+ * ✅ 支持多种 pool 标识格式：
  * - pool.id 直接匹配
  * - pool.id 格式 "chainId:address" 匹配
+ * - pool.address（V2/V3）与请求地址匹配
+ * - pool.poolId（V4 池哈希）与请求字符串匹配
  *
  * @param chainId - Chain ID (number)
- * @param poolAddress - Pool address (string)
+ * @param poolAddress - Pool 合约地址或 V4 poolId（字符串）
  * @returns LocalPoolDataSource matching the chainId and poolAddress, or null if not found
  */
 export function getLocalPool(chainId: number, poolAddress: string): LocalPoolDataSource | null {
+  if (typeof poolAddress !== 'string' || poolAddress.trim() === '') {
+    return null
+  }
   const pools = getLocalPoolsByChainId(chainId)
   if (pools.length === 0) {
     return null
@@ -1449,13 +1985,26 @@ export function getLocalPool(chainId: number, poolAddress: string): LocalPoolDat
 
   const lowerAddress = poolAddress.toLowerCase()
 
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && poolByLookupKeyIndex) {
+    const byChain = poolByLookupKeyIndex.get(chainId)
+    if (byChain) {
+      return (
+        byChain.get(lowerAddress) ||
+        byChain.get(`${chainId.toString()}:${lowerAddress}`) ||
+        null
+      )
+    }
+  }
+
   const pool = pools.find((p: LocalPoolDataSource) => {
     const poolId = p.id?.toLowerCase()
     const poolAddr = p.address?.toLowerCase()
+    const v4PoolId = p.poolId?.toLowerCase()
     return (
       poolId === lowerAddress ||
       poolId === `${chainId.toString()}:${lowerAddress}` ||
-      poolAddr === lowerAddress
+      poolAddr === lowerAddress ||
+      (v4PoolId !== undefined && v4PoolId !== '' && v4PoolId === lowerAddress)
     )
   })
 
@@ -1463,7 +2012,7 @@ export function getLocalPool(chainId: number, poolAddress: string): LocalPoolDat
   // Unfound pools are expected in many cases, so we don't log them
   if (pool) {
     if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalPool: Found pool in local data: ${chainId.toString()}:${poolAddress}`)
+      getLogger().debug(`localDataService.getLocalPool: Found pool in local data: ${chainId.toString()}:${poolAddress}`)
     }
   }
 
@@ -1491,6 +2040,9 @@ export type LocalV3PoolTick = {
  * @returns Array of ticks matching V3PoolTick schema, or null if not in local data
  */
 export function getLocalPoolTicks(chainId: number, poolAddress: string): LocalV3PoolTick[] | null {
+  if (typeof poolAddress !== 'string' || poolAddress.trim() === '') {
+    return null
+  }
   const pool = getLocalPool(chainId, poolAddress)
   const ticks = pool?.ticks
   if (!Array.isArray(ticks) || ticks.length === 0) {
@@ -1539,40 +2091,55 @@ export function getLocalPoolTicks(chainId: number, poolAddress: string): LocalV3
  */
 /** Extract token address from pool token (address or "CHAIN:address" id). */
 function getPoolTokenAddress(token: LocalPoolDataSource['token0'] | undefined): string | null {
-  if (!token) return null
+  if (!token) {return null}
   const addr = token.address?.trim()
-  if (addr) return addr.toLowerCase()
+  if (addr) {return addr.toLowerCase()}
   const id = token.id?.trim()
   if (id && id.includes(':')) {
     const part = id.split(':')[1]?.trim()
-    if (part) return part.toLowerCase()
+    if (part) {return part.toLowerCase()}
   }
-  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) return id.toLowerCase()
+  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) {return id.toLowerCase()}
   return null
 }
 
 export function getLocalPoolsForTokenPair(
-  chainId: number,
+  chainId: number | string,
   token0Address: string,
   token1Address: string
 ): LocalPoolDataSource[] {
-  const pools = getLocalPoolsByChainId(chainId)
+  const normalizedChainId =
+    typeof chainId === 'number' ? chainId : Number.parseInt(String(chainId), 10)
+  if (!Number.isFinite(normalizedChainId)) {
+    return []
+  }
+
+  const pools = getLocalPoolsByChainId(normalizedChainId)
   if (pools.length === 0) {
     return []
   }
 
+  const lowerToken0 = token0Address.toLowerCase()
+  const lowerToken1 = token1Address.toLowerCase()
+
   // ✅ 获取链枚举值（用于原生代币地址变体处理）
   // Get chain enum value (for native token address variant handling)
-  const chain = getChainFromChainId(chainId)
+  const chain = getChainFromChainId(normalizedChainId)
   if (!chain) {
+    // Fast path: token-pair index lookup when chain enum is unavailable.
+    if (LOCAL_DATA_MEMORY_CACHE_ENABLED && poolsByTokenPairIndex) {
+      const byChain = poolsByTokenPairIndex.get(normalizedChainId)
+      if (byChain) {
+        const indexed = byChain.get(buildTokenPairKey(lowerToken0, lowerToken1))
+        if (indexed) {return indexed}
+      }
+    }
     // 如果无法获取链枚举值，使用地址匹配（池子 token 从 address 或 id 解析）
     // If cannot get chain enum, use address matching (pool token from address or id)
-    const lowerToken0 = token0Address.toLowerCase()
-    const lowerToken1 = token1Address.toLowerCase()
     return pools.filter((pool: LocalPoolDataSource) => {
       const poolToken0 = getPoolTokenAddress(pool.token0)
       const poolToken1 = getPoolTokenAddress(pool.token1)
-      if (!poolToken0 || !poolToken1) return false
+      if (!poolToken0 || !poolToken1) {return false}
       return (
         (poolToken0 === lowerToken0 && poolToken1 === lowerToken1) ||
         (poolToken0 === lowerToken1 && poolToken1 === lowerToken0)
@@ -1582,7 +2149,7 @@ export function getLocalPoolsForTokenPair(
 
   // ✅ 使用 sdk-core WETH9 作为 native/wrapped 权威来源，与 packages/sdk-core 一致，避免硬编码导致池匹配失败
   const { nativeAddress: nativeAddr, wrappedAddress: wrappedAddr } =
-    getNativeAndWrappedAddressesForPoolMatching(chainId)
+    getNativeAndWrappedAddressesForPoolMatching(normalizedChainId)
   const addNativeWrappedVariants = (addr: string): string[] => {
     const lower = addr.toLowerCase()
     const set = new Set<string>([lower])
@@ -1594,6 +2161,24 @@ export function getLocalPoolsForTokenPair(
   }
   const token0AddressesToTry = addNativeWrappedVariants(token0Address)
   const token1AddressesToTry = addNativeWrappedVariants(token1Address)
+
+  // Fast path: query token-pair index by all variant combinations.
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && poolsByTokenPairIndex) {
+    const byChain = poolsByTokenPairIndex.get(normalizedChainId)
+    if (byChain) {
+      const merged = new Set<LocalPoolDataSource>()
+      for (const a of token0AddressesToTry) {
+        for (const b of token1AddressesToTry) {
+          const hit = byChain.get(buildTokenPairKey(a, b))
+          if (!hit) {continue}
+          for (const p of hit) {merged.add(p)}
+        }
+      }
+      if (merged.size > 0) {
+        return Array.from(merged)
+      }
+    }
+  }
 
   // ✅ 直接按 token0/token1 地址匹配池子
   // Filter pools by token0/token1 address (direct match)
@@ -1623,6 +2208,52 @@ export function getLocalPoolsForTokenPair(
 
     return token0ReverseMatches && token1ReverseMatches
   })
+}
+
+export function getLocalPoolsForTokenPairByVersion(
+  chainId: number | string,
+  token0Address: string,
+  token1Address: string,
+  version: 'V2' | 'V3' | 'V4'
+): LocalPoolDataSource[] {
+  const normalizedChainId = typeof chainId === 'number' ? chainId : Number.parseInt(String(chainId), 10)
+  if (!Number.isFinite(normalizedChainId)) {return []}
+
+  const chainPools = getLocalPoolsByChainId(normalizedChainId)
+  if (chainPools.length === 0) {return []}
+
+  const { nativeAddress: nativeAddr, wrappedAddress: wrappedAddr } = getNativeAndWrappedAddressesForPoolMatching(normalizedChainId)
+  const addNativeWrappedVariants = (addr: string): string[] => {
+    const lower = addr.toLowerCase()
+    const set = new Set<string>([lower])
+    if (lower === nativeAddr || lower === wrappedAddr) {
+      set.add(nativeAddr)
+      set.add(wrappedAddr)
+    }
+    return Array.from(set)
+  }
+  const token0AddressesToTry = addNativeWrappedVariants(token0Address)
+  const token1AddressesToTry = addNativeWrappedVariants(token1Address)
+
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && poolsByTokenPairAndVersionIndex) {
+    const byChain = poolsByTokenPairAndVersionIndex.get(normalizedChainId)
+    if (byChain) {
+      const merged = new Set<LocalPoolDataSource>()
+      for (const a of token0AddressesToTry) {
+        for (const b of token1AddressesToTry) {
+          const byVersion = byChain.get(buildTokenPairKey(a, b))
+          const hit = byVersion?.get(version)
+          if (!hit) {continue}
+          for (const p of hit) {merged.add(p)}
+        }
+      }
+      if (merged.size > 0) {return Array.from(merged)}
+    }
+  }
+
+  // Fallback keeps behavior parity when index disabled/missed.
+  const pools = getLocalPoolsForTokenPair(normalizedChainId, token0Address, token1Address)
+  return pools.filter((p) => (p.protocolVersion ?? '').toUpperCase() === version)
 }
 
 /**
@@ -1706,21 +2337,25 @@ export function getLocalTransactionsByChainAndVersion(chain: Chain, version: 'V2
   const chainId = getChainId(chain)
   const chainTransactions = getLocalTransactionsByChain(chain)
 
-  logger.debug('localDataService.getLocalTransactionsByChainAndVersion: Filtering transactions', {
-    chain,
-    chainId,
-    version,
-    chainTransactions: chainTransactions.length,
-    localTransactionsFileExists: fs.existsSync(LOCAL_TRANSACTIONS_PATH),
-  })
-
-  if (chainTransactions.length === 0) {
-    logger.debug('localDataService.getLocalTransactionsByChainAndVersion: No transactions found for chain', {
+  if (shouldSampleDebug()) {
+    getLogger().debug('localDataService.getLocalTransactionsByChainAndVersion: Filtering transactions', {
       chain,
       chainId,
       version,
+      chainTransactions: chainTransactions.length,
       localTransactionsFileExists: fs.existsSync(LOCAL_TRANSACTIONS_PATH),
     })
+  }
+
+  if (chainTransactions.length === 0) {
+    if (shouldSampleDebug()) {
+      getLogger().debug('localDataService.getLocalTransactionsByChainAndVersion: No transactions found for chain', {
+        chain,
+        chainId,
+        version,
+        localTransactionsFileExists: fs.existsSync(LOCAL_TRANSACTIONS_PATH),
+      })
+    }
     const empty: LocalTransactionDataSource[] = []
     transactionsByChainVersionCache.set(cacheKey, { data: empty, timestamp: now })
     return empty
@@ -1734,7 +2369,7 @@ export function getLocalTransactionsByChainAndVersion(chain: Chain, version: 'V2
 
     // Log version mismatches for first few transactions to help debug
     if (!matches && chainTransactions.length <= 10) {
-      logger.debug('localDataService.getLocalTransactionsByChainAndVersion: Transaction version mismatch', {
+      getLogger().debug('localDataService.getLocalTransactionsByChainAndVersion: Transaction version mismatch', {
         chain,
         chainId,
         version,
@@ -1751,14 +2386,16 @@ export function getLocalTransactionsByChainAndVersion(chain: Chain, version: 'V2
   })
 
   // Always log the result
-  logger.debug('localDataService.getLocalTransactionsByChainAndVersion: Filtered transactions result', {
-    chain,
-    chainId,
-    version,
-    chainTransactions: chainTransactions.length,
-    filteredCount: filtered.length,
-    success: filtered.length > 0,
-  })
+  if (shouldSampleDebug()) {
+    getLogger().debug('localDataService.getLocalTransactionsByChainAndVersion: Filtered transactions result', {
+      chain,
+      chainId,
+      version,
+      chainTransactions: chainTransactions.length,
+      filteredCount: filtered.length,
+      success: filtered.length > 0,
+    })
+  }
 
   transactionsByChainVersionCache.set(cacheKey, { data: filtered, timestamp: now })
   return filtered
@@ -1767,7 +2404,7 @@ export function getLocalTransactionsByChainAndVersion(chain: Chain, version: 'V2
 /** 从 token 对象提取 feeData（支持 token.feeData 与 token.project.tokens[0].feeData） */
 function extractFeeDataFromToken(token: LocalTokenDataSource): FeeData | null {
   const fd = token.feeData ?? (token.project?.tokens?.[0] as { feeData?: FeeData } | undefined)?.feeData
-  if (!fd) return null
+  if (!fd) {return null}
   const feeData: FeeData = {
     sellFeeBps: fd.sellFeeBps ?? null,
     buyFeeBps: fd.buyFeeBps ?? null,
@@ -1785,9 +2422,6 @@ function extractFeeDataFromToken(token: LocalTokenDataSource): FeeData | null {
   return hasMeaningful ? feeData : null
 }
 
-/** Solana 原生代币 EVM 占位符，用于兼容历史数据中的 address（与 DEFAULT_NATIVE_ADDRESS 一致） */
-const SOLANA_NATIVE_EVM_PLACEHOLDER = DEFAULT_NATIVE_ADDRESS
-
 /**
  * Get FeeData by chain and token address from localFeeData.json or unifiedDataSource.json
  * FeeData structure: { chain, address, sellFeeBps, buyFeeBps, feeTakenOnTransfer, externalTransferFailed, sellReverted }
@@ -1796,6 +2430,9 @@ const SOLANA_NATIVE_EVM_PLACEHOLDER = DEFAULT_NATIVE_ADDRESS
  * Solana 原生：同时尝试 Base58 (So11...) 和 DEFAULT_NATIVE_ADDRESS，兼容历史数据
  */
 export function getLocalFeeData(chain: Chain, tokenAddress: string): FeeData | null {
+  if (typeof tokenAddress !== 'string' || tokenAddress.trim() === '') {
+    return null
+  }
   const chainId = getChainId(chain)
   const lowerAddress = tokenAddress.toLowerCase()
   // ✅ 仅按实际请求 address 查，不注入 getNativeAddress 等变体
@@ -1826,7 +2463,7 @@ export function getLocalFeeData(chain: Chain, tokenAddress: string): FeeData | n
     const feeData = token ? extractFeeDataFromToken(token) : null
     if (feeData) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`localDataService.getLocalFeeData: Found FeeData in unifiedDataSource.json tokens: ${chain}:${tokenAddress}`)
+        getLogger().debug(`localDataService.getLocalFeeData: Found FeeData in unifiedDataSource.json tokens: ${chain}:${tokenAddress}`)
       }
       return feeData
     }
@@ -1839,7 +2476,7 @@ export function getLocalFeeData(chain: Chain, tokenAddress: string): FeeData | n
       }
       if (feeDataFromUnified) {
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug(`localDataService.getLocalFeeData: Found FeeData in unifiedDataSource.json feeData array: ${chain}:${tokenAddress}`)
+          getLogger().debug(`localDataService.getLocalFeeData: Found FeeData in unifiedDataSource.json feeData array: ${chain}:${tokenAddress}`)
         }
         return feeDataFromUnified
       }
@@ -1866,7 +2503,7 @@ export function getLocalFeeData(chain: Chain, tokenAddress: string): FeeData | n
   }
   if (feeDataFromLocal) {
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalFeeData: Found FeeData in localFeeData.json: ${chain}:${tokenAddress}`)
+      getLogger().debug(`localDataService.getLocalFeeData: Found FeeData in localFeeData.json: ${chain}:${tokenAddress}`)
     }
     return feeDataFromLocal
   }
@@ -1914,7 +2551,7 @@ function findFeeDataInList(
         // 如果转换失败，返回 null
         // If conversion fails, return null
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('localDataService.getFeeDataChainId: Failed to get chainId from chain', {
+          getLogger().debug('localDataService.getFeeDataChainId: Failed to get chainId from chain', {
             chain: fd.chain,
             error: error instanceof Error ? error.message : String(error),
           })
@@ -1967,7 +2604,7 @@ function findFeeDataInListWithVariants(
 ): LocalFeeDataSource | null {
   for (const lowerAddress of addressesToTry) {
     const found = findFeeDataInList(feeDataList, chain, chainId, lowerAddress)
-    if (found) return found
+    if (found) {return found}
   }
   return null
 }
@@ -1979,12 +2616,12 @@ function findFeeDataInListByAddressVariants(
   type LocalFeeDataEntry = LocalFeeDataSource & { address?: string; tokenAddress?: string; id?: string }
   const fd = feeDataList.find((f: LocalFeeDataEntry) => {
     const addr = f.address?.toLowerCase() || f.tokenAddress?.toLowerCase()
-    if (addr && addressesToTry.includes(addr)) return true
+    if (addr && addressesToTry.includes(addr)) {return true}
     const id = f.id
     if (id && typeof id === 'string') {
       const parts = id.split(':')
       const idAddr = parts.length >= 2 ? parts[1]?.toLowerCase() : undefined
-      if (idAddr && addressesToTry.includes(idAddr)) return true
+      if (idAddr && addressesToTry.includes(idAddr)) {return true}
     }
     return false
   })
@@ -2009,7 +2646,7 @@ export function getLocalFeeDataList(): LocalFeeDataSource[] {
 export function isLocalDataAvailable(): boolean {
   return (
     fs.existsSync(LOCAL_TOKENS_PATH) ||
-    fs.existsSync(TOKENLIST_PATH) ||
+    fs.existsSync(getResolvedTokenListPathForMerge()) ||
     fs.existsSync(LOCAL_POOLS_PATH) ||
     fs.existsSync(LOCAL_TRANSACTIONS_PATH) ||
     fs.existsSync(LOCAL_FEEDATA_PATH)
@@ -2142,6 +2779,9 @@ export function getLocalNftCollections(chain: Chain): NFTCollectionDataSourceStr
  * Matches by collection.id or collection.address (for robust lookup)
  */
 export function getLocalNftCollection(chain: Chain, collectionId: string): NFTCollectionDataSourceStructure | null {
+  if (typeof collectionId !== 'string' || collectionId.trim() === '') {
+    return null
+  }
   const collections = getLocalNftCollections(chain)
   const lowerCollectionId = collectionId.toLowerCase()
 
@@ -2153,7 +2793,7 @@ export function getLocalNftCollection(chain: Chain, collectionId: string): NFTCo
 
   if (collection) {
     if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalNftCollection: Found NFT collection in local data: ${chain}:${collectionId}`)
+      getLogger().debug(`localDataService.getLocalNftCollection: Found NFT collection in local data: ${chain}:${collectionId}`)
     }
   }
 
@@ -2164,6 +2804,9 @@ export function getLocalNftCollection(chain: Chain, collectionId: string): NFTCo
  * Get historical TVL data for a token from historicalTVL.json
  */
 export function getLocalHistoricalTVL(chain: Chain, tokenAddress: string): Array<HistoricalTVLDataPointStructure> | null {
+  if (typeof tokenAddress !== 'string' || tokenAddress.trim() === '') {
+    return null
+  }
   const entry = readJsonFile<Record<string, Record<string, HistoricalTVLDataPointStructure[]>>>(
     HISTORICAL_TVL_PATH,
     historicalTVLCache,
@@ -2200,7 +2843,7 @@ export function getLocalHistoricalTVL(chain: Chain, tokenAddress: string): Array
   if (historicalData && Array.isArray(historicalData) && historicalData.length > 0) {
     const sortedData = [...historicalData].sort((a, b) => a.timestamp - b.timestamp)
     if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalHistoricalTVL: Found ${sortedData.length} historical TVL data points for ${chain}:${tokenAddress}`)
+      getLogger().debug(`localDataService.getLocalHistoricalTVL: Found ${sortedData.length} historical TVL data points for ${chain}:${tokenAddress}`)
     }
     return sortedData
   }
@@ -2236,10 +2879,16 @@ export function clearCaches(): void {
   resolvedUnifiedDataSourcePath = null
   transactionsByChainVersionCache.clear()
   transactionsByChainCache.clear()
+  poolsByChainIdIndex = null
+  poolsByTokenPairIndex = null
+  poolsByTokenPairAndVersionIndex = null
+  poolByLookupKeyIndex = null
+  poolByLookupKeyAndVersionIndex = null
   localTransactionsMergedCache = null
   clearLocalTokensCache()
   clearListCache()
-  logger.debug('localDataService.clearCaches: All caches cleared')
+  poolIdToAddressMapCacheByChainId.clear()
+  getLogger().debug('localDataService.clearCaches: All caches cleared')
 }
 
 /**
@@ -2250,11 +2899,17 @@ export function clearCaches(): void {
  */
 /** 仅 chain 时只传 chain（不传 tokenAddress）；有 tokenAddress 时传 (chain, tokenAddress) */
 export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<string>): Array<HistoricalPriceDataPointStructure> | null {
+  if (tokenAddress != null && typeof tokenAddress !== 'string') {
+    return null
+  }
+  if (typeof tokenAddress !== 'string' || tokenAddress.trim() === '') {
+    return null
+  }
   const chainIdNumber = getChainId(chain)
   if (!chainIdNumber) {
     return null
   }
-  const keyForLookup = (tokenAddress != null && typeof tokenAddress === 'string') ? tokenAddress.toLowerCase() : tokenAddress
+  const keyForLookup = tokenAddress.toLowerCase()
   const chainIdStr = chainIdNumber.toString()
 
   // ✅ 直接按 (chain, tokenAddress) 匹配，无变体、无优先级
@@ -2269,7 +2924,7 @@ export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<strin
   }
 
   function findInChainData(chainData: Record<string, unknown> | null | undefined): Array<HistoricalPriceDataPointStructure> | null {
-    if (!chainData || typeof chainData !== 'object' || Array.isArray(chainData)) return null
+    if (!chainData || typeof chainData !== 'object' || Array.isArray(chainData)) {return null}
     const historicalData = (chainData as Record<string, unknown>)[keyForLookup as string]
     if (historicalData && isHistoricalPriceDataPointArray(historicalData)) {
       return [...historicalData].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
@@ -2282,7 +2937,7 @@ export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<strin
     HISTORICAL_PRICE_PATH,
     historicalPriceCache,
     chain,
-    (typeof keyForLookup === 'string' ? keyForLookup : '')
+    keyForLookup
   )
   if (entry?.data && typeof entry.data === 'object' && !Array.isArray(entry.data)) {
     historicalPriceCache = entry
@@ -2290,7 +2945,7 @@ export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<strin
     const found = findInChainData(chainData as Record<string, unknown>)
     if (found) {
       if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`localDataService.getLocalHistoricalPrice: Found ${found.length} historical price data points for ${chain}:${tokenAddress} (from historicalPrice.json)`)
+        getLogger().debug(`localDataService.getLocalHistoricalPrice: Found ${found.length} historical price data points for ${chain}:${tokenAddress} (from historicalPrice.json)`)
       }
       return found
     }
@@ -2304,7 +2959,7 @@ export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<strin
     const found = findInChainData(unifiedChainData as Record<string, unknown>)
     if (found) {
       if (process.env.NODE_ENV === 'development' || process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`localDataService.getLocalHistoricalPrice: Found ${found.length} historical price data points for ${chain}:${tokenAddress} (from unifiedDataSource.historical.price)`)
+        getLogger().debug(`localDataService.getLocalHistoricalPrice: Found ${found.length} historical price data points for ${chain}:${tokenAddress} (from unifiedDataSource.historical.price)`)
       }
       return found
     }
@@ -2329,6 +2984,9 @@ export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<strin
  * ```
  */
 export function getLocalHistoricalVolume(chain: Chain, tokenAddress: Maybe<string>): Array<HistoricalVolumeDataPointStructure> | null {
+  if (tokenAddress != null && typeof tokenAddress !== 'string') {
+    return null
+  }
   const addressForLookup = (tokenAddress != null && typeof tokenAddress === 'string') ? tokenAddress.toLowerCase() : ''
   const entry = readJsonFile<Record<string, Record<string, Array<HistoricalVolumeDataPointStructure>>>>(
     HISTORICAL_VOLUME_PATH,
@@ -2379,7 +3037,7 @@ export function getLocalHistoricalVolume(chain: Chain, tokenAddress: Maybe<strin
   if (historicalData && isHistoricalVolumeDataPointArray(historicalData)) {
     const sortedData = [...historicalData].sort((a, b) => a.timestamp - b.timestamp)
     if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`localDataService.getLocalHistoricalVolume: Found ${sortedData.length} historical volume data points for ${chain}:${tokenAddress}`)
+      getLogger().debug(`localDataService.getLocalHistoricalVolume: Found ${sortedData.length} historical volume data points for ${chain}:${tokenAddress}`)
     }
     return sortedData
   }
@@ -2437,7 +3095,10 @@ export function getHistoricalProtocolStatsByChain(chain: Chain): Array<Historica
 
   // Try both string and number keys
   const chainIdStr = getChainIdNumber(chain)
-  const chainData = allStats[chainIdStr?.toString() || '']
+  if (chainIdStr === null) {
+    return null
+  }
+  const chainData = allStats[chainIdStr.toString()]
 
   // 验证 chainData 是有效的数组
   if (!chainData || !Array.isArray(chainData) || chainData.length === 0) {
@@ -2478,6 +3139,9 @@ export function getLocalPortfolios(): Array<LocalPortfolioDataSource> {
  * @param chain - Optional chain filter
  */
 export function getLocalPortfolio(ownerAddress: string, chain?: Chain): LocalPortfolioDataSource | null {
+  if (typeof ownerAddress !== 'string' || ownerAddress.trim() === '') {
+    return null
+  }
   const portfolios = getLocalPortfolios()
   const lowerOwnerAddress = ownerAddress.toLowerCase()
 
@@ -2509,8 +3173,16 @@ export function getLocalPortfolio(ownerAddress: string, chain?: Chain): LocalPor
  * @param chains - Optional chain filter
  */
 export function getLocalPortfoliosByOwnerAddresses(ownerAddresses: string[], chains?: Chain[]): Array<LocalPortfolioDataSource> {
+  if (!Array.isArray(ownerAddresses) || ownerAddresses.length === 0) {
+    return []
+  }
   const portfolios = getLocalPortfolios()
-  const lowerOwnerAddresses = ownerAddresses.map(addr => addr.toLowerCase())
+  const lowerOwnerAddresses = ownerAddresses
+    .filter((addr): addr is string => typeof addr === 'string' && addr.trim() !== '')
+    .map((addr) => addr.toLowerCase())
+  if (lowerOwnerAddresses.length === 0) {
+    return []
+  }
   const chainSet = chains ? new Set(chains.map(c => String(c).toUpperCase())) : null
 
   return portfolios.filter((portfolio) => {
@@ -2531,7 +3203,7 @@ export function getLocalPortfoliosByOwnerAddresses(ownerAddresses: string[], cha
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Meta/OG 数据（对应 backend/routes/functions/types.ts TokenData / PoolData）
-// 供 tokenWeb、poolWeb、分享图生成等使用，优先本地数据，避免 GraphQL 冷读
+// 供 metaWebDataService（OG/meta）、分享图生成等使用，优先本地数据，避免 GraphQL 冷读
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -2543,7 +3215,7 @@ export function getLocalPortfoliosByOwnerAddresses(ownerAddresses: string[], cha
  */
 export function getLocalTokenDataForMeta(chain: Chain, address?: Maybe<string>): TokenData | null {
   const token = getLocalTokenForLookup(chain, address)
-  if (!token) return null
+  if (!token) {return null}
   const symbol = token.symbol ?? 'UNK'
   return { symbol }
 }
@@ -2557,16 +3229,17 @@ export function getLocalTokenDataForMeta(chain: Chain, address?: Maybe<string>):
  */
 export function getLocalPoolDataForMeta(chain: Chain, poolAddress: string): PoolData | null {
   const chainId = getChainId(chain)
-  if (chainId == null) return null
+  if (chainId == null) {return null}
   const addr = (typeof poolAddress === 'string' ? poolAddress : String(poolAddress ?? '')).toLowerCase()
   const pool = getLocalPool(chainId, addr)
-  if (!pool || !pool.token0 || !pool.token1) return null
+  if (!pool || !pool.token0 || !pool.token1) {return null}
 
   const token0Symbol = pool.token0.symbol ?? (pool.token0 as { symbol?: string }).symbol
   const token1Symbol = pool.token1.symbol ?? (pool.token1 as { symbol?: string }).symbol
 
   // feeTier: V3/V4 为 number (3000=0.3%)，V2 固定 0.3%
-  const feeTierNum = typeof pool.feeTier === 'number' ? pool.feeTier : Number(pool.feeTier) || 3000
+  const parsedFeeTier = typeof pool.feeTier === 'number' ? pool.feeTier : Number(pool.feeTier)
+  const feeTierNum = Number.isFinite(parsedFeeTier) ? parsedFeeTier : 3000
   const feeTier = pool.protocolVersion === 'V2' ? '0.3%' : `${feeTierNum / 10_000}%`
 
   const protocolVersion: ProtocolVersion = (pool.protocolVersion ?? 'V3') as ProtocolVersion
@@ -2679,7 +3352,7 @@ export interface LocalDataSourceApi {
  * LocalTokenDataSource 为超集，结构兼容，可直接断言。
  */
 function asTokenDataSourceGenerated(t: LocalTokenDataSource | null): TokenDataSourceGenerated | null {
-  if (!t || typeof t !== 'object') return null
+  if (!t || typeof t !== 'object') {return null}
   return t as unknown as TokenDataSourceGenerated
 }
 
@@ -2687,7 +3360,7 @@ function asTokenDataSourceGenerated(t: LocalTokenDataSource | null): TokenDataSo
  * 将 LocalPoolDataSource 转为 PoolDataSourceGenerated 兼容形状。
  */
 function asPoolDataSourceGenerated(p: LocalPoolDataSource | null): PoolDataSourceGenerated | null {
-  if (!p || typeof p !== 'object') return null
+  if (!p || typeof p !== 'object') {return null}
   return p as unknown as PoolDataSourceGenerated
 }
 
@@ -2695,7 +3368,7 @@ function asPoolDataSourceGenerated(p: LocalPoolDataSource | null): PoolDataSourc
  * 将 LocalPortfolioDataSource 转为 PortfolioDataSourceGenerated 兼容形状。
  */
 function asPortfolioDataSourceGenerated(p: LocalPortfolioDataSource | null): PortfolioDataSourceGenerated | null {
-  if (!p || typeof p !== 'object') return null
+  if (!p || typeof p !== 'object') {return null}
   return p as unknown as PortfolioDataSourceGenerated
 }
 
@@ -2727,12 +3400,30 @@ function getPoolByVersion(
   poolAddress: string,
   version: 'V2' | 'V3' | 'V4'
 ): LocalPoolDataSource | null {
+  if (LOCAL_DATA_MEMORY_CACHE_ENABLED && poolByLookupKeyAndVersionIndex) {
+    const byChain = poolByLookupKeyAndVersionIndex.get(chainId)
+    const byVersion = byChain?.get(version)
+    if (byVersion) {
+      const lower = poolAddress.toLowerCase()
+      const hit = byVersion.get(lower) || byVersion.get(`${chainId.toString()}:${lower}`)
+      if (hit) {return hit}
+    }
+  }
   const pool = getLocalPool(chainId, poolAddress)
-  if (!pool) return null
+  if (!pool) {return null}
   const pv = (pool.protocolVersion ?? '').toUpperCase()
   const match = (pv === 'V2' && version === 'V2') || (pv === 'V3' && version === 'V3') || (pv === 'V4' && version === 'V4')
-  if (!match) return null
+  if (!match) {return null}
   return pool
+}
+
+function normalizeLowerStringArg(value: unknown): string {
+  return (typeof value === 'string' ? value : String(value ?? '')).toLowerCase()
+}
+
+function normalizeChainIdArg(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value), 10)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 /**
@@ -2759,8 +3450,10 @@ export function createLocalDataSourceApi(options?: { preload?: boolean }): Local
         return list as unknown as TokenDataSourceGenerated[]
       }
       case 'pool': {
-        const addr = (typeof args[1] === 'string' ? args[1] : String(args[1] ?? '')).toLowerCase()
-        return asPoolDataSourceGenerated(getLocalPool(args[0] as number, addr))
+        const chainId = normalizeChainIdArg(args[0])
+        if (chainId === null) {return null}
+        const addr = normalizeLowerStringArg(args[1])
+        return asPoolDataSourceGenerated(getLocalPool(chainId, addr))
       }
       case 'pools': {
         const list = args[0] == null ? getLocalPools() : getLocalPoolsByChainId(args[0] as number | string)
@@ -2783,23 +3476,30 @@ export function createLocalDataSourceApi(options?: { preload?: boolean }): Local
         return wrapNftCollections(collections) as DataSourceRoot
       }
       case 'v2Pair': {
-        const pa2 = (typeof args[1] === 'string' ? args[1] : String(args[1] ?? '')).toLowerCase()
-        return getPoolByVersion(args[0] as number, pa2, 'V2')
+        const chainId = normalizeChainIdArg(args[0])
+        if (chainId === null) {return null}
+        const pa2 = normalizeLowerStringArg(args[1])
+        return getPoolByVersion(chainId, pa2, 'V2')
       }
       case 'v3Pool': {
-        const pa3 = (typeof args[1] === 'string' ? args[1] : String(args[1] ?? '')).toLowerCase()
-        return getPoolByVersion(args[0] as number, pa3, 'V3')
+        const chainId = normalizeChainIdArg(args[0])
+        if (chainId === null) {return null}
+        const pa3 = normalizeLowerStringArg(args[1])
+        return getPoolByVersion(chainId, pa3, 'V3')
       }
       case 'v4Pool': {
-        const pa4 = (typeof args[1] === 'string' ? args[1] : String(args[1] ?? '')).toLowerCase()
-        return getPoolByVersion(args[0] as number, pa4, 'V4')
+        const chainId = normalizeChainIdArg(args[0])
+        if (chainId === null) {return null}
+        const pa4 = normalizeLowerStringArg(args[1])
+        return getPoolByVersion(chainId, pa4, 'V4')
       }
       case 'v3PoolsForTokenPair': {
-        const chainId = args[0] as number
-        const t0 = (typeof args[1] === 'string' ? args[1] : String(args[1] ?? '')).toLowerCase()
-        const t1 = (typeof args[2] === 'string' ? args[2] : String(args[2] ?? '')).toLowerCase()
-        const pools = getLocalPoolsForTokenPair(chainId, t0, t1)
-        return pools.filter((p) => (p.protocolVersion ?? '').toUpperCase() === 'V3') as unknown as DataSourceRoot[]
+        const chainId = normalizeChainIdArg(args[0])
+        if (chainId === null) {return []}
+        const t0 = normalizeLowerStringArg(args[1])
+        const t1 = normalizeLowerStringArg(args[2])
+        const pools = getLocalPoolsForTokenPairByVersion(chainId, t0, t1, 'V3')
+        return pools as unknown as DataSourceRoot[]
       }
       case 'v2Transactions': {
         const tx = getLocalTransactionsByChainAndVersion(args[0] as Chain, 'V2')
@@ -2820,46 +3520,109 @@ export function createLocalDataSourceApi(options?: { preload?: boolean }): Local
 
   return {
     token: (chain, address?, context?) => asTokenDataSourceGenerated(getLocalToken(chain, address, context)),
-    tokens: (chainId?, context?) => {
+    tokens: (chainId?: number | string, context?: Record<string, unknown>) => {
       if (chainId == null) {
         return getLocalTokens(context) as unknown as TokenDataSourceGenerated[]
       }
-      return getLocalTokensByChainId(chainId, context) as unknown as TokenDataSourceGenerated[]
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return []
+      }
+      return getLocalTokensByChainId(normalizedChainId, context) as unknown as TokenDataSourceGenerated[]
     },
-    pool: (chainId, poolAddress) =>
-      asPoolDataSourceGenerated(getLocalPool(chainId, typeof poolAddress === 'string' ? poolAddress.toLowerCase() : poolAddress)),
-    pools: (chainId?) => {
+    pool: (chainId: number | string, poolAddress: string) => {
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return null
+      }
+      return asPoolDataSourceGenerated(getLocalPool(normalizedChainId, normalizeLowerStringArg(poolAddress)))
+    },
+    pools: (chainId?: number | string) => {
       if (chainId == null) {
         return getLocalPools() as unknown as PoolDataSourceGenerated[]
       }
-      return getLocalPoolsByChainId(chainId) as unknown as PoolDataSourceGenerated[]
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return []
+      }
+      return getLocalPoolsByChainId(normalizedChainId) as unknown as PoolDataSourceGenerated[]
     },
-    portfolio: (ownerAddress, chain?) => asPortfolioDataSourceGenerated(getLocalPortfolio(ownerAddress, chain)),
-    portfolios: (ownerAddresses?, chains?) => {
-      if (ownerAddresses && ownerAddresses.length > 0) {
-        return getLocalPortfoliosByOwnerAddresses(ownerAddresses, chains) as unknown as PortfolioDataSourceGenerated[]
+    portfolio: (ownerAddress: string, chain?: Chain) => {
+      if (typeof ownerAddress !== 'string' || ownerAddress.trim() === '') {
+        return null
+      }
+      return asPortfolioDataSourceGenerated(getLocalPortfolio(ownerAddress, chain))
+    },
+    portfolios: (ownerAddresses?: string[], chains?: Chain[]) => {
+      if (ownerAddresses != null && ownerAddresses.length > 0) {
+        const normalizedOwnerAddresses = ownerAddresses.filter((addr): addr is string => typeof addr === 'string' && addr.trim() !== '')
+        const normalizedChains = chains?.filter((chain): chain is Chain => chain != null)
+        return getLocalPortfoliosByOwnerAddresses(normalizedOwnerAddresses, normalizedChains) as unknown as PortfolioDataSourceGenerated[]
       }
       return getLocalPortfolios() as unknown as PortfolioDataSourceGenerated[]
     },
-    tokenDataForMeta: (chain, address?) => getLocalTokenDataForMeta(chain, address),
-    poolDataForMeta: (chain, poolAddress) =>
-      getLocalPoolDataForMeta(chain, typeof poolAddress === 'string' ? poolAddress.toLowerCase() : poolAddress),
-    nftAssets: (chain?) => {
+    tokenDataForMeta: (chain: Chain, address?: Maybe<string>) => getLocalTokenDataForMeta(chain, address),
+    poolDataForMeta: (chain: Chain, poolAddress: string) => {
+      if (typeof poolAddress !== 'string' || poolAddress.trim() === '') {
+        return null
+      }
+      return getLocalPoolDataForMeta(chain, normalizeLowerStringArg(poolAddress))
+    },
+    nftAssets: (chain?: Chain) => {
       const nfts = chain ? getLocalNftsByChain(chain) : getLocalNfts()
       return wrapNftAssets(nfts)
     },
     nftCollections: (chain) => wrapNftCollections(getLocalNftCollections(chain)),
-    v2Pair: (chainId, poolAddress) =>
-      getPoolByVersion(chainId, typeof poolAddress === 'string' ? poolAddress.toLowerCase() : poolAddress, 'V2'),
-    v3Pool: (chainId, poolAddress) =>
-      getPoolByVersion(chainId, typeof poolAddress === 'string' ? poolAddress.toLowerCase() : poolAddress, 'V3'),
-    v4Pool: (chainId, poolAddress) =>
-      getPoolByVersion(chainId, typeof poolAddress === 'string' ? poolAddress.toLowerCase() : poolAddress, 'V4'),
-    v3PoolsForTokenPair: (chainId, token0, token1) => {
-      const t0 = (typeof token0 === 'string' ? token0 : String(token0 ?? '')).toLowerCase()
-      const t1 = (typeof token1 === 'string' ? token1 : String(token1 ?? '')).toLowerCase()
-      const pools = getLocalPoolsForTokenPair(chainId, t0, t1)
-      return pools.filter((p) => (p.protocolVersion ?? '').toUpperCase() === 'V3') as unknown as Array<NonNullable<RestDataSourceGenerated['v3PoolsForTokenPair']>>
+    v2Pair: (chainId: number | string, poolAddress: string) => {
+      if (typeof poolAddress !== 'string' || poolAddress.trim() === '') {
+        return null
+      }
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return null
+      }
+      return getPoolByVersion(normalizedChainId, normalizeLowerStringArg(poolAddress), 'V2')
+    },
+    v3Pool: (chainId: number | string, poolAddress: string) => {
+      if (typeof poolAddress !== 'string' || poolAddress.trim() === '') {
+        return null
+      }
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return null
+      }
+      return getPoolByVersion(normalizedChainId, normalizeLowerStringArg(poolAddress), 'V3')
+    },
+    v4Pool: (chainId: number | string, poolAddress: string) => {
+      if (typeof poolAddress !== 'string' || poolAddress.trim() === '') {
+        return null
+      }
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return null
+      }
+      return getPoolByVersion(normalizedChainId, normalizeLowerStringArg(poolAddress), 'V4')
+    },
+    v3PoolsForTokenPair: (chainId: number | string, token0: string, token1: string) => {
+      if (typeof token0 !== 'string' || token0.trim() === '') {
+        return []
+      }
+      if (typeof token1 !== 'string' || token1.trim() === '') {
+        return []
+      }
+      const normalizedChainId = normalizeChainIdArg(chainId)
+      if (normalizedChainId === null) {
+        return []
+      }
+      const pools = getLocalPoolsForTokenPairByVersion(
+        normalizedChainId,
+        normalizeLowerStringArg(token0),
+        normalizeLowerStringArg(token1),
+        'V3'
+      )
+      return pools as unknown as Array<
+        NonNullable<RestDataSourceGenerated['v3PoolsForTokenPair']>
+      >
     },
     v2Transactions: (chain) =>
       getLocalTransactionsByChainAndVersion(chain, 'V2') as unknown as RestDataSourceGenerated['v2Transactions'],
@@ -2879,7 +3642,7 @@ let _localDataSourceApi: LocalDataSourceApi | null = null
 
 /**
  * 获取本地数据源 API 实例。首次调用时执行 bootstrap，后续返回缓存实例。
- * 供 tokenWeb、poolWeb、cacheWarmup、resolvers 等统一使用。
+ * 供 metaWebDataService、cacheWarmup、resolvers 等统一使用。
  */
 export function getLocalDataSourceApi(): LocalDataSourceApi {
   if (!_localDataSourceApi) {

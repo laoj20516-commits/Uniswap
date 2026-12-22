@@ -26,6 +26,13 @@ import { Chain } from '../types/chain.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
 import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
+import {
+  getTokenInfoFromRpcFile,
+  isPlaceholderName,
+  isPlaceholderSymbol,
+  isTrustworthyRpcName,
+  isTrustworthyRpcSymbol,
+} from './tokenMetadataFromRpc.js'
 
 const LOCAL_TOKENS_FILE = path.join(getBackendWebDir(), 'localTokens.json')
 const BACKUP_FILE = path.join(getBackendWebDir(), 'localTokens.backup.json')
@@ -107,7 +114,7 @@ async function getTokenInfoFromChain(
     // ✅ 使用 ethers v6 的 JsonRpcProvider，并显式指定 network 以避免网络检测错误
     // Use ethers v6 JsonRpcProvider with explicit network to avoid network detection errors
     const network = {
-      chainId: chainId,
+      chainId,
       name: `chain-${chainId}`, // Use chainId as name to avoid network detection issues
     }
     const provider = new ethers.JsonRpcProvider(rpcUrl, network, { staticNetwork: true })
@@ -199,7 +206,7 @@ async function getTokenInfoFromChain(
     const info = await retryWithBackoff(
       async () => {
         const result = await getTokenInfoFromRpcUrl(rpcUrl, address, 5000)
-        if (!result) throw new Error('getTokenInfoFromRpcUrl returned null')
+        if (!result) {throw new Error('getTokenInfoFromRpcUrl returned null')}
         return result
       },
       3,
@@ -208,10 +215,48 @@ async function getTokenInfoFromChain(
     ).catch(() => null)
 
     if (info) {
+      const addrLower = address.toLowerCase()
+      const fromFile = getTokenInfoFromRpcFile(chainId, addrLower)
+      let symbol = (info.symbol ?? '').toString().trim()
+      if (!symbol || isPlaceholderSymbol(symbol)) {
+        symbol =
+          fromFile && isTrustworthyRpcSymbol(fromFile.symbol)
+            ? fromFile.symbol
+            : `t${addrLower.slice(2, 8)}`.toUpperCase()
+      }
+      let name = (info.name ?? '').toString().trim()
+      if (!name || isPlaceholderName(name)) {
+        name =
+          fromFile && isTrustworthyRpcName(fromFile.name)
+            ? fromFile.name
+            : `Token ${addrLower.slice(0, 8)}...`
+      }
+      let decimals = typeof info.decimals === 'number' && Number.isFinite(info.decimals) ? info.decimals : 18
+      if (
+        fromFile &&
+        typeof fromFile.decimals === 'number' &&
+        Number.isFinite(fromFile.decimals) &&
+        (isPlaceholderSymbol((info.symbol ?? '').toString()) || isPlaceholderName((info.name ?? '').toString()))
+      ) {
+        decimals = fromFile.decimals
+      }
+      return { name, symbol, decimals }
+    }
+
+    const addrLower = address.toLowerCase()
+    const fromFileOnly = getTokenInfoFromRpcFile(chainId, addrLower)
+    if (
+      fromFileOnly &&
+      (isTrustworthyRpcSymbol(fromFileOnly.symbol) || isTrustworthyRpcName(fromFileOnly.name))
+    ) {
       return {
-        name: info.name || `Token ${address.slice(0, 8)}...`,
-        symbol: info.symbol || 'TOKEN',
-        decimals: info.decimals ?? 18,
+        symbol: isTrustworthyRpcSymbol(fromFileOnly.symbol)
+          ? fromFileOnly.symbol
+          : `t${addrLower.slice(2, 8)}`.toUpperCase(),
+        name: isTrustworthyRpcName(fromFileOnly.name)
+          ? fromFileOnly.name
+          : `Token ${addrLower.slice(0, 8)}...`,
+        decimals: fromFileOnly.decimals ?? 18,
       }
     }
 
@@ -288,7 +333,7 @@ async function getTokenInfoFromCoinGecko(
     })
 
     const data = response.data
-    if (!data) return null
+    if (!data) {return null}
 
     return {
       name: data.name || '',
@@ -502,24 +547,24 @@ async function addTokenToLocalTokens() {
       console.log(`   Current: symbol="${existingToken.symbol}", name="${existingToken.name}", decimals=${existingToken.decimals}`)
 
       // Update existing token
-      if (symbolArg) existingToken.symbol = symbolArg
-      if (nameArg) existingToken.name = nameArg
-      if (decimalsArg) existingToken.decimals = parseInt(decimalsArg, 10)
+      if (symbolArg) {existingToken.symbol = symbolArg}
+      if (nameArg) {existingToken.name = nameArg}
+      if (decimalsArg) {existingToken.decimals = parseInt(decimalsArg, 10)}
 
       // Update nested fields
       if (existingToken.project) {
-        if (symbolArg) existingToken.project.id = symbolArg.toLowerCase().replace(/[^a-z0-9]/g, '')
-        if (nameArg) existingToken.project.name = nameArg
+        if (symbolArg) {existingToken.project.id = symbolArg.toLowerCase().replace(/[^a-z0-9]/g, '')}
+        if (nameArg) {existingToken.project.name = nameArg}
         if (existingToken.project.tokens && existingToken.project.tokens[0]) {
-          if (symbolArg) existingToken.project.tokens[0].symbol = symbolArg
-          if (nameArg) existingToken.project.tokens[0].name = nameArg
-          if (decimalsArg) existingToken.project.tokens[0].decimals = parseInt(decimalsArg, 10)
+          if (symbolArg) {existingToken.project.tokens[0].symbol = symbolArg}
+          if (nameArg) {existingToken.project.tokens[0].name = nameArg}
+          if (decimalsArg) {existingToken.project.tokens[0].decimals = parseInt(decimalsArg, 10)}
         }
       }
       if (existingToken.market && existingToken.market.token) {
-        if (symbolArg) existingToken.market.token.symbol = symbolArg
-        if (nameArg) existingToken.market.token.name = nameArg
-        if (decimalsArg) existingToken.market.token.decimals = parseInt(decimalsArg, 10)
+        if (symbolArg) {existingToken.market.token.symbol = symbolArg}
+        if (nameArg) {existingToken.market.token.name = nameArg}
+        if (decimalsArg) {existingToken.market.token.decimals = parseInt(decimalsArg, 10)}
       }
 
       console.log(`   Updated: symbol="${existingToken.symbol}", name="${existingToken.name}", decimals=${existingToken.decimals}`)
@@ -562,12 +607,24 @@ async function addTokenToLocalTokens() {
     console.log(`   Address: ${lowerAddress}`)
 
     if (!symbol) {
-      console.warn('⚠️  No symbol provided. Using default: TOKEN')
-      symbol = 'TOKEN'
+      const fromFile = getTokenInfoFromRpcFile(chainId, lowerAddress)
+      if (fromFile && isTrustworthyRpcSymbol(fromFile.symbol)) {
+        symbol = fromFile.symbol
+        console.log(`   Symbol from tokenInfoFromRpc.json: ${symbol}`)
+      } else {
+        symbol = `t${lowerAddress.slice(2, 8)}`.toUpperCase()
+        console.warn(`⚠️  No symbol provided. Using derived symbol: ${symbol}`)
+      }
     }
     if (!name) {
-      console.warn('⚠️  No name provided. Using default: Unknown Token')
-      name = 'Unknown Token'
+      const fromFile = getTokenInfoFromRpcFile(chainId, lowerAddress)
+      if (fromFile && isTrustworthyRpcName(fromFile.name)) {
+        name = fromFile.name
+        console.log(`   Name from tokenInfoFromRpc.json: ${name}`)
+      } else {
+        console.warn('⚠️  No name provided. Using default: Unknown Token')
+        name = 'Unknown Token'
+      }
     }
     if (!decimalsArg) {
       console.warn('⚠️  No decimals provided. Using default: 18')
@@ -600,9 +657,18 @@ async function addTokenToLocalTokens() {
       } else {
         // Use provided values or defaults
         if (!symbol) {
-          console.warn('⚠️  Could not fetch token info. Using defaults.')
-          symbol = 'TOKEN'
-          name = name || 'Unknown Token'
+          console.warn('⚠️  Could not fetch token info. Trying tokenInfoFromRpc.json / derived symbol.')
+          const fromFile = getTokenInfoFromRpcFile(chainId, lowerAddress)
+          if (fromFile && isTrustworthyRpcSymbol(fromFile.symbol)) {
+            symbol = fromFile.symbol
+            if (!name && isTrustworthyRpcName(fromFile.name)) {
+              name = fromFile.name
+            }
+            decimals = fromFile.decimals ?? decimals
+          } else {
+            symbol = `t${lowerAddress.slice(2, 8)}`.toUpperCase()
+            name = name || 'Unknown Token'
+          }
         }
       }
     }

@@ -3,18 +3,23 @@ import { createSearchParams, useNavigate } from 'react-router-dom'
 import { navigateToInterfaceFiatOnRamp } from 'src/app/features/for/utils'
 import { AppRoutes, HomeQueryParams, HomeTabs } from 'src/app/navigation/constants'
 import { navigate } from 'src/app/navigation/state'
-import { SidebarLocationState, focusOrCreateTokensExploreTab } from 'src/app/navigation/utils'
+import {
+  SidebarLocationState,
+  focusOrCreatePoolsExploreTab,
+  focusOrCreateTokensExploreTab,
+} from 'src/app/navigation/utils'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { CopyNotificationType } from 'uniswap/src/features/notifications/types'
 import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ShareableEntity } from 'uniswap/src/types/sharing'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useCopyToClipboard } from 'wallet/src/components/copy/useCopyToClipboard'
 import {
   NavigateToFiatOnRampArgs,
   NavigateToNftItemArgs,
+  NavigateToPoolDetailsArgs,
   NavigateToSendFlowArgs,
   NavigateToSwapFlowArgs,
   ShareNftArgs,
@@ -36,6 +41,7 @@ export function SideBarNavigationProvider({ children }: PropsWithChildren): JSX.
   const navigateToSend = useNavigateToSend()
   const navigateToSwapFlow = useNavigateToSwapFlow()
   const navigateToTokenDetails = useNavigateToTokenDetails()
+  const navigateToPoolDetails = useNavigateToPoolDetails()
   const navigateToNftCollection = useCallback(() => {
     // no-op until we have proper NFT collection
   }, [])
@@ -55,6 +61,7 @@ export function SideBarNavigationProvider({ children }: PropsWithChildren): JSX.
       navigateToFiatOnRamp={navigateToFiatOnRamp}
       navigateToNftCollection={navigateToNftCollection}
       navigateToNftDetails={navigateToNftDetails}
+      navigateToPoolDetails={navigateToPoolDetails}
       navigateToReceive={navigateToReceive}
       navigateToSend={navigateToSend}
       navigateToSwapFlow={navigateToSwapFlow}
@@ -91,7 +98,7 @@ function useHandleShareToken(): (args: ShareTokenArgs) => void {
       const url = getTokenUrl(currencyId)
 
       if (!url) {
-        logger.error(new Error('Failed to get token URL'), {
+        getLogger().error(new Error('Failed to get token URL'), {
           tags: { file: 'SideBarNavigationProvider.tsx', function: 'useHandleShareToken' },
           extra: { currencyId },
         })
@@ -172,6 +179,12 @@ function useNavigateToSwapFlow(): (args: NavigateToSwapFlowArgs) => void {
 function useNavigateToTokenDetails(): (currencyId: string) => void {
   return useCallback(async (currencyId: string): Promise<void> => {
     await focusOrCreateTokensExploreTab({ currencyId })
+  }, [])
+}
+
+function useNavigateToPoolDetails(): (args: NavigateToPoolDetailsArgs) => void {
+  return useCallback(({ chainId, poolId }: NavigateToPoolDetailsArgs): void => {
+    void focusOrCreatePoolsExploreTab({ chainId, poolId })
   }, [])
 }
 

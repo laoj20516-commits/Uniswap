@@ -13,7 +13,12 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { EthMethod, EthSignMethod, WalletConnectEthMethod } from 'uniswap/src/features/dappRequests/types'
 import { generateBatchId } from 'wallet/src/features/batchedTransactions/utils'
-import { GetCallsStatusParams, SendCallsParams } from 'wallet/src/features/dappRequests/types'
+import {
+  GetCallsStatusParams,
+  GetCallsStatusParamsSchema,
+  SendCallsParamsSchema,
+  SendCallsParamsWire,
+} from 'wallet/src/features/dappRequests/types'
 /**
  * Construct WalletConnect 2.0 session namespaces to complete a new pairing. Used when approving a new pairing request.
  * Assumes each namespace has been validated and is supported by the app with `validateProposalNamespaces()`.
@@ -73,7 +78,7 @@ export const getAccountAddressFromEIP155String = (account: string): Address | nu
   if (!address) {
     return null
   }
-  return address
+  return address as Address
 }
 
 /**
@@ -199,7 +204,7 @@ export const parseGetCapabilitiesRequest = (
   topic: string,
   internalId: number,
   dapp: SignClientTypes.Metadata,
-  requestParams: [string, string[]?],
+  requestParams: [Address, string[]?],
 ): WalletGetCapabilitiesRequest => {
   const [address, chainIds] = requestParams
   const parsedChainIds = chainIds
@@ -218,19 +223,21 @@ export const parseSendCallsRequest = (
   internalId: number,
   chainId: number,
   dapp: SignClientTypes.Metadata,
-  requestParams: [SendCallsParams],
+  requestParams: [SendCallsParamsWire],
   account: Address,
 ): WalletSendCallsRequest => {
-  const sendCallsParam = requestParams[0]
-  const requestId = sendCallsParam.id || generateBatchId()
+  const parsed = SendCallsParamsSchema.parse(requestParams[0])
+  const requestId = parsed.id || generateBatchId()
+  const fromAddress = (parsed.from as Address | undefined) ?? account
   return {
-    ...createBaseRequest(EthMethod.WalletSendCalls, topic, internalId, sendCallsParam.from ?? account, dapp),
+    ...createBaseRequest(EthMethod.WalletSendCalls, topic, internalId, fromAddress, dapp),
     chainId,
-    calls: sendCallsParam.calls,
-    capabilities: sendCallsParam.capabilities || {},
-    account: sendCallsParam.from ?? account,
+    calls: parsed.calls,
+    capabilities: parsed.capabilities || {},
+    account: fromAddress,
     id: requestId,
-    version: sendCallsParam.version,
+    version: parsed.version,
+    atomicRequired: parsed.atomicRequired,
   }
 }
 
@@ -242,7 +249,7 @@ export const parseGetCallsStatusRequest = (
   requestParams: [GetCallsStatusParams],
   account: Address,
 ): WalletGetCallsStatusRequest => {
-  const requestId = requestParams[0]
+  const requestId = GetCallsStatusParamsSchema.parse(requestParams[0])
   return {
     ...createBaseRequest(EthMethod.WalletGetCallsStatus, topic, internalId, account, dapp),
     chainId,
@@ -276,15 +283,15 @@ export function decodeMessage(value: string): string {
 function getAddressAndMessageToSign(
   ethMethod: EthSignMethod,
   params: WalletKitTypes.SessionRequest['params']['request']['params'],
-): { address: string; rawMessage: string; message: string | null } {
+): { address: Address; rawMessage: string; message: string | null } {
   switch (ethMethod) {
     case EthMethod.PersonalSign:
-      return { address: params[1], rawMessage: params[0], message: decodeMessage(params[0]) }
+      return { address: params[1] as Address, rawMessage: params[0], message: decodeMessage(params[0]) }
     case EthMethod.EthSign:
-      return { address: params[0], rawMessage: params[1], message: utils.toUtf8String(params[1]) }
+      return { address: params[0] as Address, rawMessage: params[1], message: utils.toUtf8String(params[1]) }
     case EthMethod.SignTypedData:
     case EthMethod.SignTypedDataV4:
-      return { address: params[0], rawMessage: params[1], message: null }
+      return { address: params[0] as Address, rawMessage: params[1], message: null }
   }
 }
 

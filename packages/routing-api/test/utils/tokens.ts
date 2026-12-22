@@ -1,5 +1,6 @@
 import DEFAULT_TOKEN_LIST from '@uniswap/default-token-list'
 import { ChainId, Token } from '@laotl5342/sdk-core'
+import type { TokenList } from '@uniswap/token-lists'
 import {
   CachingTokenListProvider,
   DAI_ARBITRUM,
@@ -47,7 +48,11 @@ import { ethers } from 'ethers'
 import NodeCache from 'node-cache'
 
 export const getTokenListProvider = (id: ChainId) => {
-  return new CachingTokenListProvider(id, DEFAULT_TOKEN_LIST, new NodeJSCache(new NodeCache()))
+  return new CachingTokenListProvider(
+    id,
+    DEFAULT_TOKEN_LIST as TokenList,
+    new NodeJSCache(new NodeCache())
+  )
 }
 
 export const getAmount = async (id: ChainId, type: string, symbolIn: string, symbolOut: string, amount: string) => {

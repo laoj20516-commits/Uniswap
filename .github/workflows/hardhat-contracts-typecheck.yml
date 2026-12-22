@@ -1,0 +1,36 @@
+name: Hardhat contracts typecheck
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: hardhat-contracts-typecheck-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hardhat-contracts-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
+      - name: Typecheck Hardhat contract packages (v3-core, v3-staker, v3-periphery)
+        run: yarn g:typecheck:hardhat-contracts

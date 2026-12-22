@@ -1,51 +1,38 @@
 /* eslint-disable react/forbid-elements */
 import { ImageResponse } from '@vercel/og'
 
-import { getWatermarkUrl } from '../../../constants'
+import { WATERMARK_URL } from '../../../constants'
 import getFont from '../../../utils/getFont'
-import { ensurePngImageUrl } from '../../../utils/ensurePngImageUrl'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRGBColor } from '../../../utils/getRGBColor'
-import {
-  getBackendMetaApiOrigin,
-  getDataFromBackend,
-} from '../../../utils/getDataFromBackend'
 import { getRequest } from '../../../utils/getRequest'
 import getToken from '../../../utils/getToken'
 
-export const onRequest: PagesFunction = async ({ params, request, env }) => {
+export const onRequest: PagesFunction = async ({ params, request }) => {
   try {
     const origin = new URL(request.url).origin
-    const watermarkUrl = getWatermarkUrl(origin)
     const { index } = params
     const networkName = String(index[0])
     const tokenAddress = String(index[1])
 
     const cacheUrl = origin + '/tokens/' + networkName + '/' + tokenAddress
-    const backendOrigin = getBackendMetaApiOrigin(env as Record<string, unknown>)
-    const getData = backendOrigin
-      ? () => getDataFromBackend(request.url, backendOrigin)
-      : () => getToken(networkName, tokenAddress, cacheUrl, env)
     const data = await getRequest(
       cacheUrl,
-      getData,
-      (data): data is NonNullable<Awaited<ReturnType<typeof getToken>>> =>
-        Boolean(data.tokenData?.symbol && data.name),
+      () => getToken(networkName, tokenAddress, cacheUrl),
+      (data): data is NonNullable<Awaited<ReturnType<typeof getToken>>> => Boolean(data.tokenData?.symbol && data.name),
     )
 
     if (!data) {
       return new Response('Token not found.', { status: 404 })
     }
 
-    const [fontData, palette] = await Promise.all([
-      getFont(origin),
-      getRGBColor(data.ogImage, true),
-    ])
+    const [fontData, palette] = await Promise.all([getFont(origin), getRGBColor(data.ogImage, true)])
 
     const networkLogo = getNetworkLogoUrl(networkName.toUpperCase(), origin)
 
-    // Convert WebP to PNG via proxy for Satori compatibility (ensurePngImageUrl)
-    const ogImage = ensurePngImageUrl(data.ogImage)
+    // ImageResponse cannot handle webp images: https://github.com/vercel/satori/issues/273#issuecomment-1296323042
+    // TODO: remove this check logic once @vercel/og supports webp, which appears to be in-progress https://github.com/vercel/satori/pull/622
+    const ogImage = data.ogImage?.includes('.webp') ? undefined : data.ogImage
 
     return new ImageResponse(
       (
@@ -160,7 +147,7 @@ export const onRequest: PagesFunction = async ({ params, request, env }) => {
                 >
                   {data.tokenData?.symbol}
                 </div>
-                <img src={watermarkUrl} alt="Uniswap" height="72px" width="324px" />
+                <img src={WATERMARK_URL} alt="Uniswap" height="72px" width="324px" />
               </div>
             </div>
           </div>

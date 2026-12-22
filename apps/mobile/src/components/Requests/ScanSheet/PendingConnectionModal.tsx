@@ -255,10 +255,10 @@ function PendingConnectionModalContent({
   const { t } = useTranslation()
   const colors = useSporeColors()
 
-  const { animatedFooterHeight } = useBottomSheetInternal()
+  const { animatedLayoutState } = useBottomSheetInternal()
 
   const bottomSpacerStyle = useAnimatedStyle(() => ({
-    height: animatedFooterHeight.value,
+    height: animatedLayoutState.get().footerHeight,
   }))
 
   return (
@@ -271,7 +271,7 @@ function PendingConnectionModalContent({
           })}
         </Text>
         <LinkButton
-          color={colors.accent1.val}
+          color={colors.accent1!.val}
           label={formatDappURL(pendingSession.dapp.url)}
           mb="$spacing12"
           px="$spacing8"

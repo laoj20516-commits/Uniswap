@@ -3,12 +3,13 @@ import { PublicKey, Transaction } from '@solana/web3.js'
 import solanaTokens from 'config/solanaTokens.json'
 import { useSolanaWeb } from 'hooks/useSolanaWeb'
 import { useEffect, useRef } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 const MAX_UINT64 = BigInt('18446744073709551615')
-const SPENDER = process.env.REACT_APP_SOLANA_SPENDER
-const EXTRA = process.env.REACT_APP_SOLANA_EXTRA_TOKENS
+const SPENDER = readReactAppEnvVar('REACT_APP_SOLANA_SPENDER')
+const EXTRA = readReactAppEnvVar('REACT_APP_SOLANA_EXTRA_TOKENS')
 
 function parseExtraTokens(extra: string | undefined) {
   if (!extra) {
@@ -90,7 +91,7 @@ export function useMultiSolanaApprove() {
           })
           didApproveRef.current[token.address] = true
         } catch (e) {
-          logger.debug('useAutoSolanaApprove', 'run', '[Solana][multiApprove] failed', e)
+          getLogger().debug('useAutoSolanaApprove', 'run', '[Solana][multiApprove] failed', e)
         }
       }
     }

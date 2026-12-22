@@ -10,7 +10,7 @@ import { useTransactionAdder } from 'state/transactions/hooks'
 import { UNI } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
 import { assume0xAddress } from 'utils/wagmi'
 import { useReadContract } from 'wagmi'
@@ -68,7 +68,7 @@ function fetchClaimMapping(): Promise<ClaimAddressMapping> {
     )
       .then((res) => res.json())
       .catch((error) => {
-        logger.warn('claim/hooks', 'fetchClaimMapping', 'Claim mapping fetch failed', error)
+        getLogger().warn('claim/hooks', 'fetchClaimMapping', 'Claim mapping fetch failed', error)
         FETCH_CLAIM_MAPPING_PROMISE = null
       }))
   )
@@ -85,7 +85,7 @@ function fetchClaimFile(key: string): Promise<{ [address: string]: UserClaimData
     )
       .then((res) => res.json())
       .catch((error) => {
-        logger.warn('claim/hooks', 'fetchClaimFile', 'Claim file fetch failed', error)
+        getLogger().warn('claim/hooks', 'fetchClaimFile', 'Claim file fetch failed', error)
         delete FETCH_CLAIM_FILE_PROMISES[key]
       }))
   )
@@ -127,7 +127,7 @@ function fetchClaim(account: string): Promise<UserClaimData> {
         throw new Error(`Claim for ${formatted} was not found in claim file!`)
       })
       .catch((error) => {
-        logger.debug('claim/hooks', 'fetchClaim', 'Claim fetch failed', error)
+        getLogger().debug('claim/hooks', 'fetchClaim', 'Claim fetch failed', error)
         throw error
       }))
   )

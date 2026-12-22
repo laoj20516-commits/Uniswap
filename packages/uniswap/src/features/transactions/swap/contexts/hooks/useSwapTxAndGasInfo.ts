@@ -13,7 +13,7 @@ import {
 } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/utils'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import { SwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
-import { isWrapAction } from 'uniswap/src/features/transactions/swap/utils/wrap'
+import { isWrapTrade } from 'uniswap/src/features/transactions/swap/types/wrapTrade'
 import { CurrencyField } from 'uniswap/src/types/currency'
 
 export function useSwapTxAndGasInfo({
@@ -47,7 +47,9 @@ export function useSwapTxAndGasInfo({
     tokenApprovalInfo,
   })
 
-  const permitTxInfo = usePermitTxInfo({ quote: trade?.quote })
+  const permitTxInfo = usePermitTxInfo({
+    quote: trade && !isWrapTrade(trade) ? trade.quote : undefined,
+  })
 
   return useMemo(() => {
     switch (trade?.routing) {
@@ -59,11 +61,14 @@ export function useSwapTxAndGasInfo({
         return getBridgeSwapTxAndGasInfo({ trade, swapTxInfo, approvalTxInfo })
       case Routing.CLASSIC:
         return getClassicSwapTxAndGasInfo({ trade, swapTxInfo, approvalTxInfo, permitTxInfo })
-      default:
-        if (isWrapAction(wrapType)) {
-          return getWrapTxAndGasInfo({ swapTxInfo })
+      case Routing.WRAP:
+      case Routing.UNWRAP:
+        if (trade && isWrapTrade(trade)) {
+          return getWrapTxAndGasInfo({ swapTxInfo, trade })
         }
         return getFallbackSwapTxAndGasInfo({ swapTxInfo, approvalTxInfo })
+      default:
+        return getFallbackSwapTxAndGasInfo({ swapTxInfo, approvalTxInfo })
     }
-  }, [approvalTxInfo, permitTxInfo, swapTxInfo, trade, wrapType])
+  }, [approvalTxInfo, permitTxInfo, swapTxInfo, trade])
 }

@@ -13,14 +13,15 @@
  * - Transaction history (transactions)
  */
 
-import { createChainApolloClient, getChainApolloClientOptionsFromContext } from '../client.js'
+import { createChainApolloClient } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import { getChainId } from '../client.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { AddressValidator } from '../utils/validation.js'
-import { CACHE_TTL } from '../utils/CacheTTL.js'
+import { CACHE_TTL, getTTLByKeySync } from '../utils/CacheTTL.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { safeParseFloat, safeParseFloatWithDefault } from '../utils/cleanup.js'
+import { safeParseFloat } from '../utils/cleanup.js'
 import {
   GET_V2_PAIR_QUERY,
   GET_V2_PAIR_DAY_DATA_QUERY,
@@ -37,9 +38,19 @@ import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { LocalTokenDataSource } from '../../types/dataSource.types.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../utils/validation.js'
 import type { GraphQLContext } from '../server.js'
-import { PoolTransactionSortableField as PoolTransactionSortableFieldEnum } from '../../types/graphql.js'
+import {
+  PoolTransactionSortableField as PoolTransactionSortableFieldEnum,
+  type PoolTransactionSortableField,
+} from '../../types/graphql.js'
 import { filterSortAndTake } from '../utils/poolTransactionCursor.js'
-import type { QueryV2PairArgs } from '../../types/graphql.queries.js'
+import { resolveV2PairDayHumanPricesFromSubgraphRow } from '@laotl5342/subgraph-math'
+import { BACKEND_MIN_USABLE_SUBGRAPH_POOL_PRICE } from '../constants/minUsableSubgraphPoolPrice.js'
+/**
+ * TTL for V2Pair 字段级键（与 CacheTTL.getTTLByKeySync 中 v2Pair* 前缀一致）
+ */
+function ttlV2PairFieldCache(cacheKey: string): number {
+  return getTTLByKeySync(cacheKey) ?? CACHE_TTL.V2_PAIR_FIELD
+}
 
 /**
  * Type definitions for V2Pair resolver
@@ -112,7 +123,7 @@ export function durationToDays(duration: HistoryDuration): number {
  * @returns Pair ID string
  */
 export function resolveV2PairId(parent: V2PairParent | undefined | null): string {
-  if (!parent) return ''
+  if (!parent) {return ''}
   const pairId = (parent as { pair?: { id?: string } }).pair?.id || parent.id
   if (pairId && typeof pairId === 'string') {
     return pairId
@@ -128,7 +139,7 @@ export function resolveV2PairId(parent: V2PairParent | undefined | null): string
  * @returns 42-char address if valid, otherwise best-effort string (e.g. pair.id / parent.id)
  */
 export function getAddressFromV2PairParent(parent: V2PairParent | undefined | null): string {
-  if (!parent) return ''
+  if (!parent) {return ''}
   const pair = (parent as { pair?: { id?: string; address?: string } }).pair
   const directAddress = (parent as { address?: string }).address
   const pairAddress = pair && typeof pair === 'object' && 'address' in pair ? (pair as { address?: string }).address : undefined
@@ -136,7 +147,7 @@ export function getAddressFromV2PairParent(parent: V2PairParent | undefined | nu
   const candidate = directAddress ?? pairAddress ?? pairId
   if (candidate && typeof candidate === 'string') {
     const sanitized = AddressValidator.sanitizePool(candidate, 'V2') || AddressValidator.sanitize(candidate)
-    if (sanitized) return sanitized
+    if (sanitized) {return sanitized}
     return candidate
   }
   return ''
@@ -154,8 +165,8 @@ export function getChainAndAddressFromContext(
   parent: V2PairParent | undefined | null,
   graphQLContext: GraphQLContext
 ): { chain: Chain; address: string } {
-  // ✅ 优先级 1: 从 GraphQLContext 获取
-  const contextChain = graphQLContext.cacheDataSource.chain
+  // ✅ 优先级 1: 从 GraphQLContext 获取（cacheDataSource 缺失时仅用 parent / 默认链）
+  const contextChain = graphQLContext?.cacheDataSource?.chain
   const address = getAddressFromV2PairParent(parent) || resolveV2PairId(parent) || (parent as { address?: string })?.address || ''
 
   // ✅ 优先级 2: 从 parent 获取 chain
@@ -171,26 +182,12 @@ export function getChainAndAddressFromContext(
     )
     return { chain: validatedChain, address }
   } catch (error) {
-    logger.warn('V2PairResolver: Invalid chain, defaulting to ETHEREUM', {
+    getLogger().warn('V2PairResolver: Invalid chain, defaulting to ETHEREUM', {
       chain: chainValue,
       error,
     })
     return { chain: ChainEnum.Ethereum, address }
   }
-}
-
-/**
- * Build cache key for V2Pair using QueryV2PairArgs
- * Ensures type consistency with query parameters
- *
- * @param chain - Chain enum value
- * @param address - Pair address
- * @param suffix - Optional suffix for sub-field cache keys (e.g., 'cumulativeVolume', 'liquidityChange24h')
- * @returns Cache key string
- */
-export function buildV2PairCacheKey(chain: Chain, address: string, suffix?: string): string {
-  const baseKey = CacheKeys.v2Pair({ chain, address } as QueryV2PairArgs)
-  return suffix ? `${baseKey}:${suffix}` : baseKey
 }
 
 /**
@@ -201,7 +198,7 @@ export function buildV2PairCacheKey(chain: Chain, address: string, suffix?: stri
  * @returns Pair object or parent itself
  */
 export function getPairFromParent(parent: V2PairParent | undefined | null): V2PairParent | null {
-  if (!parent) return null
+  if (!parent) {return null}
   const pair = (parent as { pair?: V2PairParent }).pair
   return pair || parent
 }
@@ -214,10 +211,10 @@ export function getPairFromParent(parent: V2PairParent | undefined | null): V2Pa
  * @returns TVL value as number, or null if not found
  */
 export function getTvlFromParent(parent: V2PairParent | undefined | null): number | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pair = getPairFromParent(parent)
-  if (!pair || typeof pair !== 'object') return null
+  if (!pair || typeof pair !== 'object') {return null}
 
   // Check direct totalValueLockedUSD field
   if ('totalValueLockedUSD' in pair && pair.totalValueLockedUSD !== undefined && pair.totalValueLockedUSD !== null) {
@@ -275,10 +272,10 @@ export function getTvlFromParent(parent: V2PairParent | undefined | null): numbe
 export function getLiquidityPercentChange24hFromParent(
   parent: V2PairParent | undefined | null
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pair = getPairFromParent(parent)
-  if (!pair || typeof pair !== 'object') return null
+  if (!pair || typeof pair !== 'object') {return null}
 
   // Check direct totalLiquidityPercentChange24h field
   if (
@@ -323,10 +320,10 @@ export function getCumulativeVolumeFromParent(
   parent: V2PairParent | undefined | null,
   duration: HistoryDuration
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pair = getPairFromParent(parent)
-  if (!pair || typeof pair !== 'object') return null
+  if (!pair || typeof pair !== 'object') {return null}
 
   // ✅ 优先级1: For Day duration, check volume24h field (from LocalPoolDataSource)
   if (duration === HistoryDurationEnum.Day) {
@@ -406,7 +403,75 @@ export function getCumulativeVolumeFromParent(
     }
   }
 
+  // ✅ For Month duration, fallback to volume30d (LocalPoolDataSource) after cumulativeVolume
+  if (duration === HistoryDurationEnum.Month) {
+    if ('volume30d' in pair && pair.volume30d !== undefined && pair.volume30d !== null) {
+      const volume = pair.volume30d
+      if (typeof volume === 'object' && volume !== null && 'value' in volume) {
+        const value = safeParseFloat((volume as { value?: number | string }).value?.toString())
+        if (value !== null && !isNaN(value) && isFinite(value) && value >= 0) {
+          return {
+            value: isNaN(value) ? 0 : value,
+            currency: CurrencyEnum.Usd,
+            __typename: GraphQLTypename.Amount,
+          }
+        }
+      } else if (typeof volume === 'number' || typeof volume === 'string') {
+        const value = safeParseFloat(volume.toString())
+        if (value !== null && !isNaN(value) && isFinite(value) && value >= 0) {
+          return {
+            value: isNaN(value) ? 0 : value,
+            currency: CurrencyEnum.Usd,
+            __typename: GraphQLTypename.Amount,
+          }
+        }
+      }
+    }
+  }
+
   return null
+}
+
+/**
+ * Sum the last N daily-ish points from local historicalVolume (fallback when subgraph fails).
+ * Mirrors subgraph logic that sums the most recent Math.ceil(durationDays) pairDayDatas.
+ */
+export function cumulativeVolumeFromLocalHistoricalVolume(
+  historicalVolume: unknown,
+  durationDays: number,
+): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
+  if (!historicalVolume || !Array.isArray(historicalVolume) || historicalVolume.length === 0) {
+    return null
+  }
+  const dayBuckets = Math.max(1, Math.ceil(durationDays))
+  const points = historicalVolume
+    .filter((p): p is { timestamp?: number | string; value?: number | string } => {
+      return p != null && typeof p === 'object'
+    })
+    .map((p) => ({
+      timestamp: (() => {
+        const t = p.timestamp
+        if (typeof t === 'number' && isFinite(t)) {return Math.floor(t)}
+        if (typeof t === 'string') {
+          const n = parseInt(t, 10)
+          return isNaN(n) ? NaN : n
+        }
+        return NaN
+      })(),
+      value: safeParseFloat(p.value !== undefined && p.value !== null ? String(p.value) : '0') ?? 0,
+    }))
+    .filter((p) => !isNaN(p.timestamp) && p.timestamp > 0)
+    .sort((a, b) => a.timestamp - b.timestamp)
+
+  if (points.length === 0) {return null}
+
+  const slice = points.slice(-Math.min(dayBuckets, points.length))
+  const total = slice.reduce((acc, p) => acc + (isNaN(p.value) ? 0 : p.value), 0)
+  return {
+    value: isNaN(total) ? 0 : total,
+    currency: CurrencyEnum.Usd,
+    __typename: GraphQLTypename.Amount,
+  }
 }
 
 export const V2PairResolvers = {
@@ -420,11 +485,11 @@ export const V2PairResolvers = {
       const pairParent = parent as V2PairParent
       // ✅ 优先级：GraphQLContext > parent > default
       // Schema: chain: Chain! (无参数，所以不从 args 获取)
-      const chainValue = graphQLContext.cacheDataSource.chain || (pairParent as { chain?: Chain })?.chain || ChainEnum.Ethereum
+      const chainValue = graphQLContext?.cacheDataSource?.chain || (pairParent as { chain?: Chain })?.chain || ChainEnum.Ethereum
       try {
         return AddressValidator.validateChain(typeof chainValue === 'string' ? chainValue : (chainValue as Chain), 'chain')
       } catch (error) {
-        logger.warn('V2PairResolver.chain: Invalid chain, defaulting to ETHEREUM', {
+        getLogger().warn('V2PairResolver.chain: Invalid chain, defaulting to ETHEREUM', {
           chain: chainValue,
           error,
         })
@@ -435,9 +500,9 @@ export const V2PairResolvers = {
     address: (parent: ResolversParentTypes['V2Pair']) => {
       const pairParent = parent as V2PairParent
       const address = getAddressFromV2PairParent(pairParent)
-      if (address) return address.startsWith('0x') ? address.toLowerCase() : address
+      if (address) {return address.startsWith('0x') ? address.toLowerCase() : address}
       const pairId = (pairParent as { pair?: { id?: string } }).pair?.id || pairParent.id
-      if (pairId && typeof pairId === 'string') return pairId.startsWith('0x') ? pairId.toLowerCase() : pairId
+      if (pairId && typeof pairId === 'string') {return pairId.startsWith('0x') ? pairId.toLowerCase() : pairId}
       return undefined
     },
 
@@ -636,10 +701,13 @@ export const V2PairResolvers = {
 
       try {
         // ✅ 使用统一的缓存键构建函数，确保类型一致性
-        const cacheKey = buildV2PairCacheKey(validatedChain, pairIdLower, 'liquidityChange24h')
+        const cacheKey = CacheKeys.v2PairTotalLiquidityPercentChange24h({
+          chain: validatedChain,
+          address: pairIdLower,
+        })
         const cached = getCached<{ value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount }>(cacheKey)
         if (cached) {
-          logger.debug('V2Pair totalLiquidityPercentChange24h cache HIT', {
+          getLogger().debug('V2Pair totalLiquidityPercentChange24h cache HIT', {
             chain: validatedChain,
             pairId: pairIdLower,
           })
@@ -649,13 +717,13 @@ export const V2PairResolvers = {
         // Try to get pre-calculated value from parent first (e.g., from local data source)
         const preCalculated = getLiquidityPercentChange24hFromParent(pairParent)
         if (preCalculated !== null) {
-          logger.debug('V2Pair totalLiquidityPercentChange24h: Using pre-calculated value from parent', {
+          getLogger().debug('V2Pair totalLiquidityPercentChange24h: Using pre-calculated value from parent', {
             chain: validatedChain,
             pairId: pairIdLower,
             value: preCalculated.value,
           })
           // Cache the pre-calculated value
-          setCached(cacheKey, preCalculated, CACHE_TTL.POOL_DATA)
+          setCached(cacheKey, preCalculated, ttlV2PairFieldCache(cacheKey))
           return preCalculated
         }
 
@@ -701,7 +769,7 @@ export const V2PairResolvers = {
         const dayData = dayDataResult.data?.pairDayDatas || []
         if (dayData.length < 2) {
           const result = { value: 0, currency: CurrencyEnum.Usd, __typename: GraphQLTypename.Amount }
-          setCached(cacheKey, result, CACHE_TTL.POOL_DATA)
+          setCached(cacheKey, result, ttlV2PairFieldCache(cacheKey))
           return result
         }
 
@@ -717,7 +785,7 @@ export const V2PairResolvers = {
 
         if (tvl24hAgo === 0) {
           const result = { value: 0, currency: CurrencyEnum.Usd, __typename: GraphQLTypename.Amount }
-          setCached(cacheKey, result, CACHE_TTL.POOL_DATA)
+          setCached(cacheKey, result, ttlV2PairFieldCache(cacheKey))
           return result
         }
 
@@ -729,11 +797,11 @@ export const V2PairResolvers = {
         }
 
         // Cache the result
-        setCached(cacheKey, result, CACHE_TTL.POOL_DATA)
+        setCached(cacheKey, result, ttlV2PairFieldCache(cacheKey))
 
         return result
       } catch (error) {
-        logger.error('Error calculating V2Pair totalLiquidityPercentChange24h:', {
+        getLogger().error('Error calculating V2Pair totalLiquidityPercentChange24h:', {
           error: error instanceof Error ? error.message : String(error),
           chain: validatedChain,
           pairId: pairIdLower,
@@ -766,13 +834,16 @@ export const V2PairResolvers = {
       const { chain: validatedChain, address } = getChainAndAddressFromContext(pairParent, graphQLContext)
       const pairIdLower = address.toLowerCase()
       const days = durationToDays(duration)
+      const cacheKey = CacheKeys.v2PairCumulativeVolume({
+        chain: validatedChain,
+        address: pairIdLower,
+        duration,
+      })
 
       try {
-        // ✅ 使用统一的缓存键构建函数，确保类型一致性
-        const cacheKey = buildV2PairCacheKey(validatedChain, pairIdLower, `cumulativeVolume:${duration}`)
         const cached = getCached<{ value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount }>(cacheKey)
         if (cached) {
-          logger.debug('V2Pair cumulativeVolume cache HIT', {
+          getLogger().debug('V2Pair cumulativeVolume cache HIT', {
             chain: validatedChain,
             pairId: pairIdLower,
             duration,
@@ -784,14 +855,14 @@ export const V2PairResolvers = {
         // Note: This works best for Day duration (volume24h), other durations may need subgraph query
         const preCalculated = getCumulativeVolumeFromParent(pairParent, duration)
         if (preCalculated !== null) {
-          logger.debug('V2Pair cumulativeVolume: Using pre-calculated value from parent', {
+          getLogger().debug('V2Pair cumulativeVolume: Using pre-calculated value from parent', {
             chain: validatedChain,
             pairId: pairIdLower,
             duration,
             value: preCalculated.value,
           })
           // Cache the pre-calculated value
-          setCached(cacheKey, preCalculated, CACHE_TTL.POOL_DATA)
+          setCached(cacheKey, preCalculated, ttlV2PairFieldCache(cacheKey))
           return preCalculated
         }
 
@@ -831,7 +902,7 @@ export const V2PairResolvers = {
         }
 
         // Cache the result
-        setCached(cacheKey, finalResult, CACHE_TTL.POOL_DATA)
+        setCached(cacheKey, finalResult, ttlV2PairFieldCache(cacheKey))
 
         return finalResult
       } catch (error) {
@@ -847,7 +918,7 @@ export const V2PairResolvers = {
                                errorMessage.includes('Failed to fetch')
 
         if (error instanceof AddressValidator.ValidationError) {
-          logger.debug('V2Pair cumulativeVolume: Validation failed, returning 0', {
+          getLogger().debug('V2Pair cumulativeVolume: Validation failed, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             pairId: pairIdLower,
@@ -855,7 +926,7 @@ export const V2PairResolvers = {
           })
         } else if (isNetworkError) {
           // Network errors are expected fallback scenarios, log as debug
-          logger.debug('V2Pair cumulativeVolume: Subgraph unavailable, returning 0', {
+          getLogger().debug('V2Pair cumulativeVolume: Subgraph unavailable, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             pairId: pairIdLower,
@@ -863,13 +934,49 @@ export const V2PairResolvers = {
           })
         } else {
           // Non-network errors are actual problems, log as warning
-          logger.warn('V2Pair cumulativeVolume: Error calculating, returning 0', {
+          getLogger().warn('V2Pair cumulativeVolume: Error calculating, returning 0', {
             error: errorMessage,
             chain: validatedChain,
             pairId: pairIdLower,
             duration,
           })
         }
+
+        // Same pattern as historicalVolume: subgraph failure → try localPools / unified pool entry
+        try {
+          const { getLocalPool } = await import('../services/localDataService.js')
+          const chainId = getChainId(validatedChain)
+          if (chainId != null) {
+            const localPool = getLocalPool(chainId, pairIdLower)
+            if (localPool) {
+              const fromFields = getCumulativeVolumeFromParent(localPool as unknown as V2PairParent, duration)
+              if (fromFields !== null) {
+                getLogger().debug('V2Pair cumulativeVolume: Using local pool fields after subgraph error', {
+                  chain: validatedChain,
+                  pairId: pairIdLower,
+                  duration,
+                  value: fromFields.value,
+                })
+                setCached(cacheKey, fromFields, ttlV2PairFieldCache(cacheKey))
+                return fromFields
+              }
+              const fromHistory = cumulativeVolumeFromLocalHistoricalVolume(localPool.historicalVolume, days)
+              if (fromHistory !== null) {
+                getLogger().debug('V2Pair cumulativeVolume: Using local historicalVolume after subgraph error', {
+                  chain: validatedChain,
+                  pairId: pairIdLower,
+                  duration,
+                  value: fromHistory.value,
+                })
+                setCached(cacheKey, fromHistory, ttlV2PairFieldCache(cacheKey))
+                return fromHistory
+              }
+            }
+          }
+        } catch {
+          // ignore local fallback errors
+        }
+
         return { value: 0, currency: CurrencyEnum.Usd, __typename: GraphQLTypename.Amount }
       }
     },
@@ -915,10 +1022,14 @@ export const V2PairResolvers = {
           .filter((item: ResolversParentTypes['TimestampedAmount']) => item.timestamp > 0 && item.value >= 0)
 
       // ✅ 优先级 1: 缓存
-      const cacheKey = buildV2PairCacheKey(validatedChain, pairIdLower, `historicalVolume:${duration}`)
+      const cacheKey = CacheKeys.v2PairHistoricalVolume({
+        chain: validatedChain,
+        address: pairIdLower,
+        duration,
+      })
       const cached = getCached<Array<ResolversParentTypes['TimestampedAmount']>>(cacheKey)
       if (cached && Array.isArray(cached) && cached.length > 0) {
-        logger.debug('V2Pair historicalVolume cache HIT', { chain: validatedChain, pairId: pairIdLower, duration })
+        getLogger().debug('V2Pair historicalVolume cache HIT', { chain: validatedChain, pairId: pairIdLower, duration })
         return cached
       }
 
@@ -930,13 +1041,13 @@ export const V2PairResolvers = {
           parentHistoricalVolume as Array<{ timestamp?: number | string; value?: number | string } | undefined | null>
         )
         if (mappedVolume.length > 0) {
-          logger.debug('V2Pair historicalVolume: Using data from parent', {
+          getLogger().debug('V2Pair historicalVolume: Using data from parent', {
             chain: validatedChain,
             pairId: pairIdLower,
             duration,
             count: mappedVolume.length,
           })
-          setCached(cacheKey, mappedVolume, CACHE_TTL.POOL_DATA)
+          setCached(cacheKey, mappedVolume, ttlV2PairFieldCache(cacheKey))
           return mappedVolume
         }
       }
@@ -974,7 +1085,7 @@ export const V2PairResolvers = {
           }
         })
         if (mapped.length > 0) {
-          setCached(cacheKey, mapped, CACHE_TTL.POOL_DATA)
+          setCached(cacheKey, mapped, ttlV2PairFieldCache(cacheKey))
         }
         return mapped
       } catch (error) {
@@ -988,19 +1099,19 @@ export const V2PairResolvers = {
               localPool.historicalVolume as Array<{ timestamp?: number | string; value?: number | string } | undefined | null>
             )
             if (mappedVolume.length > 0) {
-              logger.debug('V2Pair historicalVolume: Using local data fallback after subgraph error', {
+              getLogger().debug('V2Pair historicalVolume: Using local data fallback after subgraph error', {
                 chain: validatedChain,
                 pairId: pairIdLower,
                 count: mappedVolume.length,
               })
-              setCached(cacheKey, mappedVolume, CACHE_TTL.POOL_DATA)
+              setCached(cacheKey, mappedVolume, ttlV2PairFieldCache(cacheKey))
               return mappedVolume
             }
           }
-        } catch (localErr) {
+        } catch {
           // Ignore local fallback errors
         }
-        logger.debug('V2Pair historicalVolume: Subgraph failed, no local fallback', {
+        getLogger().debug('V2Pair historicalVolume: Subgraph failed, no local fallback', {
           error: error instanceof Error ? error.message : String(error),
           chain: validatedChain,
           pairId: pairIdLower,
@@ -1027,8 +1138,23 @@ export const V2PairResolvers = {
       const { chain: validatedChain, address } = getChainAndAddressFromContext(pairParent, graphQLContext)
       const pairIdLower = address.toLowerCase()
       const days = durationToDays(duration)
+      const priceHistoryCacheKey = CacheKeys.v2PairPriceHistory({
+        chain: validatedChain,
+        address: pairIdLower,
+        duration,
+      })
 
       try {
+        const cachedPrices = getCached<Array<ResolversParentTypes['TimestampedPoolPrice']>>(priceHistoryCacheKey)
+        if (cachedPrices && cachedPrices.length > 0) {
+          getLogger().debug('V2Pair priceHistory cache HIT', {
+            chain: validatedChain,
+            pairId: pairIdLower,
+            duration,
+          })
+          return cachedPrices
+        }
+
         const chainClient = createChainApolloClient(validatedChain, ProtocolVersionEnum.V2, getChainApolloClientOptionsFromContext(graphQLContext))
 
         const result = await chainClient.query({
@@ -1041,31 +1167,46 @@ export const V2PairResolvers = {
         })
 
         const dayData = result.data?.pairDayDatas || []
-        return dayData.reverse().map((day: { date?: number | string; token0Price?: number | string; token1Price?: number | string } | undefined | null) => {
-          const timestamp = day && typeof day === 'object' && 'date' in day && day.date !== undefined
-            ? typeof day.date === 'number'
-              ? Math.floor(day.date)
-              : parseInt(day.date.toString(), 10)
-            : 0
-          const token0Price =
-            day && typeof day === 'object' && 'token0Price' in day && day.token0Price !== undefined && day.token0Price !== null
-              ? safeParseFloatWithDefault(typeof day.token0Price === 'number' ? day.token0Price : parseFloat(day.token0Price.toString()), 0)
-              : 0
-          const token1Price =
-            day && typeof day === 'object' && 'token1Price' in day && day.token1Price !== undefined && day.token1Price !== null
-              ? safeParseFloatWithDefault(typeof day.token1Price === 'number' ? day.token1Price : parseFloat(day.token1Price.toString()), 0)
-              : 0
-          return {
-            id: `poolPrice:${pairId.toLowerCase()}:${isNaN(timestamp) ? 0 : timestamp}`,
-            timestamp: isNaN(timestamp) ? 0 : timestamp,
-            token0Price: isNaN(token0Price) ? 0 : token0Price,
-            token1Price: isNaN(token1Price) ? 0 : token1Price,
-            poolId: pairId.toLowerCase(),
-            __typename: GraphQLTypename.TimestampedPoolPrice,
-          }
-        })
+        const mappedPrices = dayData
+          .reverse()
+          .map(
+            (
+              day:
+                | {
+                    date?: number | string
+                    token0Price?: number | string
+                    token1Price?: number | string
+                    reserve0?: number | string
+                    reserve1?: number | string
+                  }
+                | undefined
+                | null,
+            ) => {
+              const timestamp =
+                day && typeof day === 'object' && 'date' in day && day.date !== undefined
+                  ? typeof day.date === 'number'
+                    ? Math.floor(day.date)
+                    : parseInt(day.date.toString(), 10)
+                  : 0
+              const { token0Price: finalToken0Price, token1Price: finalToken1Price } =
+                resolveV2PairDayHumanPricesFromSubgraphRow(day ?? {}, {
+                  minSubgraphPrice: BACKEND_MIN_USABLE_SUBGRAPH_POOL_PRICE,
+                })
+              return {
+                id: `poolPrice:${pairId.toLowerCase()}:${isNaN(timestamp) ? 0 : timestamp}`,
+                timestamp: isNaN(timestamp) ? 0 : timestamp,
+                token0Price: finalToken0Price,
+                token1Price: finalToken1Price,
+                poolId: pairId.toLowerCase(),
+                __typename: GraphQLTypename.TimestampedPoolPrice,
+              }
+            })
+        if (mappedPrices.length > 0) {
+          setCached(priceHistoryCacheKey, mappedPrices, ttlV2PairFieldCache(priceHistoryCacheKey))
+        }
+        return mappedPrices
       } catch (error) {
-        logger.error('Error fetching V2Pair priceHistory:', {
+        getLogger().error('Error fetching V2Pair priceHistory:', {
           error: error instanceof Error ? error.message : String(error),
           chain: validatedChain,
           pairId: pairIdLower,
@@ -1099,8 +1240,28 @@ export const V2PairResolvers = {
       const { chain: validatedChain, address } = getChainAndAddressFromContext(pairParent, graphQLContext)
       const pairIdLower = address.toLowerCase()
       const timestampFilter = timestampCursor ?? 9999999999
+      const txCacheKey = CacheKeys.v2PairTransactions({
+        chain: validatedChain,
+        address: pairIdLower,
+        first,
+        timestampCursor:
+          timestampCursor !== undefined && timestampCursor !== null ? timestampCursor : undefined,
+        orderBy: orderBy != null ? (orderBy as PoolTransactionSortableField) : undefined,
+        asc: asc === true ? true : undefined,
+        after: after ?? undefined,
+      })
 
       try {
+        const cachedTx = getCached<Array<ResolversParentTypes['PoolTransaction']>>(txCacheKey)
+        if (cachedTx) {
+          getLogger().debug('V2Pair transactions cache HIT', {
+            chain: validatedChain,
+            pairId: pairIdLower,
+            first,
+          })
+          return cachedTx
+        }
+
         const chainClient = createChainApolloClient(validatedChain, ProtocolVersionEnum.V2, getChainApolloClientOptionsFromContext(graphQLContext))
 
         // Fetch all transaction types in parallel using Promise.allSettled for graceful error handling
@@ -1150,7 +1311,7 @@ export const V2PairResolvers = {
         // Process swaps result
         if (swapsResult.status === 'fulfilled') {
           if (swapsResult.value.errors && swapsResult.value.errors.length > 0) {
-            logger.debug('V2Pair transactions: GraphQL errors fetching swaps', {
+            getLogger().debug('V2Pair transactions: GraphQL errors fetching swaps', {
               chain: validatedChain,
               pairId,
               errors: swapsResult.value.errors.map((e) => e.message).join('; '),
@@ -1162,7 +1323,7 @@ export const V2PairResolvers = {
           })
         } else {
           const errorMessage = swapsResult.reason instanceof Error ? swapsResult.reason.message : String(swapsResult.reason)
-          logger.debug('V2Pair transactions: Failed to fetch swaps', {
+          getLogger().debug('V2Pair transactions: Failed to fetch swaps', {
             chain: validatedChain,
             pairId,
             error: errorMessage,
@@ -1172,7 +1333,7 @@ export const V2PairResolvers = {
         // Process mints result
         if (mintsResult.status === 'fulfilled') {
           if (mintsResult.value.errors && mintsResult.value.errors.length > 0) {
-            logger.debug('V2Pair transactions: GraphQL errors fetching mints', {
+            getLogger().debug('V2Pair transactions: GraphQL errors fetching mints', {
               chain: validatedChain,
               pairId,
               errors: mintsResult.value.errors.map((e) => e.message).join('; '),
@@ -1184,7 +1345,7 @@ export const V2PairResolvers = {
           })
         } else {
           const errorMessage = mintsResult.reason instanceof Error ? mintsResult.reason.message : String(mintsResult.reason)
-          logger.debug('V2Pair transactions: Failed to fetch mints', {
+          getLogger().debug('V2Pair transactions: Failed to fetch mints', {
             chain: validatedChain,
             pairId,
             error: errorMessage,
@@ -1194,7 +1355,7 @@ export const V2PairResolvers = {
         // Process burns result
         if (burnsResult.status === 'fulfilled') {
           if (burnsResult.value.errors && burnsResult.value.errors.length > 0) {
-            logger.debug('V2Pair transactions: GraphQL errors fetching burns', {
+            getLogger().debug('V2Pair transactions: GraphQL errors fetching burns', {
               chain: validatedChain,
               pairId,
               errors: burnsResult.value.errors.map((e) => e.message).join('; '),
@@ -1206,7 +1367,7 @@ export const V2PairResolvers = {
           })
         } else {
           const errorMessage = burnsResult.reason instanceof Error ? burnsResult.reason.message : String(burnsResult.reason)
-          logger.debug('V2Pair transactions: Failed to fetch burns', {
+          getLogger().debug('V2Pair transactions: Failed to fetch burns', {
             chain: validatedChain,
             pairId,
             error: errorMessage,
@@ -1221,13 +1382,15 @@ export const V2PairResolvers = {
         const ascVal = asc ?? false
 
         if (after || (orderByVal !== PoolTransactionSortableFieldEnum.Timestamp) || ascVal) {
-          return filterSortAndTake(uniqueTransactions, orderByVal, ascVal, after ?? null, first > 0 ? first : 0)
+          const sliced = filterSortAndTake(uniqueTransactions, orderByVal, ascVal, after ?? null, first > 0 ? first : 0)
+          setCached(txCacheKey, sliced, ttlV2PairFieldCache(txCacheKey))
+          return sliced
         }
 
         const sorted = uniqueTransactions
           .filter((tx: { timestamp?: number } | undefined | null) => {
-            if (!tx) return false
-            if (!timestampCursor) return true
+            if (!tx) {return false}
+            if (!timestampCursor) {return true}
             return tx.timestamp !== undefined && tx.timestamp < timestampCursor
           })
           .sort((a: { timestamp?: number } | undefined | null, b: { timestamp?: number } | undefined | null) => {
@@ -1237,9 +1400,10 @@ export const V2PairResolvers = {
           })
           .slice(0, first > 0 ? first : 0)
 
+        setCached(txCacheKey, sorted, ttlV2PairFieldCache(txCacheKey))
         return sorted
       } catch (error) {
-        logger.error('Error fetching V2Pair transactions:', {
+        getLogger().error('Error fetching V2Pair transactions:', {
           error: error instanceof Error ? error.message : String(error),
           chain: validatedChain,
           pairId: pairIdLower,

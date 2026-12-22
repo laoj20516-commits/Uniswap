@@ -31,8 +31,15 @@ import { LiquidityModalInitialState } from 'state/application/reducer'
 import { useAppSelector } from 'state/hooks'
 import { Bound } from 'state/mint/v3/actions'
 import { PollingInterval } from 'uniswap/src/constants/misc'
+import { nativeOnChain } from 'uniswap/src/constants/tokens'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useGetPoolsByTokens } from 'uniswap/src/data/rest/getPools'
 import { useUSDCPrice } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
+import {
+  computeEffectiveNftTickFlipRatio,
+  formatLiquidityRangeBoundPriceNft,
+  parsePositionTick,
+} from 'utils/nftLiquidityRangePrice'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 function getPriceOrderingFromPositionForUI(position?: V3Position | V4Position): PriceOrdering {
@@ -255,11 +262,14 @@ export function useGetRangeDisplay({
   tickSpacing,
   tickLower,
   tickUpper,
+  chainId,
 }: {
   priceOrdering: PriceOrdering
   tickSpacing?: number
   tickLower?: string
   tickUpper?: string
+  /** Pool chain — used with pool token0/token1 for `NonfungibleTokenPositionDescriptor`-style flip. */
+  chainId?: number
   pricesInverted: boolean
 }): {
   minPrice: string
@@ -275,30 +285,88 @@ export function useGetRangeDisplay({
     invert: pricesInverted,
   })
 
-  const isTickAtLimit = useIsTickAtLimit(tickSpacing, Number(tickLower), Number(tickUpper))
+  const tickLowerNum = parsePositionTick(tickLower)
+  const tickUpperNum = parsePositionTick(tickUpper)
+  const isTickAtLimit = useIsTickAtLimit(tickSpacing, tickLowerNum, tickUpperNum)
 
-  const minPrice = formatTickPrice({
-    price: priceLower,
-    atLimit: isTickAtLimit,
-    direction: Bound.LOWER,
-    numberType: NumberType.TokenTx,
-  })
-  const maxPrice = formatTickPrice({
-    price: priceUpper,
-    atLimit: isTickAtLimit,
-    direction: Bound.UPPER,
-    numberType: NumberType.TokenTx,
-  })
-  const tokenASymbol = quote?.symbol
-  const tokenBSymbol = base?.symbol
+  /** When set, use `NFTDescriptor`-style strings (5 sig fig, MIN/MAX) with descriptor flip + `pricesInverted`. */
+  const useNftRangeStrings =
+    tickSpacing != null &&
+    tickSpacing > 0 &&
+    tickLowerNum !== undefined &&
+    tickUpperNum !== undefined &&
+    base != null &&
+    quote != null
 
-  return {
-    minPrice,
-    maxPrice,
-    tokenASymbol,
-    tokenBSymbol,
-    isFullRange: isTickAtLimit[Bound.LOWER] && isTickAtLimit[Bound.UPPER],
-  }
+  return useMemo(() => {
+    const weth9Lower =
+      chainId != null
+        ? nativeOnChain(chainId as UniverseChainId).wrapped.address.toLowerCase()
+        : undefined
+    const effectiveTickFlipRatio = computeEffectiveNftTickFlipRatio(
+      chainId,
+      priceOrdering.base,
+      priceOrdering.quote,
+      weth9Lower,
+      pricesInverted,
+    )
+
+    const minPrice = isTickAtLimit[Bound.LOWER]
+      ? 'MIN'
+      : useNftRangeStrings
+        ? formatLiquidityRangeBoundPriceNft({
+            tick: tickLowerNum,
+            tickSpacing,
+            base,
+            quote,
+            effectiveTickFlipRatio,
+          })
+        : formatTickPrice({
+            price: priceLower,
+            atLimit: isTickAtLimit,
+            direction: Bound.LOWER,
+            numberType: NumberType.TokenTx,
+          })
+    const maxPrice = isTickAtLimit[Bound.UPPER]
+      ? 'MAX'
+      : useNftRangeStrings
+        ? formatLiquidityRangeBoundPriceNft({
+            tick: tickUpperNum,
+            tickSpacing,
+            base,
+            quote,
+            effectiveTickFlipRatio,
+          })
+        : formatTickPrice({
+            price: priceUpper,
+            atLimit: isTickAtLimit,
+            direction: Bound.UPPER,
+            numberType: NumberType.TokenTx,
+          })
+
+    return {
+      minPrice,
+      maxPrice,
+      tokenASymbol: quote?.symbol,
+      tokenBSymbol: base?.symbol,
+      isFullRange: isTickAtLimit[Bound.LOWER] && isTickAtLimit[Bound.UPPER],
+    }
+  }, [
+    base,
+    chainId,
+    formatTickPrice,
+    isTickAtLimit,
+    priceLower,
+    priceOrdering.base,
+    priceOrdering.quote,
+    priceUpper,
+    pricesInverted,
+    quote,
+    tickLowerNum,
+    tickSpacing,
+    tickUpperNum,
+    useNftRangeStrings,
+  ])
 }
 
 export function usePositionCurrentPrice(positionInfo?: PositionInfo) {

@@ -150,12 +150,10 @@ export default function StatsSection(props: StatsSectionProps) {
         <ThemedText.BodySecondary pt="12px">
           <Trans
             i18nKey="tdp.stats.unsupportedChainDescription"
-            values={{
-              chain: label,
+            values={{ chain: label }}
+            components={{
               infoLink: (
-                <ExternalLink color="currentColor" href={`${infoLink}tokens/${address}`}>
-                  info.uniswap.org
-                </ExternalLink>
+                <ExternalLink color="currentColor" href={`${infoLink}tokens/${address}`} />
               ),
             }}
           />

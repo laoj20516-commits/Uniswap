@@ -27,7 +27,7 @@ export function isInMemoryCacheValid(
   entry: { timestamp: number } | null | undefined,
   ttlMs: number
 ): boolean {
-  if (!entry || ttlMs <= 0) return false
+  if (!entry || ttlMs <= 0) {return false}
   const now = getCurrentTimestamp()
   return now - entry.timestamp < ttlMs
 }

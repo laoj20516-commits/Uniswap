@@ -23,6 +23,7 @@ import { migration25 } from 'state/migrations/25'
 import { migration26 } from 'state/migrations/26'
 import { migration27 } from 'state/migrations/27'
 import { migration28 } from 'state/migrations/28'
+import { migration29 } from 'state/migrations/29'
 import { migration3 } from 'state/migrations/3'
 import { migration4 } from 'state/migrations/4'
 import { migration5 } from 'state/migrations/5'
@@ -38,6 +39,10 @@ import { legacyLocalStorageMigration } from 'state/migrations/legacy'
  *
  * Migration functions should not assume that any value exists in the persisted data previously,
  * because a user may be visiting the site for the first time or have cleared their data.
+ *
+ * Notable:
+ * - **28** — Drop `lists` from persist (WEB-3839).
+ * - **29** — Slim `searchHistory.results` to WEB-6283 minimal identifiers (matches `addToSearchHistory`).
  */
 
 // The target version number is the key
@@ -71,9 +76,10 @@ export const migrations: MigrationManifest = {
   26: migration26,
   27: migration27,
   28: migration28,
+  29: migration29,
 } as const
 
-export const PERSIST_VERSION = 28
+export const PERSIST_VERSION = 29
 
 export const INDEXED_DB_REDUX_TABLE_NAME = 'redux'
 

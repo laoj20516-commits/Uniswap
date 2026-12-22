@@ -1,15 +1,14 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "daemon": false,
+  "remoteCache": {
+    "enabled": true
+  },
   "tasks": {
     "prepare": {
       "inputs": [
         "package.json"
       ]
-    },
-    "uniswap-v4-subgraph#prepare": {
-      "inputs": ["package.json"],
-      "outputs": [],
-      "cache": false
     },
     "@uniswap/interface#prepare": {
       "inputs": [
@@ -33,6 +32,28 @@
         "^prepare"
       ]
     },
+    "uniswap#test:smoke": {
+      "dependsOn": [
+        "^prepare",
+        "prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "jest.config.js",
+        "jest-setup.js",
+        "jest-setup-after-env.js",
+        "jest-setup-wagmi-mock.cjs",
+        "src/data/tradingApi/__generated__/initOpenAPI.ts",
+        "src/data/tradingApi/__generated__/initOpenAPI.smoke.test.ts",
+        "src/data/tradingApi/__generated__/core/OpenAPI.ts",
+        "../../config/jest-presets/jest/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS"
+      ]
+    },
     "uniswap#tradingapi:generate:openapi": {
       "inputs": [
         "src/data/tradingApi/api.json"
@@ -43,7 +64,8 @@
     },
     "uniswap#tradingapi:add-local-types": {
       "inputs": [
-        "src/data/tradingApi/modifyTradingApiTypes.mts",
+        "scripts/run-add-local-types.cjs",
+        "src/data/tradingApi/modifyTradingApiTypes.logic.ts",
         "src/data/tradingApi/__generated__/models/*.ts"
       ],
       "outputs": [
@@ -68,6 +90,9 @@
       ]
     },
     "@uniswap/interface#ajv": {
+      "dependsOn": [
+        "@laotl5342/token-lists#build"
+      ],
       "inputs": [
         "scripts/compile-ajv-validators.js",
         "package.json"
@@ -125,6 +150,24 @@
       "outputs": ["docker/graph-node-config.toml"],
       "cache": false
     },
+    "@laotl5342/permit2#sync:forge-std": {
+      "inputs": [
+        "scripts/sync-forge-std.mjs",
+        "scripts/normalize-vendored-line-endings.mjs",
+        "packages/permit2/foundry.toml"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/permit2#sync:solmate": {
+      "inputs": [
+        "scripts/sync-solmate.mjs",
+        "scripts/normalize-vendored-line-endings.mjs",
+        "packages/permit2/foundry.toml"
+      ],
+      "outputs": [],
+      "cache": false
+    },
     "typecheck": {
       "inputs": [
         "src/**.ts",
@@ -165,10 +208,99 @@
         "^prepare"
       ]
     },
+    "test:coverage:ci": {
+      "dependsOn": [
+        "^prepare"
+      ]
+    },
+    "@laotl5342/uniswapx-sdk#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsup.config.ts",
+        "abis/**/*.json",
+        "scripts/generate-abis-from-json.mjs",
+        "src/**/*.ts",
+        "patch-common.js",
+        "patch-contracts-js-extensions.js"
+      ],
+      "outputs": [
+        "dist/**",
+        "src/contracts/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/permit2-sdk#build",
+        "^build"
+      ]
+    },
+    "@laotl5342/permit2-sdk#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsup.config.ts",
+        "tsconfig.json",
+        "tsconfig.base.json",
+        "scripts/generate-permit2-abi.mjs",
+        "src/**/*.ts",
+        "src/**/*.json"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": []
+    },
+    "@uniswap/permit2-sdk#build": {
+      "dependsOn": [
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsup.config.ts",
+        "tsconfig.json",
+        "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "@laotl5342/uniswapx-sdk#check:integration-artifact-parity": {
+      "dependsOn": [
+        "@laotl5342/uniswapx-sdk#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "scripts/run-integration-artifact-parity.mjs",
+        "scripts/**/*.ts",
+        "abis/**/*.json",
+        "abis/**/*.ts",
+        "src/contracts/factories/**/*.ts"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/uniswapx-sdk#test": {
+      "dependsOn": [
+        "^prepare",
+        "@laotl5342/uniswapx-sdk#check:integration-artifact-parity"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "jest.config.cjs",
+        "src/**/*.ts",
+        "integration/**"
+      ],
+      "outputs": [],
+      "env": ["CI", "NODE_OPTIONS"]
+    },
     "@laotl5342/router-sdk#test": {
       "dependsOn": [
         "^build",
-        "@laotl5342/router-sdk#build"
+        "@laotl5342/router-sdk#build",
+        "@laotl5342/v3-sdk#test:types"
       ]
     },
     "@laotl5342/sdk-core#test": {
@@ -230,6 +362,14 @@
         "prepare"
       ]
     },
+    "@uniswap/interface#start": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "prepare",
+        "@uniswap/permit2-sdk#build"
+      ]
+    },
     "watch": {
       "cache": false,
       "persistent": true,
@@ -265,6 +405,7 @@
     "@laotl5342/universal-router#compile": {
       "inputs": [
         "contracts/**",
+        "lib/forge-std/**",
         "hardhat.config.cjs",
         "remappings.txt",
         "scripts/sync-erc20-abi.cjs",
@@ -286,6 +427,7 @@
         "package.json",
         "src/**/*.ts",
         "contracts/**",
+        "lib/forge-std/**",
         "hardhat.config.cjs",
         "remappings.txt",
         "scripts/sync-erc20-abi.cjs",
@@ -299,6 +441,138 @@
         "test/artifacts-stub/ERC20.ts"
       ],
       "dependsOn": ["^build"]
+    },
+    "@laotl5342/v2-core#full-compile": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        ".waffle.json",
+        "contracts/**/*.sol",
+        "scripts/full-compile-build.mjs"
+      ],
+      "outputs": [
+        "build/**",
+        "abis/IUniswapV2Pair.json"
+      ],
+      "dependsOn": []
+    },
+    "@laotl5342/v2-core#compile": {
+      "dependsOn": [],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "contracts/**/*.sol",
+        "scripts/sync-artifacts-to-build.mjs"
+      ],
+      "outputs": [
+        "artifacts/**",
+        "build/**",
+        "abis/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v2-core#generate-types": {
+      "dependsOn": [
+        "@laotl5342/v2-core#compile"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "artifacts/**/*.json"
+      ],
+      "outputs": [
+        "typechain/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v2-core#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        ".waffle.json",
+        "contracts/**/*.sol",
+        "scripts/full-compile-build.mjs",
+        "tsup.config.ts",
+        "test/**/*.ts"
+      ],
+      "outputs": [
+        "build/**",
+        "abis/IUniswapV2Pair.json",
+        "dist/**"
+      ],
+      "dependsOn": []
+    },
+    "@uniswap/interface#build": {
+      "dependsOn": [
+        "@laotl5342/v2-core#build",
+        "@uniswap/permit2-sdk#build",
+        "^build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "craco.config.cjs",
+        "public/**",
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "src/**/*.js",
+        "src/**/*.jsx",
+        "src/**/*.json",
+        "tsconfig.json",
+        "../../packages/permit2-sdk/dist/**",
+        "../../packages/uniswap-permit2-sdk/dist/**"
+      ],
+      "outputs": [
+        "build/**"
+      ]
+    },
+    "@uniswap/interface#build:production": {
+      "dependsOn": [
+        "prepare",
+        "@uniswap/permit2-sdk#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "craco.config.cjs",
+        "public/**",
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "src/**/*.js",
+        "src/**/*.jsx",
+        "src/**/*.json",
+        "tsconfig.json",
+        "../../packages/permit2-sdk/dist/**",
+        "../../packages/uniswap-permit2-sdk/dist/**"
+      ],
+      "outputs": [
+        "build/**"
+      ]
+    },
+    "@uniswap/interface#test": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/permit2-sdk#build"
+      ]
+    },
+    "@uniswap/interface#typecheck": {
+      "dependsOn": [
+        "prepare",
+        "@uniswap/permit2-sdk#build",
+        "^typecheck",
+        "^build"
+      ],
+      "inputs": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "tsconfig.json",
+        "../../packages/permit2-sdk/dist/**",
+        "../../packages/uniswap-permit2-sdk/dist/**"
+      ],
+      "outputs": [
+        "../../dist/out-tsc/apps/web/**"
+      ]
     },
     "uniswap#watch": {
       "cache": false,
@@ -327,6 +601,268 @@
         "build"
       ]
     },
+    "compile": {
+      "dependsOn": [
+        "^prepare"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/v3-core#compile": {
+      "dependsOn": [],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "artifacts/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-core#generate-types": {
+      "dependsOn": [
+        "@laotl5342/v3-core#compile"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "artifacts/**/*.json"
+      ],
+      "outputs": [
+        "typechain/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-core#typecheck": {
+      "dependsOn": [
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v3-core#generate-types",
+        "prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "test/**/*.ts",
+        "typechain/**/*.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/v3-periphery#compile": {
+      "dependsOn": [
+        "@laotl5342/lib#compile",
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v2-core#compile"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "artifacts/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-periphery#generate-types": {
+      "dependsOn": [
+        "@laotl5342/v3-periphery#compile",
+        "@laotl5342/v3-core#generate-types",
+        "@laotl5342/v2-core#generate-types"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "artifacts/**/*.json"
+      ],
+      "outputs": [
+        "typechain/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/snapshot-gas-cost#build": {
+      "dependsOn": [
+        "^prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "tsup.config.ts",
+        "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/snapshot-gas-cost#prepare": {
+      "dependsOn": [],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "tsup.config.ts",
+        "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-periphery#typecheck": {
+      "dependsOn": [
+        "@laotl5342/v3-periphery#generate-types",
+        "@laotl5342/snapshot-gas-cost#build",
+        "prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "test/**/*.ts",
+        "test/**/*.json",
+        "typechain/**/*.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/v3-sdk#build": {
+      "dependsOn": [
+        "^prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "tsup.config.ts",
+        "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-sdk#test:types": {
+      "dependsOn": [
+        "@laotl5342/v3-sdk#build"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "test-d/**/*.ts",
+        "dist/index.d.ts"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/v3-sdk#test": {
+      "dependsOn": [
+        "^prepare",
+        "@laotl5342/v3-sdk#test:types"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "jest.config.cjs",
+        "src/**/*.ts",
+        "test-d/**/*.ts"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS"
+      ]
+    },
+    "@laotl5342/v3-periphery#test": {
+      "dependsOn": [
+        "@laotl5342/v3-periphery#generate-types",
+        "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/v3-sdk#test:types"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "test/**/*.ts",
+        "test/**/*.json",
+        "contracts/**/*.sol",
+        "artifacts/contracts/**/!(*.dbg).json"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/v3-staker#compile": {
+      "dependsOn": [],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "artifacts/**",
+        "typechain/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-staker#typecheck": {
+      "dependsOn": [
+        "compile",
+        "prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "hardhat.config.ts",
+        "hardhat-env.d.ts",
+        "test/**/*.ts",
+        "test/**/*.json",
+        "types/**/*.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/lib#compile": {
+      "dependsOn": [
+        "^prepare"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "scripts/compile-solc.cjs",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "build/**"
+      ]
+    },
+    "@laotl5342/lib#build": {
+      "dependsOn": [
+        "^build",
+        "@laotl5342/lib#compile"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsup.config.ts",
+        "src/**/*.ts",
+        "scripts/compile-solc.cjs",
+        "contracts/**/*.sol",
+        "build/**"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
     "build": {
       "inputs": [
         "yarn.lock",
@@ -345,6 +881,24 @@
         "^build"
       ]
     },
+    "uniswap-v2-subgraph#build": {
+      "outputs": [
+        "build/**",
+        "generated/**"
+      ]
+    },
+    "uniswap-v3-subgraph#build": {
+      "outputs": [
+        "build/**",
+        "generated/**"
+      ]
+    },
+    "uniswap-v4-subgraph#build": {
+      "outputs": [
+        "build/**",
+        "generated/**"
+      ]
+    },
     "backend#build": {
       "inputs": [
         "yarn.lock",
@@ -357,7 +911,101 @@
         "public/web/**"
       ],
       "dependsOn": [
-        "@uniswap/interface#build"
+        "@uniswap/interface#build",
+        "@laotl5342/uniswapx-sdk#build"
+      ]
+    },
+    "backend#typecheck": {
+      "dependsOn": [
+        "prepare",
+        "^typecheck",
+        "^build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "src/**/*.ts",
+        "public/**/*.json",
+        "../config/tsconfig/backend.json",
+        "../packages/uniswap/tsconfig.json",
+        "../packages/uniswap/src/**/*.ts"
+      ],
+      "outputs": []
+    },
+    "backend#lint": {
+      "dependsOn": [
+        "typecheck"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        ".eslintrc.cjs",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "scripts/**/*.ts",
+        "../config/tsconfig/backend.json",
+        "../packages/eslint-config/**/*.js"
+      ],
+      "outputs": []
+    },
+    "backend#test": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build",
+        "@laotl5342/uniswapx-sdk#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "jest.config.js",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "src/**/*.ts",
+        "../config/jest-presets/jest/backend/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS",
+        "JEST_FORCE_EXIT"
+      ],
+      "cache": false
+    },
+    "backend#test:jest": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build",
+        "@laotl5342/uniswapx-sdk#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "jest.config.js",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "src/**/*.ts",
+        "../config/jest-presets/jest/backend/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS",
+        "JEST_FORCE_EXIT"
+      ],
+      "cache": false
+    },
+    "@uniswap/trading-api-route-types#build": {
+      "dependsOn": [],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
       ]
     },
     "@uniswap/routing-api#build": {
@@ -377,6 +1025,52 @@
         "lib/types/v3/**"
       ],
       "dependsOn": [
+        "^build"
+      ]
+    },
+    "@uniswap/routing-api#test": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/routing-api#test:unit": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/routing-api#test:integ": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/routing-api#test:e2e": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/smart-order-router#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.module.json",
+        "src/**/*.ts",
+        "src/abis/**/*.json"
+      ],
+      "outputs": [
+        "build/**",
+        "src/types/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/v2-core#build",
         "^build"
       ]
     },

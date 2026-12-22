@@ -7,9 +7,11 @@ import {
   removeDappInfoToChromeLocalStorage,
 } from 'src/store/extensionMigrations'
 import { unchecksumDismissedTokenWarningKeys } from 'uniswap/src/state/uniswapMigrations'
+import { slimPersistedSearchHistoryState } from 'uniswap/src/features/search/slimPersistedSearchHistory'
 import {
   activatePendingAccounts,
   addBatchedTransactions,
+  backfillBatchedTransactionAtomic,
   addCreatedOnboardingRedesignAccountBehaviorHistory,
   addExploreAndWelcomeBehaviorHistory,
   addHapticSetting,
@@ -57,6 +59,16 @@ export const migrations = {
   22: addBatchedTransactions,
   23: migrateUnknownBackupAccountsToMaybeManualBackup,
   24: mergeOneClickSwapTransactionSettingsDefaults,
+
+  25: (state: any) => {
+    const newState = { ...state }
+    if (newState.searchHistory !== undefined) {
+      newState.searchHistory = slimPersistedSearchHistoryState(newState.searchHistory)
+    }
+    return newState
+  },
+
+  26: backfillBatchedTransactionAtomic,
 }
 
-export const EXTENSION_STATE_VERSION = 24
+export const EXTENSION_STATE_VERSION = 26

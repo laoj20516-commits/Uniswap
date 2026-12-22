@@ -422,13 +422,13 @@ router.get('/uniswap/graphql/quote', async (req, res) => {
       }
     };
 
-    res.json({
+    return res.json({
       success: true,
       data: quote
     });
   } catch (error: any) {
     console.error('Error getting Uniswap quote via GraphQL:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error.message || 'Internal server error',
       quote: {
@@ -477,7 +477,7 @@ router.get('/uniswap/graphql/token/:tokenAddress/price', async (req, res) => {
 
     const market = token.market;
 
-    res.json({
+    return res.json({
       success: true,
       data: {
         address: token.id ?? token.address,
@@ -492,7 +492,7 @@ router.get('/uniswap/graphql/token/:tokenAddress/price', async (req, res) => {
     });
   } catch (error: any) {
     console.error('Error getting token price via GraphQL:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error.message || 'Internal server error'
     });

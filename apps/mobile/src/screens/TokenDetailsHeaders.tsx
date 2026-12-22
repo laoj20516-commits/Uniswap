@@ -1,6 +1,5 @@
 import React, { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FadeIn } from 'react-native-reanimated'
 import { useTokenDetailsContext } from 'src/components/TokenDetails/TokenDetailsContext'
 import { TokenDetailsFavoriteButton } from 'src/components/TokenDetails/TokenDetailsFavoriteButton'
 import { useTokenDetailsCurrentChainBalance } from 'src/components/TokenDetails/useTokenDetailsCurrentChainBalance'
@@ -16,7 +15,6 @@ import {
   SendAction,
   ShareArrow,
 } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes, spacing } from 'ui/src/theme'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { ContextMenu, MenuOptionItem } from 'uniswap/src/components/menus/ContextMenuV2'
@@ -41,7 +39,7 @@ export const HeaderTitleElement = memo(function HeaderTitleElement(): JSX.Elemen
   const token = useTokenBasicInfoPartsFragment({ currencyId })?.data
   const project = useTokenBasicProjectPartsFragment({ currencyId })?.data.project
 
-  const logo = project?.logoUrl ?? undefined
+  const logo = project?.logo?.url ?? undefined
   const symbol = token?.symbol
   const name = token?.name
   const chain = token?.chain
@@ -100,7 +98,7 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
   })
 
   // Should be the same color as heart icon in not favorited state next to it
-  const ellipsisColor = isDarkMode ? colors.neutral2.get() : colors.neutral2.get()
+  const ellipsisColor = isDarkMode ? colors.neutral2!.get() : colors.neutral2!.get()
 
   const actionsWithIcons: MenuOptionItem[] = useMemo(() => {
     const actionTypeToIcon = getActionTypeToMobileIcon(isVisible)
@@ -110,14 +108,14 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
         ...action,
         label: action.title,
         Icon: actionTypeToIcon[action.name],
-        textColor: action.destructive ? colors.statusCritical.val : undefined,
-        iconColor: action.destructive ? colors.statusCritical.val : colors.neutral2.val ?? undefined,
+        textColor: action.destructive ? colors.statusCritical!.val : undefined,
+        iconColor: action.destructive ? colors.statusCritical!.val : colors.neutral2!.val ?? undefined,
       }
     })
-  }, [isVisible, menuActions, colors.statusCritical.val, colors.neutral2.val])
+  }, [isVisible, menuActions, colors.statusCritical!.val, colors.neutral2!.val])
 
   return (
-    <AnimatedFlex row alignItems="center" entering={FadeIn} gap="$spacing12">
+    <Flex animation="fast" animateEnter="fadeIn" row alignItems="center" gap="$spacing12">
       <ContextMenu
         menuItems={actionsWithIcons}
         triggerMode={ContextMenuTriggerMode.Primary}
@@ -139,6 +137,6 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
         </Flex>
       </ContextMenu>
       <TokenDetailsFavoriteButton currencyId={currencyId} />
-    </AnimatedFlex>
+    </Flex>
   )
 })

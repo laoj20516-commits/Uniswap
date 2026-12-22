@@ -2,10 +2,11 @@ import { DEFAULT_DEADLINE_FROM_NOW } from 'constants/misc'
 import TransactionDeadlineSettings from 'pages/MigrateV2/Settings/TransactionDeadlineSettings'
 import store from 'state'
 import { updateUserDeadline } from 'state/user/reducer'
-import { fireEvent, render, screen } from 'test-utils/render'
+import { fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
-const renderTransactionDeadlineSettings = () => {
-  render(<TransactionDeadlineSettings />)
+const renderTransactionDeadlineSettings = async () => {
+  await renderAndFlush(<TransactionDeadlineSettings />)
 }
 
 const getDeadlineInput = () => screen.queryByTestId('deadline-input') as HTMLInputElement
@@ -16,28 +17,28 @@ describe('TransactionDeadlineSettings', () => {
     beforeEach(() => {
       store.dispatch(updateUserDeadline({ userDeadline: DEFAULT_DEADLINE_FROM_NOW }))
     })
-    it('is not expanded by default', () => {
-      renderTransactionDeadlineSettings()
+    it('is not expanded by default', async () => {
+      await renderTransactionDeadlineSettings()
       expect(getDeadlineInput()).not.toBeVisible()
     })
-    it('is expanded by default when custom deadline is set', () => {
+    it('is expanded by default when custom deadline is set', async () => {
       store.dispatch(updateUserDeadline({ userDeadline: DEFAULT_DEADLINE_FROM_NOW * 2 }))
-      renderTransactionDeadlineSettings()
+      await renderTransactionDeadlineSettings()
       expect(getDeadlineInput()).not.toBeNull()
     })
-    it('does not render default deadline as a value, but a placeholder', () => {
-      renderTransactionDeadlineSettings()
+    it('does not render default deadline as a value, but a placeholder', async () => {
+      await renderTransactionDeadlineSettings()
       expect(getDeadlineInput().value).toBe('')
     })
-    it('renders custom deadline above the input', () => {
-      renderTransactionDeadlineSettings()
+    it('renders custom deadline above the input', async () => {
+      await renderTransactionDeadlineSettings()
 
       fireEvent.change(getDeadlineInput(), { target: { value: '50' } })
 
       expect(screen.queryAllByText('50m').length).toEqual(1)
     })
-    it('marks deadline as invalid if it is greater than 4320m (3 days) or 0m', () => {
-      renderTransactionDeadlineSettings()
+    it('marks deadline as invalid if it is greater than 4320m (3 days) or 0m', async () => {
+      await renderTransactionDeadlineSettings()
 
       const input = getDeadlineInput()
       fireEvent.change(input, { target: { value: '4321' } })
@@ -46,8 +47,8 @@ describe('TransactionDeadlineSettings', () => {
 
       expect(input.value).toBe('')
     })
-    it('clears errors on blur and overwrites incorrect value with the latest correct value', () => {
-      renderTransactionDeadlineSettings()
+    it('clears errors on blur and overwrites incorrect value with the latest correct value', async () => {
+      await renderTransactionDeadlineSettings()
 
       const input = getDeadlineInput()
       fireEvent.change(input, { target: { value: '5' } })
@@ -60,8 +61,8 @@ describe('TransactionDeadlineSettings', () => {
 
       expect(input.value).toBe('5')
     })
-    it('does not accept non-numerical values', () => {
-      renderTransactionDeadlineSettings()
+    it('does not accept non-numerical values', async () => {
+      await renderTransactionDeadlineSettings()
 
       const input = getDeadlineInput()
       fireEvent.change(input, { target: { value: 'c' } })

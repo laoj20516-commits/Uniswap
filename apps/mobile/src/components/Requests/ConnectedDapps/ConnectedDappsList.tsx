@@ -20,7 +20,7 @@ import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
 import { DappEllipsisDropdown } from 'wallet/src/components/settings/DappEllipsisDropdown/DappEllipsisDropdown'
@@ -77,7 +77,7 @@ export function ConnectedDappsList({ backButton, sessions, selectedAddress }: Co
           )
         }
       } catch (error) {
-        logger.error(error, { tags: { file: 'DappConnectionItem', function: 'onDisconnect' } })
+        getLogger().error(error, { tags: { file: 'DappConnectionItem', function: 'onDisconnect' } })
       }
     },
     [address, dispatch],
@@ -107,7 +107,7 @@ export function ConnectedDappsList({ backButton, sessions, selectedAddress }: Co
                     }),
                   )
                 } catch (error) {
-                  logger.error(error, { tags: { file: 'ConnectedDappsList', function: 'removeAllDappConnections' } })
+                  getLogger().error(error, { tags: { file: 'ConnectedDappsList', function: 'removeAllDappConnections' } })
                 }
 
                 dispatch(

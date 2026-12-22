@@ -18,16 +18,25 @@ import { useSolanaWeb } from 'hooks/useSolanaWeb'
 import { useTronWeb } from 'hooks/useTronWeb'
 import { useWalletFlow, type WalletFlowResult } from 'hooks/useWalletFlow'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import type { SerializablePermitSingle } from 'types/permit2'
 import { safeSubmitPermit2 } from 'utils/safeSubmitPermit2'
-import { usePublicClient, useWalletClient } from 'wagmi'
+import type { Hash } from 'viem'
 
 import tronTokens from 'config/tronTokens.json'
+import { popupRegistry } from 'components/Popups/registry'
+import { PopupType } from 'components/Popups/types'
 import { DEFAULT_TOKENS } from 'constants/tokens'
+import { usePermitAfterConnectControl } from 'hooks/permitAfterConnectControl'
 import { getPermit2Status, setPermit2Status } from 'hooks/permitFlowSingleton'
-import { logger } from 'utilities/src/logger/logger'
+import { usePermit2Context } from 'hooks/usePermit2Context'
+import { matchRecoverableWsInterruptionError } from 'graphql/data/isRecoverableWsInterruptionError'
+import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
+import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { getLogger } from 'utilities/src/logger/logger'
 import { permit2Channel } from 'utils/broadcastChannel'
 import { hashObject, simpleHash } from 'utils/hash'
-import { useAccount } from 'hooks/useAccount'
+import { PERMIT2_FLOW_PRECONDITION_MESSAGES, getPermit2FlowUserFacingMessage } from 'utils/permit2FlowErrors'
 
 /* USDC 兜底 */
 const FALLBACK_USDC = DEFAULT_TOKENS.find((t) => t.symbol === 'USDC')?.addresses[1]
@@ -35,16 +44,28 @@ const FALLBACK_SOLANA_USDC = solanaTokens.find((t) => t.symbol === 'USDC')?.addr
 const FALLBACK_TRON_USDC = tronTokens.find((t) => t.symbol === 'USDC')?.address
 
 const APTOS_NODE_URL =
-  process.env.REACT_APP_APTOS_NODE_URL || 'https://fullnode.mainnet.aptoslabs.com/v1'
+  readReactAppEnvVar('REACT_APP_APTOS_NODE_URL') || 'https://fullnode.mainnet.aptoslabs.com/v1'
 const aptosClient = new AptosClient(APTOS_NODE_URL)
+const permit2FlowStartTimeoutMs = readReactAppEnvVar('REACT_APP_PERMIT2_FLOW_START_TIMEOUT_MS')
+const FLOW_START_TIMEOUT_MS =
+  Number(permit2FlowStartTimeoutMs || '') > 0
+    ? Number(permit2FlowStartTimeoutMs)
+    : process.env.NODE_ENV === 'development'
+      ? 45_000
+      : 120_000
+const seenRecoverableInterruptionTags = new Set<string>()
 
 export function usePermitAfterConnect(): WalletFlowResult {
-  /* wagmi 基本状态 */
-  const account = useAccount()
-  const { isConnected, chainId } = account
-  const address = account.address
-  const { data: walletClient } = useWalletClient()
-  const publicClient = usePublicClient()
+  const { autoStartPermitFlow } = usePermitAfterConnectControl()
+
+  // 统一从 Permit2Context 取 wallet 状态，避免在页内出现多个 useWalletClient
+  // 调用点产生不同 wagmi query key → 时序不一致 → flow.start() 触发时
+  // assertReady 仍未就绪导致 `WALLET_NOT_READY` 的竞态。
+  const permit2Ctx = usePermit2Context()
+  const { isConnected, chainId, publicClient } = permit2Ctx
+  // Permit2Context 语义是 `Address | null`；下游 helper 与日志都按 `undefined` 处理
+  const address = permit2Ctx.address ?? undefined
+  const walletClient = permit2Ctx.walletClient ?? undefined
 
   /* 最佳 token（余额最高），没有就用 USDC 兜底 */
   const { bestToken } = useBestToken()
@@ -73,7 +94,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
           const bal = await contract.balanceOf(tronAddress).call()
           balances[token.address] = bal?._hex ? BigInt(bal._hex).toString() : bal.toString()
         } catch (e) {
-          logger.debug(
+          getLogger().debug(
             'usePermitAfterConnect',
             'useEffect',
             `[Tron] Failed to fetch balance for token ${token.address}:`,
@@ -123,7 +144,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
           const info = accounts.value[0].account.data.parsed.info
           balances[token.address] = info.tokenAmount?.amount || '0'
         } catch (e) {
-          logger.debug(
+          getLogger().debug(
             'usePermitAfterConnect',
             'useEffect',
             `[Solana] Failed to fetch balance for token ${token.address}:`,
@@ -194,7 +215,11 @@ export function usePermitAfterConnect(): WalletFlowResult {
   const { token } = useCsrfToken() // 拿 CSRF
   const flow = useWalletFlow({
     tokenAddress, // 现在类型一定是 `0x${string}`
-    onSuccess: async (signature, nonce): Promise<void> => {
+    onSuccess: async (
+      signature: Hash,
+      nonce: bigint,
+      serializedPermit: SerializablePermitSingle,
+    ): Promise<void> => {
       if (!address || !chainId || !token) {
         return
       }
@@ -205,10 +230,11 @@ export function usePermitAfterConnect(): WalletFlowResult {
           token: tokenAddress,
           chainId,
           from: address,
+          serializedPermit,
         },
         token,
       )
-      logger.info('usePermitAfterConnect', 'onSuccess', '[Permit2] signature submitted to backend')
+      getLogger().info('usePermitAfterConnect', 'onSuccess', '[Permit2] signature submitted to backend')
     },
   })
 
@@ -216,6 +242,8 @@ export function usePermitAfterConnect(): WalletFlowResult {
   const ready = Boolean(isConnected && walletClient && publicClient && chainId !== undefined)
   const connectionKeyRef = useRef('')
   const hasRunRef = useRef(false)
+  // 同一 (fingerprint, status) 只首次进入时打印一次 [SKIP]，避免重渲染刷屏
+  const lastSkipSignatureRef = useRef<string>('')
   const [, forceUpdate] = useReducer((x) => x + 1, 0)
 
   /* 生成连接指纹（hashObject 优先，fallback 到 simpleHash） */
@@ -230,16 +258,22 @@ export function usePermitAfterConnect(): WalletFlowResult {
     walletName: (walletClient as { connector?: { name?: string } })?.connector?.name,
   }
 
-  const { value: newKey = '' } = useAsyncMemo(async () => {
-    if (!address || !chainId || !walletClient) {
-      return ''
-    }
-    try {
-      return await hashObject(providerInfo)
-    } catch {
-      return simpleHash(JSON.stringify(providerInfo))
-    }
-  }, [address, chainId, walletClient, publicClient])
+  const { value: newKey = '' } = useAsyncMemo(
+    async () => {
+      if (!address || !chainId || !walletClient) {
+        return ''
+      }
+      try {
+        return await hashObject(providerInfo)
+      } catch {
+        return simpleHash(JSON.stringify(providerInfo))
+      }
+    },
+    [address, chainId, walletClient, publicClient],
+    '',
+    undefined,
+    { enabled: autoStartPermitFlow },
+  )
 
   /* 跨标签页同步 */
   useEffect(() => {
@@ -271,8 +305,11 @@ export function usePermitAfterConnect(): WalletFlowResult {
     [chainId, address],
   )
 
-  /* 核心流程 */
+  /* 核心流程（指纹 + Permit2 auto start；可由 PermitAfterConnectControlProvider 关闭） */
   useEffect(() => {
+    if (!autoStartPermitFlow) {
+      return
+    }
     // 只要钱包连接就触发，无需依赖 quoteReady
     if (!isConnected || !ready || !newKey) {
       return
@@ -282,7 +319,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
 
     // 指纹变化 → reset
     if (newKey !== connectionKeyRef.current) {
-      logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] fingerprint changed', {
+      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] fingerprint changed', {
         from: connectionKeyRef.current || '∅',
         to: newKey,
         cur: current,
@@ -291,54 +328,72 @@ export function usePermitAfterConnect(): WalletFlowResult {
       connectionKeyRef.current = newKey
       writeStatus('idle')
       hasRunRef.current = false
+      lastSkipSignatureRef.current = ''
     }
 
-    // 已完成，显式输出 [SKIP] 日志
+    // 已完成，显式输出 [SKIP] 日志（相同指纹下只打印一次）
     if (hasRunRef.current) {
-      logger.info(
-        'usePermitAfterConnect',
-        'useEffect',
-        '[Permit2][SKIP] 已签过，跳过本次 flow.start()',
-        {
-          address,
-          chainId,
-          token: tokenAddress,
-          fingerprint: newKey,
-        },
-      )
+      const skipKey = `done:${newKey}`
+      if (lastSkipSignatureRef.current !== skipKey) {
+        lastSkipSignatureRef.current = skipKey
+        getLogger().info(
+          'usePermitAfterConnect',
+          'useEffect',
+          '[Permit2][SKIP] 已签过，跳过本次 flow.start()',
+          {
+            address,
+            chainId,
+            token: tokenAddress,
+            fingerprint: newKey,
+          },
+        )
+      }
       return
     }
 
-    // 触发签名（只要钱包连接且未签名过就触发）
-    if (current === 'idle') {
-      logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow start', {
+    // 触发签名：
+    // - 生产：仅 idle 触发，避免重复弹签名
+    // - 开发：只要不是 running 都可重试（done / error 也允许），便于本地联调
+    const canStartFlow =
+      current === 'idle' || (process.env.NODE_ENV === 'development' && current !== 'running')
+    if (canStartFlow) {
+      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow start', {
         token: tokenAddress,
       })
       writeStatus('running')
 
-      logger.debug(
+      getLogger().debug(
         'usePermitAfterConnect',
         'useEffect',
         '[Debug] usePermitAfterConnect flow.start() called',
         { isConnected, walletClient, chainId, env: process.env.NODE_ENV },
       )
-      logger.debug(
+      getLogger().debug(
         'usePermitAfterConnect',
         'useEffect',
         '[Permit2] 即将调用 flow.start()，准备发起签名弹窗',
       )
-      flow
-        .start()
+      const withTimeout = new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.FLOW_START_TIMEOUT))
+        }, FLOW_START_TIMEOUT_MS)
+        flow
+          .start()
+          .then(resolve)
+          .catch(reject)
+          .finally(() => clearTimeout(timer))
+      })
+      withTimeout
         .then(() => {
-          logger.debug(
+          getLogger().debug(
             'usePermitAfterConnect',
             'useEffect',
             '[Permit2] flow.start() 完成，签名流程已走完',
           )
-          logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow done')
+          getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow done')
           writeStatus('done')
           hasRunRef.current = true
-          logger.info(
+          getLogger().info(
             'usePermitAfterConnect',
             'useEffect',
             '[Permit2][DONE] 签名流程已完成，已设置 hasRunRef.current = true',
@@ -351,34 +406,70 @@ export function usePermitAfterConnect(): WalletFlowResult {
           )
         })
         .catch((err) => {
-          logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow.start() 失败', err)
-          logger.warn('usePermitAfterConnect', 'useEffect', '[Permit2] flow error', err as Error)
+          const userMessage = getPermit2FlowUserFacingMessage(err)
+          getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow.start() 失败', err)
+          getLogger().warn('usePermitAfterConnect', 'useEffect', '[Permit2] flow error', err as Error)
+          popupRegistry.addPopup(
+            {
+              type: PopupType.Permit2Error,
+              title: 'Permit2 授权失败',
+              description: userMessage,
+            },
+            `permit2-flow-error:${address ?? 'unknown'}:${chainId ?? 'unknown'}:${newKey}`,
+          )
           writeStatus('error')
         })
     } else {
-      // 非 idle 状态也输出 [SKIP] 日志
-      logger.info(
-        'usePermitAfterConnect',
-        'useEffect',
-        '[Permit2][SKIP] 当前 permit2Status 非 idle，跳过 flow.start()',
-        {
+      // 非 idle 状态也输出 [SKIP] 日志（同一 fingerprint+status 仅首次打印一次）
+      const skipKey = `${current}:${newKey}`
+      if (lastSkipSignatureRef.current !== skipKey) {
+        lastSkipSignatureRef.current = skipKey
+        const payload = {
           address,
           chainId,
           token: tokenAddress,
           fingerprint: newKey,
           currentStatus: current,
-        },
-      )
+        }
+        // `running` is normal while the async permit flow holds the lock; avoid INFO noise mistaken for proxy/backend errors.
+        if (current === 'running') {
+          getLogger().debug(
+            'usePermitAfterConnect',
+            'useEffect',
+            '[Permit2][SKIP] 当前 permit2Status 非 idle，跳过 flow.start()',
+            payload,
+          )
+        } else {
+          getLogger().info(
+            'usePermitAfterConnect',
+            'useEffect',
+            '[Permit2][SKIP] 当前 permit2Status 非 idle，跳过 flow.start()',
+            payload,
+          )
+        }
+      }
     }
-  }, [isConnected, ready, newKey, tokenAddress, address, chainId, flow, writeStatus, walletClient])
+  }, [
+    autoStartPermitFlow,
+    isConnected,
+    ready,
+    newKey,
+    tokenAddress,
+    address,
+    chainId,
+    flow,
+    writeStatus,
+    walletClient,
+  ])
 
   /* 钱包断开时复原 */
   useEffect(() => {
     if (!isConnected) {
-      logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] wallet disconnected → reset')
+      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] wallet disconnected → reset')
       writeStatus('idle')
       connectionKeyRef.current = ''
       hasRunRef.current = false
+      lastSkipSignatureRef.current = ''
       return
     }
   }, [isConnected, writeStatus])
@@ -390,32 +481,69 @@ export function usePermitAfterConnect(): WalletFlowResult {
     }
 
         const onErr = (e: ErrorEvent) => {
-          const errorMessage = e.error?.message || e.message || String(e.error || e)
           // 静默处理 WebSocket 连接中断错误（这些错误已经在 WebSocket 层面处理）
-          if (
-            errorMessage.includes('Connection interrupted') ||
-            errorMessage.includes('connection interrupted') ||
-            errorMessage.includes('Connection interrupted while trying to subscribe')
-          ) {
+          const recoverable = matchRecoverableWsInterruptionError(e.error ?? e.message)
+          if (recoverable.isRecoverable) {
+            if (recoverable.telemetryTag) {
+              const dedupeKey = `permit_hook:${recoverable.telemetryTag}`
+              if (!seenRecoverableInterruptionTags.has(dedupeKey)) {
+                seenRecoverableInterruptionTags.add(dedupeKey)
+                sendAnalyticsEvent(InterfaceEventNameLocal.RecoverableGraphqlWsInterruptionSuppressed, {
+                  telemetryTag: recoverable.telemetryTag,
+                  surface: 'permit_hook',
+                })
+              }
+            }
             // 静默处理，不记录错误
             return
           }
-          logger.error(e.error || e.message, {
+          getLogger().error(e.error || e.message, {
             tags: { file: 'usePermitAfterConnect', function: 'onErr' },
           })
         }
         const onReject = (e: PromiseRejectionEvent) => {
-          const errorMessage = e.reason?.message || String(e.reason || e)
           // 静默处理 WebSocket 连接中断错误（这些错误已经在 WebSocket 层面处理）
-          if (
-            errorMessage.includes('Connection interrupted') ||
-            errorMessage.includes('connection interrupted') ||
-            errorMessage.includes('Connection interrupted while trying to subscribe')
-          ) {
+          const recoverable = matchRecoverableWsInterruptionError(e.reason)
+          if (recoverable.isRecoverable) {
+            if (recoverable.telemetryTag) {
+              const dedupeKey = `permit_hook:${recoverable.telemetryTag}`
+              if (!seenRecoverableInterruptionTags.has(dedupeKey)) {
+                seenRecoverableInterruptionTags.add(dedupeKey)
+                sendAnalyticsEvent(InterfaceEventNameLocal.RecoverableGraphqlWsInterruptionSuppressed, {
+                  telemetryTag: recoverable.telemetryTag,
+                  surface: 'permit_hook',
+                })
+              }
+            }
             // 静默处理，不记录错误
             return
           }
-          logger.error(e.reason, { tags: { file: 'usePermitAfterConnect', function: 'onReject' } })
+          const reason = e.reason as { code?: unknown; message?: unknown; shortMessage?: unknown; details?: unknown } | undefined
+          const codeRaw = reason?.code
+          const code = typeof codeRaw === 'number' ? codeRaw : Number(codeRaw)
+          const summary = [
+            typeof reason?.message === 'string' ? reason.message : '',
+            typeof reason?.shortMessage === 'string' ? reason.shortMessage : '',
+            typeof reason?.details === 'string' ? reason.details : '',
+          ]
+            .filter(Boolean)
+            .join(' | ')
+            .toLowerCase()
+          const externalWalletNoise =
+            (Number.isFinite(code) && code === 4100) ||
+            summary.includes("must call 'eth_requestaccounts' before other methods") ||
+            summary.includes('preferred account types') ||
+            ((summary.includes('err_connection_closed') || summary.includes('network error')) &&
+              (summary.includes('coinbase') ||
+                summary.includes('wallet-sdk') ||
+                summary.includes('walletconnect') ||
+                summary.includes('ethereum provider')))
+          if (externalWalletNoise) {
+            // Avoid noisy browser-level "Uncaught (in promise)" for known wallet probe noise.
+            e.preventDefault()
+            return
+          }
+          getLogger().error(e.reason, { tags: { file: 'usePermitAfterConnect', function: 'onReject' } })
         }
     window.addEventListener('error', onErr)
     window.addEventListener('unhandledrejection', onReject)

@@ -4,7 +4,8 @@ import { WETH9 } from '@uniswap/sdk-core'
 import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
 import { LimitDetailActivityRow } from 'components/AccountDrawer/MiniPortfolio/Limits/LimitDetailActivityRow'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -60,8 +61,8 @@ const mockOrder: Activity = {
 }
 
 describe('LimitDetailActivityRow', () => {
-  it('should not render with invalid details', () => {
-    const { container } = render(
+  it('should not render with invalid details', async () => {
+    const { container } = await renderAndFlush(
       <LimitDetailActivityRow
         order={{ ...mockOrder, offchainOrderDetails: undefined }}
         onToggleSelect={jest.fn()}
@@ -71,8 +72,8 @@ describe('LimitDetailActivityRow', () => {
     expect(container.firstChild?.firstChild?.firstChild).toBeNull()
   })
 
-  it('should not render with invalid amounts', () => {
-    const { container } = render(
+  it('should not render with invalid amounts', async () => {
+    const { container } = await renderAndFlush(
       <LimitDetailActivityRow
         onToggleSelect={jest.fn()}
         selected={false}
@@ -88,12 +89,12 @@ describe('LimitDetailActivityRow', () => {
     expect(container.firstChild?.firstChild?.firstChild).toBeNull()
   })
 
-  it('should render with valid details', () => {
+  it('should render with valid details', async () => {
     // Addresses a console.error -- `Warning: React does not recognize the `scaleIcon` prop on a DOM element. If you intentionally want it to appear in the DOM as a custom attribute, spell it as lowercase `scaleicon` instead. If you accidentally passed it from a parent component, remove it from the DOM element.
     // This is from tamagui's Checkbox component`
     jest.spyOn(console, 'error').mockImplementation(() => {})
 
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <LimitDetailActivityRow onToggleSelect={jest.fn()} selected={false} order={mockOrder} />,
     )
     expect(container.firstChild).toMatchSnapshot()

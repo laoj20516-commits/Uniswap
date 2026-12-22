@@ -20,21 +20,21 @@ const V3_MIGRATOR_ABI = [
 ]
 
 function getInputPositionPair(inputPosition: unknown): string | null {
-  if (!inputPosition || typeof inputPosition !== 'object') return null
+  if (!inputPosition || typeof inputPosition !== 'object') {return null}
   const p = inputPosition as Record<string, unknown>
   const pair = p.pair ?? p.pairAddress ?? p.address
   return typeof pair === 'string' ? pair : null
 }
 
 function getOutputPool(outputPosition: unknown): { token0: string; token1: string; fee?: number } | null {
-  if (!outputPosition || typeof outputPosition !== 'object') return null
+  if (!outputPosition || typeof outputPosition !== 'object') {return null}
   const p = outputPosition as Record<string, unknown>
   const pool = p.pool ?? p
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
   const po = pool as Record<string, unknown>
   const t0 = po.token0 ?? po.tokenA
   const t1 = po.token1 ?? po.tokenB
-  if (typeof t0 !== 'string' || typeof t1 !== 'string') return null
+  if (typeof t0 !== 'string' || typeof t1 !== 'string') {return null}
   return {
     token0: t0,
     token1: t1,
@@ -44,7 +44,7 @@ function getOutputPool(outputPosition: unknown): { token0: string; token1: strin
 
 function getTickRange(outputPosition: unknown): { tickLower: number; tickUpper: number } {
   const def = { tickLower: 0, tickUpper: 0 }
-  if (!outputPosition || typeof outputPosition !== 'object') return def
+  if (!outputPosition || typeof outputPosition !== 'object') {return def}
   const p = outputPosition as Record<string, unknown>
   const tickLower = p.tickLower ?? p.tickLower
   const tickUpper = p.tickUpper ?? p.tickUpper
@@ -57,10 +57,10 @@ function getTickRange(outputPosition: unknown): { tickLower: number; tickUpper: 
 function getLiquidityToMigrate(req: MigrateLPPositionRequest): string {
   const lip = req.inputPositionLiquidity ?? req.inputPoolLiquidity ?? req.inputPosition
   if (lip != null) {
-    if (typeof lip === 'string' && lip !== '0') return String(BigInt(lip))
+    if (typeof lip === 'string' && lip !== '0') {return String(BigInt(lip))}
     if (typeof lip === 'object' && 'amount' in (lip as object)) {
       const a = (lip as { amount?: string }).amount
-      if (a && a !== '0') return String(BigInt(a))
+      if (a && a !== '0') {return String(BigInt(a))}
     }
   }
   return '0'

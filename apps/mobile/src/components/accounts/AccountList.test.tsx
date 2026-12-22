@@ -6,7 +6,7 @@ import { mockLocalizedFormatter } from 'uniswap/src/test/mocks'
 import { createArray, queryResolvers } from 'uniswap/src/test/utils'
 import { sanitizeAddressText } from 'uniswap/src/utils/addresses'
 import { shortenAddress } from 'utilities/src/addresses'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { ACCOUNT, readOnlyAccount, signerMnemonicAccount } from 'wallet/src/test/fixtures'
 
 const tokensTotalDenominatedValue = amounts.md()

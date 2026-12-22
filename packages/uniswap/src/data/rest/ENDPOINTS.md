@@ -7,6 +7,15 @@
 - **开发环境**: `/v2` (通过 `setupProxy.js` 代理到 `http://localhost:4000`)
 - **生产环境**: `https://interface.gateway.uniswap.org/v2`
 
+## 官方快照 JSON（fixture 生成）
+
+与 Chart 的 `data.json` 生成类似，可从官方 v2 网关拉取 Connect GET 响应并写入 `fixtures/generated/`：
+
+- **清单**: `fixtures/connectRestFixtures.manifest.json`
+- **脚本**: `yarn workspace uniswap generate:connect-rest-fixtures`（`--all` 含 ALL_NETWORKS，体积大）
+- **说明**: `fixtures/README-connect-rest-fixtures.md`
+- **运行时**: `REACT_APP_CONNECT_REST_EXPLORE_FIXTURE=true` + 将 JSON 放到 `apps/web/public/connect-rest-fixtures/`（见该目录 `README.md`），Explore 相关 hook 将 `fetch` 快照而非请求 `/v2`
+
 ## 端点列表
 
 ### 1. ExploreStatsService (`@uniswap/client-explore`)
@@ -47,7 +56,7 @@
 - **文件位置**: `packages/uniswap/src/data/rest/getPositions.ts`
 - **Hook**: `useGetPositionsQuery`, `useGetPositionsInfiniteQuery`
 - **用途**: 列出用户的所有持仓
-- **请求参数**: `ListPositionsRequest` (包含 `chainId`, `owner`, `pageToken`)
+- **请求参数**: `ListPositionsRequest`（`address`, `chainIds`, `pageSize`, `pageToken` 等；分页 `nextPageToken` / `pageToken` 为 `page_0_<skip>` 稳定格式，见后端 `listPositionsService`）
 
 #### 2.2 GetPosition
 
@@ -76,7 +85,16 @@
 - **用途**: 根据代币列出资金池
 - **请求参数**: `ListPoolsRequest`
 
-#### 2.5 GetRewards
+#### 2.5 GetPool
+
+- **端点路径**: `/v2/pools.v1.PoolsService/GetPool`
+- **HTTP 方法**: GET
+- **文件位置**: `packages/uniswap/src/data/rest/getPool.ts`
+- **Hook**: `useGetPoolQuery`
+- **用途**: 按 `chainId`、`poolId`、`protocolVersion` 获取单池（V3/V4；V2 请用 GetPair）
+- **请求参数**: `GetPoolRequest`
+
+#### 2.6 GetRewards
 
 - **端点路径**: `/v2/pools.v1.PoolsService/GetRewards`
 - **HTTP 方法**: GET
@@ -136,7 +154,7 @@
 前端共使用 **10+ 个 ConnectRPC v2 端点**，分布在以下服务中：
 
 1. **ExploreStatsService**: 3 个端点（ExploreStats, TokenRankings, ProtocolStats）
-2. **PoolsService**: 5 个端点（ListPositions, GetPosition, GetPair, ListPools, GetRewards）
+2. **PoolsService**: 6 个端点（ListPositions, GetPosition, GetPair, GetPool, ListPools, GetRewards）
 3. **SearchService**: 1 个端点（SearchTokens）
 4. **EmbeddedWalletService**: 多个端点（嵌入式钱包相关）
 5. **ConversionProxyService**: 1 个端点（Proxy）

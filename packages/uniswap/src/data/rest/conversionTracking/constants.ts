@@ -13,8 +13,8 @@ export const PROD_CONVERSION_PROXY_API_BASE_URL = 'https://8mr3mthjba.execute-ap
 export const DEFAULT_HEADERS = [{ key: 'content-type', value: 'application/json' }]
 
 const TWITTER_CONVERSION_EVENT_ID = 'ojxcz'
-const TWITTER_API_VERION = 12
-export const TWITTER_CONVERSION_URL = `https://ads-api.x.com/${TWITTER_API_VERION}/measurement/conversions/${TWITTER_CONVERSION_EVENT_ID}`
+const TWITTER_API_VERSION = 12
+export const TWITTER_CONVERSION_URL = `https://ads-api.x.com/${TWITTER_API_VERSION}/measurement/conversions/${TWITTER_CONVERSION_EVENT_ID}`
 
 const TWITTER_CONVERSION_EVENTS = {
   Web: {

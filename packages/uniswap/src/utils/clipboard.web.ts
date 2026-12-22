@@ -1,5 +1,5 @@
 import { IClipboard } from 'uniswap/src/utils/clipboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const Clipboard: IClipboard = {
   setClipboard: async (value: string) => {
@@ -18,7 +18,7 @@ export async function setClipboard(value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value)
   } catch (error) {
-    logger.error(error, { tags: { file: 'clipboard', function: 'setClipboard' } })
+    getLogger().error(error, { tags: { file: 'clipboard', function: 'setClipboard' } })
   }
 }
 

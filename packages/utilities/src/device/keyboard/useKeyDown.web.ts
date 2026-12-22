@@ -29,7 +29,7 @@ export const useKeyDown = ({
     }
     const keyActionType = keyAction || KeyAction.DOWN
     document.addEventListener(keyActionType, onKeyDown)
-    return () => {
+    return (): void => {
       document.removeEventListener(keyActionType, onKeyDown)
     }
   }, [callback, keys, keyAction, disabled, preventDefault, shouldTriggerInInput])

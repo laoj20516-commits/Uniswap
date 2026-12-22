@@ -1,12 +1,12 @@
-import { renderHook } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 
 import { FeeAmount } from '@uniswap/v3-sdk'
 import { PoolState, useComputePoolState } from 'hooks/usePools'
 import { USDC, USDT } from 'uniswap/src/constants/tokens'
 
 describe('useComputePoolState', () => {
-  it('should return loading state when loading', () => {
-    const { result } = renderHook(() =>
+  it('should return loading state when loading', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[undefined, undefined, undefined]],
         undefined,
@@ -19,8 +19,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.LOADING, null]])
   })
 
-  it('should return invalid state when tokens are undefined', () => {
-    const { result } = renderHook(() =>
+  it('should return invalid state when tokens are undefined', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[undefined, undefined, undefined]],
         undefined,
@@ -33,8 +33,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.INVALID, null]])
   })
 
-  it('should return invalid state when slot0s are undefined', () => {
-    const { result } = renderHook(() =>
+  it('should return invalid state when slot0s are undefined', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[undefined, undefined, undefined]],
         undefined,
@@ -47,8 +47,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.INVALID, null]])
   })
 
-  it('should return invalid state when liquidities are undefined', () => {
-    const { result } = renderHook(() =>
+  it('should return invalid state when liquidities are undefined', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[undefined, undefined, undefined]],
         undefined,
@@ -61,8 +61,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.INVALID, null]])
   })
 
-  it('should return not exists state when slot0s are undefined', () => {
-    const { result } = renderHook(() =>
+  it('should return not exists state when slot0s are undefined', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[USDT, USDC, FeeAmount.MEDIUM]],
         [{ error: new Error('test'), status: 'failure', result: undefined }],
@@ -75,8 +75,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.NOT_EXISTS, null]])
   })
 
-  it('should return not exists state when liquidities are undefined', () => {
-    const { result } = renderHook(() =>
+  it('should return not exists state when liquidities are undefined', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[USDT, USDC, FeeAmount.MEDIUM]],
         [{ status: 'success', result: [1n, 0, 0, 0, 0, 0, false] }],
@@ -89,8 +89,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.NOT_EXISTS, null]])
   })
 
-  it('should return not exists when sqrtPriceX96 is 0', () => {
-    const { result } = renderHook(() =>
+  it('should return not exists when sqrtPriceX96 is 0', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[USDT, USDC, FeeAmount.MEDIUM]],
         [{ status: 'success', result: [0n, 0, 0, 0, 0, 0, false] }],
@@ -103,8 +103,8 @@ describe('useComputePoolState', () => {
     expect(result.current).toEqual([[PoolState.NOT_EXISTS, null]])
   })
 
-  it('should return pool', () => {
-    const { result } = renderHook(() =>
+  it('should return pool', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useComputePoolState(
         [[USDT, USDC, FeeAmount.MEDIUM]],
         [

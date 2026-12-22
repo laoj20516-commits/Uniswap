@@ -27,17 +27,17 @@ const colorize = {
 /* ------------------------------- 行内助手 ------------------------------- */
 
 function shouldLog(level: Level): boolean {
-  if (process.env.NODE_ENV !== 'production') return true
+  if (process.env.NODE_ENV !== 'production') {return true}
   // 生产环境：按等级过滤
   const order: Level[] = ['debug', 'info', 'warn', 'error']
   return order.indexOf(level) >= order.indexOf(PROD_VERBOSITY as Level)
 }
 
-function writeFile(level: Level, line: string) {
-  if (!LOG_TO_FILE) return
+function writeFile(level: Level, line: string): void {
+  if (!LOG_TO_FILE) {return}
   const date = dayjs().format('YYYYMMDD')
   const dir  = join(process.cwd(), LOG_DIR)
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  if (!existsSync(dir)) {mkdirSync(dir, { recursive: true })}
   appendFileSync(join(dir, `${date}.log`), `${line}\n`)
 }
 
@@ -45,7 +45,7 @@ function writeFile(level: Level, line: string) {
 
 function baseLogger(level: Level): LoggerFn {
   return (...args) => {
-    if (!shouldLog(level)) return
+    if (!shouldLog(level)) {return}
     const ts   = dayjs().format(TIMESTAMP_FORMAT)
     const tag  = colorize[level](`[${level.toUpperCase()}]`)
     const line = `${ts} ${tag} ${args.map(String).join(' ')}`
@@ -53,6 +53,7 @@ function baseLogger(level: Level): LoggerFn {
     // eslint-disable-next-line no-console
     console.log(line)
     // 文件输出
+    // eslint-disable-next-line no-control-regex
     writeFile(level, line.replace(/\u001b\[[0-9;]*m/g, '')) // 去掉颜色码
   }
 }

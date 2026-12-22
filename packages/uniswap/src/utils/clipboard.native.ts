@@ -1,13 +1,13 @@
 import * as ExpoClipboard from 'expo-clipboard'
 import { IClipboard } from 'uniswap/src/utils/clipboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const Clipboard: IClipboard = {
   setClipboard: async (value: string) => {
     try {
       await ExpoClipboard.setStringAsync(value)
     } catch (error) {
-      logger.error(error, { tags: { file: 'clipboard', function: 'setClipboard' } })
+      getLogger().error(error, { tags: { file: 'clipboard', function: 'setClipboard' } })
     }
   },
   getClipboard: async () => {
@@ -15,7 +15,7 @@ const Clipboard: IClipboard = {
       const value = await ExpoClipboard.getStringAsync()
       return value
     } catch (error) {
-      logger.error(error, { tags: { file: 'clipboard', function: 'getClipboard' } })
+      getLogger().error(error, { tags: { file: 'clipboard', function: 'getClipboard' } })
       return undefined
     }
   },
@@ -39,7 +39,7 @@ const Clipboard: IClipboard = {
         await ExpoClipboard.setImageAsync(formattedEncoding)
       }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'clipboard', function: 'setClipboardImage' },
         extra: { imageUrl },
       })

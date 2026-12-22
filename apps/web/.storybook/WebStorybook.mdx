@@ -1,0 +1,21 @@
+import { Meta } from '@storybook/blocks'
+
+<Meta title="Web/Overview" />
+
+# Web Storybook
+
+This Storybook uses the same webpack pipeline as `apps/web` (Craco, Tamagui, monorepo path aliases, and the provider stack in `preview.tsx`).
+
+**Where stories live**
+
+- **`apps/web/src`** — colocated with the web app (glob in `main.ts`: `../src/**/*.stories.?(ts|tsx)`; for example `Web/WalletModal/Option` next to `Option.tsx`). You can reuse Jest-style stubs in stories (for example `createUseSignInWithPasskeyTestStub` from `hooks/useSignInWithPasskeyTestStub` with `passkeyOverride` on `Option`).
+- **`packages/ui`** — next to UI modules (for example `Loader` under `UI/Loading`).
+- **`packages/uniswap/src`** — shared Uniswap package behavior (for example chain labels under `Uniswap/Chains`).
+
+### Chains
+
+Chain identifiers and labels for the Uniswap interface come from `uniswap/src/features/chains` (`UniverseChainId`, `getChainLabel`, `getChainInfo`, and related helpers).
+
+Open **Uniswap → Chains → Labels** and the **ChainLabels** story for live label output driven by the same helpers the app uses at runtime.
+
+**`preview.tsx`** wraps stories with a subset of the real app tree: `MemoryRouter`, Redux, `Web3Provider`, `QueryClientPersistProvider`, `ThemeProvider` (styled-components theme for legacy components such as `Loader`), `TamaguiProvider`, `Permit2Provider`, and `ConnectionProvider`, plus `ReactRouterUrlProvider`.

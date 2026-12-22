@@ -30,6 +30,11 @@ export function useTrendingTokensOptions(
 
   const tokenOptions = useCurrencyInfosToTokenOptions({ currencyInfos: tokens, portfolioBalancesById })
 
+  // Apollo can keep `loading` true briefly after an error when `notifyOnNetworkStatusChange` is on;
+  // once we have a terminal `error`, that source should not keep the combined loading flag true.
+  const loading =
+    (loadingPorfolioBalancesById && !portfolioBalancesByIdError) || (loadingTokens && !tokensError)
+
   const refetch = useCallback(
     async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
       await Promise.all([
@@ -45,13 +50,16 @@ export function useTrendingTokensOptions(
     [portfolioBalancesByIdRefetch, refetchTokens, tokenOptions],
   )
 
+  // Use `== null` (not `!x`) so an empty map `{}` from a successful "no balances" response is not
+  // treated as missing data; only `undefined`/`null` should surface portfolio-layer errors here.
   const error =
-    (!portfolioBalancesById ? portfolioBalancesByIdError : undefined) || (!tokenOptions ? tokensError : undefined)
+    (portfolioBalancesById == null ? portfolioBalancesByIdError : undefined) ||
+    (tokenOptions == null ? tokensError : undefined)
 
   return {
     data: tokenOptions,
     refetch,
     error,
-    loading: loadingPorfolioBalancesById || loadingTokens,
+    loading,
   }
 }

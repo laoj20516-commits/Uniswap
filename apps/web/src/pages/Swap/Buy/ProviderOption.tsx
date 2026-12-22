@@ -7,7 +7,7 @@ import {
 import { ExternalLink } from 'ui/src/components/icons/ExternalLink'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { FORQuoteItem } from 'uniswap/src/features/fiatOnRamp/FORQuoteItem'
-import { useFiatOnRampAggregatorWidgetQuery } from 'uniswap/src/features/fiatOnRamp/api'
+import { useLazyFiatOnRampAggregatorWidgetQuery } from 'uniswap/src/features/fiatOnRamp/api'
 import {
   FORCountry,
   FORQuote,
@@ -61,38 +61,51 @@ export function ProviderOption({
     walletAddress,
   ])
 
-  // TODO(WEB-4417): use the widgetUrl from the /quote response instead of prefetching for every provider.
-  const { data, error, isLoading } = useFiatOnRampAggregatorWidgetQuery(widgetQueryParams)
+  const quoteWidgetUrl = quote.widgetUrl?.trim() || undefined
+
+  const [triggerWidget, { isLoading: widgetLoading, isFetching: widgetFetching }] =
+    useLazyFiatOnRampAggregatorWidgetQuery()
+
+  const isRowLoading = !quoteWidgetUrl && (widgetLoading || widgetFetching)
+
+  const openWidgetAndTrack = (widgetUrl: string) => {
+    window.open(widgetUrl, '_blank')
+    setConnectedProvider(quote.serviceProviderDetails)
+    addFiatOnRampTransaction({
+      externalSessionId: widgetQueryParams.externalSessionId,
+      account: walletAddress,
+      status: FiatOnRampTransactionStatus.INITIATED,
+      forceFetched: false,
+      addedAt: Date.now(),
+      type: FiatOnRampTransactionType.BUY,
+      syncedWithBackend: false,
+      provider: quote.serviceProviderDetails.serviceProvider,
+    })
+    sendAnalyticsEvent(FiatOnRampEventName.FiatOnRampWidgetOpened, {
+      countryCode: selectedCountry.countryCode,
+      countryState: selectedCountry.state,
+      cryptoCurrency: quoteCurrencyCode,
+      externalTransactionId: widgetQueryParams.externalSessionId,
+      fiatCurrency: meldSupportedFiatCurrency.code,
+      serviceProvider: quote.serviceProviderDetails.serviceProvider,
+    })
+  }
 
   return (
     <FORQuoteItem
       key={quote.serviceProviderDetails.serviceProvider}
       serviceProvider={quote.serviceProviderDetails}
       hoverIcon={<ExternalLink position="absolute" right="$spacing12" size={20} />}
-      isLoading={isLoading}
+      isLoading={isRowLoading}
       onPress={async () => {
-        if (data) {
-          window.open(data.widgetUrl, '_blank')
-          setConnectedProvider(quote.serviceProviderDetails)
-          addFiatOnRampTransaction({
-            externalSessionId: widgetQueryParams.externalSessionId,
-            account: walletAddress,
-            status: FiatOnRampTransactionStatus.INITIATED,
-            forceFetched: false,
-            addedAt: Date.now(),
-            type: FiatOnRampTransactionType.BUY,
-            syncedWithBackend: false,
-            provider: quote.serviceProviderDetails.serviceProvider,
-          })
-          sendAnalyticsEvent(FiatOnRampEventName.FiatOnRampWidgetOpened, {
-            countryCode: selectedCountry.countryCode,
-            countryState: selectedCountry.state,
-            cryptoCurrency: quoteCurrencyCode,
-            externalTransactionId: widgetQueryParams.externalSessionId,
-            fiatCurrency: meldSupportedFiatCurrency.code,
-            serviceProvider: quote.serviceProviderDetails.serviceProvider,
-          })
-        } else if (error) {
+        if (quoteWidgetUrl) {
+          openWidgetAndTrack(quoteWidgetUrl)
+          return
+        }
+        try {
+          const widgetPayload = await triggerWidget(widgetQueryParams).unwrap()
+          openWidgetAndTrack(widgetPayload.widgetUrl)
+        } catch {
           setErrorProvider(quote.serviceProviderDetails)
         }
       }}

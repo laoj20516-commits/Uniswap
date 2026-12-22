@@ -2,11 +2,10 @@ import { InterfaceElementName, SwapEventName } from 'uniswap/src/features/teleme
 import { Percent } from '@uniswap/sdk-core'
 import { LoadingOpacityContainer } from 'components/Loader/styled'
 import Column from 'components/deprecated/Column'
-import { RowBetween, RowFixed } from 'components/deprecated/Row'
 import GasEstimateTooltip from 'components/swap/GasEstimateTooltip'
 import SwapLineItem, { SwapLineItemType } from 'components/swap/SwapLineItem'
 import TradePrice from 'components/swap/TradePrice'
-import styled, { useTheme } from 'lib/styled-components'
+import styledLib, { useTheme } from 'lib/styled-components'
 import { formatCommonPropertiesForTrade } from 'lib/utils/analytics'
 import { useState } from 'react'
 import { ChevronDown } from 'react-feather'
@@ -14,27 +13,29 @@ import { Trans } from 'react-i18next'
 import { InterfaceTrade } from 'state/routing/types'
 import { isSubmittableTrade } from 'state/routing/utils'
 import { ThemedText } from 'theme/components'
-import { HeightAnimator } from 'ui/src'
+import { Flex, HeightAnimator, styled } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { useFormatter } from 'utils/formatNumbers'
 
-const StyledHeaderRow = styled(RowBetween)<{ disabled: boolean; open: boolean }>`
-  padding: 0;
-  align-items: center;
-  cursor: ${({ disabled }) => (disabled ? 'initial' : 'pointer')};
-`
+const StyledHeaderRow = styled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  p: 0,
+} as const)
 
-const RotatingArrow = styled(ChevronDown)<{ open?: boolean }>`
+const RotatingArrow = styledLib(ChevronDown)<{ open?: boolean }>`
   transform: ${({ open }) => (open ? 'rotate(180deg)' : 'none')};
   transition: transform 0.1s linear;
 `
 
-const SwapDetailsWrapper = styled(Column)`
+const SwapDetailsWrapper = styledLib(Column)`
   padding-top: ${({ theme }) => theme.grids.md};
 `
 
-const Wrapper = styled(Column)`
+const Wrapper = styledLib(Column)`
   border-radius: 16px;
   padding: 12px 16px;
 `
@@ -67,11 +68,10 @@ export default function SwapDetailsDropdown(props: SwapDetailsProps) {
       >
         <StyledHeaderRow
           data-testid="swap-details-header-row"
-          onClick={() => setShowDetails(!showDetails)}
-          disabled={!trade}
-          open={showDetails}
+          onPress={() => setShowDetails(!showDetails)}
+          cursor={trade ? 'pointer' : 'initial'}
         >
-          <RowFixed>
+          <Flex row position="relative" width="fit-content" alignItems="center">
             {trade ? (
               <LoadingOpacityContainer $loading={syncing} data-testid="trade-price-container">
                 <TradePrice price={trade.executionPrice} />
@@ -81,8 +81,8 @@ export default function SwapDetailsDropdown(props: SwapDetailsProps) {
                 <Trans i18nKey="swap.fetchingBestPrice" />
               </ThemedText.DeprecatedMain>
             ) : null}
-          </RowFixed>
-          <RowFixed gap="xs">
+          </Flex>
+          <Flex row position="relative" width="fit-content" alignItems="center" gap="$gap4">
             {!showDetails && isSubmittableTrade(trade) && (
               <GasEstimateTooltip trade={trade} loading={syncing || loading} />
             )}
@@ -90,7 +90,7 @@ export default function SwapDetailsDropdown(props: SwapDetailsProps) {
               stroke={trade ? theme.neutral3 : theme.surface2}
               open={Boolean(trade && showDetails)}
             />
-          </RowFixed>
+          </Flex>
         </StyledHeaderRow>
       </Trace>
       <AdvancedSwapDetails {...props} open={showDetails} />

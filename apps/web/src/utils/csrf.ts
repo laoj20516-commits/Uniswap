@@ -4,12 +4,20 @@
  */
 
 import axios from 'axios'
-import { logger } from 'utilities/src/logger/logger'
-import api from 'utils/api' // 导入配置好的api实例
+import { getLogger } from 'utilities/src/logger/logger'
 
 // 存储手动设置的 CSRF Token (用于 SSR 环境)
 let manualCsrfToken: string | null = null
 let tokenPromise: Promise<string | null> | null = null
+const csrfClient = axios.create({
+  baseURL: '/api',
+  timeout: 5000,
+  withCredentials: true,
+  headers: {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  },
+})
 
 /**
  * 从服务器获取新的 CSRF Token
@@ -29,17 +37,9 @@ async function fetchCsrfToken(): Promise<string | null> {
 }
 
 async function fetchMainCsrfToken(): Promise<string | null> {
-  const response = await api.get<{ token: string }>('/csrf-token', {
-    timeout: 5000,
-    withCredentials: true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, x-api-key',
-    },
-  })
+  // Backend real route is mounted at `/api/trading/csrf-token`.
+  // Use a raw axios client to avoid api.ts interceptor recursion when token is missing.
+  const response = await csrfClient.get<{ token: string }>('/trading/csrf-token')
   const token = response.data.token
   if (typeof token === 'string' && token.length > 0) {
     setCsrfToken(token)
@@ -50,14 +50,7 @@ async function fetchMainCsrfToken(): Promise<string | null> {
 
 async function fetchProxyCsrfToken(): Promise<string | null> {
   try {
-    const proxyResponse = await api.get<{ token: string }>('/trading/csrf-token', {
-      timeout: 5000,
-      withCredentials: true,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-    })
+    const proxyResponse = await csrfClient.get<{ token: string }>('/trading/csrf-token')
     const proxyToken = proxyResponse.data.token
     if (proxyToken) {
       setCsrfToken(proxyToken)
@@ -159,7 +152,7 @@ export function clearCsrfToken(): void {
   tokenPromise = null
 
   // eslint-disable-next-line no-console
-  logger.debug('csrf', 'clearCsrfToken', 'CSRF Token 已清空')
+  getLogger().debug('csrf', 'clearCsrfToken', 'CSRF Token 已清空')
 }
 
 /**

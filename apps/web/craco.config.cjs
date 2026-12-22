@@ -1,66 +1,91 @@
 /* eslint-env node */
 /* eslint-disable security/detect-child-process */
+// CRA 环境加载：由 Yarn patch（.yarn/patches/react-scripts-*.patch）改写 config/env.js，仅加载 monorepo 根 .env.defaults
+
 const CaseSensitivePathsPlugin = require('case-sensitive-paths-webpack-plugin')
 const { execSync } = require('child_process')
 const { readFileSync } = require('fs')
 const path = require('path')
+const { resolveDevGraphqlHttpMountPath } = require('./src/setupProxy.utils.js')
+const { resolveWebJestCacheDirectory } = require('../../config/jest-presets/jest/web-jest-cache-directory.cjs')
+const { getTamaguiWebJestModuleNameMapper } = require('../../config/jest-presets/jest/tamagui-web-jest-moduleNameMapper.cjs')
+const { getJestGlobalsInner } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
+const {
+  REPO_PACKAGES_DIR,
+  getMonorepoSdkWebpackAliases,
+  getMonorepoSdkJestModuleNameMapper,
+  isNonTamaguiMonorepoSdkSource,
+} = require('../../config/monorepo-webpack-sdk-aliases.cjs')
 const { IgnorePlugin, ProvidePlugin, DefinePlugin } = require('webpack')
 const { RetryChunkLoadPlugin } = require('webpack-retry-chunk-load-plugin')
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer')
+const {
+  getProductionWebpackPublicPathFromPublicUrl,
+  resolveCraOneOfContainer,
+} = require('./craco.config.utils.cjs')
+const { createCracoNodeEnvContext } = require('./cracoNodeEnv.cjs')
 
-// 从 .env.defaults 读取环境变量（统一配置源）
-function loadEnvDefaults() {
-  const envDefaultsPath = path.resolve(__dirname, '../../.env.defaults')
-  const envDefaults = {}
-  try {
-    const content = readFileSync(envDefaultsPath, 'utf-8')
-    content.split('\n').forEach((line) => {
-      const trimmed = line.trim()
-      if (trimmed && !trimmed.startsWith('#')) {
-        const [key, ...rest] = trimmed.split('=')
-        if (key) {
-          const value = rest.join('=').trim()
-          // 移除引号（如果有）
-          envDefaults[key.trim()] = value.replace(/^["']|["']$/g, '')
-        }
-      }
-    })
-  } catch (error) {
-    console.warn('[CRACO] Failed to load .env.defaults:', error.message)
-  }
-  return envDefaults
-}
+// Node 侧合并读取（与浏览器 `readReactAppEnvVar` 分离）；`envDefaults` 供 DefinePlugin 遍历。
+const { envDefaults, getEnvValue } = createCracoNodeEnvContext()
 
-const envDefaults = loadEnvDefaults()
-
-// 合并环境变量：process.env 优先，然后是 .env.defaults
-// 注意：如果 process.env[key] 存在（包括空字符串），就使用它；否则使用 envDefaults[key]
-function getEnvValue(key) {
-  // 使用 in 操作符检查 key 是否存在于 process.env 中，这样可以区分 undefined 和空字符串
-  if (key in process.env) {
-    return process.env[key]
-  }
-  return envDefaults[key]
+/**
+ * CRA / monorepo 根 .env.defaults：根路径部署时空 PUBLIC_URL 须配合绝对 publicPath（/），
+ * 否则深链（/explore/...）下 <script src="./static/..."> 会请求到错误 URL，得到 HTML → Unexpected token '<'。
+ * 子路径部署设 PUBLIC_URL=/my-app；需相对路径（如 file://）可设 PUBLIC_URL=.
+ */
+function getProductionWebpackPublicPath() {
+  return getProductionWebpackPublicPathFromPublicUrl(getEnvValue('PUBLIC_URL'))
 }
 
 let commitHash = getEnvValue('REACT_APP_GIT_COMMIT_HASH') || 'unknown'
 if (commitHash === 'unknown') {
   try {
-    commitHash = execSync('git rev-parse HEAD').toString().trim()
-  } catch (e) {
-    console.warn('[BUILD] Unable to read git commit hash, fallback to "unknown".', e);
+    commitHash = execSync('git rev-parse HEAD', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 1024 * 1024,
+    })
+      .toString()
+      .trim()
+  } catch {
+    // Do not log the full Error object (execSync embeds noisy stderr); CI / Windows PATH 无 git 为常见情况。
+    console.warn(
+      '[BUILD] Unable to read git commit hash, using "unknown". Put `git` on PATH or set REACT_APP_GIT_COMMIT_HASH for reproducible builds.',
+    )
   }
 }
 const isProduction = process.env.NODE_ENV === 'production'
 const isDev =  process.env.NODE_ENV === 'development'
+/** Playwright 起的 dev server：关闭 error overlay，避免拦截点击（eslint 警告也会挡交互） */
+const isPlaywrightE2E =
+  process.env.PLAYWRIGHT_E2E === '1' || process.env.PLAYWRIGHT_E2E === 'true'
+
+/**
+ * CRA（react-scripts）把 WDS_SOCKET_* 注入 HMR 客户端；若机器上误设了 WDS_SOCKET_PORT（常见 9997），
+ * 浏览器会去连 ws://127.0.0.1:9997/ws，而 dev server 实际只在 PORT 上监听 → WebSocket 失败。
+ * 这里强制 HMR 与当前 dev server 监听端口一致（与 PORT / Playwright 注入的 PORT 对齐）。
+ * 与 GraphQL 订阅的 WebSocket（`resolveDevGraphqlHttpMountPath()`）无关；后者由 setupProxy(ws:true) + 下方 upgrade 转发处理。
+ */
+const devServerListenPort =
+  Number.parseInt(String(getEnvValue('PORT') || process.env.PORT || '3000'), 10) || 3000
+const wdsSocketHost = getEnvValue('WDS_SOCKET_HOST') || process.env.WDS_SOCKET_HOST
+const wdsSocketPath = getEnvValue('WDS_SOCKET_PATH') || process.env.WDS_SOCKET_PATH || '/ws'
+
+// WDS_SOCKET_PORT 的根因修复在 Yarn patch 的 `react-scripts/config/env.js`（load .env.defaults 后强制与 PORT 对齐）。
+// 此处再写一次，保证在 craco 早于/晚于 env 的边界情况下仍与 devServerListenPort 一致。
+if (isDev) {
+  process.env.WDS_SOCKET_PORT = String(devServerListenPort)
+}
 
 process.env.REACT_APP_GIT_COMMIT_HASH = commitHash
 
 // Static analyses (linting and type check) are only necessary as part of local development.
-const enableStaticAnalysis = !process.env.CI && !isProduction
+// E2E 自起 dev server 时一并关掉：避免与 CRA 的 DISABLE_ESLINT_PLUGIN 打架（控制台 “Cannot find ESLint plugin”），并加快编译。
+const enableStaticAnalysis = !process.env.CI && !isProduction && !isPlaywrightE2E
 
 // Our .swcrc wasn't being picked up in the monorepo, so we load it directly.
-const swcrc = JSON.parse(readFileSync('./.swcrc', 'utf-8'))
+// Use __dirname (not cwd) so Jest/Craco can load this file from the repo root via `projects`.
+const swcrc = JSON.parse(readFileSync(path.join(__dirname, '.swcrc'), 'utf-8'))
 
 // Add all node modules that have to be compiled
 const compileNodeModules = [
@@ -69,9 +94,29 @@ const compileNodeModules = [
   // recognized as extension for files containing JSX, so we have to manually add them to
   // the build process (to the appropriate loader) and don't exclude them with other node_modules
   'expo-clipboard',
+  'expo-blur',
   'expo-linear-gradient',
   'expo-modules-core',
+  '@shopify/flash-list',
 ]
+
+/** Monorepo `packages/` — shared with extension webpack via `config/monorepo-webpack-sdk-aliases.cjs`. */
+const packagesDir = REPO_PACKAGES_DIR
+const monorepoSdkWebpackAliases = getMonorepoSdkWebpackAliases(packagesDir)
+
+/** Same as `jest.config.cjs`: `craco test` does not load that file; Jest may not resolve `msw/node` via `package.json` exports. */
+const mswNodePath = path.join(path.dirname(require.resolve('msw/package.json')), 'lib', 'node', 'index.js')
+const mswInterceptorsNodeDir = path.join(
+  path.dirname(mswNodePath),
+  '..',
+  '..',
+  '..',
+  '@mswjs',
+  'interceptors',
+  'lib',
+  'node',
+  'interceptors',
+)
 
 function getCacheDirectory(cacheName) {
   // Include the trailing slash to denote that this is a directory.
@@ -99,12 +144,17 @@ module.exports = {
   },
   jest: {
     configure(jestConfig) {
+      const tamaguiWebMapper = getTamaguiWebJestModuleNameMapper({
+        resolveRoots: [__dirname, path.join(__dirname, '..', '..')],
+      })
       return Object.assign(jestConfig, {
         globals: {
+          ...getJestGlobalsInner(),
           __DEV__: true,
         },
-        testTimeout: 15000,
-        cacheDirectory: getCacheDirectory('jest'),
+        // Default timeout: set via CLI (`craco test --testTimeout=…`) or `config/jest-presets/jest/web-root.config.cjs`.
+        // Not set here — Jest 29 rejects `testTimeout` on **project** configs (repo root `projects`).
+        cacheDirectory: resolveWebJestCacheDirectory(getCacheDirectory('jest')),
         transform: {
           ...Object.entries(jestConfig.transform).reduce((transform, [key, value]) => {
             if (value.match(/babel/)) {return transform}
@@ -114,15 +164,40 @@ module.exports = {
         },
         // Use d3-arrays's build directly, as jest does not support its exports.
         transformIgnorePatterns: ['d3-array'],
-        testPathIgnorePatterns: ['e2e'],
+        // `*.permit2-integration.test.*` → `jest.config.permit2-integration.cjs` + 主 `yarn test` 串联
+        // `useRoutingAPITrade.integration.test.tsx` → 需后端：`jest.config.routing-integration.cjs` / `yarn test:routing:integration` / CI job
+        testPathIgnorePatterns: [
+          'e2e',
+          '\\.permit2-integration\\.test\\.',
+          '\\.wagmi-connectors\\.test\\.',
+          'useRoutingAPITrade\\.integration\\.test',
+          // Real local TCP (Node + express + supertest); run via `jest.config.node-http-smoke.cjs` — not with setupTests/nock.
+          '\\.smoke\\.test\\.js$',
+        ],
         testEnvironmentOptions: {
           url: 'http://localhost/',
         },
+        // 与 package.json 里的 `jest.moduleNameMapper` 合并。monorepo 短路径（如 hooks/foo）必须用 ^...$ 锚定，
+        // 否则正则会匹配 node_modules 内任意包含该子串的路径（例：wagmi/.../hooks/useConnect.js → 错指到应用层 hook）。
+        // 约定见 .cursor/rules/writing-tests.mdc「Jest moduleNameMapper short paths」。
+        // Monorepo 裸 specifier（如 routing-api-hooks-allowlist）：`getMonorepoSdkJestModuleNameMapper` →
+        // `config/monorepo-webpack-sdk-aliases.cjs`，与 `config/tsconfig/workspace-packages.json` paths 对齐。
         moduleNameMapper: {
           ...(jestConfig.moduleNameMapper || {}),
+          ...getMonorepoSdkJestModuleNameMapper(packagesDir),
+          '^react-native-reanimated$': require.resolve(
+            '../../config/jest-presets/jest/jest-react-native-reanimated-shim.cjs',
+            { paths: [__dirname] },
+          ),
           'd3-array': '<rootDir>/../../node_modules/d3-array/dist/d3-array.min.js',
           '^react-native$': 'react-native-web',
           'react-native-gesture-handler': require.resolve('react-native-gesture-handler'),
+          '^backend-statsig-local-init$': path.join(__dirname, '..', '..', 'backend', 'src', 'routes', 'statsig.ts'),
+          '^msw/node$': mswNodePath,
+          '^@mswjs/interceptors/ClientRequest$': path.join(mswInterceptorsNodeDir, 'ClientRequest', 'index.js'),
+          '^@mswjs/interceptors/XMLHttpRequest$': path.join(mswInterceptorsNodeDir, 'XMLHttpRequest', 'index.js'),
+          '^@mswjs/interceptors/fetch$': path.join(mswInterceptorsNodeDir, 'fetch', 'index.js'),
+          ...tamaguiWebMapper,
         },
         // 相对路径 `./foo.js` → `foo.ts` 只能靠 resolver（moduleNameMapper 匹配不到不含包名的 request），见 jest-permit2-resolver.cjs
         resolver: require.resolve('./jest-permit2-resolver.cjs'),
@@ -144,11 +219,8 @@ module.exports = {
         // 如果 process.env 中存在同名变量，则使用 process.env（允许临时覆盖）
         Object.keys(envDefaults).forEach((key) => {
           if (key.startsWith('REACT_APP_')) {
-            // 如果 process.env 中存在，使用 process.env（允许临时覆盖，如 CI/CD）
-            // 否则直接使用 env.defaults[key]（统一配置源）
-            const value = (key in process.env)
-              ? process.env[key]
-              : envDefaults[key]
+            // 与顶部 getEnvValue（cracoNodeEnv）一致：process.env 声明优先（含空字符串），否则 env.defaults
+            const value = getEnvValue(key)
             // 即使值为空字符串也注入，因为某些变量可能是有意设置为空字符串
             if (value !== undefined) {
               reactAppEnvVars[`process.env.${key}`] = JSON.stringify(value)
@@ -197,25 +269,38 @@ module.exports = {
           return Math.min(2 ** (retryAttempt - 1) * baseMs, 15000);
         }`,
         maxRetries: process.env.PUBLIC_URL ? 5 : 3,
+        // HMR / 重建后 chunk 哈希变化 → 旧 URL 404；重试带 cache-bust 仍无效时整页刷新一次即可对齐新资源。
+        // sessionStorage 防止永久 404 时无限刷新；关闭标签页后重试。
+        lastResortScript: `
+(function(){
+  try {
+    var k = '__UNI_WEB_CHUNK_LOAD_RELOAD_ONCE__';
+    if (typeof sessionStorage !== 'undefined' && !sessionStorage.getItem(k)) {
+      sessionStorage.setItem(k, '1');
+      window.location.reload();
+    }
+  } catch (e) {}
+})();`,
       }),
     ],
-    configure: (webpackConfig, {  }) => {
+    configure: (webpackConfig) => {
       // 配置 output.publicPath 以确保 chunk 文件正确加载
       // 开发环境：使用相对路径或空字符串（webpack dev server 会自动处理）
       // 生产环境：使用相对路径，确保 chunk 文件可以从正确的位置加载
       if (!webpackConfig.output) {
         webpackConfig.output = {}
       }
-      // 只在未设置时配置 publicPath
+      // 只在未设置时配置 publicPath（生产环境遵循 PUBLIC_URL，见 getProductionWebpackPublicPath）
       if (webpackConfig.output.publicPath === undefined) {
-        webpackConfig.output.publicPath = isProduction ? './' : '/'
+        webpackConfig.output.publicPath = isProduction ? getProductionWebpackPublicPath() : '/'
       }
 
       webpackConfig.resolve.extensions.unshift('.web.tsx')
       webpackConfig.resolve.extensions.unshift('.web.ts')
       webpackConfig.resolve.extensions.unshift('.web.js')
 
-      if (isProduction) {
+      // Storybook runs `webpack` in production mode for static output; skip default analyzer noise.
+      if (isProduction && process.env.STORYBOOK !== '1') {
         // Configure bundle analysis based on environment variable
         const analyzerMode = process.env.UNISWAP_ANALYZE_BUNDLE_SIZE === 'static' ? 'static' : 'json'
         const analyzerConfig = {
@@ -276,7 +361,8 @@ module.exports = {
           // Remove ModuleScopePlugin to allow imports from outside src/ directory (e.g., monorepo packages)
           const pluginName = plugin && plugin.constructor ? plugin.constructor.name : 'unknown'
           if (pluginName === 'ModuleScopePlugin') {
-            console.log('[CRACO] Found ModuleScopePlugin in webpackConfig.plugins, removing it')
+            // Intentionally no console.* here: `webpack.configure` runs under Jest (e.g. craco integration test)
+            // and `jest-fail-on-console` treats any `console.log` as a failure.
             return false
           }
 
@@ -296,34 +382,41 @@ module.exports = {
         // Remove ModuleScopePlugin to allow imports from outside src/ directory
         const pluginName = plugin && plugin.constructor ? plugin.constructor.name : 'unknown'
         if (pluginName === 'ModuleScopePlugin') {
-          console.log('[CRACO] Found ModuleScopePlugin in webpackConfig.resolve.plugins, removing it')
+          // See plugins.filter above — avoid `console.log` in code paths exercised by Jest.
           return false
         }
         return true
       })
 
       // TypeScript ESM 源码常用 `import './x.js'`，磁盘上实为 `x.ts`。不配置则 webpack 找不到模块，
-      // 会表现为整包 “module has no exports”（v3-sdk / permit2-sdk 等 workspace alias 到 src 时必现）。
+      // 会表现为整包 “module has no exports”（v3-sdk 等仍 alias 到 src 时必现；permit2 经 @uniswap/permit2-sdk shim dist 再 re-export @laotl5342）。
+      //
+      // **顺序必须是 `.js` 优先**：若写成 `['.ts', '.tsx', '.js']`，在同时存在 `dist/foo.js` 与 `src/foo.ts`
+      //（例如 `@tamagui/static`）时会错误命中源码，`tamagui-loader` → `@tamagui/static` 会走到 `src/*.ts` + esbuild-register 崩。
+      // 先找同名 `.js`（构建产物），没有再回退 `.ts` / `.tsx`（仅 TS 的模块仍可用）。
       webpackConfig.resolve.extensionAlias = {
         ...(webpackConfig.resolve.extensionAlias || {}),
-        '.js': ['.ts', '.tsx', '.js'],
+        '.js': ['.js', '.ts', '.tsx'],
       }
+
+      const tamaguiCorePkg = path.dirname(require.resolve('@tamagui/core/package.json'))
+      const tamaguiWebPkg = path.dirname(require.resolve('@tamagui/web/package.json'))
 
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, {
         alias: {
           ...webpackConfig.resolve.alias,
+          // Userland punycode (align with idna-uts46-hx patch). Vite/Rspack: config/bundler-punycode-alias.examples.md
+          punycode: require.resolve('punycode/punycode.js'),
+          /** 与根 resolutions 一致，强制单一物理包，避免控制台 “Detected multiple Jotai instances” */
+          jotai: path.dirname(require.resolve('jotai/package.json')),
           '@web3-react/core': path.resolve(__dirname, 'src/connection/web3reactShim.ts'),
           'hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           '@/hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           [path.resolve(__dirname, 'src/hooks/useConnect.tsx')]: path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
-          // 解析到本地 workspace 包（包名为 @laotl5342/sdk-core，代码仍用 @uniswap/sdk-core 引用）
-          '@uniswap/sdk-core': path.resolve(__dirname, '../../packages/sdk-core/src/index.ts'),
-          '@uniswap/v3-sdk': path.resolve(__dirname, '../../packages/v3-sdk/src/index.ts'),
-          '@uniswap/permit2-sdk': path.resolve(__dirname, '../../packages/permit2-sdk/src/index.ts'),
+          ...monorepoSdkWebpackAliases,
           crypto: require.resolve('expo-crypto'),
           'react-native-gesture-handler$': require.resolve('react-native-gesture-handler'),
           'react-native$': 'react-native-web',
-          'expo-blur': require.resolve('./.storybook/__mocks__/expo-blur.js'),
         },
         plugins: resolvePlugins,
         // Webpack 5 does not resolve node modules, so we do so for those necessary:
@@ -336,14 +429,50 @@ module.exports = {
         },
       })
 
+      /**
+       * 全局把 `@tamagui/core$` / `@tamagui/web$` 指到 `dist/esm/index.mjs` 时，`require()`（CommonJS，如
+       * `@tamagui/static` / `react-native-web-internals`）会去加载 ESM → `Unexpected token 'export'`。
+       * 按依赖类型拆分：`esm` 用 ESM 产物（与原先顶层 alias 一致，避免 star re-export 塌缩）；
+       * `commonjs` 用 `dist/cjs/index.cjs`（与 package.json exports.require 一致）。
+       * @see https://webpack.js.org/configuration/resolve/#resolvebydependency
+       */
+      webpackConfig.resolve.byDependency = {
+        ...(webpackConfig.resolve.byDependency || {}),
+        esm: {
+          ...(webpackConfig.resolve.byDependency?.esm || {}),
+          alias: {
+            ...(webpackConfig.resolve.byDependency?.esm?.alias || {}),
+            '@tamagui/core$': path.join(tamaguiCorePkg, 'dist/esm/index.mjs'),
+            '@tamagui/web$': path.join(tamaguiWebPkg, 'dist/esm/index.mjs'),
+          },
+        },
+        commonjs: {
+          ...(webpackConfig.resolve.byDependency?.commonjs || {}),
+          alias: {
+            ...(webpackConfig.resolve.byDependency?.commonjs?.alias || {}),
+            '@tamagui/core$': path.join(tamaguiCorePkg, 'dist/cjs/index.cjs'),
+            '@tamagui/web$': path.join(tamaguiWebPkg, 'dist/cjs/index.cjs'),
+          },
+        },
+      }
+
+      const craOneOfContainer = resolveCraOneOfContainer(webpackConfig)
+      if (!craOneOfContainer || !Array.isArray(craOneOfContainer.oneOf)) {
+        throw new Error(
+          '[CRACO] Could not find webpack `module.rules` entry with `oneOf`. Expected CRA or Storybook with @storybook/preset-create-react-app.',
+        )
+      }
+
       // Retain source maps for node_modules packages:
-      webpackConfig.module.rules[0] = {
-        ...webpackConfig.module.rules[0],
-        exclude: /node_modules/,
+      if (webpackConfig.module.rules[0]) {
+        webpackConfig.module.rules[0] = {
+          ...webpackConfig.module.rules[0],
+          exclude: /node_modules/,
+        }
       }
 
       // Configure webpack transpilation (create-react-app specifies transpilation rules in a oneOf):
-      webpackConfig.module.rules[1].oneOf = webpackConfig.module.rules[1].oneOf.map((rule) => {
+      craOneOfContainer.oneOf = craOneOfContainer.oneOf.map((rule) => {
         if (rule.loader && rule.loader.match(/babel-loader/)) {
           rule.loader = 'swc-loader'
           rule.options = swcrc
@@ -360,12 +489,31 @@ module.exports = {
         return rule
       })
 
+      const tamaguiLoaderOptions = {
+        config: '../../packages/ui/src/tamagui.config.ts',
+        components: ['ui'],
+        // add files here that should be parsed by the compiler from within any of the apps/*
+        importsWhitelist: ['constants.js'],
+        disableExtraction: process.env.NODE_ENV === 'development',
+      }
+
+      /** Reanimated Babel plugin entry — must stay last in any `plugins` array that includes other plugins. */
+      const reanimatedBabelPluginEntry = [
+        'react-native-reanimated/plugin',
+        { globals: ['__scanCodes', '__scanOCR'] },
+      ]
+
+      function isUnderAppsWebSrc(absPath) {
+        const n = absPath.replace(/\\/g, '/')
+        return n.includes('/apps/web/src/') && !n.includes('node_modules')
+      }
+
       // add tamagui compiler for web files
       // it does three stages (loaders run last to first):
       //   1. esbuild-loader just to strip types
       //   2. tamagui-loader optimizes and adds helpful dev data- attributes
       //   3. then swc finishes using our options
-      webpackConfig.module.rules[1].oneOf.unshift({
+      craOneOfContainer.oneOf.unshift({
         test: /.tsx?$/,
         exclude: (file) => file.includes('node_modules'),
         use: [
@@ -378,15 +526,7 @@ module.exports = {
           // tamagui optimizes the jsx
           {
             loader: 'tamagui-loader',
-            options: {
-              config: '../../packages/ui/src/tamagui.config.ts',
-              components: ['ui'],
-              // add files here that should be parsed by the compiler from within any of the apps/*
-              // for example if you have constants.ts then constants.js goes here and it will eval them
-              // at build time and if it can flatten views even if they use imports from that file
-              importsWhitelist: ['constants.js'],
-              disableExtraction: process.env.NODE_ENV === 'development',
-            },
+            options: tamaguiLoaderOptions,
           },
 
           // one before just to remove types
@@ -403,9 +543,14 @@ module.exports = {
 
       // since wallet package uses react-native-dotenv and that needs a babel plugin
       // adding this before the swc loader
-      webpackConfig.module.rules[1].oneOf.unshift({
+      craOneOfContainer.oneOf.unshift({
         loader: 'babel-loader',
-        include: (path) => /uniswap\/src.*\.(js|ts)x?$/.test(path),
+        // Normalize slashes: on Windows webpack paths use `\`, so `/uniswap\/src/` never matched and
+        // Reanimated's Babel plugin never ran → "not a worklet" for hooks in packages/uniswap.
+        include: (absPath) => {
+          const n = absPath.replace(/\\/g, '/')
+          return n.includes('/uniswap/src/') && /\.(jsx?|tsx?)$/.test(n)
+        },
         // Babel transpiles to cjs so any code that requires tree-shaking of it's dependencies
         // must be excluded here and processed by swc instead.
         // The downstream dependency that we need to be tree-shaken is listed next to each exclude.
@@ -428,8 +573,105 @@ module.exports = {
                 allowUndefined: false,
               },
             ],
+            // Must be last: https://github.com/software-mansion/react-native-reanimated/issues/3364
+            reanimatedBabelPluginEntry,
           ],
         },
+      })
+
+      // Reanimated ships JSX in .js under lib/module; default oneOf skips most node_modules.
+      // Use ecmascript+jsx parser (main .swcrc is typescript-oriented).
+      craOneOfContainer.oneOf.unshift({
+        test: /\.js$/,
+        include: (absPath) => absPath.replace(/\\/g, '/').includes('/react-native-reanimated/'),
+        resolve: { fullySpecified: false },
+        use: {
+          loader: 'swc-loader',
+          options: {
+            jsc: {
+              ...swcrc.jsc,
+              parser: { syntax: 'ecmascript', jsx: true },
+            },
+            env: swcrc.env,
+          },
+        },
+      })
+
+      // apps/web/src: same esbuild → tamagui → swc pipeline, plus Babel pass for Reanimated worklets.
+      // No emit presets here — only parse TS/JSX and run `react-native-reanimated/plugin` so tamagui still sees JSX.
+      // Loaders run bottom-to-top: esbuild → babel → tamagui → swc.
+      craOneOfContainer.oneOf.unshift({
+        test: /\.tsx?$/,
+        include: isUnderAppsWebSrc,
+        use: [
+          { loader: 'swc-loader', options: swcrc },
+          { loader: 'tamagui-loader', options: tamaguiLoaderOptions },
+          {
+            loader: 'babel-loader',
+            options: {
+              parserOpts: {
+                sourceType: 'module',
+                plugins: [
+                  ['typescript', { isTSX: true }],
+                  'jsx',
+                ],
+              },
+              plugins: [reanimatedBabelPluginEntry],
+              cacheDirectory: getCacheDirectory('babel-web-reanimated'),
+              cacheCompression: false,
+            },
+          },
+          {
+            loader: 'esbuild-loader',
+            options: {
+              target: 'es2022',
+              jsx: 'preserve',
+              minify: false,
+            },
+          },
+        ],
+      })
+
+      // 见 isNonTamaguiMonorepoSdkSource：这些 workspace SDK 不可走 tamagui-loader。
+      // 必须在 oneOf 最前（先于 tamagui 那条「全部非 node_modules tsx」规则）。
+      craOneOfContainer.oneOf.unshift({
+        test: /\.tsx?$/,
+        include: isNonTamaguiMonorepoSdkSource,
+        use: [
+          { loader: 'swc-loader', options: swcrc },
+          {
+            loader: 'esbuild-loader',
+            options: {
+              target: 'es2022',
+              jsx: 'preserve',
+              minify: false,
+            },
+          },
+        ],
+      })
+
+      // babel-loader 对 uniswap/src 排除了 transactions/swap/types（见下条 exclude），这些 .ts 否则会命中
+      // 全局 tamagui 规则 → 破坏 class extends SDK（V2DutchOrderTrade 等 super 非 function）。
+      craOneOfContainer.oneOf.unshift({
+        test: /\.tsx?$/,
+        include: (absPath) => {
+          const n = absPath.replace(/\\/g, '/')
+          return (
+            n.includes('/packages/uniswap/src/features/transactions/swap/types/') &&
+            /\.(jsx?|tsx?)$/.test(n)
+          )
+        },
+        use: [
+          { loader: 'swc-loader', options: swcrc },
+          {
+            loader: 'esbuild-loader',
+            options: {
+              target: 'es2022',
+              jsx: 'preserve',
+              minify: false,
+            },
+          },
+        ],
       })
 
       // TODO(WEB-3632): Tamagui linear gradient isn't fully-specified, temporary
@@ -447,6 +689,8 @@ module.exports = {
       webpackConfig.module.rules.push({
         enforce: 'post',
         test: /node_modules.*\.(js)$/,
+        // Reanimated ships JSX inside .js under lib/module; terser parses JS only and throws on `<`.
+        exclude: (absPath) => absPath.replace(/\\/g, '/').includes('/react-native-reanimated/'),
         loader: path.join(__dirname, 'scripts/terser-loader.js'),
         options: {
           compress: true,
@@ -476,11 +720,14 @@ module.exports = {
       // Configure webpack resolution. webpackConfig.cache is unused with swc-loader, but the resolver can still cache:
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, { unsafeCache: true })
 
-      // Add rules to ignore `*.stories.*` and `*.mdx` files during the build process
-      webpackConfig.module.rules.push({
-        test: /\.stories\.[tj]sx?$|\.mdx$/,
-        use: 'ignore-loader',
-      })
+      // App bundle only: drop stories from `craco build`. Storybook applies the same `configure()`
+      // hook — must not ignore stories there (set `STORYBOOK=1` in `.storybook/main.ts`).
+      if (process.env.STORYBOOK !== '1') {
+        webpackConfig.module.rules.push({
+          test: /\.stories\.[tj]sx?$|\.mdx$/,
+          use: 'ignore-loader',
+        })
+      }
 
       if (process.env.UNISWAP_ANALYZE_BUNDLE_SIZE) {
         webpackConfig.plugins.push(
@@ -497,6 +744,14 @@ module.exports = {
   },
   devServer: {
     allowedHosts: "all",
+    client: {
+      webSocketURL: {
+        ...(wdsSocketHost ? { hostname: wdsSocketHost } : {}),
+        pathname: wdsSocketPath,
+        port: devServerListenPort,
+      },
+      ...(isPlaywrightE2E ? { overlay: false } : {}),
+    },
     // 配置 devMiddleware.publicPath 以确保 chunk 文件正确加载
     // 开发环境中，webpack dev server 会自动处理 chunk 路径
     devMiddleware: {
@@ -513,25 +768,56 @@ module.exports = {
       rewrites: [
         // 不匹配 API 路径，让它们自然返回 404（由代理处理）
         // 只匹配非 API 路径，fallback 到 index.html
-        { from: /^(?!\/v2\/|\/v1\/|\/api\/).*$/, to: '/index.html' }
+        { from: /^(?!\/v2\/|\/v1\/|\/api\/|\/wc-relay).*$/, to: '/index.html' }
       ],
     },
-    // 确保 setupProxy.js 被加载
+    // GraphQL 订阅：graphql-ws 走 ws://localhost:PORT/v1/graphql，须把 HTTP upgrade 转到后端（与 setupProxy 同一代理实例）。
+    // 顺序：webpack-dev-server 先执行 onBeforeSetupMiddleware（CRA 加载 setupProxy），再执行本 setupMiddlewares，故 require(setupProxy) 时 graphqlWsUpgrade 已就绪。详见 PROXY_IMPLEMENTATION.md「GraphQL 订阅（WebSocket）与 craco / setupProxy 顺序」。
     setupMiddlewares: (middlewares, devServer) => {
-      // setupProxy.js 应该自动加载，但我们可以在这里添加日志确认
       if (!devServer) {
         return middlewares
       }
       const setupProxyPath = path.resolve(__dirname, 'src/setupProxy.js')
-      try {
-        if (require('fs').existsSync(setupProxyPath)) {
-          console.log('[CRACO] setupProxy.js found at:', setupProxyPath)
-          // setupProxy.js 会被 webpack-dev-server 自动加载
+      const graphqlHttpPath = resolveDevGraphqlHttpMountPath()
+      if (isDev && devServer.httpServer) {
+        try {
+          // eslint-disable-next-line import/no-dynamic-require, global-require
+          const setupProxyModule = require(setupProxyPath)
+          const graphqlUpgrade = setupProxyModule.graphqlWsUpgrade
+          const walletConnectRelayUpgrade = setupProxyModule.walletConnectRelayWsUpgrade
+          if (typeof graphqlUpgrade === 'function') {
+            devServer.httpServer.on('upgrade', (req, socket, head) => {
+              const pathname = (req.url || '').split('?')[0] || ''
+              if (pathname === graphqlHttpPath) {
+                graphqlUpgrade(req, socket, head)
+                return
+              }
+              if (pathname === '/wc-relay' || pathname.startsWith('/wc-relay/')) {
+                if (typeof walletConnectRelayUpgrade === 'function') {
+                  walletConnectRelayUpgrade(req, socket, head)
+                } else {
+                  console.warn(
+                    '[CRACO] setupProxy.walletConnectRelayWsUpgrade missing; restart dev server after pulling setupProxy changes',
+                  )
+                }
+              }
+            })
+            console.log(
+              `[CRACO] GraphQL WebSocket upgrade: ${graphqlHttpPath} → backend (same origin as dev server)`,
+            )
+            if (typeof walletConnectRelayUpgrade === 'function') {
+              console.log('[CRACO] WalletConnect relay WebSocket upgrade: /wc-relay → relay.walletconnect.org')
+            }
+          } else {
+            console.warn(
+              '[CRACO] setupProxy.graphqlWsUpgrade missing; ensure onBeforeSetupMiddleware ran before setupMiddlewares',
+            )
+          }
+        } catch (e) {
+          console.warn('[CRACO] Failed to attach GraphQL WS upgrade proxy:', e.message)
         }
-      } catch (e) {
-        console.warn('[CRACO] Could not check setupProxy.js:', e.message)
       }
       return middlewares
-    }
+    },
   },
 }

@@ -16,7 +16,7 @@ import { isUniswapXTrade } from 'state/routing/utils'
 import { useIsTransactionConfirmed } from 'state/transactions/hooks'
 import invariant from 'tiny-invariant'
 import { CurrencyField } from 'uniswap/src/types/currency'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
 import { tradeMeaningfullyDiffers } from 'utils/tradeMeaningFullyDiffer'
@@ -104,7 +104,7 @@ export function useConfirmModalState({
       if (didUserReject(e)) {
         return
       }
-      logger.warn('useConfirmModalState', 'catchUserReject', 'Failed to wrap', { error: e, trade })
+      getLogger().warn('useConfirmModalState', 'catchUserReject', 'Failed to wrap', { error: e, trade })
       setApprovalError(errorType)
     },
     [trade],

@@ -2,7 +2,7 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits } from '@ethersproject/units'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { convertScientificNotationToNumber } from 'utilities/src/format/convertScientificNotation'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // Allow for digits and one of either period or comma
 const ALL_NUMBERS_OR_SEPARATOR_REGEX = /^\d*\.?,?\d*$/
@@ -48,7 +48,7 @@ export function getCurrencyAmount<T extends Currency>({
     return CurrencyAmount.fromRawAmount(currency, parsedValue)
   } catch (error) {
     // will fail when currency decimal information is incorrect
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'getCurrencyAmount',
         function: 'getCurrencyAmount',

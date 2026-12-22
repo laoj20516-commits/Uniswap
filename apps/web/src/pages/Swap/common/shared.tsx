@@ -1,6 +1,6 @@
 import { Input, InputProps } from 'components/NumericalInput'
-import Row from 'components/deprecated/Row'
 import styled, { css } from 'lib/styled-components'
+import { Flex, styled as tamaguiStyled } from 'ui/src'
 import { useLayoutEffect, useState } from 'react'
 
 export const NumericalInputFontStyle = css<{ $fontSize?: number }>`
@@ -10,11 +10,13 @@ export const NumericalInputFontStyle = css<{ $fontSize?: number }>`
   line-height: 60px;
 `
 
-export const NumericalInputWrapper = styled(Row)`
-  position: relative;
-  max-width: 100%;
-  width: max-content;
-`
+export const NumericalInputWrapper = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  position: 'relative',
+  maxWidth: '100%',
+  width: 'max-content',
+})
 
 export const StyledNumericalInput = styled(Input)<
   { $width?: number; $hasPrefix?: boolean } & InputProps

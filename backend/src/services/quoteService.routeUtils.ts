@@ -4,25 +4,27 @@
  * Route building and formatting utilities for quote service
  * Handles route construction and string generation
  *
- * ✅ 原生/0x0000 实现：buildRouteAndQuote 接收的 tokenIn/tokenOut 可能为 NATIVE_ADDRESS_FOR_TRADING_API；
- *    缓存键用请求体 tokenIn/tokenOut 仅小写；池子由 quoteService 用 tokenInForPools/tokenOutForPools（WETH）获取，
- *    多跳规范化与 native↔wrapped 匹配在 quoteService.multihop 中完成。
+ * ✅ 原生/0x0000：请求里 tokenIn/tokenOut 可能为 NATIVE_ADDRESS_FOR_TRADING_API；缓存键仍用请求地址（小写）。
+ *    池匹配与 classic `route` 里每跳的 `tokenIn`/`tokenOut.address` 必须使用链上真实地址（与池子 token0/token1 一致），
+ *    由调用方传入 `tokenInForRoute` / `tokenOutForRoute`（通常即 `resolveCurrencyForPoolLookup` 的 tokenInForPools/tokenOutForPools）。
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits, parseUnits } from '@ethersproject/units'
 import { TickMath } from '@laotl5342/v3-sdk'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { safeToNumber, formatToString } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
 import { hasCached } from '../graphql/utils/graphQLcache.js'
 import { getRouteCached, setRouteCached, getRouteTTLMsLive } from './routeCacheTTL.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import {
+  DEFAULT_NATIVE_ADDRESS,
   getChainFromChainId,
+  getNativeAndWrappedAddressesForPoolMatching,
   getStablecoinSymbolByChain,
 } from '../constants/chainAddresses.js'
-import { isNativeTokenAddress } from '../graphql/utils/validation.js'
+import { isNativeAssetSymbol, isNativeTokenAddress, nativeAssetSymbolToAddress } from '../graphql/utils/validation.js'
 import {
   DEFAULT_ERC20_DECIMALS,
   STABLECOIN_DECIMALS_BY_KEY,
@@ -35,6 +37,49 @@ import type {
   V2PoolInRoute,
   V4PoolInRoute,
 } from './quoteService.types.js'
+
+/**
+ * 子图/链上池的 token.id 可能是 WETH 合约地址，而路由侧已规范为 wrapped；或相反。
+ * 与 poolService.poolMatchesRequest 语义对齐，避免直连选池时 isToken0In 误判与「Token order mismatch」误报。
+ */
+function routeTokenMatchesPoolTokenId(chainId: number, routeAddr: string, poolTokenId: string): boolean {
+  const r = routeAddr.trim().toLowerCase()
+  const p = poolTokenId.trim().toLowerCase()
+  if (!r || !p) {return false}
+  if (r === p) {return true}
+  const { nativeAddress, wrappedAddress } = getNativeAndWrappedAddressesForPoolMatching(chainId)
+  const defNat = DEFAULT_NATIVE_ADDRESS.toLowerCase()
+  const rIsNativeish = r === nativeAddress || r === defNat
+  const pIsNativeish = p === nativeAddress || p === defNat
+  const rIsWrapped = r === wrappedAddress
+  const pIsWrapped = p === wrappedAddress
+  if ((rIsWrapped && pIsNativeish) || (pIsWrapped && rIsNativeish)) {
+    return true
+  }
+  // mapPoolIdsToRequestCurrencies 会把池内 WETH id 改回请求的「原生符号」（如 ETH）；路由侧仍用 wrapped 地址参与匹配
+  const chain = getChainFromChainId(chainId)
+  if (chain) {
+    if (rIsWrapped && isNativeAssetSymbol(p) && nativeAssetSymbolToAddress(chain, p)) {return true}
+    if (pIsWrapped && isNativeAssetSymbol(r) && nativeAssetSymbolToAddress(chain, r)) {return true}
+  }
+  return false
+}
+
+function v3PoolSpansRoutePair(chainId: number, pool: PoolInfo, routeIn: string, routeOut: string): boolean {
+  const m = (route: string, tid: string) => routeTokenMatchesPoolTokenId(chainId, route, tid)
+  return (
+    (m(routeIn, pool.token0.id) && m(routeOut, pool.token1.id)) ||
+    (m(routeIn, pool.token1.id) && m(routeOut, pool.token0.id))
+  )
+}
+
+function v2PairSpansRoutePair(chainId: number, pair: V2PairFromSubgraph, routeIn: string, routeOut: string): boolean {
+  const m = (route: string, tid: string) => routeTokenMatchesPoolTokenId(chainId, route, tid)
+  return (
+    (m(routeIn, pair.token0.id) && m(routeOut, pair.token1.id)) ||
+    (m(routeIn, pair.token1.id) && m(routeOut, pair.token0.id))
+  )
+}
 import { calculateV3Output, isPositive, isValidSqrtPriceX96, stringToJSBIForTickMath, toBigIntSafeString } from './quoteService.calculations.js'
 import { calculateV2Output } from './quoteService.calculations.js'
 import { findMultiHopRoute } from './quoteService.multihop.js'
@@ -160,15 +205,15 @@ export function sanitizeRouteTokenDecimals(
 ): Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]> {
   const fix = (token: { address: string; symbol: string; decimals: number; chainId: number }): number => {
     const addr = (token.address ?? '').trim()
-    if (!addr) return token.decimals
+    if (!addr) {return token.decimals}
     const chain = getChainFromChainId(token.chainId)
-    if (chain && isNativeTokenAddress(token.address, chain)) return token.decimals
+    if (chain && isNativeTokenAddress(token.address, chain)) {return token.decimals}
     const stablecoinKey = chain ? getStablecoinSymbolByChain(chain, token.address) : undefined
     if (stablecoinKey && stablecoinKey in STABLECOIN_DECIMALS_BY_KEY) {
       const expected = STABLECOIN_DECIMALS_BY_KEY[stablecoinKey]
-      if (token.decimals === 0 || token.decimals !== expected) return expected
+      if (token.decimals === 0 || token.decimals !== expected) {return expected}
     }
-    if (token.decimals > 0) return token.decimals
+    if (token.decimals > 0) {return token.decimals}
     return DEFAULT_ERC20_DECIMALS
   }
   return route.map((hop) =>
@@ -222,15 +267,22 @@ export async function buildRouteAndQuote(
   amount: string,
   isExactInput: boolean,
   /** 为 true 时跳过路由缓存读写，保证报价使用当前刷新的链上池状态（真实价格） */
-  useLivePoolState?: boolean
+  useLivePoolState?: boolean,
+  /**
+   * 与链上池一致的 hop 地址（原生请求时应为 wrapped native）。缺省则等于 `tokenIn` / `tokenOut`。
+   */
+  tokenInForRoute?: string,
+  tokenOutForRoute?: string,
 ): Promise<{ route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>; quote: string; quoteDecimals: string }> {
   const config = loadQuoteServiceConfig()
   const startTime = getCurrentTimestamp()
   const skipRouteCache = useLivePoolState === true
+  const routeAddrIn = (tokenInForRoute ?? tokenIn).trim()
+  const routeAddrOut = (tokenOutForRoute ?? tokenOut).trim()
 
   // 输入验证
   if (!amount || amount.trim() === '') {
-    logger.error('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount is empty or invalid', { amount })
+    getLogger().error('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount is empty or invalid', { amount })
     throw new Error('Amount is required and cannot be empty')
   }
 
@@ -243,12 +295,12 @@ export async function buildRouteAndQuote(
     amountBN = BigNumber.from(amount)
     if (!isPositive(amountBN)) {
       amountBN = parseUnits(amount, amountDecimals)
-      if (!isPositive(amountBN)) throw new Error('Amount must be greater than 0')
+      if (!isPositive(amountBN)) {throw new Error('Amount must be greater than 0')}
     }
   } catch (error) {
     const errorMessage = getErrorMessage(error)
     if (!errorMessage.includes('Amount must be greater than 0')) {
-      logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount might be human-readable, attempting parseUnits', {
+      getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount might be human-readable, attempting parseUnits', {
         amount,
         amountDecimals,
         isExactInput,
@@ -257,9 +309,9 @@ export async function buildRouteAndQuote(
     }
     try {
       amountBN = parseUnits(amount, amountDecimals)
-      if (!isPositive(amountBN)) throw new Error('Amount must be greater than 0')
+      if (!isPositive(amountBN)) {throw new Error('Amount must be greater than 0')}
     } catch (parseError) {
-      logger.error('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to parse amount', {
+      getLogger().error('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to parse amount', {
         amount,
         error: getErrorMessage(parseError),
       })
@@ -294,7 +346,7 @@ export async function buildRouteAndQuote(
     if (hasCached(routeCacheKey)) {
       const cached = getRouteCached<{ route: Array<(V3PoolInRoute | V2PoolInRoute)[]>; quote: string; quoteDecimals: string }>(routeCacheKey)
       if (cached) {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache HIT', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache HIT', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -317,7 +369,7 @@ export async function buildRouteAndQuote(
       }, config.routeTimeout)
     })
 
-    logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'No direct pools found, attempting multi-hop routing', {
+    getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'No direct pools found, attempting multi-hop routing', {
       tokenIn,
       tokenOut,
       tokenInChainId,
@@ -332,10 +384,10 @@ export async function buildRouteAndQuote(
     try {
       multiHopRoutePromise1 = findMultiHopRoute(
         tokenInChainId,
-        tokenIn,
+        routeAddrIn,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutDecimals,
         tokenOutSymbol,
         amountBN.toString(),
@@ -351,7 +403,7 @@ export async function buildRouteAndQuote(
       const multiHopResult = await Promise.race([
         multiHopRoutePromise1.catch((error) => {
           // 如果 findMultiHopRoute 失败，记录但不抛出（让超时处理）
-          logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
+          getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
             error: error instanceof Error ? error.message : String(error),
           })
           throw error
@@ -367,7 +419,7 @@ export async function buildRouteAndQuote(
       }
 
       if (multiHopResult.route.length > 0 && multiHopResult.quote !== '0') {
-        logger.info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found', {
+        getLogger().info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -380,7 +432,7 @@ export async function buildRouteAndQuote(
         }
         return sanitized
       } else {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route not found or quote is zero', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route not found or quote is zero', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -398,14 +450,14 @@ export async function buildRouteAndQuote(
       // Check if it's a timeout error
       const errorMessage = getErrorMessage(error)
       if (errorMessage.includes('timeout')) {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout', {
           tokenIn,
           tokenOut,
           tokenInChainId,
           timeout: config.routeTimeout,
         })
       } else {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -443,14 +495,22 @@ export async function buildRouteAndQuote(
 
   // 优先使用 V3 池子（流动性更高）；仅使用 sqrtPrice 有效的池子，否则无法计算报价
   const v3PoolsWithValidPrice = pools.v3Pools.filter((p) => isValidSqrtPriceX96(p.sqrtPrice))
-  if (v3PoolsWithValidPrice.length > 0) {
-    const bestPool = v3PoolsWithValidPrice[0] // 选择 TVL 最高的池子
-    const isToken0In = bestPool.token0.id.toLowerCase() === tokenIn.toLowerCase()
+  // 子图/本地 JSON 均为链上 canonical token0/token1；按路由 in/out 过滤池子，并用 routeAddr* 与 pool.token0/1 比较得 isToken0In（native↔wrapped 等价）。
+  const v3PoolsForDirectRoute = v3PoolsWithValidPrice.filter((p) =>
+    v3PoolSpansRoutePair(tokenInChainId, p, routeAddrIn, routeAddrOut),
+  )
+  if (v3PoolsForDirectRoute.length > 0) {
+    const bestPool = v3PoolsForDirectRoute[0] // 查询已按 TVL 降序（子图）；本地顺序由 getLocalPoolsForTokenPair 决定
+    const isToken0In = routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPool.token0.id)
 
     // 验证 token 顺序是否正确（用于调试和日志）
-    if (!isToken0In && bestPool.token1.id.toLowerCase() !== tokenIn.toLowerCase()) {
-      logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Token order mismatch in V3 pool', {
+    if (
+      !isToken0In &&
+      !routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPool.token1.id)
+    ) {
+      getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Token order mismatch in V3 pool', {
         tokenIn,
+        routeAddrIn,
         poolToken0: bestPool.token0.id,
         poolToken1: bestPool.token1.id,
         isToken0In,
@@ -473,11 +533,11 @@ export async function buildRouteAndQuote(
       )
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV3PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -490,7 +550,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_INPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_INPUT calculation', {
           amountInWei: amountBN.toString(),
           amountInFormatted: formatUnits(amountBN, tokenInDecimals),
           quoteInWei: quote.toString(),
@@ -513,11 +573,11 @@ export async function buildRouteAndQuote(
       )
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV3PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -530,7 +590,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_OUTPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_OUTPUT calculation', {
           amountOutWei: amountBN.toString(),
           amountOutFormatted: formatUnits(amountBN, tokenOutDecimals),
           inputInWei: input.toString(),
@@ -545,8 +605,14 @@ export async function buildRouteAndQuote(
     routes.push([poolRoute])
   } else if (v2PoolsWithReserves.length > 0) {
     // 使用 V2 池子（仅 reserve 有效的池子，避免零储备导致报价为 0 或告警）
-    const bestPair = v2PoolsWithReserves[0]
-    const isToken0In = bestPair.token0.id.toLowerCase() === tokenIn.toLowerCase()
+    const v2PoolsForDirectRoute = v2PoolsWithReserves.filter((p) =>
+      v2PairSpansRoutePair(tokenInChainId, p, routeAddrIn, routeAddrOut),
+    )
+    if (v2PoolsForDirectRoute.length === 0) {
+      // 与 V3 一致：有储备但与路由 in/out 不一致的脏数据跳过，交给多跳
+    } else {
+    const bestPair = v2PoolsForDirectRoute[0]
+    const isToken0In = routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPair.token0.id)
 
     const reserveIn = isToken0In ? BigNumber.from(bestPair.reserve0) : BigNumber.from(bestPair.reserve1)
     const reserveOut = isToken0In ? BigNumber.from(bestPair.reserve1) : BigNumber.from(bestPair.reserve0)
@@ -557,18 +623,18 @@ export async function buildRouteAndQuote(
     if (isExactInput) {
       const quote = calculateV2Output(amountBN, reserveIn, reserveOut, true, {
         chainId: tokenInChainId,
-        tokenInAddress: tokenIn,
+        tokenInAddress: routeAddrIn,
         tokenInDecimals,
-        tokenOutAddress: tokenOut,
+        tokenOutAddress: routeAddrOut,
         tokenOutDecimals,
       })
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV2PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -580,7 +646,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_INPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_INPUT calculation', {
           amountInWei: amountBN.toString(),
           amountInFormatted: formatUnits(amountBN, tokenInDecimals),
           quoteInWei: quote.toString(),
@@ -592,18 +658,18 @@ export async function buildRouteAndQuote(
     } else {
       const input = calculateV2Output(amountBN, reserveIn, reserveOut, false, {
         chainId: tokenInChainId,
-        tokenInAddress: tokenIn,
+        tokenInAddress: routeAddrIn,
         tokenInDecimals,
-        tokenOutAddress: tokenOut,
+        tokenOutAddress: routeAddrOut,
         tokenOutDecimals,
       })
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV2PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -615,7 +681,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_OUTPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_OUTPUT calculation', {
           amountOutWei: amountBN.toString(),
           amountOutFormatted: formatUnits(amountBN, tokenOutDecimals),
           inputInWei: input.toString(),
@@ -627,17 +693,19 @@ export async function buildRouteAndQuote(
     }
 
     routes.push([poolRoute])
+    }
   }
 
   // 如果直接路径的报价为0，尝试多跳路由 - 使用统一的 isPositive 函数
   if (!isPositive(totalQuote)) {
-    logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Direct route quote is zero, attempting multi-hop routing', {
+    getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Direct route quote is zero, attempting multi-hop routing', {
       tokenIn,
       tokenOut,
       tokenInChainId,
       poolsV3Raw: pools.v3Pools.length,
       poolsV2Raw: pools.v2Pools.length,
       poolsV3Valid: v3PoolsWithValidPrice.length,
+      poolsV3MatchingRoute: v3PoolsForDirectRoute.length,
       poolsV2WithReserves: v2PoolsWithReserves.length,
       directRouteLength: routes.length,
       hint: v3PoolsWithValidPrice.length === 0 && v2PoolsWithReserves.length === 0
@@ -659,10 +727,10 @@ export async function buildRouteAndQuote(
 
       multiHopRoutePromise2 = findMultiHopRoute(
         tokenInChainId,
-        tokenIn,
+        routeAddrIn,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutDecimals,
         tokenOutSymbol,
         amountBN.toString(),
@@ -674,7 +742,7 @@ export async function buildRouteAndQuote(
       const multiHopResult = await Promise.race([
         multiHopRoutePromise2.catch((error) => {
           // 如果 findMultiHopRoute 失败，记录但不抛出（让超时处理）
-          logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
+          getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
             error: error instanceof Error ? error.message : String(error),
           })
           throw error
@@ -694,7 +762,7 @@ export async function buildRouteAndQuote(
 
         // 如果多跳路由的报价更好，使用多跳路由 - 使用统一的 isPositive 函数
         if (isPositive(multiHopQuoteBN)) {
-          logger.info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found with better quote', {
+          getLogger().info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found with better quote', {
             tokenIn,
             tokenOut,
             tokenInChainId,
@@ -716,14 +784,14 @@ export async function buildRouteAndQuote(
       }
       const errorMessage = getErrorMessage(error)
       if (errorMessage.includes('timeout')) {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout when direct quote is zero', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout when direct quote is zero', {
           tokenIn,
           tokenOut,
           tokenInChainId,
           timeout: config.routeTimeout,
         })
       } else {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route when direct quote is zero', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route when direct quote is zero', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -753,7 +821,7 @@ export async function buildRouteAndQuote(
     // 根因修复：写入缓存前修正 route 内 decimals，避免后续命中时返回错误数据
     setRouteCached(routeCacheKey, { ...result, route: sanitizeRouteTokenDecimals(result.route) }, ttlMs)
     if (skipRouteCache) {
-      logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache WRITE (live)', {
+      getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache WRITE (live)', {
         routeCacheKey,
         routeLength: routes.length,
         quote: result.quote,
@@ -768,7 +836,7 @@ export async function buildRouteAndQuote(
   // Performance monitoring: Log route building duration
   const duration = getCurrentTimestamp() - startTime
   if (duration > 500) {
-    logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Slow route building detected', {
+    getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Slow route building detected', {
       duration,
       tokenIn,
       tokenOut,

@@ -1,9 +1,7 @@
 import { BlurView } from 'expo-blur'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
-import { FadeIn } from 'react-native-reanimated'
 import { Flex } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 
 /**
@@ -19,15 +17,16 @@ export const BlurredImageBackground = ({
   return (
     <View style={StyleSheet.absoluteFill}>
       {imageUri ? (
-        <AnimatedFlex
+        <Flex
           alignItems="center"
-          entering={FadeIn}
+          animation="fast"
+          animateEnter="fadeIn"
           justifyContent="center"
           overflow="hidden"
           style={StyleSheet.absoluteFill}
         >
           <NFTViewer squareGridView uri={imageUri} />
-        </AnimatedFlex>
+        </Flex>
       ) : null}
       <BlurView intensity={99} style={StyleSheet.absoluteFill} />
       <Flex opacity={0.8} style={[StyleSheet.absoluteFill, { backgroundColor }]} />

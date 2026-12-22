@@ -27,7 +27,7 @@ import { createChainApolloClient } from '../graphql/client.js'
 import { getTokenMarketData } from '../graphql/services/tokenMarketService.js'
 import { getTokenProjectData } from '../graphql/services/tokenProjectService.js'
 import type { LocalTokenDataSource, LocalPoolDataSource } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename } from '../types/graphql.js'
 import { getChainId } from '../graphql/client.js'
@@ -333,7 +333,7 @@ async function transformTokenFromSubgraph(
   const token: LocalTokenDataSource = {
     id: tokenId,
     chainId,
-    chain: chain,
+    chain,
     address: address.toLowerCase(),
     symbol: subgraphToken.symbol || null,
     name: subgraphToken.name || null,
@@ -379,7 +379,7 @@ async function transformTokenFromSubgraph(
       token.market = market
     }
   } catch (error) {
-    logger.debug(`Failed to fetch market data for token ${address}:`, error)
+    getLogger().debug(`Failed to fetch market data for token ${address}:`, error)
     throw error // 重新抛出以便记录失败项
   }
 
@@ -413,7 +413,7 @@ async function transformTokenFromSubgraph(
       }
     }
   } catch (error) {
-    logger.debug(`Failed to fetch project data for token ${address}:`, error)
+    getLogger().debug(`Failed to fetch project data for token ${address}:`, error)
     // 项目数据失败不影响整体，不抛出错误
   }
 
@@ -437,7 +437,7 @@ function transformPoolFromSubgraph(
   return {
     context: undefined,
     id: poolId,
-    chain: chain,
+    chain,
     chainId,
     protocolVersion: 'V3',
     feeTier: subgraphPool.feeTier ? Number(subgraphPool.feeTier) : undefined,
@@ -445,7 +445,7 @@ function transformPoolFromSubgraph(
     token0: {
       id: subgraphPool.token0.id.toLowerCase(),
       address: extractAddressFromTokenId(subgraphPool.token0.id).toLowerCase(),
-      chain: chain,
+      chain,
       decimals: Number(subgraphPool.token0.decimals) || 18,
       name: subgraphPool.token0.name || '',
       symbol: subgraphPool.token0.symbol || '',
@@ -455,7 +455,7 @@ function transformPoolFromSubgraph(
     token1: {
       id: subgraphPool.token1.id.toLowerCase(),
       address: extractAddressFromTokenId(subgraphPool.token1.id).toLowerCase(),
-      chain: chain,
+      chain,
       decimals: Number(subgraphPool.token1.decimals) || 18,
       name: subgraphPool.token1.name || '',
       symbol: subgraphPool.token1.symbol || '',

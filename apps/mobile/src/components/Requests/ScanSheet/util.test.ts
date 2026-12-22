@@ -1,13 +1,11 @@
 import * as wcUtils from '@walletconnect/utils'
 import { CUSTOM_UNI_QR_CODE_PREFIX, URIType, getSupportedURI } from 'src/components/Requests/ScanSheet/util'
-import {
-  wcAsParamInUniwapScheme,
-  wcInUniwapScheme,
-  wcUniversalLinkUrl,
-} from 'src/features/deepLinking/handleDeepLinkSaga.test'
 
 const VALID_WC_V1_URI = 'validWcV1Uri@1?relay-protocol=irn&symKey=51e'
 const VALID_WC_V2_URI = 'validWcV2Uri@2?relay-protocol=irn&symKey=51e'
+const wcUniversalLinkUrl = 'https://uniswap.org/app/wc?uri='
+const wcAsParamInUniwapScheme = 'uniswap://wc?uri='
+const wcInUniwapScheme = 'uniswap://'
 
 function getWcVersion(uri: string): number {
   switch (uri) {

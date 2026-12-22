@@ -22,7 +22,7 @@ function main() {
   const args = process.argv.slice(2)
   const regenerateIndex = args.indexOf('--regenerate')
   const regenerate = regenerateIndex !== -1
-  if (regenerate) args.splice(regenerateIndex, 1)
+  if (regenerate) {args.splice(regenerateIndex, 1)}
 
   const network = args[0]
   const positionManagerAddress = args[1]

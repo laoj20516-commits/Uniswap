@@ -3,7 +3,7 @@ import { HDKey } from '@scure/bip32'
 import { Buffer } from 'buffer'
 import { Signature, Wallet, utils } from 'ethers'
 import { SigningKey, defaultPath, joinSignature } from 'ethers/lib/utils'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { IKeyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import {
   ARGON2_PARAMS,
@@ -193,7 +193,7 @@ export class WebKeyring implements IKeyring {
       const passwordPasswordEncryptionKey = await getEncryptionKeyFromPassword(password, secretPayload)
       const passwordPasswordBase64String = await exportKey(passwordPasswordEncryptionKey)
       return currentPasswordBase64String === passwordPasswordBase64String
-    } catch (e) {
+    } catch {
       return false
     }
   }
@@ -220,7 +220,7 @@ export class WebKeyring implements IKeyring {
       await this.importMnemonic(mnemonic, newPassword, true)
       return true
     } catch (err) {
-      logger.error(err, { tags: { file: 'Keyring.web.ts', function: 'changePassword' } })
+      getLogger().error(err, { tags: { file: 'Keyring.web.ts', function: 'changePassword' } })
       return false
     }
   }
@@ -287,7 +287,7 @@ export class WebKeyring implements IKeyring {
     const mnemonicStorageValue = await this.storage.getItem(mnemonicKey)
 
     if (mnemonicStorageValue !== undefined && !forceOverwrite) {
-      logger.debug('Keyring.web', 'storeNewMnemonic', 'mnemonic already stored. Did you mean to reimport?')
+      getLogger().debug('Keyring.web', 'storeNewMnemonic', 'mnemonic already stored. Did you mean to reimport?')
 
       return address
     }
@@ -479,7 +479,7 @@ export class WebKeyring implements IKeyring {
     try {
       await this.storage.removeItem(key)
       return true
-    } catch (e) {
+    } catch {
       return false
     }
   }
@@ -489,7 +489,7 @@ export class WebKeyring implements IKeyring {
     const checkStored = await this.retrievePrivateKey(address)
 
     if (checkStored !== undefined) {
-      logger.debug('Keyring.web', 'storeNewPrivateKey', 'privateKey already stored. Did you mean to reimport?')
+      getLogger().debug('Keyring.web', 'storeNewPrivateKey', 'privateKey already stored. Did you mean to reimport?')
 
       return address
     }
@@ -521,7 +521,7 @@ export class WebKeyring implements IKeyring {
       secretPayload.ciphertext = ciphertext
 
       const newPrivateKeyStorageKey = this.keyForPrivateKey(address)
-      logger.debug('Keyring.web', 'storeNewPrivateKey', 'storing new private key')
+      getLogger().debug('Keyring.web', 'storeNewPrivateKey', 'storing new private key')
       await this.storage.setItem(newPrivateKeyStorageKey, JSON.stringify(secretPayload))
 
       return address

@@ -1,7 +1,9 @@
 import { expectSaga } from 'redux-saga-test-plan'
+import { finishExpectSaga } from 'wallet/src/test/expectSagaTest'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { Address } from 'viem'
+import { GetCallsStatusResultSchema } from 'wallet/src/features/dappRequests/types'
 import {
   aggregateBatchStatus,
   getCallsStatusHelper,
@@ -9,7 +11,7 @@ import {
   isBatchStatusFinalized,
   mapTransactionStatusToEip5792Status,
   TransactionStatusCode,
-} from './eip5792Utils'
+} from 'wallet/src/features/batchedTransactions/eip5792Utils'
 
 describe(mapTransactionStatusToEip5792Status.name, () => {
   it('returns 0x1 for Success', () => {
@@ -102,6 +104,20 @@ describe(isBatchStatusFinalized.name, () => {
   })
 })
 
+describe('GetCallsStatusResultSchema', () => {
+  it('rejects batch status outside EIP-5792 defined codes', () => {
+    expect(() =>
+      GetCallsStatusResultSchema.parse({
+        version: '2.0.0',
+        id: '0xabc',
+        chainId: '0x1',
+        status: 999,
+        atomic: false,
+      }),
+    ).toThrow()
+  })
+})
+
 describe(getCallsStatusHelper.name, () => {
   const batchId = '0xabc'
   const accountAddress = '0x1234567890123456789012345678901234567890' as Address
@@ -109,22 +125,22 @@ describe(getCallsStatusHelper.name, () => {
   const txHash = '0xhash1'
 
   it('returns error when batch not found', () => {
-    return expectSaga(getCallsStatusHelper, batchId, accountAddress)
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
       .withState({
         batchedTransactions: {},
         transactions: {},
       })
-      .run()
+    )
       .then((result) => {
         expect(result.returnValue).toEqual({ error: 'Batch transaction not found' })
       })
   })
 
   it('returns Pending when batch has no receipts yet', () => {
-    return expectSaga(getCallsStatusHelper, batchId, accountAddress)
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
       .withState({
         batchedTransactions: {
-          [batchId]: { txHashes: [txHash], chainId, requestId: 'req1' },
+          [batchId]: { txHashes: [txHash], chainId, requestId: 'req1', atomic: true },
         },
         transactions: {
           [accountAddress]: {
@@ -141,8 +157,8 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
-      .run()
+      } as Record<string, unknown>)
+    )
       .then((result) => {
         expect(result.returnValue?.error).toBeUndefined()
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.Pending)
@@ -152,10 +168,10 @@ describe(getCallsStatusHelper.name, () => {
   })
 
   it('returns Success with receipt when one tx confirmed', () => {
-    return expectSaga(getCallsStatusHelper, batchId, accountAddress)
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
       .withState({
         batchedTransactions: {
-          [batchId]: { txHashes: [txHash], chainId, requestId: 'req1' },
+          [batchId]: { txHashes: [txHash], chainId, requestId: 'req1', atomic: true },
         },
         transactions: {
           [accountAddress]: {
@@ -177,8 +193,8 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
-      .run()
+      } as Record<string, unknown>)
+    )
       .then((result) => {
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.Success)
         expect(result.returnValue?.data?.receipts).toHaveLength(1)
@@ -188,10 +204,10 @@ describe(getCallsStatusHelper.name, () => {
   })
 
   it('returns ChainRulesFailure when tx failed on chain', () => {
-    return expectSaga(getCallsStatusHelper, batchId, accountAddress)
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
       .withState({
         batchedTransactions: {
-          [batchId]: { txHashes: [txHash], chainId, requestId: 'req1' },
+          [batchId]: { txHashes: [txHash], chainId, requestId: 'req1', atomic: true },
         },
         transactions: {
           [accountAddress]: {
@@ -213,8 +229,8 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
-      .run()
+      } as Record<string, unknown>)
+    )
       .then((result) => {
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.ChainRulesFailure)
         expect(result.returnValue?.data?.receipts?.[0].status).toBe('0x0')
@@ -223,10 +239,10 @@ describe(getCallsStatusHelper.name, () => {
 
   it('returns PartialFailure and atomic false for non-atomic batch with mixed success and revert', () => {
     const txHash2 = '0xhash2'
-    return expectSaga(getCallsStatusHelper, batchId, accountAddress)
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
       .withState({
         batchedTransactions: {
-          [batchId]: { txHashes: [txHash, txHash2], chainId, requestId: 'req1' },
+          [batchId]: { txHashes: [txHash, txHash2], chainId, requestId: 'req1', atomic: false },
         },
         transactions: {
           [accountAddress]: {
@@ -252,12 +268,88 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
-      .run()
+      } as Record<string, unknown>)
+    )
       .then((result) => {
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.PartialFailure)
         expect(result.returnValue?.data?.atomic).toBe(false)
         expect(result.returnValue?.data?.receipts).toHaveLength(2)
+      })
+  })
+
+  it('legacy batch without atomic falls back to false when multiple tx hashes', () => {
+    const txHash2 = '0xhash2'
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
+      .withState({
+        batchedTransactions: {
+          [batchId]: { txHashes: [txHash, txHash2], chainId, requestId: 'req1' },
+        },
+        transactions: {
+          [accountAddress]: {
+            [chainId]: {
+              tx1: {
+                hash: txHash,
+                from: accountAddress,
+                chainId,
+                id: 'tx1',
+                typeInfo: { type: 'swap' as const },
+                status: TransactionStatus.Success,
+                receipt: { blockHash: '0xb1', blockNumber: 100, gasUsed: 21000, status: 1 },
+              },
+              tx2: {
+                hash: txHash2,
+                from: accountAddress,
+                chainId,
+                id: 'tx2',
+                typeInfo: { type: 'swap' as const },
+                status: TransactionStatus.Success,
+                receipt: { blockHash: '0xb2', blockNumber: 101, gasUsed: 21000, status: 1 },
+              },
+            },
+          },
+        },
+      } as Record<string, unknown>)
+    )
+      .then((result) => {
+        expect(result.returnValue?.data?.atomic).toBe(false)
+      })
+  })
+
+  it('uses stored atomic true when set even with multiple tx hashes', () => {
+    const txHash2 = '0xhash2'
+    return finishExpectSaga(expectSaga(getCallsStatusHelper, batchId, accountAddress)
+      .withState({
+        batchedTransactions: {
+          [batchId]: { txHashes: [txHash, txHash2], chainId, requestId: 'req1', atomic: true },
+        },
+        transactions: {
+          [accountAddress]: {
+            [chainId]: {
+              tx1: {
+                hash: txHash,
+                from: accountAddress,
+                chainId,
+                id: 'tx1',
+                typeInfo: { type: 'swap' as const },
+                status: TransactionStatus.Success,
+                receipt: { blockHash: '0xb1', blockNumber: 100, gasUsed: 21000, status: 1 },
+              },
+              tx2: {
+                hash: txHash2,
+                from: accountAddress,
+                chainId,
+                id: 'tx2',
+                typeInfo: { type: 'swap' as const },
+                status: TransactionStatus.Success,
+                receipt: { blockHash: '0xb2', blockNumber: 101, gasUsed: 21000, status: 1 },
+              },
+            },
+          },
+        },
+      } as Record<string, unknown>)
+    )
+      .then((result) => {
+        expect(result.returnValue?.data?.atomic).toBe(true)
       })
   })
 })

@@ -2,7 +2,8 @@ import dayjs from 'dayjs'
 import React from 'react'
 import { ListRenderItemInfo, StyleSheet } from 'react-native'
 import { FlatList } from 'react-native-gesture-handler'
-import { Flex, Text, useSporeColors } from 'ui/src'
+import { Flex, Text } from 'ui/src'
+import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { spacing } from 'ui/src/theme'
 import { NftAssetTrait } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
@@ -30,16 +31,16 @@ export function NFTTraitCard({
 
   return (
     <Flex
-      backgroundColor={colors.surface2.val}
+      backgroundColor={colors.surface2!.val}
       borderRadius="$rounded16"
       gap="$spacing4"
       px="$spacing16"
       py="$spacing12"
     >
-      <Text style={{ color: titleTextColor ?? colors.neutral2.get() }} variant="body3">
+      <Text style={{ color: titleTextColor ?? colors.neutral2!.get() }} variant="body3">
         {trait.name && trait.name.charAt(0).toUpperCase() + trait.name.slice(1).toLowerCase()}
       </Text>
-      <Text color={colors.neutral1.val} variant="subheading2">
+      <Text color={colors.neutral1!.val} variant="subheading2">
         {formatTraitValue(trait)}
       </Text>
     </Flex>

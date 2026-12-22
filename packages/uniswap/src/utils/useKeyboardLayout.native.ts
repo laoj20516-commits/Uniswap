@@ -30,7 +30,7 @@ export function useKeyboardLayout(): KeyboardLayout {
       )
     }
 
-    return () => {
+    return (): void => {
       keyboardListeners.forEach((listener) => listener.remove())
     }
   }, [window.height])

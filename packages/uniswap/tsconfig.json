@@ -1,15 +1,21 @@
 {
   "extends": "../../config/tsconfig/app.json",
+  "exclude": [
+    "src/data/rest/fixtures/generated"
+  ],
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.json",
-    "src/**/*.mts",
     "src/data/tradingApi/__generated__/**/*.ts",
-    "../../index.d.ts"
+    "../../index.d.ts",
+    "../../packages/axios/src/**/*.ts"
   ],
   "references": [
+    {
+      "path": "../../packages/trading-api-route-types"
+    },
     {
       "path": "../../packages/ui"
     },
@@ -23,10 +29,9 @@
   "compilerOptions": {
     "types": [
       "chrome",
-      "jest"
+      "jest",
+      "node"
     ],
-    "paths": {
-      "@uniswap/sdk-core": ["../../packages/sdk-core/src"]
-    }
+    "preserveSymlinks": false
   }
 }

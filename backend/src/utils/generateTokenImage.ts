@@ -1,4 +1,5 @@
 import { createCanvas, loadImage } from 'canvas'
+import { getLogger } from './logger.js'
 import { getFontFamily } from './fontUtils.js'
 import { getRGBColor } from './getRGBColor.js'
 import { getWatermarkPath } from './assetPaths.js'
@@ -44,7 +45,9 @@ export async function generateTokenImage(tokenData: any): Promise<Buffer> {
       ctx.drawImage(tokenImage, iconX, iconY, iconSize, iconSize);
       ctx.restore();
     } catch (error) {
-      console.warn('Failed to load token image:', error);
+      getLogger().warn('Failed to load token image', {
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
   }
 
@@ -78,7 +81,9 @@ export async function generateTokenImage(tokenData: any): Promise<Buffer> {
 
     ctx.drawImage(watermark, watermarkX, watermarkY, watermarkWidth, watermarkHeight);
   } catch (error) {
-    console.warn('Failed to load watermark:', error);
+    getLogger().warn('Failed to load watermark', {
+      error: error instanceof Error ? error.message : String(error),
+    })
     // 如果水印加载失败，绘制文字水印
     ctx.font = getFontFamily('24px');
     ctx.fillStyle = '#6b7280';

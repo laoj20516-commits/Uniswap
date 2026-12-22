@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react'
 import { CurrencyAmount, Percent } from '@uniswap/sdk-core'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { mocked } from 'test-utils/mocked'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { Currency } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -13,8 +13,8 @@ jest.mock('uniswap/src/features/language/hooks')
 jest.mock('uniswap/src/features/fiatCurrency/hooks')
 
 describe('formatNumber', () => {
-  it('formats token reference numbers correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats token reference numbers correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567000000000, type: NumberType.TokenNonTx })).toBe('>999T')
     expect(formatNumber({ input: 1002345, type: NumberType.TokenNonTx })).toBe('1.00M')
@@ -25,9 +25,9 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.TokenNonTx })).toBe('0')
   })
 
-  it('formats token reference numbers correctly with Dutch locale', () => {
+  it('formats token reference numbers correctly with Dutch locale', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.DutchNetherlands)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567000000000, type: NumberType.TokenNonTx })).toBe(
       '>999\xa0bln.',
@@ -40,8 +40,8 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.TokenNonTx })).toBe('0')
   })
 
-  it('formats token transaction numbers correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats token transaction numbers correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.8901, type: NumberType.TokenTx })).toBe('1,234,567.89')
     expect(formatNumber({ input: 765432.1, type: NumberType.TokenTx })).toBe('765,432.10')
@@ -61,9 +61,9 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.TokenTx })).toBe('0')
   })
 
-  it('formats token transaction numbers correctly with russian locale', () => {
+  it('formats token transaction numbers correctly with russian locale', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.RussianRussia)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.8901, type: NumberType.TokenTx })).toBe(
       '1\xa0234\xa0567,89',
@@ -85,8 +85,8 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.TokenTx })).toBe('0')
   })
 
-  it('formats fiat estimates on token details pages correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats fiat estimates on token details pages correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenDetails })).toBe('$1.23M')
     expect(formatNumber({ input: 1234.5678, type: NumberType.FiatTokenDetails })).toBe('$1,234.57')
@@ -105,10 +105,10 @@ describe('formatNumber', () => {
     )
   })
 
-  it('formats fiat estimates on token details pages correctly with french locale and euro currency', () => {
+  it('formats fiat estimates on token details pages correctly with french locale and euro currency', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.FrenchFrance)
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.Euro)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenDetails })).toBe(
       '1,23\xa0M\xa0€',
@@ -133,8 +133,8 @@ describe('formatNumber', () => {
     )
   })
 
-  it('formats fiat estimates for tokens correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats fiat estimates for tokens correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenPrice })).toBe('$1.23M')
     expect(formatNumber({ input: 1234.5678, type: NumberType.FiatTokenPrice })).toBe('$1,234.57')
@@ -154,10 +154,10 @@ describe('formatNumber', () => {
     ).toBe('$1.000000E31')
   })
 
-  it('formats fiat estimates for tokens correctly with spanish locale and yen currency', () => {
+  it('formats fiat estimates for tokens correctly with spanish locale and yen currency', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.SpanishSpain)
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.JapaneseYen)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenPrice })).toBe('1,23\xa0M¥')
     expect(formatNumber({ input: 1234.5678, type: NumberType.FiatTokenPrice })).toBe('1234,57\xa0¥')
@@ -182,8 +182,8 @@ describe('formatNumber', () => {
     ).toBe('1,000000E31\xa0¥')
   })
 
-  it('formats fiat estimates for token stats correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats fiat estimates for token stats correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234576, type: NumberType.FiatTokenStats })).toBe('$1.2M')
     expect(formatNumber({ input: 234567, type: NumberType.FiatTokenStats })).toBe('$234.6K')
@@ -194,10 +194,10 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.FiatTokenStats })).toBe('-')
   })
 
-  it('formats fiat estimates for token stats correctly with japenese locale and cad currency', () => {
+  it('formats fiat estimates for token stats correctly with japenese locale and cad currency', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.JapaneseJapan)
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.CanadianDollar)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234576, type: NumberType.FiatTokenStats })).toBe('CA$123.5万')
     expect(formatNumber({ input: 234567, type: NumberType.FiatTokenStats })).toBe('CA$23.5万')
@@ -208,8 +208,8 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.FiatTokenStats })).toBe('-')
   })
 
-  it('formats gas USD prices correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats gas USD prices correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatGasPrice })).toBe('$1.23M')
     expect(formatNumber({ input: 18.448, type: NumberType.FiatGasPrice })).toBe('$18.45')
@@ -217,10 +217,10 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.FiatGasPrice })).toBe('$0')
   })
 
-  it('formats gas prices correctly with portugese locale and thai baht currency', () => {
+  it('formats gas prices correctly with portugese locale and thai baht currency', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.PortugueseBrazil)
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.ThaiBaht)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatGasPrice })).toBe(
       '฿\xa01,23\xa0mi',
@@ -230,8 +230,8 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.FiatGasPrice })).toBe('฿\xa00')
   })
 
-  it('formats USD token quantities prices correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats USD token quantities prices correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenQuantity })).toBe('$1.23M')
     expect(formatNumber({ input: 18.448, type: NumberType.FiatTokenQuantity })).toBe('$18.45')
@@ -239,9 +239,9 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.FiatTokenQuantity })).toBe('$0.00')
   })
 
-  it('formats token quantities prices correctly with nigerian naira currency', () => {
+  it('formats token quantities prices correctly with nigerian naira currency', async () => {
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.NigerianNaira)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenQuantity })).toBe('₦1.23M')
     expect(formatNumber({ input: 18.448, type: NumberType.FiatTokenQuantity })).toBe('₦18.45')
@@ -249,8 +249,8 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.FiatTokenQuantity })).toBe('₦0.00')
   })
 
-  it('formats Swap text input/output numbers correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats Swap text input/output numbers correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.8901, type: NumberType.SwapTradeAmount })).toBe('1234570')
     expect(formatNumber({ input: 765432.1, type: NumberType.SwapTradeAmount })).toBe('765432')
@@ -272,9 +272,9 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.SwapTradeAmount })).toBe('0')
   })
 
-  it('formats Swap text input/output numbers correctly with Korean locale', () => {
+  it('formats Swap text input/output numbers correctly with Korean locale', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.KoreanKorea)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567.8901, type: NumberType.SwapTradeAmount })).toBe('1234570')
     expect(formatNumber({ input: 765432.1, type: NumberType.SwapTradeAmount })).toBe('765432')
@@ -296,8 +296,8 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0, type: NumberType.SwapTradeAmount })).toBe('0')
   })
 
-  it('formats NFT numbers correctly', () => {
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+  it('formats NFT numbers correctly', async () => {
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTTokenFloorPrice })).toBe(
       '>999T',
@@ -328,10 +328,10 @@ describe('formatNumber', () => {
     )
   })
 
-  it('formats NFT numbers correctly with brazilian portuguese locale and brazilian real currency', () => {
+  it('formats NFT numbers correctly with brazilian portuguese locale and brazilian real currency', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.PortugueseBrazil)
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.BrazilianReal)
-    const { formatNumber } = renderHook(() => useFormatter()).result.current
+    const { formatNumber } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTTokenFloorPrice })).toBe(
       '>999\xa0tri',
@@ -368,8 +368,8 @@ describe('formatNumber', () => {
 })
 
 describe('formatUSDPrice', () => {
-  it('format fiat price correctly', () => {
-    const { formatFiatPrice } = renderHook(() => useFormatter()).result.current
+  it('format fiat price correctly', async () => {
+    const { formatFiatPrice } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatFiatPrice({ price: 0.000000009876 })).toBe('<$0.00000001')
     expect(formatFiatPrice({ price: 0.00001231 })).toBe('$0.0000123')
@@ -384,10 +384,10 @@ describe('formatUSDPrice', () => {
     expect(formatFiatPrice({ price: 1_000_000_000_000_000 })).toBe('$1000.00T')
   })
 
-  it('format fiat price correctly in euros with french locale', () => {
+  it('format fiat price correctly in euros with french locale', async () => {
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.Euro)
     mocked(useCurrentLocale).mockReturnValue(Locale.FrenchFrance)
-    const { formatFiatPrice } = renderHook(() => useFormatter()).result.current
+    const { formatFiatPrice } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatFiatPrice({ price: 0.000000009876 })).toBe('<0,00000001\xa0€')
     expect(formatFiatPrice({ price: 0.00001231 })).toBe('0,0000123\xa0€')
@@ -404,14 +404,14 @@ describe('formatUSDPrice', () => {
 })
 
 describe('formatPercent', () => {
-  it('should correctly format undefined', () => {
-    const { formatPercent } = renderHook(() => useFormatter()).result.current
+  it('should correctly format undefined', async () => {
+    const { formatPercent } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatPercent(undefined)).toBe('-')
   })
 
-  it('correctly formats a percent with no trailing digits', () => {
-    const { formatPercent } = renderHook(() => useFormatter()).result.current
+  it('correctly formats a percent with no trailing digits', async () => {
+    const { formatPercent } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatPercent(new Percent(1, 100000))).toBe('0.001%')
     expect(formatPercent(new Percent(1, 1000))).toBe('0.1%')
@@ -420,9 +420,9 @@ describe('formatPercent', () => {
     expect(formatPercent(new Percent(1, 1))).toBe('100%')
   })
 
-  it('correctly formats a percent with french locale', () => {
+  it('correctly formats a percent with french locale', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.FrenchFrance)
-    const { formatPercent } = renderHook(() => useFormatter()).result.current
+    const { formatPercent } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatPercent(new Percent(1, 100000))).toBe('0,001%')
     expect(formatPercent(new Percent(1, 1000))).toBe('0,1%')
@@ -433,31 +433,31 @@ describe('formatPercent', () => {
 })
 
 describe('formatReviewSwapCurrencyAmount', () => {
-  it('should use TokenTx formatting under a default length', () => {
-    const { formatReviewSwapCurrencyAmount } = renderHook(() => useFormatter()).result.current
+  it('should use TokenTx formatting under a default length', async () => {
+    const { formatReviewSwapCurrencyAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     const currencyAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, '2000000000') // 2,000 USDC
     expect(formatReviewSwapCurrencyAmount(currencyAmount)).toBe('2,000')
   })
 
-  it('should use TokenTx formatting under a default length with french locales', () => {
+  it('should use TokenTx formatting under a default length with french locales', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.FrenchFrance)
-    const { formatReviewSwapCurrencyAmount } = renderHook(() => useFormatter()).result.current
+    const { formatReviewSwapCurrencyAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     const currencyAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, '2000000000') // 2,000 USDC
     expect(formatReviewSwapCurrencyAmount(currencyAmount)).toBe('2\u202f000')
   })
 
-  it('should use SwapTradeAmount formatting over the default length', () => {
-    const { formatReviewSwapCurrencyAmount } = renderHook(() => useFormatter()).result.current
+  it('should use SwapTradeAmount formatting over the default length', async () => {
+    const { formatReviewSwapCurrencyAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     const currencyAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, '2000000000000') // 2,000,000 USDC
     expect(formatReviewSwapCurrencyAmount(currencyAmount)).toBe('2000000')
   })
 
-  it('should use SwapTradeAmount formatting over the default length with french locales', () => {
+  it('should use SwapTradeAmount formatting over the default length with french locales', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.FrenchFrance)
-    const { formatReviewSwapCurrencyAmount } = renderHook(() => useFormatter()).result.current
+    const { formatReviewSwapCurrencyAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     const currencyAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, '2000000000000') // 2,000,000 USDC
     expect(formatReviewSwapCurrencyAmount(currencyAmount)).toBe('2000000')
@@ -465,14 +465,14 @@ describe('formatReviewSwapCurrencyAmount', () => {
 })
 
 describe('formatDelta', () => {
-  it.each([[null], [undefined], [Infinity], [NaN]])('should correctly format %p', (value) => {
-    const { formatDelta } = renderHook(() => useFormatter()).result.current
+  it.each([[null], [undefined], [Infinity], [NaN]])('should correctly format %p', async (value) => {
+    const { formatDelta } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatDelta(value)).toBe('-')
   })
 
-  it('correctly formats a percent with 2 decimal places', () => {
-    const { formatDelta } = renderHook(() => useFormatter()).result.current
+  it('correctly formats a percent with 2 decimal places', async () => {
+    const { formatDelta } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatDelta(0)).toBe('0.00%')
     expect(formatDelta(0.1)).toBe('0.10%')
@@ -481,9 +481,9 @@ describe('formatDelta', () => {
     expect(formatDelta(100)).toBe('100.00%')
   })
 
-  it('correctly formats a percent with 2 decimal places in french locale', () => {
+  it('correctly formats a percent with 2 decimal places in french locale', async () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.FrenchFrance)
-    const { formatDelta } = renderHook(() => useFormatter()).result.current
+    const { formatDelta } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(formatDelta(0)).toBe('0,00%')
     expect(formatDelta(0.1)).toBe('0,10%')
@@ -494,15 +494,15 @@ describe('formatDelta', () => {
 })
 
 describe('formatToFiatAmount', () => {
-  it('should return default values when undefined', () => {
-    const { convertToFiatAmount } = renderHook(() => useFormatter()).result.current
+  it('should return default values when undefined', async () => {
+    const { convertToFiatAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(convertToFiatAmount(1)).toStrictEqual({ amount: 1.0, currency: DEFAULT_LOCAL_CURRENCY })
   })
 
-  it('should return input amount for same currency', () => {
+  it('should return input amount for same currency', async () => {
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.UnitedStatesDollar)
-    const { convertToFiatAmount } = renderHook(() => useFormatter()).result.current
+    const { convertToFiatAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
 
     expect(convertToFiatAmount(12)).toStrictEqual({ amount: 12.0, currency: Currency.Usd })
   })

@@ -8,7 +8,7 @@ import { MenuItemProp } from 'uniswap/src/components/modals/ActionSheetModal'
 import { CustomRankingType, RankingType } from 'uniswap/src/data/types'
 import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ExploreOrderBy } from 'wallet/src/features/wallet/types'
 
 const MIN_MENU_ITEM_WIDTH = 220
@@ -91,7 +91,7 @@ function _SortButton({ orderBy, onOrderByChange }: FilterGroupProps): JSX.Elemen
         onPress: (): void => {
           const selectedMenuAction = menuActions[index]
           if (!selectedMenuAction) {
-            logger.error(new Error('Unexpected context menu index selected'), {
+            getLogger().error(new Error('Unexpected context menu index selected'), {
               tags: { file: 'SortButton', function: 'SortButtonContextMenu:onPress' },
             })
             return

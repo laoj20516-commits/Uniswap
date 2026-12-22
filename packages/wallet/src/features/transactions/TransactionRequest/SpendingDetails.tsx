@@ -9,7 +9,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { useNativeCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { isMobileApp } from 'utilities/src/platform'
 import { ContentRow } from 'wallet/src/features/transactions/TransactionRequest/ContentRow'
 

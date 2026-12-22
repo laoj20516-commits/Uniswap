@@ -1,14 +1,14 @@
 #!/usr/bin/env tsx
 
 import { config } from '../src/config/env.js';
-import logger from '../src/utils/logger.js';
 
 console.log('🔍 验证环境配置...\n');
 
 // 验证基础配置
 console.log('📋 基础配置:');
 console.log(`  NODE_ENV: ${config.NODE_ENV}`);
-console.log(`  PORT: ${config.PORT}`);
+console.log(`  PORT (CRA/webpack 共用): ${config.PORT}`);
+console.log(`  BACKEND_PORT: ${config.BACKEND_PORT}`);
 console.log(`  DOMAIN: ${config.domain}`);
 console.log('');
 
@@ -41,6 +41,26 @@ console.log(`  监控: ${config.metrics.enabled ? '✅ 启用' : '❌ 禁用'}`)
 console.log(`  压缩: ${config.compression.enabled ? '✅ 启用' : '❌ 禁用'}`);
 console.log(`  缓存 TTL: ${config.cache.ttl}秒`);
 console.log(`  静态文件缓存: ${config.cache.staticTtl}秒`);
+console.log('');
+
+// Unified Routing POST /api/quote（见 .env.defaults 说明）
+console.log('🔀 Unified Routing /api/quote:');
+console.log(`  UNIFIED_ROUTING_QUOTE_PROVIDER: ${config.unifiedRoutingQuote.provider}`);
+console.log(`  UNIFIED_ROUTING_OFFICIAL_QUOTE_URL: ${config.unifiedRoutingQuote.officialQuoteUrl}`);
+console.log(`  UNIFIED_ROUTING_QUOTE_PROXY_TIMEOUT_MS: ${config.unifiedRoutingQuote.proxyTimeoutMs}`);
+console.log('');
+
+console.log('📡 ConnectRPC /v2 proxy (unhandled → upstream):');
+console.log(`  CONNECT_RPC_PRODUCTION_GATEWAY_URL: ${config.connectRpcProxy.productionGatewayUrl}`);
+console.log(
+  `  EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE: ${process.env.EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE?.trim() || '(default: {CONNECT_RPC}/v2)'}`,
+);
+console.log(
+  `  EMBEDDED_WALLET_UPSTREAM_FORWARD_ORIGIN: ${process.env.EMBEDDED_WALLET_UPSTREAM_FORWARD_ORIGIN?.trim() || '(unset; upstream sees browser Origin)'}`,
+);
+console.log(
+  `  EMBEDDED_WALLET_UPSTREAM_REOWN_CLIENT_ID: ${process.env.EMBEDDED_WALLET_UPSTREAM_REOWN_CLIENT_ID?.trim() || '(fallback: REACT_APP_REOWN_CLIENT_ID)'}`,
+);
 console.log('');
 
 // 验证限流配置

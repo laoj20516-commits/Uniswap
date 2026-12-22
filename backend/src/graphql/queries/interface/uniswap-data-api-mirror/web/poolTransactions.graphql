@@ -1,0 +1,42 @@
+fragment PoolTransactionToken on Token {
+  id
+  address
+  symbol
+  chain
+  decimals
+  project {
+    id
+    name
+    logo {
+      id
+      url
+    }
+  }
+}
+
+query V4PoolTransactions($chain: Chain!, $poolId: String!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean, $after: String) {
+  v4Pool(chain: $chain, poolId: $poolId) {
+    id
+    transactions(first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc, after: $after) {
+      ...PoolTx
+    }
+  }
+}
+
+query V3PoolTransactions($chain: Chain!, $address: EthereumAddress!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean, $after: String) {
+  v3Pool(chain: $chain, address: $address) {
+    id
+    transactions(first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc, after: $after) {
+      ...PoolTx
+    }
+  }
+}
+
+query V2PairTransactions($chain: Chain!, $address: EthereumAddress!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean, $after: String) {
+  v2Pair(chain: $chain, address: $address) {
+    id
+    transactions(first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc, after: $after) {
+      ...PoolTx
+    }
+  }
+}

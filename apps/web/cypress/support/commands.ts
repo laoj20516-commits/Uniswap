@@ -8,6 +8,8 @@ import {
 } from 'uniswap/src/features/gating/flags'
 import { ALLOW_ANALYTICS_ATOM_KEY } from 'utilities/src/telemetry/analytics/constants'
 import { UserState, initialState } from '../../src/state/user/reducer'
+import type { AmplitudeCachedEvent } from '../plugins/e2eHarnessTasks'
+import { primeMergedCyEnv } from './cyEnvPriming'
 import { setInitialUserState } from '../utils/user-state'
 
 declare global {
@@ -36,6 +38,11 @@ declare global {
        * @param {string} fixturePath - The path to the fixture to respond with.
        */
       interceptQuoteRequest(fixturePath: string): Chainable<Subject>
+      /**
+       * Re-read merged `defineConfig({ env })` into the command queue for this spec (allowCypressEnv: false).
+       * Call inside a single `it()` when you need a fresh `cy.env(...)` snapshot after config/env changes.
+       */
+      primeMergedCyEnv(): Chainable<Record<string, string>>
     }
     interface Cypress {
       eagerlyConnect?: boolean
@@ -44,7 +51,7 @@ declare global {
       featureFlags?: Array<{ flag: FeatureFlags; value: boolean }>
       /**
        * Initial user state.
-       * @default {@type import('../utils/user-state').CONNECTED_WALLET_USER_STATE}
+       * @default {@link initialState}
        */
       userState?: Partial<UserState>
       /**
@@ -57,6 +64,8 @@ declare global {
 }
 
 export function registerCommands() {
+  Cypress.Commands.add('primeMergedCyEnv', () => primeMergedCyEnv())
+
   // sets up the injected provider to be a mock ethereum provider with the given mnemonic/index
   // eslint-disable-next-line no-undef
   Cypress.Commands.overwrite(
@@ -124,51 +133,50 @@ export function registerCommands() {
   )
 
   Cypress.Commands.add('waitForAmplitudeEvent', (eventName, requiredProperties) => {
-    function findAndDiscardEventsUpToTarget() {
-      const events = Cypress.env('amplitudeEventCache')
-      const targetEventIndex = events.findIndex((event) => {
-        if (event.event_type !== eventName) {
-          return false
-        }
-        if (requiredProperties) {
-          return requiredProperties.every((prop) => event.event_properties[prop])
-        }
-        return true
-      })
-
-      if (targetEventIndex !== -1) {
-        const event = events[targetEventIndex]
-        Cypress.env('amplitudeEventCache', events.slice(targetEventIndex + 1))
-        return cy.wrap(event)
-      } else {
-        // If not found, retry after waiting for more events to be sent.
-        return cy.wait('@amplitude').then(findAndDiscardEventsUpToTarget)
-      }
+    function findAndDiscardEventsUpToTarget(): Cypress.Chainable<AmplitudeCachedEvent> {
+      return cy
+        .task<{ event: AmplitudeCachedEvent | null }>(
+          'e2eHarnessTryConsumeAmplitude',
+          { eventName, requiredProperties },
+          { log: false },
+        )
+        .then(({ event }) => {
+          if (event) {
+            return cy.wrap(event)
+          }
+          return cy.wait('@amplitude').then(findAndDiscardEventsUpToTarget)
+        })
     }
     return findAndDiscardEventsUpToTarget()
   })
 
-  Cypress.env('graphqlInterceptions', new Map())
-
   Cypress.Commands.add('interceptGraphqlOperation', (operationName, fixturePath) => {
-    const graphqlInterceptions = Cypress.env('graphqlInterceptions')
-    cy.intercept(/(?:interface|beta).gateway.uniswap.org\/v1\/graphql/, (req) => {
-      req.headers['origin'] = 'https://app.uniswap.org'
-      const currentOperationName = req.body.operationName
+    return cy.task(
+      'e2eHarnessGraphqlRegister',
+      { operationName, fixturePath },
+      { log: false },
+    )
+  })
 
-      if (graphqlInterceptions.has(currentOperationName)) {
-        const fixturePath = graphqlInterceptions.get(currentOperationName)
-        req.reply({ fixture: fixturePath })
-      } else {
-        req.continue()
-      }
-    }).as(operationName)
-
-    graphqlInterceptions.set(operationName, fixturePath)
+  cy.intercept({ method: 'POST', url: '**/v1/graphql' }, (req) => {
+    req.headers['origin'] = 'https://app.uniswap.org'
+    const op = req.body?.operationName as string | undefined
+    if (op) {
+      req.alias = op
+    }
+    return cy
+      .task<string | null>('e2eHarnessGraphqlResolve', op, { log: false })
+      .then((fixturePath) => {
+        if (fixturePath) {
+          req.reply({ fixture: fixturePath })
+        } else {
+          req.continue()
+        }
+      })
   })
 
   Cypress.Commands.add('interceptQuoteRequest', (fixturePath) => {
-    return cy.intercept(/(?:interface|beta).gateway.uniswap.org\/v2\/quote/, (req) => {
+    return cy.intercept({ method: 'POST', url: '**/v2/quote' }, (req) => {
       req.headers['origin'] = 'https://app.uniswap.org'
       req.reply({ fixture: fixturePath })
     })

@@ -1,4 +1,4 @@
-/* eslint-disable rulesdir/no-undefined-or */
+/* eslint-disable local-rules/no-undefined-or */
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'

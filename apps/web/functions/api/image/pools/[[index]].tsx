@@ -2,13 +2,8 @@
 import { ImageResponse } from '@vercel/og'
 
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import {
-  getBackendMetaApiOrigin,
-  getDataFromBackend,
-} from '../../../utils/getDataFromBackend'
-import getPool from 'utils/getPool'
-import { getWatermarkUrl } from '../../../constants'
-import { ensurePngImageUrl } from '../../../utils/ensurePngImageUrl'
+import getPool from '../../../utils/getPool'
+import { WATERMARK_URL } from '../../../constants'
 import getFont from '../../../utils/getFont'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRequest } from '../../../utils/getRequest'
@@ -49,9 +44,10 @@ function PoolImage({
   tokenSymbol1?: string
   children?: React.ReactNode
 }) {
-  // Convert WebP to PNG via proxy for Satori compatibility (ensurePngImageUrl)
-  const token0Image = ensurePngImageUrl(token0ImageUrl)
-  const token1Image = ensurePngImageUrl(token1ImageUrl)
+  // ImageResponse cannot handle webp images: https://github.com/vercel/satori/issues/273#issuecomment-1296323042
+  // TODO: remove this check logic once @vercel/og supports webp, which appears to be in-progress https://github.com/vercel/satori/pull/622
+  const token0Image = token0ImageUrl?.includes('.webp') ? undefined : token0ImageUrl
+  const token1Image = token1ImageUrl?.includes('.webp') ? undefined : token1ImageUrl
 
   return (
     <div
@@ -98,22 +94,17 @@ function PoolImage({
   )
 }
 
-export const onRequest: PagesFunction = async ({ params, request, env }) => {
+export const onRequest: PagesFunction = async ({ params, request }) => {
   try {
     const origin = new URL(request.url).origin
-    const watermarkUrl = getWatermarkUrl(origin)
     const { index } = params
     const networkName = String(index[0])
     const poolAddress = String(index[1])
 
     const cacheUrl = origin + '/pools/' + networkName + '/' + poolAddress
-    const backendOrigin = getBackendMetaApiOrigin(env as Record<string, unknown>)
-    const getData = backendOrigin
-      ? () => getDataFromBackend(request.url, backendOrigin)
-      : () => getPool(networkName, poolAddress, cacheUrl, env)
     const data = await getRequest(
       cacheUrl,
-      getData,
+      () => getPool(networkName, poolAddress, cacheUrl),
       (data): data is NonNullable<Awaited<ReturnType<typeof getPool>>> => Boolean(data.title),
     )
 
@@ -173,9 +164,7 @@ export const onRequest: PagesFunction = async ({ params, request, env }) => {
                   />
                 )}
               </PoolImage>
-              <div
-                style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}
-              >
+              <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
                 <div style={{ display: 'flex', flexDirection: 'row', gap: '24px' }}>
                   <div
                     style={{
@@ -226,7 +215,7 @@ export const onRequest: PagesFunction = async ({ params, request, env }) => {
                   >
                     {data.poolData?.feeTier}
                   </div>
-                  <img src={watermarkUrl} alt="Uniswap" height="72px" width="324px" />
+                  <img src={WATERMARK_URL} alt="Uniswap" height="72px" width="324px" />
                 </div>
               </div>
             </div>

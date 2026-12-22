@@ -4,7 +4,7 @@
  * Resolves NftCollectionMarket type fields
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import type { HistoryDuration } from '../../types/graphql.js'
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 
@@ -26,7 +26,7 @@ function createAsyncAmountResolver(
       }
       return null
     } catch (error) {
-      logger.error(`NftCollectionMarket.${fieldName} failed`, {
+      getLogger().error(`NftCollectionMarket.${fieldName} failed`, {
         marketId: parent.id,
         duration: args.duration,
         error: error instanceof Error ? error.message : String(error),

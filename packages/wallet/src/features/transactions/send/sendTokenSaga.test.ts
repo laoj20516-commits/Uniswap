@@ -1,6 +1,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { call } from '@redux-saga/core/effects'
 import { expectSaga } from 'redux-saga-test-plan'
+import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { DAI } from 'uniswap/src/constants/tokens'
@@ -75,27 +76,28 @@ describe('sendTokenSaga', () => {
       value: nativeTransferParams.amountInWei,
     }
 
-    await expectSaga(sendToken, {
-      sendTokenParams: nativeTransferParams,
-      txRequest: tx,
-    })
-      .provide([
-        [call(getProvider, nativeTransferParams.chainId), mockProvider],
-        [call(getContractManager), mockContractManager],
-        [matchers.call.fn(executeTransaction), true],
-      ])
-      .call(executeTransaction, {
-        transactionOriginType: TransactionOriginType.Internal,
-        chainId: nativeTransferParams.chainId,
-        account: nativeTransferParams.account,
-        options: { request: tx },
-        typeInfo: {
-          ...typeInfo,
-          tokenAddress: nativeTransferParams.tokenAddress,
-        },
-        txId: '1',
+    await finishExpectSagaSilent(
+      expectSaga(sendToken, {
+        sendTokenParams: nativeTransferParams,
+        txRequest: tx,
       })
-      .silentRun()
+        .provide([
+          [call(getProvider, nativeTransferParams.chainId), mockProvider],
+          [call(getContractManager), mockContractManager],
+          [matchers.call.fn(executeTransaction), true],
+        ])
+        .call(executeTransaction, {
+          transactionOriginType: TransactionOriginType.Internal,
+          chainId: nativeTransferParams.chainId,
+          account: nativeTransferParams.account,
+          options: { request: tx },
+          typeInfo: {
+            ...typeInfo,
+            tokenAddress: nativeTransferParams.tokenAddress,
+          },
+          txId: '1',
+        }),
+    )
   })
   it('Transfers token currency', async () => {
     const params = {
@@ -103,76 +105,79 @@ describe('sendTokenSaga', () => {
       tokenAddress: DAI.address as Address,
     }
 
-    await expectSaga(sendToken, {
-      sendTokenParams: params,
-      txRequest,
-    })
-      .provide([
-        [call(getProvider, erc20TransferParams.chainId), mockProvider],
-        [call(getContractManager), mockContractManager],
-        [matchers.call.fn(executeTransaction), true],
-      ])
-      .call(executeTransaction, {
-        transactionOriginType: TransactionOriginType.Internal,
-        chainId: erc20TransferParams.chainId,
-        account: erc20TransferParams.account,
-        options: { request: txRequest },
-        typeInfo,
-        txId: '1',
+    await finishExpectSagaSilent(
+      expectSaga(sendToken, {
+        sendTokenParams: params,
+        txRequest,
       })
-      .silentRun()
+        .provide([
+          [call(getProvider, erc20TransferParams.chainId), mockProvider],
+          [call(getContractManager), mockContractManager],
+          [matchers.call.fn(executeTransaction), true],
+        ])
+        .call(executeTransaction, {
+          transactionOriginType: TransactionOriginType.Internal,
+          chainId: erc20TransferParams.chainId,
+          account: erc20TransferParams.account,
+          options: { request: txRequest },
+          typeInfo,
+          txId: '1',
+        }),
+    )
   })
   it('Transfers ERC721', async () => {
-    await expectSaga(sendToken, { sendTokenParams: erc721TransferParams, txRequest })
-      .provide([
-        [call(getProvider, erc721TransferParams.chainId), mockProvider],
-        [call(getContractManager), mockContractManager],
-        [matchers.call.fn(executeTransaction), true],
-      ])
-      .call(executeTransaction, {
-        transactionOriginType: TransactionOriginType.Internal,
-        chainId: erc721TransferParams.chainId,
-        account: erc721TransferParams.account,
-        options: { request: txRequest },
-        typeInfo: {
-          assetType: AssetType.ERC721,
-          recipient: erc721TransferParams.toAddress,
-          tokenAddress: erc721TransferParams.tokenAddress,
-          tokenId: erc721TransferParams.tokenId,
-          type: TransactionType.Send,
-          currencyAmountUSD: undefined,
-          gasEstimates: undefined,
-        },
-        txId: '1',
-      })
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(sendToken, { sendTokenParams: erc721TransferParams, txRequest })
+        .provide([
+          [call(getProvider, erc721TransferParams.chainId), mockProvider],
+          [call(getContractManager), mockContractManager],
+          [matchers.call.fn(executeTransaction), true],
+        ])
+        .call(executeTransaction, {
+          transactionOriginType: TransactionOriginType.Internal,
+          chainId: erc721TransferParams.chainId,
+          account: erc721TransferParams.account,
+          options: { request: txRequest },
+          typeInfo: {
+            assetType: AssetType.ERC721,
+            recipient: erc721TransferParams.toAddress,
+            tokenAddress: erc721TransferParams.tokenAddress,
+            tokenId: erc721TransferParams.tokenId,
+            type: TransactionType.Send,
+            currencyAmountUSD: undefined,
+            gasEstimates: undefined,
+          },
+          txId: '1',
+        }),
+    )
   })
   it('Transfers ERC1155', async () => {
-    await expectSaga(sendToken, { sendTokenParams: erc1155TransferParams, txRequest })
-      .provide([
-        [call(getProvider, erc1155TransferParams.chainId), mockProvider],
-        [call(getContractManager), mockContractManager],
-        [matchers.call.fn(executeTransaction), true],
-      ])
-      .call(executeTransaction, {
-        transactionOriginType: TransactionOriginType.Internal,
-        chainId: erc1155TransferParams.chainId,
-        account: erc1155TransferParams.account,
-        options: {
-          request: txRequest,
-        },
-        typeInfo: {
-          assetType: AssetType.ERC1155,
-          recipient: erc1155TransferParams.toAddress,
-          tokenAddress: erc1155TransferParams.tokenAddress,
-          tokenId: erc1155TransferParams.tokenId,
-          type: TransactionType.Send,
-          currencyAmountUSD: undefined,
-          gasEstimates: undefined,
-        },
-        txId: '1',
-      })
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(sendToken, { sendTokenParams: erc1155TransferParams, txRequest })
+        .provide([
+          [call(getProvider, erc1155TransferParams.chainId), mockProvider],
+          [call(getContractManager), mockContractManager],
+          [matchers.call.fn(executeTransaction), true],
+        ])
+        .call(executeTransaction, {
+          transactionOriginType: TransactionOriginType.Internal,
+          chainId: erc1155TransferParams.chainId,
+          account: erc1155TransferParams.account,
+          options: {
+            request: txRequest,
+          },
+          typeInfo: {
+            assetType: AssetType.ERC1155,
+            recipient: erc1155TransferParams.toAddress,
+            tokenAddress: erc1155TransferParams.tokenAddress,
+            tokenId: erc1155TransferParams.tokenId,
+            type: TransactionType.Send,
+            currencyAmountUSD: undefined,
+            gasEstimates: undefined,
+          },
+          txId: '1',
+        }),
+    )
   })
   it('Fails on insufficient balance', async () => {
     jest.spyOn(console, 'error').mockImplementation(noOpFunction)
@@ -180,14 +185,15 @@ describe('sendTokenSaga', () => {
       ...mockProvider,
       getBalance: jest.fn(() => BigNumber.from('0')),
     }
-    await expectSaga(sendToken, {
-      sendTokenParams: nativeTransferParams,
-      txRequest,
-    })
-      .provide([
-        [call(getProvider, nativeTransferParams.chainId), provider],
-        [call(getContractManager), mockContractManager],
-      ])
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(sendToken, {
+        sendTokenParams: nativeTransferParams,
+        txRequest,
+      })
+        .provide([
+          [call(getProvider, nativeTransferParams.chainId), provider],
+          [call(getContractManager), mockContractManager],
+        ]),
+    )
   })
 })

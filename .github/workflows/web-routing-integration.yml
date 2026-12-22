@@ -1,0 +1,104 @@
+# Web 路由集成：需本地 backend（quote / ConnectRPC），与默认 `turbo test --filter=@uniswap/interface` 分离。
+# 触发：push/PR 变更 apps/web 路由相关或本 workflow；亦可手动 workflow_dispatch。
+name: Web routing integration
+
+on:
+  push:
+    paths:
+      - 'apps/web/src/state/routing/**'
+      - 'apps/web/jest.config.routing-integration.cjs'
+      - 'apps/web/src/setupTests*.ts'
+      - '.github/workflows/web-routing-integration.yml'
+  pull_request:
+    paths:
+      - 'apps/web/src/state/routing/**'
+      - 'apps/web/jest.config.routing-integration.cjs'
+      - 'apps/web/src/setupTests*.ts'
+      - '.github/workflows/web-routing-integration.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: web-routing-integration-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  routing-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 与 backend 日志 / ormconfig（DB_*）、env.ts（DATABASE_*、REDIS_*）对齐；端口映射后 runner 用 localhost 访问
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: coinbase_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d coinbase_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      BACKEND_PORT: '4000'
+      SKIP_CACHE_WARMUP: 'true'
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: coinbase_db
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/coinbase_db
+      DATABASE_HOST: localhost
+      DATABASE_PORT: '5432'
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: coinbase_db
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      REDIS_DB: '0'
+      REDIS_CACHE_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
+      - name: Start backend (background)
+        working-directory: backend
+        run: |
+          yarn exec tsx src/index.ts &
+          echo $! > /tmp/backend-web-routing-integration.pid
+
+      - name: Wait for backend /health
+        run: yarn workspace @uniswap/interface exec wait-on -t 120000 http-get://127.0.0.1:4000/health
+
+      - name: Run routing integration Jest
+        run: yarn workspace @uniswap/interface test:routing:integration
+
+      - name: Stop backend
+        if: always()
+        run: |
+          if [ -f /tmp/backend-web-routing-integration.pid ]; then
+            kill "$(cat /tmp/backend-web-routing-integration.pid)" 2>/dev/null || true
+          fi

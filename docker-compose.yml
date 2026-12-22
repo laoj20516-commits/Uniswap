@@ -10,7 +10,7 @@ services:
     ports:
       - "4000:4000"          # 若生产不想暴露 4000，则删掉此行
     environment:
-      - PORT=4000
+      - BACKEND_PORT=4000
       - NODE_ENV=production
     env_file:
       - .env.defaults

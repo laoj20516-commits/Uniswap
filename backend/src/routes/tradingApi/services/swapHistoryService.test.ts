@@ -9,28 +9,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toHaveLength: (n: number) => void
-  toHaveProperty: (prop: string, value?: any) => void
-  toMatch: (re: RegExp) => void
-  not: { toHaveBeenCalled: () => void }
-  toHaveBeenCalled: () => void
-  toHaveBeenCalledWith: (...args: any[]) => void
-  toHaveBeenCalledTimes: (n: number) => void
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const afterEach: (fn: () => void | Promise<void>) => void
-declare const jest: {
-  fn: <T = any>(impl?: (...args: any[]) => T) => {
-    mockResolvedValue: (value: any) => void
-    mockRejectedValue: (value: any) => void
-    mockImplementation: (fn: (...args: any[]) => any) => void
-  }
-}
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import { setRpcProviderOverride, clearRpcProviderOverride } from '../../../utils/rpc.js'
 import { getSwapHistoryService } from './swapHistoryService.js'

@@ -9,8 +9,8 @@ import React from 'react'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { shortenAddress } from 'utilities/src/addresses'
-import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { isBetaEnv, isDevEnv, isPlaywrightEnv } from 'utilities/src/environment/env'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export default function TopLevelModals() {
   const isLandingPage = useIsPage(PageType.LANDING)
@@ -23,11 +23,11 @@ export default function TopLevelModals() {
     : undefined
   useAccountRiskCheck(account.address)
   const passkeysHelpModalType = useAtomValue(PasskeysHelpModalTypeAtom)
-  const shouldShowDevFlags = isDevEnv() || isBetaEnv()
+  const shouldShowDevFlags = isDevEnv() || isBetaEnv() || isPlaywrightEnv()
   const connection = useConnect() // 顶层调用 hooks
 
   React.useEffect(() => {
-    logger.debug('TopLevelModals', 'useEffect', '[TopLevelModals] useConnect context:', connection)
+    getLogger().debug('TopLevelModals', 'useEffect', '[TopLevelModals] useConnect context:', connection)
   }, [connection])
 
   // On landing page we need to be very careful about what modals we show

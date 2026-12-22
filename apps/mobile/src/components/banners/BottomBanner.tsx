@@ -1,7 +1,6 @@
 import React from 'react'
-import { FadeIn, FadeOut, useAnimatedStyle, withTiming } from 'react-native-reanimated'
-import { ColorTokens, Text } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { useAnimatedStyle, withTiming } from 'react-native-reanimated'
+import { ColorTokens, FlexReanimated, Text } from 'ui/src'
 
 export const BANNER_HEIGHT = 45
 
@@ -25,18 +24,18 @@ export function BottomBanner({ text, icon, backgroundColor, translateY }: Bottom
   }))
 
   return (
-    <AnimatedFlex
+    <FlexReanimated
       row
       alignContent="center"
       alignItems="center"
       alignSelf="stretch"
+      animation="fast"
+      animateEnterExit="fadeInOut"
       backgroundColor={backgroundColor ? backgroundColor : '$accent1'}
       borderColor="$surface3"
       borderRadius="$rounded8"
       borderWidth="$spacing1"
       bottom={0}
-      entering={FadeIn}
-      exiting={FadeOut}
       gap="$spacing12"
       height={BANNER_HEIGHT}
       justifyContent="flex-start"
@@ -50,6 +49,6 @@ export function BottomBanner({ text, icon, backgroundColor, translateY }: Bottom
     >
       {icon}
       <Text variant="body2">{text}</Text>
-    </AnimatedFlex>
+    </FlexReanimated>
   )
 }

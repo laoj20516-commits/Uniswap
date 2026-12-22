@@ -10,12 +10,26 @@ import { useReadContract } from 'wagmi'
  * @param refetchInterval - The interval to refetch the block timestamp (defaults to 3 minutes)
  * @returns The current block timestamp
  */
+export type CurrentBlockTimestampQuery = {
+  /** Multicall `getCurrentBlockTimestamp` (seconds), when the read succeeds */
+  data?: bigint
+  /** When true, do not treat missing/stale `data` as “chain disconnected” (RPC/auth failure). */
+  isError: boolean
+}
+
 export default function useCurrentBlockTimestamp({
   refetchInterval = ms('3min'),
 }: { refetchInterval?: number | false } = {}): bigint | undefined {
+  return useCurrentBlockTimestampQuery({ refetchInterval }).data
+}
+
+/** Same contract read as {@link useCurrentBlockTimestamp}, plus wagmi error bit for connectivity UI. */
+export function useCurrentBlockTimestampQuery({
+  refetchInterval = ms('3min'),
+}: { refetchInterval?: number | false } = {}): CurrentBlockTimestampQuery {
   const account = useAccount()
 
-  return useReadContract({
+  const { data, isError } = useReadContract({
     address: assume0xAddress(MULTICALL_ADDRESSES[account.chainId ?? UniverseChainId.Mainnet]),
     abi: [
       {
@@ -34,5 +48,7 @@ export default function useCurrentBlockTimestamp({
     ],
     functionName: 'getCurrentBlockTimestamp',
     query: { refetchInterval },
-  }).data
+  })
+
+  return { data, isError }
 }

@@ -22,7 +22,8 @@ import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
@@ -32,7 +33,7 @@ import { setFinishedOnboarding } from 'wallet/src/features/wallet/slice'
 type Props = NativeStackScreenProps<OnboardingStackParamList, OnboardingScreens.AppLoading>
 
 function useFinishAutomatedRecovery(navigation: Props['navigation']): {
-  finishRecovery: (mnemonicId: string, recoveryWalletInfos: RecoveryWalletInfo[]) => void
+  finishRecovery: (mnemonicId: Address, recoveryWalletInfos: RecoveryWalletInfo[]) => void
 } {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -45,13 +46,13 @@ function useFinishAutomatedRecovery(navigation: Props['navigation']): {
   const { requiredForTransactions: isBiometricAuthEnabled } = useBiometricAppSettings()
 
   const importAccounts = useCallback(
-    async (mnemonicId: string, recoveryWalletInfos: RecoveryWalletInfo[]) => {
+    async (mnemonicId: Address, recoveryWalletInfos: RecoveryWalletInfo[]) => {
       const accountsToImport = recoveryWalletInfos.map((addressInfo, index): SignerMnemonicAccount => {
         return {
           type: AccountType.SignerMnemonic,
           mnemonicId,
           name: t('onboarding.wallet.defaultName', { number: index + 1 }),
-          address: addressInfo.address,
+          address: addressInfo.address as Address,
           derivationIndex: addressInfo.derivationIndex,
           timeImportedMs: dayjs().valueOf(),
           pushNotificationsEnabled: true,
@@ -63,7 +64,7 @@ function useFinishAutomatedRecovery(navigation: Props['navigation']): {
   )
 
   const finishRecovery = useCallback(
-    async (mnemonicId: string, recoveryWalletInfos: RecoveryWalletInfo[]) => {
+    async (mnemonicId: Address, recoveryWalletInfos: RecoveryWalletInfo[]) => {
       await importAccounts(mnemonicId, recoveryWalletInfos)
 
       const isBiometricsEnrolled = await isEnrolledAsync()
@@ -139,7 +140,7 @@ export function AppLoadingScreen({ navigation }: Props): JSX.Element | null {
   // Used to stop this running multiple times during navigation
   const [finished, setFinished] = useState(false)
 
-  const [mnemonicIds, setMnemonicIds] = useState<string[]>()
+  const [mnemonicIds, setMnemonicIds] = useState<Address[]>()
   const { significantRecoveryWalletInfos, loading } = useOnDeviceRecoveryData(mnemonicIds?.[0])
   const { finishRecovery } = useFinishAutomatedRecovery(navigation)
 
@@ -153,13 +154,13 @@ export function AppLoadingScreen({ navigation }: Props): JSX.Element | null {
   useEffect(() => {
     Keyring.getMnemonicIds()
       .then((storedMnemonicIds) => {
-        setMnemonicIds(storedMnemonicIds)
+        setMnemonicIds(storedMnemonicIds.filter((id): id is Address => id.startsWith('0x')))
         sendAnalyticsEvent(MobileEventName.AutomatedOnDeviceRecoveryMnemonicsFound, {
           mnemonicCount: storedMnemonicIds.length,
         })
       })
       .catch(() => {
-        logger.error('Failed to load mnemonic ids', {
+        getLogger().error('Failed to load mnemonic ids', {
           tags: { file: 'AppLoadingScreen', function: 'getMnemonicIds' },
         })
         setMnemonicIds([]) // Needed to leave the loading screen
@@ -171,7 +172,7 @@ export function AppLoadingScreen({ navigation }: Props): JSX.Element | null {
       if (!finished) {
         setFinished(true)
         navigateToLanding()
-        logger.warn('AppLoadingScreen', 'useTimeout', `Loading timeout triggered after ${appLoadingTimeoutMs}ms`)
+        getLogger().warn('AppLoadingScreen', 'useTimeout', `Loading timeout triggered after ${appLoadingTimeoutMs}ms`)
       }
     }, appLoadingTimeoutMs)
     return () => clearTimeout(timeout)

@@ -12,7 +12,8 @@
  */
 
 import { Router, type Request, type Response } from 'express'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
+import { validateAndLogResponse } from '../utils/validateTradingApiResponse.js'
 import { screenAddress } from './tradingApi/services/trmService.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequestBody.js'
 
@@ -46,16 +47,20 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
       { enableCache: true, strictValidation: false }
     )
 
-    logger.debug('TRM screen request', {
+    getLogger().debug('TRM screen request', {
       address: address.trim(),
       chain: chain ?? undefined,
       block: response.block,
     })
 
-    res.status(200).json(response)
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(response, 'ScreenResponse', 'screen')
+    }
+
+    return res.status(200).json(response)
   } catch (error) {
-    logger.error('Error in TRM screen endpoint:', error)
-    res.status(500).json({
+    getLogger().error('Error in TRM screen endpoint:', error)
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: error instanceof Error ? error.message : 'Unknown error',
     })

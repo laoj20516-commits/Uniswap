@@ -22,7 +22,7 @@ import type {
 } from './exploreStatsService.types.js'
 import { ProtocolVersion as ProtocolVersionEnum } from '../types/graphql.js'
 import { AddressValidator } from '../graphql/utils/validation.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 /**
  * Validation result for a single item
@@ -326,7 +326,7 @@ export function validateTokenStat(
   if (token.project?.tokens && Array.isArray(token.project.tokens)) {
     for (let i = 0; i < token.project.tokens.length; i++) {
       const projectToken = token.project.tokens[i]
-      if (!projectToken) continue
+      if (!projectToken) {continue}
 
       // Validate feeData structure if present
       if (projectToken.feeData) {
@@ -552,18 +552,18 @@ export function validateExploreStatsResponse(
     // Validate poolStats (union type) consistency
     if (stats.poolStats && stats.poolStats.length > 0) {
       const v2InUnion = stats.poolStats.filter((p) => {
-        if ('pair' in p && p.pair) return false
-        if ('pool' in p && p.pool) return false
+        if ('pair' in p && p.pair) {return false}
+        if ('pool' in p && p.pool) {return false}
         return 'protocolVersion' in p && p.protocolVersion === 'V2'
       }).length
       const v3InUnion = stats.poolStats.filter((p) => {
-        if ('pair' in p && p.pair) return false
-        if ('pool' in p && p.pool) return false
+        if ('pair' in p && p.pair) {return false}
+        if ('pool' in p && p.pool) {return false}
         return 'protocolVersion' in p && p.protocolVersion === 'V3'
       }).length
       const v4InUnion = stats.poolStats.filter((p) => {
-        if ('pair' in p && p.pair) return false
-        if ('pool' in p && p.pool) return false
+        if ('pair' in p && p.pair) {return false}
+        if ('pool' in p && p.pool) {return false}
         return 'protocolVersion' in p && p.protocolVersion === 'V4'
       }).length
 
@@ -655,13 +655,13 @@ export function logValidationResults(
   const prefix = context ? `[${context}] ` : ''
 
   if (result.success) {
-    logger.info(`${prefix}ExploreStats validation passed`, {
+    getLogger().info(`${prefix}ExploreStats validation passed`, {
       poolStatsCount: result.details.poolStatsCount,
       tokenStatsCount: result.details.tokenStatsCount,
       warnings: result.warnings.length,
     })
   } else {
-    logger.warn(`${prefix}ExploreStats validation failed`, {
+    getLogger().warn(`${prefix}ExploreStats validation failed`, {
       errors: result.errors.length,
       warnings: result.warnings.length,
       poolStatsCount: result.details.poolStatsCount,
@@ -671,7 +671,7 @@ export function logValidationResults(
   }
 
   if (result.warnings.length > 0) {
-    logger.debug(`${prefix}ExploreStats validation warnings`, {
+    getLogger().debug(`${prefix}ExploreStats validation warnings`, {
       warnings: result.warnings.slice(0, 10),
     })
   }

@@ -1,4 +1,4 @@
-import useCurrentBlockTimestamp from 'hooks/useCurrentBlockTimestamp'
+import { useCurrentBlockTimestampQuery } from 'hooks/useCurrentBlockTimestamp'
 import { PageType, useIsPage } from 'hooks/useIsPage'
 import useMachineTimeMs from 'hooks/useMachineTime'
 import styled from 'lib/styled-components'
@@ -18,6 +18,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
+import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
 
 const BodyRow = styled.div`
   color: ${({ theme }) => theme.neutral1};
@@ -58,6 +59,14 @@ const CloseButton = tamaguiStyled(X, {
   size: iconSizes.icon20,
 })
 
+function isLocalInterfaceDevHostname(): boolean {
+  if (typeof window === 'undefined' || isTestEnv()) {
+    return false
+  }
+  const host = window.location.hostname
+  return isDevEnv() && (host === 'localhost' || host === '127.0.0.1')
+}
+
 export function ChainConnectivityWarning() {
   const { defaultChainId } = useEnabledChains()
   const [hide, setHide] = useState(false)
@@ -67,6 +76,8 @@ export function ChainConnectivityWarning() {
   const label = info.label
 
   const isLandingPage = useIsPage(PageType.LANDING)
+  /** Buy/Swap 报价可走本地 `/api/rpc`，而此处读块时间走 wagmi 默认 RPC，易误报「网络断开」。 */
+  const suppressRpcMismatchFalsePositive = isLocalInterfaceDevHostname()
 
   const waitMsBeforeWarning = useMemo(
     () =>
@@ -75,14 +86,18 @@ export function ChainConnectivityWarning() {
     [chainId],
   )
   const machineTime = useMachineTimeMs(AVERAGE_L1_BLOCK_TIME_MS)
-  const blockTime = useCurrentBlockTimestamp({ refetchInterval: ms('5min') })
+  const { data: blockTime, isError: blockTimestampRpcError } = useCurrentBlockTimestampQuery({
+    refetchInterval: ms('5min'),
+  })
 
   const warning = Boolean(
-    !!blockTime && machineTime - Number(blockTime) * 1000 > waitMsBeforeWarning,
+    !blockTimestampRpcError &&
+      !!blockTime &&
+      machineTime - Number(blockTime) * 1000 > waitMsBeforeWarning,
   )
   const isMonadDown = chainId === UniverseChainId.MonadTestnet && isMonadDownFlag
 
-  if (hide || (!isMonadDown && (!warning || isLandingPage))) {
+  if (hide || (!isMonadDown && (!warning || isLandingPage || suppressRpcMismatchFalsePositive))) {
     return null
   }
 

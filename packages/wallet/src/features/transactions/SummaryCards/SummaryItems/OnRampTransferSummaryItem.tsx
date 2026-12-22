@@ -10,8 +10,8 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { NumberType } from 'utilities/src/format/types'
-import { logger } from 'utilities/src/logger/logger'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
+import { getLogger } from 'utilities/src/logger/logger'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { TransactionSummaryLayout } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/TransactionSummaryLayout'
 import { SummaryItemProps } from 'wallet/src/features/transactions/SummaryCards/types'
@@ -40,7 +40,7 @@ export function OnRampTransferSummaryItem({
         currencyCode: purchaseInfo.sourceCurrency,
       })
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'OnRampTransferSummaryItem.tsx',
           function: 'formatFiatTokenPrice',

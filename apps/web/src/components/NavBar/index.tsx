@@ -7,12 +7,10 @@ import { SearchBar } from 'components/NavBar/SearchBar'
 import { Tabs } from 'components/NavBar/Tabs/Tabs'
 import TestnetModeTooltip from 'components/NavBar/TestnetMode/TestnetModeTooltip'
 import Web3Status from 'components/Web3Status'
-import Row from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import { PageType, useIsPage } from 'hooks/useIsPage'
-import deprecatedStyled, { css } from 'lib/styled-components'
 import { Flex, Nav as TamaguiNav, styled, useMedia } from 'ui/src'
-import { INTERFACE_NAV_HEIGHT, breakpoints, zIndexes } from 'ui/src/theme'
+import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
@@ -30,22 +28,23 @@ const Nav = styled(TamaguiNav, {
   zIndex: zIndexes.sticky,
   justifyContent: 'center',
 })
-const NavItems = css`
-  gap: 12px;
-  @media screen and (max-width: ${breakpoints.md}px) {
-    gap: 4px;
-  }
-`
-const Left = deprecatedStyled(Row)`
-  display: flex;
-  align-items: center;
-  wrap: nowrap;
-  ${NavItems}
-`
-const Right = deprecatedStyled(Row)`
-  justify-content: flex-end;
-  ${NavItems}
-`
+const Left = styled(Flex, {
+  position: 'unset',
+  row: true,
+  alignItems: 'center',
+  flexWrap: 'nowrap',
+  gap: '$gap12',
+  $md: { gap: '$gap4' },
+})
+
+const Right = styled(Flex, {
+  position: 'unset',
+  row: true,
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: '$gap12',
+  $md: { gap: '$gap4' },
+})
 
 function useShouldHideChainSelector() {
   const isLandingPage = useIsPage(PageType.LANDING)

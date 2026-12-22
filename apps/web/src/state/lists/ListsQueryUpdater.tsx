@@ -3,14 +3,11 @@
  * Replaces the Redux-based ListsUpdater.
  */
 
-import { useDefaultTokenListQuery } from 'state/lists/queryHooks'
+import { useInactiveTokenListsQueries } from 'state/lists/queryHooks'
 
 export default function ListsQueryUpdater(): null {
-  // Fetch and cache the default token list. useQuery handles:
-  // - Initial fetch
-  // - refetchInterval (10min)
-  // - staleTime (5min)
-  useDefaultTokenListQuery()
+  // 与 constants/lists TOKEN_LIST_FETCH_URLS 一致：无后端时预热三份列表；有后端时仅 default API
+  useInactiveTokenListsQueries()
 
   return null
 }

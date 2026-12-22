@@ -14,7 +14,7 @@ export function useIsOffline(): boolean {
     window.addEventListener('online', handleCheck)
     window.addEventListener('offline', handleCheck)
 
-    return () => {
+    return (): void => {
       window.removeEventListener('online', handleCheck)
       window.removeEventListener('offline', handleCheck)
     }

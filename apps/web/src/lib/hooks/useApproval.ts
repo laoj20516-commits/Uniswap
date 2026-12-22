@@ -8,7 +8,7 @@ import { useTokenAllowance } from 'hooks/useTokenAllowance'
 import { getTokenAddress } from 'lib/utils/analytics'
 import { useCallback, useMemo } from 'react'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
 
 export enum ApprovalState {
@@ -77,9 +77,9 @@ export function useApproval(
   const approve = useCallback(async () => {
     function logFailure(error: Error | string): undefined {
       if (typeof error === 'string') {
-        logger.debug('useApproval', 'approve', error)
+        getLogger().debug('useApproval', 'approve', error)
       } else {
-        logger.debug('useApproval', 'approve', 'Failed to approve amount', {
+        getLogger().debug('useApproval', 'approve', 'Failed to approve amount', {
           error,
           tokenChain: token?.chainId,
           token: token?.address,

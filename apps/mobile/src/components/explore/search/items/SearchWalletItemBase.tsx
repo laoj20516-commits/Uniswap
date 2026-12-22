@@ -50,22 +50,7 @@ export function SearchWalletItemBase({
       })
     }
 
-    if (type === SearchResultType.ENSAddress) {
-      dispatch(
-        addToSearchHistory({
-          searchResult: {
-            ...searchResult,
-            primaryENSName: searchResult.primaryENSName,
-          },
-        }),
-      )
-    } else {
-      dispatch(
-        addToSearchHistory({
-          searchResult,
-        }),
-      )
-    }
+    dispatch(addToSearchHistory({ searchResult }))
   }
 
   const toggleFavoriteWallet = useToggleWatchedWalletCallback(address)

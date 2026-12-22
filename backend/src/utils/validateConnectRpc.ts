@@ -25,12 +25,13 @@
 
 import { z } from 'zod';
 import { parseSafe } from '../types/scalars.js';
-import { logger } from './logger.js';
+import { getLogger } from './logger.js';
 
 /** 支持的 ConnectRPC 请求类型（用于日志与 Zod 校验） */
 export const CONNECT_RPC_REQUEST_TYPES = [
   'ExploreStatsRequest',
   'GetPairRequest',
+  'GetPoolRequest',
   'ListPoolsRequest',
   'GetRewardsRequest',
   'GetPositionRequest',
@@ -63,6 +64,23 @@ const chainIdFlexOptional = z.union([z.string(), z.number().int().positive()]).o
 const stringOptional = z.string().optional();
 const chainIdsOptional = z.array(z.number().int().positive()).optional();
 
+/**
+ * TokenRankings limit：proto 为 number，合并后的 JSON 可能为数字字符串（query / 部分客户端）。
+ * 使用 preprocess 而非 z.coerce.number()，避免 undefined 被 Number() 成 NaN 导致校验失败。
+ */
+const tokenRankingsLimitOptional = z.preprocess(
+  (val) => {
+    if (val === undefined || val === null) {return undefined}
+    if (typeof val === 'number') {return val}
+    if (typeof val === 'string') {
+      const n = parseInt(val.trim(), 10)
+      return Number.isInteger(n) && n > 0 ? n : NaN
+    }
+    return val
+  },
+  z.number().int().positive().optional(),
+)
+
 /** ExploreStatsRequest：getExploreStatsService 使用 request.chainId 为 string（'ALL_NETWORKS'）或未传 */
 const ExploreStatsRequestSchema = z.looseObject({ chainId: chainIdFlexOptional });
 
@@ -70,6 +88,13 @@ const ExploreStatsRequestSchema = z.looseObject({ chainId: chainIdFlexOptional }
 const GetPairRequestSchema = z.looseObject({
   chainId: chainIdOptional,
   pairAddress: stringOptional,
+});
+
+/** GetPoolRequest（proto）：chainId, poolId, protocolVersion */
+const GetPoolRequestSchema = z.looseObject({
+  chainId: chainIdOptional,
+  poolId: stringOptional,
+  protocolVersion: z.union([z.string(), z.number().int().nonnegative()]).optional(),
 });
 
 /** ListPoolsRequest（proto）：chainId, token0, token1, protocolVersions, fee, tickSpacing, hooks, pageSize, pageToken */
@@ -129,10 +154,10 @@ const SearchTokensRequestSchema = z.looseObject({
   size: z.number().int().positive().optional(),
 });
 
-/** TokenRankingsRequest：getTokenRankingsService 使用 request.chainId 为 string（'ALL_NETWORKS'）或未传，limit 来自 config */
+/** TokenRankingsRequest：getTokenRankingsService 使用 request.chainId 为 string（'ALL_NETWORKS'）或未传；limit 可为 number 或正整数字符串 */
 const TokenRankingsRequestSchema = z.looseObject({
   chainId: chainIdFlexOptional,
-  limit: z.number().int().positive().optional(),
+  limit: tokenRankingsLimitOptional,
 });
 
 /** ProxyRequest：conversionproxy.v1.ProxyRequest（api_pb.ts）requestType, identifier, to, method, body?: string, headers[] */
@@ -148,6 +173,7 @@ const ProxyRequestSchema = z.looseObject({
 const CONNECT_RPC_SCHEMAS: Record<ConnectRpcRequestType, z.ZodType<Record<string, unknown>>> = {
   ExploreStatsRequest: ExploreStatsRequestSchema,
   GetPairRequest: GetPairRequestSchema,
+  GetPoolRequest: GetPoolRequestSchema,
   ListPoolsRequest: ListPoolsRequestSchema,
   GetRewardsRequest: GetRewardsRequestSchema,
   GetPositionRequest: GetPositionRequestSchema,
@@ -194,7 +220,7 @@ export function parseConnectMessage<T = Record<string, unknown>>(
     const decoded = decodeURIComponent(rawMessage);
     const parsed = parseSafe(decoded);
     if (parsed === null) {
-      logger.warn('ConnectRPC: Invalid JSON in message parameter', {
+      getLogger().warn('ConnectRPC: Invalid JSON in message parameter', {
         requestType: requestType ?? 'unknown',
       });
       return {
@@ -216,7 +242,7 @@ export function parseConnectMessage<T = Record<string, unknown>>(
     const result = schema.safeParse(merged);
     if (!result.success) {
       const errorDetail = formatZodError(result.error.issues);
-      logger.warn('ConnectRPC: Request validation failed', {
+      getLogger().warn('ConnectRPC: Request validation failed', {
         requestType,
         error: errorDetail,
       });
@@ -229,7 +255,7 @@ export function parseConnectMessage<T = Record<string, unknown>>(
   }
 
   if (requestType) {
-    logger.debug('ConnectRPC: Parsed message', { requestType, keys: Object.keys(merged) });
+    getLogger().debug('ConnectRPC: Parsed message', { requestType, keys: Object.keys(merged) });
   }
 
   return { success: true, data: merged as T };

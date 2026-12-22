@@ -105,7 +105,7 @@ function generateSupportedTokens(tokenList: TokenList): ForSupportedToken[] {
 
   const addToken = (t: ForSupportedToken) => {
     const key = `${t.chainId}:${t.symbol}:${t.address.toLowerCase()}`
-    if (seen.has(key)) return
+    if (seen.has(key)) {return}
     seen.add(key)
     result.push(t)
   }
@@ -114,7 +114,7 @@ function generateSupportedTokens(tokenList: TokenList): ForSupportedToken[] {
   for (const chainId of SUPPORTED_CHAINS) {
     const chainName = CHAIN_ID_TO_CRYPTO_CURRENCY_CHAIN[chainId]
     const nativeSymbol = NATIVE_SYMBOL_BY_CHAIN[chainId] ?? 'ETH'
-    if (!chainName) continue
+    if (!chainName) {continue}
 
     addToken({
       cryptoCurrencyCode: nativeSymbol,
@@ -130,16 +130,16 @@ function generateSupportedTokens(tokenList: TokenList): ForSupportedToken[] {
   const symbolsSet = new Set(SUPPORTED_ERC20_SYMBOLS.map((s) => s.toUpperCase()))
   for (const token of tokens) {
     const chainId = typeof token.chainId === 'number' ? token.chainId : parseInt(String(token.chainId), 10)
-    if (!SUPPORTED_CHAINS.includes(chainId)) continue
+    if (!SUPPORTED_CHAINS.includes(chainId)) {continue}
 
     const symbol = (token.symbol ?? '').trim().toUpperCase()
-    if (!symbolsSet.has(symbol)) continue
+    if (!symbolsSet.has(symbol)) {continue}
 
     const chainName = CHAIN_ID_TO_CRYPTO_CURRENCY_CHAIN[chainId]
-    if (!chainName) continue
+    if (!chainName) {continue}
 
     // Skip native-like entries (we already added them)
-    if (isNativeToken(token)) continue
+    if (isNativeToken(token)) {continue}
 
     addToken({
       cryptoCurrencyCode: symbol,
@@ -147,7 +147,7 @@ function generateSupportedTokens(tokenList: TokenList): ForSupportedToken[] {
       address: (token.address ?? '').toLowerCase(),
       cryptoCurrencyChain: chainName,
       chainId: String(chainId),
-      symbol: symbol,
+      symbol,
     })
   }
 
@@ -155,7 +155,7 @@ function generateSupportedTokens(tokenList: TokenList): ForSupportedToken[] {
   result.sort((a, b) => {
     const cA = parseInt(a.chainId, 10)
     const cB = parseInt(b.chainId, 10)
-    if (cA !== cB) return cA - cB
+    if (cA !== cB) {return cA - cB}
     return a.symbol.localeCompare(b.symbol)
   })
 
@@ -194,7 +194,7 @@ async function main(): Promise<void> {
   console.log('generateForSupportedTokens')
   console.log('  Input:', inputPath)
   console.log('  Output JSON:', outputJson)
-  if (outputTs) console.log('  Output TS:', outputTs)
+  if (outputTs) {console.log('  Output TS:', outputTs)}
 
   if (!fs.existsSync(inputPath)) {
     throw new Error(`Token list not found: ${inputPath}`)
@@ -204,13 +204,13 @@ async function main(): Promise<void> {
   const tokens = generateSupportedTokens(tokenList)
 
   const jsonDir = path.dirname(outputJson)
-  if (!fs.existsSync(jsonDir)) fs.mkdirSync(jsonDir, { recursive: true })
+  if (!fs.existsSync(jsonDir)) {fs.mkdirSync(jsonDir, { recursive: true })}
   writeJson(outputJson, tokens)
   console.log('  Generated', tokens.length, 'tokens ->', outputJson)
 
   if (outputTs) {
     const outputTsDir = path.dirname(outputTs)
-    if (!fs.existsSync(outputTsDir)) fs.mkdirSync(outputTsDir, { recursive: true })
+    if (!fs.existsSync(outputTsDir)) {fs.mkdirSync(outputTsDir, { recursive: true })}
     writeTypeScript(outputTs, tokens)
   }
 }

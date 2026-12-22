@@ -1,5 +1,5 @@
 import { useSetAtom } from 'jotai'
-import { multicallUpdaterSwapChainIdAtom } from 'lib/hooks/useBlockNumber'
+import { multicallUpdaterSwapChainIdAtom } from 'lib/hooks/multicallUpdaterSwapChainIdAtom'
 import { PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react'
 import { MultichainContext } from 'state/multichain/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'

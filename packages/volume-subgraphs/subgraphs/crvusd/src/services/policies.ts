@@ -35,7 +35,8 @@ export function getOrCreatePolicyPegKeeper(policyAddress: Address, keeperAddress
 
 function getPegKeepers(policyContract: MonetaryPolicyAbi, keepers: Bytes[]): Bytes[] {
   let index = 0
-  while (true) {
+  // Scan peg keepers until try_peg_keepers reverts or returns zero address.
+  for (;;) {
     const pegKeeper = policyContract.try_peg_keepers(BigInt.fromI32(index))
     if (pegKeeper.reverted || pegKeeper.value == Address.zero()) {
       break

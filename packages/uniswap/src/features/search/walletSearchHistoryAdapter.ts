@@ -11,14 +11,14 @@ import {
 import {
   ENSAddressSearchResult,
   SearchResultType,
+  StoredWalletSearchResult,
   UnitagSearchResult,
-  WalletSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 
 /** WalletOption → stored shape (persist only type + address). */
 export function walletOptionToStoredSearchResult(
   item: WalletByAddressOption | WalletOption,
-): WalletSearchResult {
+): StoredWalletSearchResult {
   const address = item.address as Address
   if (item.type === OnchainItemListOptionType.ENSAddress) {
     return { type: SearchResultType.ENSAddress, address }
@@ -31,7 +31,7 @@ export function walletOptionToStoredSearchResult(
 
 /** Stored wallet results + hydrate data → WalletOption[] for list display. */
 export function walletSearchResultsToWalletOptions(
-  walletSearchResults: WalletSearchResult[],
+  walletSearchResults: StoredWalletSearchResult[],
   ensNamesByAddress: Record<string, string | null | undefined> | undefined,
   unitagUsernamesByAddress: Record<string, { username?: string }> | undefined,
 ): WalletOption[] {

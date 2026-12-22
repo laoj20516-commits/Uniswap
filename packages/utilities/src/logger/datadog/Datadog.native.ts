@@ -2,7 +2,10 @@
 import { DdLogs, DdRum, DdSdkReactNative, ErrorSource, RumActionType } from '@datadog/mobile-react-native'
 import dayjs from 'dayjs'
 import { Action, AnyAction, PreloadedState, Reducer, StoreEnhancerStoreCreator } from 'redux'
+import { isTestEnv } from 'utilities/src/environment/env'
 import { ReduxEnhancerConfig } from 'utilities/src/logger/datadog/Datadog'
+import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
+import { pushLocalDatadog } from 'utilities/src/logger/datadog/localDatadogSink'
 import { handleReduxAction } from 'utilities/src/logger/datadog/reduxUtils'
 import { addErrorExtras } from 'utilities/src/logger/logger'
 import { LogLevel, LoggerErrorContext } from 'utilities/src/logger/types'
@@ -14,6 +17,38 @@ let reduxState: Record<string, unknown> | undefined
 export function createDatadogReduxEnhancer({
   shouldLogReduxState,
 }: ReduxEnhancerConfig): (next: StoreEnhancerStoreCreator) => StoreEnhancerStoreCreator {
+  if (isLocalDatadogObservabilityMode()) {
+    return (next: StoreEnhancerStoreCreator): StoreEnhancerStoreCreator =>
+      <S = any, A extends Action = AnyAction>(reducer: Reducer<S, A>, initialState?: PreloadedState<S>) => {
+        const enhancedReducer: Reducer<S, A> = (state, action): S => {
+          const newState = reducer(state, action)
+
+          const { isAction, reduxStateToLog } = handleReduxAction({
+            action,
+            newState,
+            shouldLogState: shouldLogReduxState(newState),
+          })
+
+          if (reduxStateToLog) {
+            reduxState = reduxStateToLog
+          }
+
+          if (isAction) {
+            pushLocalDatadog({
+              type: 'rum_action',
+              ts: Date.now(),
+              name: `Redux Action: ${action.type}`,
+              payload: action,
+            })
+          }
+
+          return newState
+        }
+
+        return next(enhancedReducer, initialState)
+      }
+  }
+
   return (next: StoreEnhancerStoreCreator): StoreEnhancerStoreCreator =>
     <S = any, A extends Action = AnyAction>(reducer: Reducer<S, A>, initialState?: PreloadedState<S>) => {
       const enhancedReducer: Reducer<S, A> = (state, action): S => {
@@ -44,6 +79,23 @@ export function createDatadogReduxEnhancer({
 }
 
 export function logErrorToDatadog(error: Error, context: LoggerErrorContext): void {
+  if (isLocalDatadogObservabilityMode()) {
+    pushLocalDatadog({
+      type: 'error',
+      ts: Date.now(),
+      name: error.name,
+      message: error.message,
+      stack: error.stack,
+      context: {
+        ...context,
+        extra: { ...(context.extra ?? {}), ...(reduxState !== undefined ? { reduxState } : {}) },
+      },
+    })
+    return
+  }
+  if (isTestEnv()) {
+    return
+  }
   DdRum.addError(error.message, ErrorSource.SOURCE, error.stack ?? '', { ...context, reduxState }, Date.now()).catch(
     () => {},
   )
@@ -61,13 +113,28 @@ export function logWarningToDatadog(
     functionName: string
   },
 ): void {
+  if (isLocalDatadogObservabilityMode()) {
+    pushLocalDatadog({
+      type: 'log',
+      ts: Date.now(),
+      level: 'warn',
+      message,
+      fileName: options.fileName,
+      functionName: options.functionName,
+      args: options.args,
+    })
+    return
+  }
+  if (isTestEnv()) {
+    return
+  }
   DdLogs.warn(message, options).catch(() => {})
 }
 
 export function logToDatadog(
   message: string,
   {
-    level: _level,
+    level,
     ...options
   }: {
     level: LogLevel
@@ -76,6 +143,21 @@ export function logToDatadog(
     functionName: string
   },
 ): void {
+  if (isLocalDatadogObservabilityMode()) {
+    pushLocalDatadog({
+      type: 'log',
+      ts: Date.now(),
+      level,
+      message,
+      fileName: options.fileName,
+      functionName: options.functionName,
+      args: options.args,
+    })
+    return
+  }
+  if (isTestEnv()) {
+    return
+  }
   DdLogs.info(message, options).catch(() => {})
 }
 
@@ -98,14 +180,24 @@ export function attachUnhandledRejectionHandler(): void {
   tracking.enable({
     allRejections: true,
     onUnhandled: (id: string, rejection: unknown) => {
+      const error = rejection instanceof Error ? rejection : new Error(`${rejection}`)
+      const context = addErrorExtras(error, {
+        tags: { file: 'Datadog.native.ts', function: 'attachUnhandledRejectionHandler' },
+      })
+
+      if (isLocalDatadogObservabilityMode()) {
+        logErrorToDatadog(error, context)
+        if (__DEV__) {
+          // eslint-disable-next-line no-console
+          console.warn(`Possible Unhandled Promise Rejection (id: ${id}):\n${rejection}`)
+        }
+        return
+      }
+
       if (__DEV__) {
         // eslint-disable-next-line no-console
         console.warn(`Possible Unhandled Promise Rejection (id: ${id}):\n${rejection}`)
       } else {
-        const error = rejection instanceof Error ? rejection : new Error(`${rejection}`)
-        const context = addErrorExtras(error, {
-          tags: { file: 'Datadog.native.ts', function: 'attachUnhandledRejectionHandler' },
-        })
         logErrorToDatadog(error, context)
       }
     },
@@ -123,5 +215,12 @@ export function attachUnhandledRejectionHandler(): void {
 }
 
 export async function setAttributesToDatadog(attributes: { [key: string]: unknown }): Promise<void> {
+  if (isLocalDatadogObservabilityMode()) {
+    pushLocalDatadog({ type: 'attributes', ts: Date.now(), attributes: { ...attributes } })
+    return
+  }
+  if (isTestEnv()) {
+    return
+  }
   await DdSdkReactNative.setAttributes(attributes)
 }

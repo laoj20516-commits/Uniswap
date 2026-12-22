@@ -5,12 +5,14 @@ import { STATUS_RATIO } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
 import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
+import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
 import { isMobileApp } from 'utilities/src/platform'
-import { logger } from 'utilities/src/logger/logger'
-import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface TokenLogoProps {
   url?: string | null
+  /** 主图 404 时按序再试（如 Uniswap assets 本地镜像路径） */
+  fallbackSrcs?: string[]
   symbol?: string
   name?: string | null
   chainId?: UniverseChainId | null
@@ -25,6 +27,7 @@ const BORDER_OFFSET = 4
 
 export const TokenLogo = memo(function _TokenLogo({
   url,
+  fallbackSrcs,
   symbol,
   name,
   chainId,
@@ -85,18 +88,19 @@ export const TokenLogo = memo(function _TokenLogo({
     </Flex>
   )
 
-  // 统一处理所有外部图片 URL，确保通过代理（作为最后一道防线）
-  // 这样可以确保无论 URL 来自哪里（GraphQL、硬编码、后端等），都会通过代理
-  const proxiedUrl = url ? getProxiedImageUrl(url) : undefined
+  const normalizedUrl = normalizeTokenLogoUrl(url ?? undefined)
+  const normalizedFallbackSrcs = (fallbackSrcs ?? [])
+    .map((u) => normalizeTokenLogoUrl(u))
+    .filter((u): u is string => Boolean(u))
 
   // 调试日志：追踪 logoUrl 传递
   if (process.env.NODE_ENV === 'development') {
-    logger.debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
+    getLogger().debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
       originalUrl: url,
-      proxiedUrl,
+      normalizedUrl,
       symbol,
       chainId,
-      hasUrl: !!url,
+      hasUrl: !!normalizedUrl,
     })
   }
 
@@ -104,6 +108,7 @@ export const TokenLogo = memo(function _TokenLogo({
     <UniversalImage
       allowLocalUri={true}
       fallback={fallback}
+      fallbackSrcs={normalizedFallbackSrcs}
       size={{ height: tokenSize, width: tokenSize }}
       style={{
         image: {
@@ -112,11 +117,11 @@ export const TokenLogo = memo(function _TokenLogo({
         },
       }}
       testID="token-image"
-      uri={proxiedUrl ?? undefined}
+      uri={normalizedUrl}
       onLoad={() => {
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {
-            url,
+          getLogger().debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {
+            url: normalizedUrl,
             symbol,
           })
         }

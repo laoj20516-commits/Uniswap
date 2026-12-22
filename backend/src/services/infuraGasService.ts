@@ -17,7 +17,7 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import fetch from 'node-fetch'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getInfuraGasCacheTTLMs, getInfuraGasBackoffMs } from './routeCacheTTL.js'
 
 const DEFAULT_TIMEOUT_MS = 8000
@@ -61,10 +61,10 @@ interface SuggestedGasFeesResponse {
  * @returns 建议的 gas 价格（wei），失败或未配置时返回 null
  */
 export async function getGasPriceFromInfuraGasApi(chainId: number): Promise<BigNumber | null> {
-  if (!INFURA_GAS_API_SUPPORTED_CHAIN_IDS.has(chainId)) return null
+  if (!INFURA_GAS_API_SUPPORTED_CHAIN_IDS.has(chainId)) {return null}
 
   const baseUrl = process.env.INFURA_GAS_API_URL?.trim()
-  if (!baseUrl) return null
+  if (!baseUrl) {return null}
 
   const now = Date.now()
   if (backoffUntil.has(chainId) && now < backoffUntil.get(chainId)!) {
@@ -103,13 +103,13 @@ async function fetchInfuraGasPrice(chainId: number, baseUrl: string): Promise<Bi
       if (res.status === 429 || res.status === 503) {
         const backoff = getInfuraGasBackoffMs()
         backoffUntil.set(chainId, Date.now() + backoff)
-        logger.warn('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API rate limited or unavailable, backing off', {
+        getLogger().warn('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API rate limited or unavailable, backing off', {
           chainId,
           status: res.status,
           backoffMs: backoff,
         })
       } else {
-        logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API non-OK', {
+        getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API non-OK', {
           chainId,
           status: res.status,
         })
@@ -120,19 +120,19 @@ async function fetchInfuraGasPrice(chainId: number, baseUrl: string): Promise<Bi
     const data = (await res.json()) as SuggestedGasFeesResponse | unknown
     const wei = parseSuggestedGasFeesToWei(data)
     if (wei === null) {
-      logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Could not parse suggested fees', {
+      getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Could not parse suggested fees', {
         chainId,
       })
       return null
     }
     cache.set(chainId, { value: wei.toString(), expiresAt: Date.now() + getInfuraGasCacheTTLMs() })
-    logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Gas price from Infura Gas API', {
+    getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Gas price from Infura Gas API', {
       chainId,
       wei: wei.toString().slice(0, 20),
     })
     return wei
   } catch (err) {
-    logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API request failed', {
+    getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API request failed', {
       chainId,
       error: err instanceof Error ? err.message : String(err),
     })
@@ -154,23 +154,23 @@ export function clearInfuraGasCacheForTesting(): void {
  * 支持顶层 { low, medium, high } 或 { suggestedGasFees: { low, medium, high } }。
  */
 function parseSuggestedGasFeesToWei(data: unknown): BigNumber | null {
-  if (!data || typeof data !== 'object') return null
+  if (!data || typeof data !== 'object') {return null}
   const obj = data as Record<string, unknown>
   const fees = (obj.suggestedGasFees && typeof obj.suggestedGasFees === 'object'
     ? obj.suggestedGasFees
     : obj) as Record<string, unknown>
 
   const tier = (fees.medium ?? fees.standard ?? fees.high ?? fees.low) as SuggestedFeeTier | undefined
-  if (!tier || typeof tier !== 'object') return null
+  if (!tier || typeof tier !== 'object') {return null}
 
   const raw = tier.suggestedMaxFeePerGas ?? tier.suggestedMaxPriorityFeePerGas
-  if (raw === undefined || raw === null) return null
+  if (raw === undefined || raw === null) {return null}
 
   const str = String(raw).trim()
-  if (!str) return null
+  if (!str) {return null}
 
   const num = parseFloat(str)
-  if (!Number.isFinite(num) || num < 0) return null
+  if (!Number.isFinite(num) || num < 0) {return null}
   const wei = num >= 1e15 ? BigNumber.from(Math.round(num)) : BigNumber.from(Math.round(num * 1e9))
   return wei.gt(0) ? wei : null
 }

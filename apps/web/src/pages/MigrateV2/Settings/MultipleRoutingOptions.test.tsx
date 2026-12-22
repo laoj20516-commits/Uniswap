@@ -1,36 +1,28 @@
 import { useAccount } from 'hooks/useAccount'
 import { Provider } from 'jotai'
 import MultipleRoutingOptions from 'pages/MigrateV2/Settings/MultipleRoutingOptions'
+import { createMockAppAccountChainOnly } from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
-import { act, fireEvent, render, screen, waitFor } from 'test-utils/render'
+import {
+  installStatsigNock,
+  statsigNockExtraProxyOriginsFromEnv,
+} from 'test-utils/statsigTestNetwork'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { fireEvent, screen, waitFor } from 'test-utils/render'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 
-jest.mock('hooks/useAccount')
-
-/**
- * WithProviders → ConnectionProvider 子树里存在 useAsyncMemo；Promise resolve 后 setState 会经 Zone.js / 任务队列延后。
- * jest-fail-on-console 把 React「未包在 act 里」的警告当成 console.error。须在 `act` 内留出足够宏任务窗口（仅用 0/25ms 仍不稳定）。
- */
-async function flushProviderAsyncState() {
-  await act(async () => {
-    await Promise.resolve()
-    await new Promise<void>((r) => setTimeout(r, 0))
-    if (typeof setImmediate === 'function') {
-      await new Promise<void>((r) => setImmediate(r))
-    }
-    await new Promise<void>((r) => setTimeout(r, 200))
-  })
-}
+jest.mock('hooks/useAccount', () => ({
+  useAccount: jest.fn(),
+}))
 
 describe('Multiple routing options', () => {
   beforeEach(() => {
-    mocked(useAccount).mockReturnValue({
-      chainId: UniverseChainId.Mainnet,
-    } as unknown as ReturnType<typeof useAccount>)
+    mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Mainnet))
   })
 
   it('optimal routing is enabled by default', async () => {
-    render(
+    await renderAndFlush(
       <Provider>
         <MultipleRoutingOptions chainId={UniverseChainId.Mainnet} />
       </Provider>,
@@ -40,12 +32,10 @@ describe('Multiple routing options', () => {
     expect(screen.queryByTestId('route-preference-toggle-v3')).toBeFalsy()
     expect(screen.queryByTestId('route-preference-toggle-v2')).toBeFalsy()
     expect(screen.queryByTestId('route-preference-toggle-UniswapX')).toBeFalsy()
-
-    await flushProviderAsyncState()
   })
 
   it('when optimal routing is toggled other toggles are enabled', async () => {
-    render(
+    await renderAndFlush(
       <Provider>
         <MultipleRoutingOptions chainId={UniverseChainId.Mainnet} />
       </Provider>,
@@ -79,7 +69,7 @@ describe('Multiple routing options', () => {
   })
 
   it('can only deselect one pool at a time', async () => {
-    render(
+    await renderAndFlush(
       <Provider>
         <MultipleRoutingOptions chainId={UniverseChainId.Mainnet} />
       </Provider>,
@@ -144,14 +134,39 @@ describe('Multiple routing options', () => {
   })
 
   it('does not render uniswapx toggle when uniswapx is not enabled', async () => {
-    render(
+    await renderAndFlush(
       <Provider>
         <MultipleRoutingOptions chainId={UniverseChainId.Optimism} />
       </Provider>,
     )
 
     expect(screen.queryByTestId('route-preference-toggle-UniswapX')).toBeFalsy()
+  })
 
-    await flushProviderAsyncState()
+  describe('Statsig event logging pipeline (nock)', () => {
+    let restoreNock: () => void
+
+    beforeAll(() => {
+      restoreNock = installStatsigNock({
+        extraProxyOrigins: statsigNockExtraProxyOriginsFromEnv(),
+      })
+    })
+
+    afterAll(() => {
+      restoreNock()
+    })
+
+    it('mounts with inner StatsigTestProvider enableStatsigEventLogging and survives unmount', async () => {
+      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Mainnet))
+      const { unmount } = await renderAndFlush(
+        <StatsigTestProvider enableStatsigEventLogging>
+          <Provider>
+            <MultipleRoutingOptions chainId={UniverseChainId.Mainnet} />
+          </Provider>
+        </StatsigTestProvider>,
+      )
+      expect(screen.getByTestId('route-preference-toggle-Optimal')).toBeInTheDocument()
+      unmount()
+    })
   })
 })

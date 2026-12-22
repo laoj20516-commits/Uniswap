@@ -1,7 +1,7 @@
 import { PERMIT2_TYPE, getPermit2Address } from 'constants/permit2'
 import { useCallback } from 'react'
 import { EnhancedPermitSingle } from 'types/permit2'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address, getAddress, isAddress } from 'viem'
 
 /**
@@ -39,7 +39,7 @@ export function usePermit2Builder() {
       deadline?: bigint
       nonce: bigint
     }): Permit2BuildResult => {
-      logger.debug(
+      getLogger().debug(
         'usePermit2Builder',
         'build',
         '[usePermit2Builder] Building permit data:',
@@ -85,7 +85,7 @@ export function usePermit2Builder() {
           chainId,
         }
 
-        logger.debug(
+        getLogger().debug(
           'usePermit2Builder',
           'build',
           '[usePermit2Builder] Built permit object:',
@@ -99,7 +99,7 @@ export function usePermit2Builder() {
           verifyingContract: getPermit2Address(chainId),
         }
 
-        logger.debug('usePermit2Builder', 'build', '[usePermit2Builder] Built domain:', domain)
+        getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Built domain:', domain)
 
         return {
           domain,
@@ -107,7 +107,7 @@ export function usePermit2Builder() {
           message: permit,
         }
       } catch (err) {
-        logger.debug(
+        getLogger().debug(
           'usePermit2Builder',
           'build',
           '[usePermit2Builder] Error building permit data:',

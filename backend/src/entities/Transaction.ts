@@ -106,7 +106,8 @@ export class TransactionEntity {
   @Column({ type: 'text', nullable: true, comment: '错误信息' })
   error!: string
 
-  @Column({ type: 'jsonb', nullable: true, comment: '额外信息' })
+  /** simple-json：与 PermitSig 一致，兼容 Postgres + 开发用 SQLite */
+  @Column({ type: 'simple-json', nullable: true, comment: '额外信息' })
   metadata?: TransactionMetadata
 
   // Permit2 相关字段
@@ -136,9 +137,9 @@ export class TransactionEntity {
   @UpdateDateColumn({ comment: '更新时间', name: 'updatedat' })
   updatedAt!: Date
 
-  @Column({ type: 'timestamp', nullable: true, comment: '确认时间', name: 'confirmedat' })
+  @Column({ type: 'datetime', nullable: true, comment: '确认时间', name: 'confirmedat' })
   confirmedAt!: Date
 
-  @Column({ type: 'timestamp', nullable: true, comment: '失败时间', name: 'failedat' })
+  @Column({ type: 'datetime', nullable: true, comment: '失败时间', name: 'failedat' })
   failedAt!: Date
 }

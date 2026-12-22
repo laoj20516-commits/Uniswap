@@ -29,23 +29,16 @@ import { parseSafe } from '../../types/scalars.js'
 import { ALL_CHAIN_IDS, ChainId } from '../../constants/chainAddresses.js'
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
 import { TIME_INTERVALS } from '../time-helpers/index.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 const ENV_PREFIX = 'QUOTE_SERVICE_'
 
 /** 解析 env 整数，无效或缺失时返回默认值 */
 function parseEnvInt(key: string, defaultVal: number): number {
   const raw = process.env[key]
-  if (raw === undefined || raw === '') return defaultVal
+  if (raw === undefined || raw === '') {return defaultVal}
   const n = parseInt(raw, 10)
   return Number.isNaN(n) ? defaultVal : n
-}
-
-/** 解析 env 布尔：显式 'true' 为 true，'false' 或空为 false，未设置时用默认值 */
-function parseEnvBool(key: string, defaultVal: boolean): boolean {
-  const raw = process.env[key]
-  if (raw === undefined) return defaultVal
-  if (raw === 'false' || raw === '') return false
-  return raw === 'true'
 }
 
 // ============================================================================
@@ -153,7 +146,7 @@ function buildChainOverridesFromDefaults(): {
   const defaultGasPriceWeiOverrides: Partial<Record<number, string>> = {}
   for (const [idStr, d] of Object.entries(CHAIN_QUOTE_DEFAULTS)) {
     const id = Number(idStr)
-    if (!ALL_CHAIN_IDS_SET.has(id) || d == null) continue
+    if (!ALL_CHAIN_IDS_SET.has(id) || d == null) {continue}
     gasPriceMultiplierOverrides[id] = d.gasPriceMultiplier
     defaultBlockNumberOverrides[id] = d.defaultBlockNumber
     defaultGasPriceWeiOverrides[id] = d.defaultGasPriceWei
@@ -215,7 +208,7 @@ const PRODUCTION_ADDITIONAL_GAS_PER_HOP = 50000
 export const DEFAULT_QUOTE_SERVICE_CONFIG: QuoteServiceConfig = {
   enableCache: true,
   cacheTTL: CACHE_TTL.QUOTE_SERVICE_CACHE, // 30s，与 CacheTTL 一致
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   rpcTimeout: 5 * TIME_INTERVALS.SECOND, // 5s
   fallbackToLocalData: true,
   fallbackToDefaults: true,
@@ -268,17 +261,17 @@ function applyProductionChainOverrides(): {
   for (const chainId of CHAIN_IDS_FOR_QUOTE_CONFIG) {
     const id = Number(chainId)
     const gasWei = process.env[`${ENV_PREFIX}DEFAULT_GAS_PRICE_WEI_${id}`]
-    if (gasWei !== undefined && gasWei !== '' && /^\d+$/.test(gasWei)) defaultGasPrices[id] = gasWei
+    if (gasWei !== undefined && gasWei !== '' && /^\d+$/.test(gasWei)) {defaultGasPrices[id] = gasWei}
     const block = process.env[`${ENV_PREFIX}DEFAULT_BLOCK_NUMBER_${id}`]
     if (block !== undefined && block !== '') {
       const n = parseInt(block, 10)
-      if (!Number.isNaN(n) && n >= 0) defaultBlockNumbers[id] = n
+      if (!Number.isNaN(n) && n >= 0) {defaultBlockNumbers[id] = n}
     }
     const mult = process.env[`${ENV_PREFIX}GAS_PRICE_MULTIPLIER_${id}`]
     if (mult !== undefined && mult !== '') {
       const m = parseFloat(mult)
       if (!Number.isNaN(m) && m > 0)
-        gasPriceMultipliers[id] = Math.max(MULTIPLIER_MIN, Math.min(MULTIPLIER_MAX, m))
+        {gasPriceMultipliers[id] = Math.max(MULTIPLIER_MIN, Math.min(MULTIPLIER_MAX, m))}
     }
   }
   return { gasPriceMultipliers, defaultBlockNumbers, defaultGasPrices }
@@ -298,7 +291,7 @@ export function clearQuoteServiceConfigCache(): void {
  * 以 DEFAULT_QUOTE_SERVICE_CONFIG 为基；链相关字段可被 env 按链覆盖。
  */
 export function loadQuoteServiceConfig(): QuoteServiceConfig {
-  if (cachedQuoteServiceConfig) return cachedQuoteServiceConfig
+  if (cachedQuoteServiceConfig) {return cachedQuoteServiceConfig}
   const chainOverrides = applyProductionChainOverrides()
   let context: Record<string, unknown> = {}
   const contextRaw = process.env[`${ENV_PREFIX}CONTEXT`]
@@ -309,15 +302,18 @@ export function loadQuoteServiceConfig(): QuoteServiceConfig {
     }
   }
   const config: QuoteServiceConfig = {
-    enableCache: parseEnvBool(`${ENV_PREFIX}ENABLE_CACHE`, DEFAULT_QUOTE_SERVICE_CONFIG.enableCache),
+    enableCache: parseServiceEnvBool(
+      `${ENV_PREFIX}ENABLE_CACHE`,
+      DEFAULT_QUOTE_SERVICE_CONFIG.enableCache
+    ),
     cacheTTL: parseEnvInt(`${ENV_PREFIX}CACHE_TTL`, DEFAULT_QUOTE_SERVICE_CONFIG.cacheTTL),
     enableDetailedLogging: process.env[`${ENV_PREFIX}ENABLE_DETAILED_LOGGING`] === 'true',
     rpcTimeout: parseEnvInt(`${ENV_PREFIX}RPC_TIMEOUT`, DEFAULT_QUOTE_SERVICE_CONFIG.rpcTimeout),
-    fallbackToLocalData: parseEnvBool(
+    fallbackToLocalData: parseServiceEnvBool(
       `${ENV_PREFIX}FALLBACK_TO_LOCAL_DATA`,
       DEFAULT_QUOTE_SERVICE_CONFIG.fallbackToLocalData
     ),
-    fallbackToDefaults: parseEnvBool(
+    fallbackToDefaults: parseServiceEnvBool(
       `${ENV_PREFIX}FALLBACK_TO_DEFAULTS`,
       DEFAULT_QUOTE_SERVICE_CONFIG.fallbackToDefaults
     ),
@@ -332,15 +328,15 @@ export function loadQuoteServiceConfig(): QuoteServiceConfig {
     defaultGasPrices: chainOverrides.defaultGasPrices,
     maxRetries: parseEnvInt(`${ENV_PREFIX}MAX_RETRIES`, DEFAULT_QUOTE_SERVICE_CONFIG.maxRetries),
     retryDelay: parseEnvInt(`${ENV_PREFIX}RETRY_DELAY`, DEFAULT_QUOTE_SERVICE_CONFIG.retryDelay),
-    enableGasEstimation: parseEnvBool(
+    enableGasEstimation: parseServiceEnvBool(
       `${ENV_PREFIX}ENABLE_GAS_ESTIMATION`,
       DEFAULT_QUOTE_SERVICE_CONFIG.enableGasEstimation
     ),
-    enableTokenInfo: parseEnvBool(
+    enableTokenInfo: parseServiceEnvBool(
       `${ENV_PREFIX}ENABLE_TOKEN_INFO`,
       DEFAULT_QUOTE_SERVICE_CONFIG.enableTokenInfo
     ),
-    enableRouteCache: parseEnvBool(
+    enableRouteCache: parseServiceEnvBool(
       `${ENV_PREFIX}ENABLE_ROUTE_CACHE`,
       DEFAULT_QUOTE_SERVICE_CONFIG.enableRouteCache
     ),

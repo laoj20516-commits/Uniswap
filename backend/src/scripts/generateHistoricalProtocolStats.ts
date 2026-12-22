@@ -18,7 +18,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
 import {
@@ -31,7 +31,7 @@ import {
 } from '../services/config/protocolStatsConfig.js'
 import type { Chain } from '../types/chain.js'
 import type { ProtocolVersion } from '../types/graphql.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import type { LocalPoolDataSource, HistoricalProtocolStatsDataPointStructure, LocalTokenDataSource } from '../types/dataSource.types.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
@@ -104,7 +104,7 @@ function loadConfig(): Config {
       return { ...DEFAULT_CONFIG, ...fileConfig }
     }
   } catch (error) {
-    logger.warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}, using defaults`)
+    getLogger().warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}, using defaults`)
   }
   return DEFAULT_CONFIG
 }
@@ -124,7 +124,7 @@ function loadLocalPools(): LocalPoolDataSource[] {
       return JSON.parse(dataContent) as LocalPoolDataSource[]
     }
   } catch (error) {
-    logger.error(`Failed to load local pools data from ${LOCAL_POOLS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Failed to load local pools data from ${LOCAL_POOLS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return []
 }
@@ -141,7 +141,7 @@ function loadExistingData(): Record<string, HistoricalProtocolStatsDataPointStru
       return JSON.parse(dataContent) as Record<string, HistoricalProtocolStatsDataPointStructure[]>
     }
   } catch (error) {
-    logger.warn(`Failed to load existing data from ${HISTORICAL_PROTOCOL_STATS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing data from ${HISTORICAL_PROTOCOL_STATS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return {}
 }
@@ -166,7 +166,7 @@ function extractTVLValue(pool: LocalPoolDataSource, maxTVLValue: number): number
 
   // Validate tvlValue is reasonable (not NaN, Infinity, or abnormally large)
   if (isNaN(tvlValue) || !isFinite(tvlValue) || tvlValue > maxTVLValue) {
-    logger.debug('extractTVLValue: Skipping pool TVL due to invalid or excessively large value', {
+    getLogger().debug('extractTVLValue: Skipping pool TVL due to invalid or excessively large value', {
       poolId: pool.id,
       version: pool.protocolVersion,
       tvlValue,
@@ -196,7 +196,7 @@ function extractVolumeValue(pool: LocalPoolDataSource, maxVolumeValue: number): 
 
   // Validate volumeValue is reasonable
   if (isNaN(volumeValue) || !isFinite(volumeValue) || volumeValue > maxVolumeValue) {
-    logger.debug('extractVolumeValue: Skipping pool volume due to invalid or excessively large value', {
+    getLogger().debug('extractVolumeValue: Skipping pool volume due to invalid or excessively large value', {
       poolId: pool.id,
       version: pool.protocolVersion,
       volumeValue,
@@ -249,7 +249,7 @@ async function fetchProtocolStatsFromSubgraph(
 
     // Validate that dayDatas is an array
     if (!Array.isArray(dayDatas)) {
-      logger.warn(`Protocol stats query returned non-array data for ${chain} ${version}: ${typeof dayDatas}`, {
+      getLogger().warn(`Protocol stats query returned non-array data for ${chain} ${version}: ${typeof dayDatas}`, {
         chain,
         version,
         dataType: typeof dayDatas,
@@ -259,7 +259,7 @@ async function fetchProtocolStatsFromSubgraph(
     }
 
     if (dayDatas.length === 0) {
-      logger.debug(`No protocol stats data from subgraph for ${chain} ${version}`)
+      getLogger().debug(`No protocol stats data from subgraph for ${chain} ${version}`)
       return undefined
     }
 
@@ -295,7 +295,7 @@ async function fetchProtocolStatsFromSubgraph(
         // If timestamp normalization failed (null), skip this data point
         if (timestamp === null) {
           const dateValue = typeof dayData.date === 'number' ? dayData.date : parseInt(String(dayData.date), 10)
-          logger.warn(`Failed to normalize timestamp from date ${dateValue} for protocol stats ${chain} ${version}, skipping this data point`)
+          getLogger().warn(`Failed to normalize timestamp from date ${dateValue} for protocol stats ${chain} ${version}, skipping this data point`)
           return null
         }
 
@@ -325,14 +325,14 @@ async function fetchProtocolStatsFromSubgraph(
         (point.tvl.v2 > 0 || point.tvl.v3 > 0 || point.tvl.v4 > 0 || point.volume.v2 > 0 || point.volume.v3 > 0 || point.volume.v4 > 0)
       ) // Filter out null entries and empty data points
 
-    logger.debug(`Fetched ${statsPoints.length} protocol stats data points from subgraph for ${chain} ${version}`)
+    getLogger().debug(`Fetched ${statsPoints.length} protocol stats data points from subgraph for ${chain} ${version}`)
     return statsPoints.length > 0 ? statsPoints : undefined
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     const errorDetails = error instanceof Error && error.stack ? error.stack : String(error)
 
     // Log detailed error information for debugging
-    logger.warn(`Failed to fetch protocol stats from subgraph for ${chain} ${version}: ${errorMessage}`, {
+    getLogger().warn(`Failed to fetch protocol stats from subgraph for ${chain} ${version}: ${errorMessage}`, {
       chain,
       version,
       error: errorDetails,
@@ -353,7 +353,7 @@ function mergeProtocolStatsByTimestamp(
   const statsByTimestamp = new Map<number, HistoricalProtocolStatsDataPointStructure>()
 
   // Merge stats from all versions
-  for (const [version, points] of statsPointsByVersion.entries()) {
+  for (const [, points] of statsPointsByVersion.entries()) {
     for (const point of points) {
       const existing = statsByTimestamp.get(point.timestamp)
       if (existing) {
@@ -464,23 +464,23 @@ function aggregateStatsByDate(
  */
 async function generateHistoricalProtocolStats(): Promise<void> {
   const config = loadConfig()
-  logger.info('Starting historical protocol statistics generation...')
-  logger.info(`Configuration: incrementalUpdate=${config.incrementalUpdate}, fetchFromSubgraph=${config.fetchFromSubgraph}, protocolVersions: V2=${config.protocolVersions?.V2 !== false}, V3=${config.protocolVersions?.V3 !== false}, V4=${config.protocolVersions?.V4 !== false}`)
+  getLogger().info('Starting historical protocol statistics generation...')
+  getLogger().info(`Configuration: incrementalUpdate=${config.incrementalUpdate}, fetchFromSubgraph=${config.fetchFromSubgraph}, protocolVersions: V2=${config.protocolVersions?.V2 !== false}, V3=${config.protocolVersions?.V3 !== false}, V4=${config.protocolVersions?.V4 !== false}`)
 
   if (config.fetchFromSubgraph) {
-    logger.info(`Data source: External subgraph (will fallback to local pool aggregation if subgraph fails)`)
+    getLogger().info(`Data source: External subgraph (will fallback to local pool aggregation if subgraph fails)`)
   } else {
-    logger.info(`Data source: Local pool aggregation`)
+    getLogger().info(`Data source: Local pool aggregation`)
   }
 
   // Load local pools data
   const pools = loadLocalPools()
   if (pools.length === 0) {
-    logger.error('No pools data found in localPools.json')
+    getLogger().error('No pools data found in localPools.json')
     throw new Error('No pools data found in localPools.json')
   }
 
-  logger.info(`Loaded ${pools.length} pools from localPools.json`)
+  getLogger().info(`Loaded ${pools.length} pools from localPools.json`)
 
   // Load existing historical stats
   const existingData = config.incrementalUpdate ? loadExistingData() : {}
@@ -489,10 +489,10 @@ async function generateHistoricalProtocolStats(): Promise<void> {
     const existingChains = Object.keys(existingData).length
     const existingTotalPoints = Object.values(existingData).reduce((sum: number, points) => sum + (Array.isArray(points) ? points.length : 0), 0)
     if (existingChains > 0) {
-      logger.info(`Loaded existing data: ${existingChains} chains, ${existingTotalPoints} total data points`)
-      logger.debug(`Existing chain IDs: ${Object.keys(existingData).join(', ')}`)
+      getLogger().info(`Loaded existing data: ${existingChains} chains, ${existingTotalPoints} total data points`)
+      getLogger().debug(`Existing chain IDs: ${Object.keys(existingData).join(', ')}`)
     } else {
-      logger.info('No existing data found, will create new file')
+      getLogger().info('No existing data found, will create new file')
     }
   }
 
@@ -514,7 +514,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
       return true
     })
 
-    logger.info(`Filtered to ${filteredPools.length} pools after applying chain filters`)
+    getLogger().info(`Filtered to ${filteredPools.length} pools after applying chain filters`)
   }
 
   // Group pools by chain
@@ -588,7 +588,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
     const totalBatches = Math.ceil(sortedChainIds.length / batchSize)
 
     if (!progressBar) {
-      logger.info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} chains)`)
+      getLogger().info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} chains)`)
     }
 
     const batchPromises = batch.map(async (chainId) => {
@@ -601,7 +601,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
         }
 
         if (!progressBar) {
-          logger.info(`Processing chain ${chainId} (${chainName}) with ${chainPools.length} pools`)
+          getLogger().info(`Processing chain ${chainId} (${chainName}) with ${chainPools.length} pools`)
         } else {
           const currentIndex = sortedChainIds.indexOf(chainId) + 1
           progressBar.update(currentIndex, { chainName: `${chainName} (${chainId})` })
@@ -611,7 +611,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
 
         // If fetchFromSubgraph is enabled, query subgraph first
         if (config.fetchFromSubgraph) {
-          logger.info(`Fetching protocol stats from subgraph for chain ${chainId} (${chainName})`)
+          getLogger().info(`Fetching protocol stats from subgraph for chain ${chainId} (${chainName})`)
 
           const statsByVersion = new Map<'V2' | 'V3' | 'V4', HistoricalProtocolStatsDataPointStructure[]>()
           const maxDays = config.maxDays || DEFAULT_CONFIG.maxDays!
@@ -662,7 +662,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
           // Merge stats from all versions
           if (statsByVersion.size > 0) {
             chainStats = mergeProtocolStatsByTimestamp(statsByVersion)
-            logger.info(`Fetched ${chainStats.length} data points from subgraph for chain ${chainId}`)
+            getLogger().info(`Fetched ${chainStats.length} data points from subgraph for chain ${chainId}`)
           }
         }
 
@@ -678,7 +678,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
 
       // If no stats from pools and useTokenDataAsFallback is enabled, try to use token data as fallback
       if (statsByDate.size === 0 && config.useTokenDataAsFallback) {
-        logger.info(`No pool stats for chain ${chainId}, attempting to use token data as fallback`)
+        getLogger().info(`No pool stats for chain ${chainId}, attempting to use token data as fallback`)
           try {
             // Use getLocalTokens() to get LocalTokenDataSource which has market data
             const localTokens = getLocalTokens()
@@ -688,7 +688,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
             })
 
             if (chainTokens.length > 0) {
-              logger.info(`Found ${chainTokens.length} tokens for chain ${chainId}, aggregating token market data`)
+              getLogger().info(`Found ${chainTokens.length} tokens for chain ${chainId}, aggregating token market data`)
               // Note: Token TVL is per-token, not per-protocol, so we can only estimate protocol stats
               // This is less accurate than pool data but better than nothing
               // Use normalized current timestamp
@@ -697,8 +697,8 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               }) || getCurrentUnixTimestamp() // Fallback if normalization fails
               const dateKey = getDateKey(now)
 
-              let estimatedTVL = { v2: 0, v3: 0, v4: 0 }
-              let estimatedVolume = { v2: 0, v3: 0, v4: 0 }
+              const estimatedTVL = { v2: 0, v3: 0, v4: 0 }
+              const estimatedVolume = { v2: 0, v3: 0, v4: 0 }
 
               // Aggregate token market data
               // Note: This is an approximation - token TVL includes all protocols, not separated by version
@@ -735,22 +735,22 @@ async function generateHistoricalProtocolStats(): Promise<void> {
                 volume: estimatedVolume,
                 currency: 'USD',
               })
-              logger.info(`Generated fallback stats for chain ${chainId} from token data`)
+              getLogger().info(`Generated fallback stats for chain ${chainId} from token data`)
             }
           }
           } catch (error) {
-            logger.warn(`Failed to use token data fallback for chain ${chainId}: ${error instanceof Error ? error.message : String(error)}`)
+            getLogger().warn(`Failed to use token data fallback for chain ${chainId}: ${error instanceof Error ? error.message : String(error)}`)
           }
           }
 
           if (statsByDate.size === 0) {
-            logger.warn(`No stats generated for chain ${chainId} - all pools may have invalid data or filtered out`)
+            getLogger().warn(`No stats generated for chain ${chainId} - all pools may have invalid data or filtered out`)
             return
           }
 
           // Check minimum data points requirement
           if (statsByDate.size < (config.minDataPointsPerChain || DEFAULT_CONFIG.minDataPointsPerChain!)) {
-            logger.warn(`Chain ${chainId} has only ${statsByDate.size} data points, which is below the minimum (${config.minDataPointsPerChain || DEFAULT_CONFIG.minDataPointsPerChain})`)
+            getLogger().warn(`Chain ${chainId} has only ${statsByDate.size} data points, which is below the minimum (${config.minDataPointsPerChain || DEFAULT_CONFIG.minDataPointsPerChain})`)
           }
 
           // Convert to array of ProtocolStatsPoint and validate aggregated values
@@ -778,16 +778,16 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               const exceededTVL: string[] = []
               const exceededVolume: string[] = []
 
-              if (stats.tvl.v2 > maxTVL) exceededTVL.push(`V2: ${stats.tvl.v2.toExponential(2)}`)
-              if (stats.tvl.v3 > maxTVL) exceededTVL.push(`V3: ${stats.tvl.v3.toExponential(2)}`)
-              if (stats.tvl.v4 > maxTVL) exceededTVL.push(`V4: ${stats.tvl.v4.toExponential(2)}`)
+              if (stats.tvl.v2 > maxTVL) {exceededTVL.push(`V2: ${stats.tvl.v2.toExponential(2)}`)}
+              if (stats.tvl.v3 > maxTVL) {exceededTVL.push(`V3: ${stats.tvl.v3.toExponential(2)}`)}
+              if (stats.tvl.v4 > maxTVL) {exceededTVL.push(`V4: ${stats.tvl.v4.toExponential(2)}`)}
 
-              if (stats.volume.v2 > maxVolume) exceededVolume.push(`V2: ${stats.volume.v2.toExponential(2)}`)
-              if (stats.volume.v3 > maxVolume) exceededVolume.push(`V3: ${stats.volume.v3.toExponential(2)}`)
-              if (stats.volume.v4 > maxVolume) exceededVolume.push(`V4: ${stats.volume.v4.toExponential(2)}`)
+              if (stats.volume.v2 > maxVolume) {exceededVolume.push(`V2: ${stats.volume.v2.toExponential(2)}`)}
+              if (stats.volume.v3 > maxVolume) {exceededVolume.push(`V3: ${stats.volume.v3.toExponential(2)}`)}
+              if (stats.volume.v4 > maxVolume) {exceededVolume.push(`V4: ${stats.volume.v4.toExponential(2)}`)}
 
               if (exceededTVL.length > 0) {
-                logger.warn(`Chain ${chainId} timestamp ${timestamp}: Aggregated TVL exceeds threshold (will be clamped to 0)`, {
+                getLogger().warn(`Chain ${chainId} timestamp ${timestamp}: Aggregated TVL exceeds threshold (will be clamped to 0)`, {
                   exceeded: exceededTVL,
                   maxTVL,
                   note: 'These values will be set to 0 in the final output'
@@ -795,7 +795,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               }
 
               if (exceededVolume.length > 0) {
-                logger.warn(`Chain ${chainId} timestamp ${timestamp}: Aggregated volume exceeds threshold (will be clamped to 0)`, {
+                getLogger().warn(`Chain ${chainId} timestamp ${timestamp}: Aggregated volume exceeds threshold (will be clamped to 0)`, {
                   exceeded: exceededVolume,
                   maxVolume,
                   note: 'These values will be set to 0 in the final output'
@@ -824,29 +824,43 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               existingMap.set(point.timestamp, point)
             })
 
-            // Add or update with new data (newer data will override older data for same timestamp)
+            // Add or update with new data (newer data overrides same timestamp)
+            let inserted = 0
+            let updated = 0
             chainStats.forEach((point) => {
+              if (existingMap.has(point.timestamp)) {
+                updated++
+              } else {
+                inserted++
+              }
               existingMap.set(point.timestamp, point)
             })
 
             // Convert back to array and sort
             historicalStats[chainIdStr] = Array.from(existingMap.values()).sort((a, b) => a.timestamp - b.timestamp)
 
-            const newPoints = chainStats.length
-            const existingPoints = existingChainData.length
-            const totalPoints = historicalStats[chainIdStr].length
-            logger.info(`Generated ${totalPoints} data points for chain ${chainId} (${newPoints} new, ${existingPoints} existing, ${totalPoints - existingPoints - newPoints} merged)`)
+            const finalCount = historicalStats[chainIdStr].length
+            getLogger().info(
+              `Generated protocol stats for chain ${chainId}: inserted=${inserted}, updated=${updated}, finalCount=${finalCount}`
+            )
           } else {
             historicalStats[chainIdStr] = chainStats
-            logger.info(`Generated ${chainStats.length} data points for chain ${chainId}`)
+            const inserted = chainStats.length
+            const updated = 0
+            const finalCount = chainStats.length
+            getLogger().info(
+              `Generated protocol stats for chain ${chainId}: inserted=${inserted}, updated=${updated}, finalCount=${finalCount}`
+            )
           }
         } else if (config.incrementalUpdate && existingChainData && Array.isArray(existingChainData) && existingChainData.length > 0) {
           // Keep existing data even if no new stats were generated
           historicalStats[chainIdStr] = existingChainData
-          logger.info(`Preserved ${existingChainData.length} existing data points for chain ${chainId} (no new data generated)`)
+          getLogger().info(
+            `Generated protocol stats for chain ${chainId}: inserted=0, updated=0, finalCount=${existingChainData.length} (no new data generated)`
+          )
         }
       } catch (error) {
-        logger.error(`Error processing chain ${chainId}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().error(`Error processing chain ${chainId}: ${error instanceof Error ? error.message : String(error)}`)
       }
     })
 
@@ -856,7 +870,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
     // Add delay between batches to avoid overwhelming subgraphs
     if (i + batchSize < sortedChainIds.length) {
       if (!progressBar) {
-        logger.debug(`Waiting ${delayBetweenBatches}ms before next batch...`)
+        getLogger().debug(`Waiting ${delayBetweenBatches}ms before next batch...`)
       }
       await new Promise((resolve) => setTimeout(resolve, delayBetweenBatches))
     }
@@ -905,7 +919,7 @@ async function generateHistoricalProtocolStats(): Promise<void> {
         ) {
           wasCleaned = true
           cleanedDataPoints++
-          logger.warn(`Chain ${chainId} timestamp ${point.timestamp}: Cleaned excessive values`, {
+          getLogger().warn(`Chain ${chainId} timestamp ${point.timestamp}: Cleaned excessive values`, {
             original: {
               tvl: originalTvl,
               volume: originalVolume,
@@ -935,15 +949,15 @@ async function generateHistoricalProtocolStats(): Promise<void> {
 
     const newLength = historicalStats[chainId].length
     if (newLength !== originalLength) {
-      logger.info(`Chain ${chainId}: Cleaned ${originalLength - newLength} invalid/empty data points`)
+      getLogger().info(`Chain ${chainId}: Cleaned ${originalLength - newLength} invalid/empty data points`)
     }
   }
 
   if (cleanedDataPoints > 0) {
-    logger.warn(`Total: Cleaned ${cleanedDataPoints} data points with excessive values`)
+    getLogger().warn(`Total: Cleaned ${cleanedDataPoints} data points with excessive values`)
   }
   if (removedDataPoints > 0) {
-    logger.info(`Total: Removed ${removedDataPoints} completely empty data points`)
+    getLogger().info(`Total: Removed ${removedDataPoints} completely empty data points`)
   }
 
   // Save to file
@@ -952,11 +966,11 @@ async function generateHistoricalProtocolStats(): Promise<void> {
     const dir = path.dirname(HISTORICAL_PROTOCOL_STATS_PATH)
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
-      logger.debug(`Created directory: ${dir}`)
+      getLogger().debug(`Created directory: ${dir}`)
     }
 
     fs.writeFileSync(HISTORICAL_PROTOCOL_STATS_PATH, JSON.stringify(historicalStats, null, 2), 'utf-8')
-    logger.info(`Successfully saved historical protocol stats to ${HISTORICAL_PROTOCOL_STATS_PATH}`)
+    getLogger().info(`Successfully saved historical protocol stats to ${HISTORICAL_PROTOCOL_STATS_PATH}`)
 
     // Log statistics
     let totalChains = 0
@@ -964,16 +978,16 @@ async function generateHistoricalProtocolStats(): Promise<void> {
     for (const chainId in historicalStats) {
       totalChains++
       totalDataPoints += historicalStats[chainId].length
-      logger.info(`Chain ${chainId}: ${historicalStats[chainId].length} data points`)
+      getLogger().info(`Chain ${chainId}: ${historicalStats[chainId].length} data points`)
     }
 
-    logger.info(`Total: ${totalChains} chains, ${totalDataPoints} data points`)
+    getLogger().info(`Total: ${totalChains} chains, ${totalDataPoints} data points`)
   } catch (error) {
-    logger.error(`Error saving historical protocol stats: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error saving historical protocol stats: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 
-  logger.info('Historical protocol statistics generation completed!')
+  getLogger().info('Historical protocol statistics generation completed!')
 }
 
 // Run the script if executed directly
@@ -983,7 +997,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href || import.meta.url.e
       process.exit(0)
     })
     .catch((error) => {
-      logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
       process.exit(1)
     })
 }

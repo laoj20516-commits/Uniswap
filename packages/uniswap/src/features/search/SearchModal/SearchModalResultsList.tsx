@@ -8,13 +8,14 @@ import { useNftSearchResultsToNftCollectionOptions } from 'uniswap/src/component
 import { SearchModalOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { useCollectionSearchQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { isPoolsFixtureMissingError } from 'uniswap/src/data/rest/restFixtureBranch'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useSearchTokensRest } from 'uniswap/src/features/dataApi/searchTokensRest'
 import { SearchModalList, SearchModalListProps } from 'uniswap/src/features/search/SearchModal/SearchModalList'
 import { NUMBER_OF_RESULTS_SHORT } from 'uniswap/src/features/search/SearchModal/constants'
+import { useTrendingPoolOptions } from 'uniswap/src/features/search/SearchModal/hooks/useTrendingPoolOptions'
 import { useWalletSearchResults } from 'uniswap/src/features/search/SearchModal/hooks/useWalletSearchResults'
-import { MOCK_POOL_OPTION_ITEM } from 'uniswap/src/features/search/SearchModal/mocks'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import noop from 'utilities/src/react/noop'
 
@@ -40,9 +41,24 @@ export function useSectionsForSearchResults(
     options: tokenSearchResults,
   })
 
+  const numberOfPoolResults = activeTab === SearchTab.Pools ? 15 : 4
+  // RN never renders pool rows from this hook (`options: isWeb ? … : []`); skip ExploreStats to avoid useless traffic + races.
+  const poolExploreStatsEnabled =
+    isWeb && (activeTab === SearchTab.All || activeTab === SearchTab.Pools)
+  const {
+    data: poolSearchOptions,
+    loading: poolSearchLoading,
+    error: poolSearchError,
+    refetch: refetchPoolSearch,
+  } = useTrendingPoolOptions({
+    chainFilter,
+    searchFilter: searchFilter ?? undefined,
+    limit: numberOfPoolResults,
+    enabled: poolExploreStatsEnabled,
+  })
   const poolSearchResultsSection = useOnchainItemListSection({
     sectionKey: OnchainItemSectionName.Pools,
-    options: Array(isWeb ? 4 : 0).fill(MOCK_POOL_OPTION_ITEM),
+    options: isWeb ? poolSearchOptions : [],
   })
 
   const skipWalletSearchQuery = isWeb || (activeTab !== SearchTab.Wallets && activeTab !== SearchTab.All)
@@ -70,7 +86,7 @@ export function useSectionsForSearchResults(
   })
 
   const refetchAll = useCallback(async () => {
-    refetchSearchTokens?.()
+    await refetchSearchTokens?.()
     await refetchSearchNftResults?.()
   }, [refetchSearchNftResults, refetchSearchTokens])
 
@@ -89,10 +105,13 @@ export function useSectionsForSearchResults(
           ]
         }
         return {
-          data: !searchTokensLoading ? sections : [],
-          loading: searchTokensLoading, // only show loading&error state for loading tokens
-          error: (!tokenSearchResults && searchTokensError) || undefined,
-          refetch: refetchAll,
+          data: !searchTokensLoading && !poolSearchLoading ? sections : [],
+          loading: searchTokensLoading || poolSearchLoading, // only show loading&error state for search sections
+          error: (!tokenSearchResults && searchTokensError) || poolSearchError || undefined,
+          refetch: async (): Promise<void> => {
+            await refetchAll()
+            await refetchPoolSearch?.()
+          },
         }
       case SearchTab.Tokens:
         return {
@@ -104,9 +123,9 @@ export function useSectionsForSearchResults(
       case SearchTab.Pools:
         return {
           data: poolSearchResultsSection ?? [],
-          loading: false,
-          error: undefined,
-          refetch: noop,
+          loading: poolSearchLoading,
+          error: poolSearchError,
+          refetch: refetchPoolSearch,
         }
       case SearchTab.Wallets:
         return {
@@ -128,8 +147,11 @@ export function useSectionsForSearchResults(
     nftCollectionSearchResultsSection,
     poolSearchResultsSection,
     refetchAll,
+    refetchPoolSearch,
     refetchSearchNftResults,
     refetchSearchTokens,
+    poolSearchError,
+    poolSearchLoading,
     searchNftResultsError,
     searchNftResultsLoading,
     searchTokensError,
@@ -169,19 +191,31 @@ function _SearchModalResultsList({
 
   const userIsTyping = Boolean(searchFilter && debouncedSearchFilter !== searchFilter)
 
+  // While input is ahead of debounce, clear sections so SelectorBaseList shows the unified
+  // loading skeleton (empty sections + loading) instead of stale debounced rows.
+  const displaySections = useMemo((): OnchainItemSection<SearchModalOption>[] | undefined => {
+    if (userIsTyping) {
+      return []
+    }
+    return sections
+  }, [userIsTyping, sections])
+
   const emptyElement = useMemo(
     () => (debouncedSearchFilter ? <NoResultsFound searchFilter={debouncedSearchFilter} /> : undefined),
     [debouncedSearchFilter],
   )
+  const errorText = isPoolsFixtureMissingError(error)
+    ? t('token.selector.search.error.poolsFixtureMissing')
+    : t('token.selector.search.error')
 
   return (
     <SearchModalList
       emptyElement={emptyElement}
-      errorText={t('token.selector.search.error')}
-      hasError={Boolean(error)}
+      errorText={errorText}
+      hasError={Boolean(error) && !userIsTyping}
       loading={userIsTyping || loading}
-      refetch={refetch}
-      sections={sections}
+      refetch={userIsTyping ? noop : refetch}
+      sections={displaySections}
       searchFilters={{
         query: debouncedParsedSearchFilter ?? debouncedSearchFilter ?? undefined,
         searchChainFilter: chainFilter,

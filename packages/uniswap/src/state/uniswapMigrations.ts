@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SerializedTokenMap } from 'uniswap/src/features/tokens/slice/types'
-import { getValidAddress } from 'uniswap/src/utils/addresses'
+import { getTokenWarningDismissalKey } from 'uniswap/src/features/tokens/slice/tokenWarningDismissalKey'
 
 // Mobile: 82
 // Extension: 18
@@ -14,8 +14,12 @@ export function unchecksumDismissedTokenWarningKeys(state: any): any {
     (acc, [chainId, warningsForChain]) => ({
       ...acc,
       [chainId]: Object.entries(warningsForChain as Record<string, unknown>).reduce((chainAcc, [address, warning]) => {
-        const lowercasedAddress = getValidAddress(address, false)
-        return lowercasedAddress ? { ...chainAcc, [lowercasedAddress]: warning } : chainAcc
+        const numericChainId = Number(chainId)
+        const dismissalKey = getTokenWarningDismissalKey(
+          Number.isFinite(numericChainId) ? numericChainId : -1,
+          typeof address === 'string' ? address : String(address),
+        )
+        return dismissalKey ? { ...chainAcc, [dismissalKey]: warning } : chainAcc
       }, {}),
     }),
     {},

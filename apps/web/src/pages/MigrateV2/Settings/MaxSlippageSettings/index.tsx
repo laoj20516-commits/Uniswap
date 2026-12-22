@@ -1,8 +1,6 @@
 import { Percent } from '@uniswap/sdk-core'
 import Expand from 'components/Expand'
 import QuestionHelper from 'components/QuestionHelper'
-import Row, { RowBetween } from 'components/deprecated/Row'
-import styled from 'lib/styled-components'
 import { Input, InputContainer } from 'pages/MigrateV2/Settings/Input'
 import { useState } from 'react'
 import { Trans } from 'react-i18next'
@@ -10,30 +8,47 @@ import { useUserSlippageTolerance } from 'state/user/hooks'
 import { SlippageTolerance } from 'state/user/types'
 import { ThemedText } from 'theme/components'
 import { CautionTriangle } from 'theme/components/icons/CautionTriangle'
-import { Text } from 'ui/src'
+import { Flex, Text, styled } from 'ui/src'
 import { useFormatter } from 'utils/formatNumbers'
 
 enum SlippageError {
   InvalidInput = 'InvalidInput',
 }
 
-const Option = styled(Row)<{ isActive: boolean }>`
-  width: auto;
-  cursor: pointer;
-  padding: 6px 12px;
-  text-align: center;
-  gap: 4px;
-  border-radius: 12px;
-  background: ${({ isActive, theme }) => (isActive ? theme.surface3 : 'transparent')};
-  pointer-events: ${({ isActive }) => isActive && 'none'};
-`
+const Option = styled(Flex, {
+  row: true,
+  width: 'auto',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  py: '$spacing6',
+  px: '$spacing12',
+  gap: '$spacing4',
+  borderRadius: '$rounded12',
+  variants: {
+    isActive: {
+      true: { backgroundColor: '$surface3', pointerEvents: 'none' },
+      false: { backgroundColor: 'transparent' },
+    },
+  },
+} as const)
 
-const Switch = styled(Row)`
-  width: auto;
-  padding: 4px;
-  border: 1px solid ${({ theme }) => theme.surface3};
-  border-radius: 16px;
-`
+const SlippageModeSwitch = styled(Flex, {
+  row: true,
+  width: 'auto',
+  p: '$spacing4',
+  borderWidth: 1,
+  borderColor: '$surface3',
+  borderRadius: '$rounded16',
+})
+
+const SlippageSettingsRow = styled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '$spacing12',
+})
 
 const NUMBER_WITH_MAX_TWO_DECIMAL_PLACES = /^(?:\d*\.\d{0,2}|\d+)$/
 const MINIMUM_RECOMMENDED_SLIPPAGE = new Percent(5, 10_000)
@@ -113,12 +128,12 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
       isOpen={isOpen}
       onToggle={() => setIsOpen(!isOpen)}
       header={
-        <Row width="auto">
+        <Flex row width="auto" alignItems="center">
           <ThemedText.BodyPrimary>
             <Trans i18nKey="settings.maxSlippage" />
           </ThemedText.BodyPrimary>
           <QuestionHelper text={<Trans i18nKey="swap.settings.transactionRevertPrice" />} />
-        </Row>
+        </Flex>
       }
       button={
         <ThemedText.BodyPrimary>
@@ -130,10 +145,10 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
         </ThemedText.BodyPrimary>
       }
     >
-      <RowBetween gap="md">
-        <Switch>
+      <SlippageSettingsRow>
+        <SlippageModeSwitch>
           <Option
-            onClick={() => {
+            onPress={() => {
               // Reset the input field when switching to auto
               setSlippageInput('')
               setUserSlippageTolerance(SlippageTolerance.Auto)
@@ -145,7 +160,7 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
             </ThemedText.BodyPrimary>
           </Option>
           <Option
-            onClick={() => {
+            onPress={() => {
               // When switching to custom slippage, use `auto` value as a default.
               setUserSlippageTolerance(autoSlippage)
             }}
@@ -155,8 +170,8 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
               <Trans i18nKey="common.custom" />
             </ThemedText.BodyPrimary>
           </Option>
-        </Switch>
-        <InputContainer gap="md" error={!!slippageError}>
+        </SlippageModeSwitch>
+        <InputContainer error={!!slippageError}>
           <Input
             data-testid="slippage-input"
             placeholder={formatPercentInput(autoSlippage)}
@@ -172,9 +187,9 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
             %
           </Text>
         </InputContainer>
-      </RowBetween>
+      </SlippageSettingsRow>
       {tooLow || tooHigh ? (
-        <RowBetween gap="md">
+        <SlippageSettingsRow>
           <CautionTriangle />
           <ThemedText.BodySmall color="deprecated_accentWarning">
             {tooLow ? (
@@ -186,7 +201,7 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
               <Trans i18nKey="swap.frontrun.warning" />
             )}
           </ThemedText.BodySmall>
-        </RowBetween>
+        </SlippageSettingsRow>
       ) : null}
     </Expand>
   )

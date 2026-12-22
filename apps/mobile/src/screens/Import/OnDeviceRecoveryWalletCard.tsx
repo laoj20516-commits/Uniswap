@@ -6,7 +6,8 @@ import { Button, Flex, FlexProps, Loader, Text, TouchableArea } from 'ui/src'
 import { fonts, iconSizes } from 'ui/src/theme'
 import { AccountIcon } from 'uniswap/src/features/accounts/AccountIcon'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
+import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 
 const cardProps: FlexProps & ViewProps = {
@@ -24,7 +25,7 @@ export function OnDeviceRecoveryWalletCard({
   onPressCard,
   onPressViewRecoveryPhrase,
 }: {
-  mnemonicId: string
+  mnemonicId: Address
   screenLoading: boolean
   showAllWallets: boolean
   onLoadComplete: (significantWalletCount: number) => void

@@ -1,8 +1,9 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { test as base } from '@playwright/test'
+import { test as base, type Page, type Response, type Route } from '@playwright/test'
 import path from 'path'
 import { Mocks } from 'playwright/mocks/mocks'
-import { logger } from 'utilities/src/logger/logger'
+import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type GraphqlFixture = {
   graphql: {
@@ -33,8 +34,35 @@ type InterceptConfig = {
 
 const interceptConfigs = new Map<string, InterceptConfig>()
 
+/** 与 setupProxy / `getGraphqlHttpMountPath` 一致：生产 gateway + 本地 localhost/127.0.0.1 同源 GraphQL 路径 */
+export function isPlaywrightGraphqlRequestUrl(url: string | URL): boolean {
+  try {
+    const u = typeof url === 'string' ? new URL(url) : url
+    const p = u.pathname.replace(/\/$/, '') || '/'
+    const gqlPath = getGraphqlHttpMountPath().replace(/\/$/, '') || '/'
+    if (!p.endsWith(gqlPath)) {
+      return false
+    }
+    const h = u.hostname.toLowerCase()
+    if (h === 'localhost' || h === '127.0.0.1') {
+      return true
+    }
+    if (h.endsWith('uniswap.org')) {
+      return true
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
 export const test = base.extend<GraphqlFixture>({
   async graphql({ page }, use) {
+    // Enables isPlaywrightEnv() in the app (DevFlags, test-only branches).
+    await page.addInitScript(() => {
+      ;(window as unknown as { __playwright__binding__?: boolean }).__playwright__binding__ = true
+    })
+
     interceptConfigs.clear()
 
     const intercept = async (
@@ -47,7 +75,7 @@ export const test = base.extend<GraphqlFixture>({
 
     const waitForResponse = async (operationName: string) => {
       await page.waitForResponse((response) => {
-        if (!response.request().url().includes('graphql')) {
+        if (!isPlaywrightGraphqlRequestUrl(response.request().url())) {
           return false
         }
 
@@ -61,7 +89,7 @@ export const test = base.extend<GraphqlFixture>({
       })
     }
 
-    await page.route(/(?:interface|beta).(gateway|api).uniswap.org\/v1\/graphql/, async (route) => {
+    const graphqlRouteHandler = async (route: Route) => {
       const request = route.request()
       const postData = request.postData()
       if (!postData) {
@@ -88,10 +116,12 @@ export const test = base.extend<GraphqlFixture>({
         return route.continue()
       } catch (error) {
         // eslint-disable-next-line no-console
-        logger.debug('graphql', 'intercept', 'GraphQL intercept error:', error)
+        getLogger().debug('graphql', 'intercept', 'GraphQL intercept error:', error)
         return route.continue()
       }
-    })
+    }
+
+    await page.route((url) => isPlaywrightGraphqlRequestUrl(url), graphqlRouteHandler)
 
     await use({ intercept, waitForResponse })
   },
@@ -105,3 +135,63 @@ export const test = base.extend<GraphqlFixture>({
     { auto: true },
   ],
 })
+
+function postDataHasOperationName(postData: string | null | undefined, name: string): boolean {
+  if (!postData) {
+    return false
+  }
+  try {
+    const { operationName } = JSON.parse(postData) as { operationName?: string }
+    return operationName === name
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Same stub as `interceptLongRunning` → `PortfolioBalances` in this file’s fixture. Specs that use
+ * `test` from `@playwright/test` only (avoiding `playwright/fixtures/index` → Anvil/sdk-core) must
+ * call this or the account header stays in Apollo loading (no `TestID.PortfolioBalance`).
+ *
+ * **DevTools Network:** POST to GraphQL path (`getGraphqlHttpMountPath()`); Payload
+ * `"operationName":"PortfolioBalances"`; Response 200 + `data.portfolios`. Pending/failed → loading UI.
+ */
+export async function stubPortfolioBalancesGraphql(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    ;(window as unknown as { __playwright__binding__?: boolean }).__playwright__binding__ = true
+  })
+
+  await page.route(
+    (url) => isPlaywrightGraphqlRequestUrl(url),
+    async (route: Route) => {
+      const postData = route.request().postData()
+      if (!postData) {
+        await route.continue()
+        return
+      }
+      try {
+        const { operationName } = JSON.parse(postData) as { operationName?: string }
+        if (operationName === 'PortfolioBalances') {
+          await route.fulfill({ path: Mocks.PortfolioBalances.test_wallet })
+          return
+        }
+      } catch {
+        // continue
+      }
+      await route.continue()
+    },
+  )
+}
+
+/** Waits for `PortfolioBalances` GraphQL to finish with HTTP 200 (pair with `stubPortfolioBalancesGraphql`). */
+export async function waitForPortfolioBalancesResponse(page: Page): Promise<Response> {
+  return page.waitForResponse((response) => {
+    if (!isPlaywrightGraphqlRequestUrl(response.url())) {
+      return false
+    }
+    if (!postDataHasOperationName(response.request().postData(), 'PortfolioBalances')) {
+      return false
+    }
+    return response.status() === 200
+  })
+}

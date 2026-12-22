@@ -23,7 +23,9 @@ const BASE_SETTINGS: TransactionSettingConfig[] = [Slippage, SwapProtection, Tra
 function useWalletSwapSettings(): TransactionSettingConfig[] {
   const batchSwapEnabled = useFeatureFlag(FeatureFlags.BatchedSwaps)
   return useMemo(() => {
-    if (!batchSwapEnabled) return BASE_SETTINGS
+    if (!batchSwapEnabled) {
+      return BASE_SETTINGS
+    }
     return [...BASE_SETTINGS, OneClickSwap]
   }, [batchSwapEnabled])
 }

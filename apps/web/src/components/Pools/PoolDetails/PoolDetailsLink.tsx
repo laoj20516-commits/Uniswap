@@ -4,7 +4,6 @@ import CurrencyLogo from 'components/Logo/CurrencyLogo'
 import { DoubleCurrencyLogo } from 'components/Logo/DoubleLogo'
 import { LoadingBubble } from 'components/Tokens/loading'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
-import Row from 'components/deprecated/Row'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { getTokenDetailsURL } from 'graphql/data/util'
@@ -17,7 +16,7 @@ import { useNavigate } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
 import { ClickableStyle, EllipsisStyle } from 'theme/components/styles'
-import { Flex } from 'ui/src'
+import { Flex, Text } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
 import {
   Token,
@@ -38,11 +37,14 @@ const TokenName = styled(ThemedText.BodyPrimary)`
   ${EllipsisStyle}
 `
 
-const TokenTextWrapper = styled(Row)<{ isClickable?: boolean }>`
+const TokenTextWrapper = styled.div<{ $isClickable?: boolean }>`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 8px;
   margin-right: 12px;
   ${EllipsisStyle}
-  ${({ isClickable }) => isClickable && ClickableStyle}
+  ${({ $isClickable }) => $isClickable && ClickableStyle}
 `
 
 const SymbolText = styled(ThemedText.BodyPrimary)`
@@ -53,7 +55,10 @@ const SymbolText = styled(ThemedText.BodyPrimary)`
   }
 `
 
-const CopyAddress = styled(Row)`
+const CopyAddress = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 8px;
   padding: 8px 12px;
   border-radius: 20px;
@@ -80,7 +85,10 @@ const ExplorerWrapper = styled.div`
   ${ClickableStyle}
 `
 
-const ButtonsRow = styled(Row)`
+const ButtonsRow = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 8px;
   flex-shrink: 0;
   width: max-content;
@@ -148,7 +156,7 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
 
   if (loading || !chainId) {
     return (
-      <Flex gap="$spacing8">
+      <Flex gap="$spacing8" data-testid="pdp-links-loading-skeleton">
         <LoadingBubble containerWidth="100%" width="100%" />
         <LoadingBubble containerWidth="100%" width="100%" />
       </Flex>
@@ -156,16 +164,20 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
   }
 
   return (
-    <Row align="space-between">
+    <Flex row width="100%" alignItems="center" justifyContent="space-between">
       <TokenTextWrapper
         data-testid={
           isPool
             ? `pdp-pool-logo-${tokens[0]?.symbol}-${tokens[1]?.symbol}`
             : `pdp-token-logo-${tokens[0]?.symbol}`
         }
-        isClickable={!isPool}
+        $isClickable={!isPool}
         onClick={handleTokenTextClick}
-        ref={onTextRender}
+        ref={(node) => {
+          if (node) {
+            onTextRender(node)
+          }
+        }}
       >
         {isPool ? (
           <DoubleCurrencyLogo currencies={currencies} size={20} />
@@ -177,9 +189,15 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
           {isPool ? (
             `${tokens[0]?.symbol} / ${tokens[1]?.symbol}`
           ) : (
-            <Row gap="4px">
-              {tokens[0]?.symbol} <ChevronRight size={16} color={theme.neutral2} />
-            </Row>
+            <Flex
+              row
+              alignItems="center"
+              gap="$gap4"
+              testID="pool-details-token-symbol-row"
+            >
+              <Text>{tokens[0]?.symbol}</Text>
+              <ChevronRight size={16} color={theme.neutral2} />
+            </Flex>
           )}
         </SymbolText>
       </TokenTextWrapper>
@@ -214,6 +232,6 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
           </ExternalLink>
         )}
       </ButtonsRow>
-    </Row>
+    </Flex>
   )
 }

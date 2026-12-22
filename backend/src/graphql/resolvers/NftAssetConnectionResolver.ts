@@ -62,7 +62,7 @@ export const NftAssetConnectionResolvers = {
         totalCount?: number | null | undefined
       }
     ): Maybe<number> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       const totalCount = parent.totalCount
       // Validate totalCount is a valid number
       if (typeof totalCount === 'number' && !isNaN(totalCount) && isFinite(totalCount) && totalCount >= 0) {

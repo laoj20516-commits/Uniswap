@@ -6,7 +6,7 @@
  * `graphql/utils/graphQLcache`.
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { TimestampedAmount } from '../types/graphql.js'
 import { getChainFromChainId, getChainId } from '../graphql/services/chainService.js'
 import type { LocalPoolData } from './exploreStatsService.types.js'
@@ -25,7 +25,7 @@ import {
   generateTimestamp,
   getTimestampDaysAgo,
   msToUnix,
-  REASONABLE_UNIX_TIMESTAMP_BOUNDS,
+  normalizeProtocolHistoricalTimestampToUnixSeconds,
 } from './time-helpers/index.js'
 
 /**
@@ -35,6 +35,27 @@ import {
  */
 type ProtocolStatsTimestampedAmount = Pick<TimestampedAmount, 'timestamp' | 'value'>
 
+function toSafeFiniteNumber(value: number, maxValue: number): number {
+  if (!Number.isFinite(value) || value < 0) {
+    return 0
+  }
+  return Math.min(value, maxValue)
+}
+
+function clampProtocolTvl(value: number, max: number): number {
+  if (!isFinite(value) || value < 0) {
+    return 0
+  }
+  return value > max ? 0 : value
+}
+
+function clampProtocolVolume(value: number, max: number): number {
+  if (!isFinite(value) || value < 0) {
+    return 0
+  }
+  return value > max ? 0 : value
+}
+
 /**
  * Validate and filter historical protocol stats data point
  * Ensures all values are within safe bounds for frontend rendering
@@ -43,20 +64,8 @@ function validateHistoricalStatsPoint(
   point: HistoricalProtocolStatsDataPointStructure,
   config: ProtocolStatsConfig
 ): boolean {
-  // Validate timestamp is reasonable (between 2000-01-01 and 2100-01-01), using time-helpers bounds
-  const { MIN: minTimestamp, MAX: maxTimestamp } = REASONABLE_UNIX_TIMESTAMP_BOUNDS
-
-  if (point.timestamp < minTimestamp || point.timestamp > maxTimestamp) {
-    // Only log in verbose mode to reduce log noise
-    // Invalid timestamps are common in historical data and are automatically filtered
-    if (config.enableDetailedLogging) {
-      logger.debug('validateHistoricalStatsPoint: Invalid timestamp detected, skipping point', {
-        timestamp: point.timestamp,
-        minTimestamp,
-        maxTimestamp,
-        note: 'Timestamp appears to be in wrong format (possibly milliseconds instead of seconds)',
-      })
-    }
+  // 时间戳统一由 time-helpers 解释；此处不因「非日历 Unix」剔除整文件（见 normalizeProtocolHistoricalTimestampToUnixSeconds）
+  if (!Number.isFinite(point.timestamp) || point.timestamp <= 0) {
     return false
   }
 
@@ -68,7 +77,7 @@ function validateHistoricalStatsPoint(
     if (!isFinite(value) || value < 0 || value > config.maxSafeTvlValue) {
       // Only log in verbose mode to reduce log noise
       if (config.enableDetailedLogging) {
-        logger.debug('validateHistoricalStatsPoint: TVL value out of safe bounds, filtering point', {
+        getLogger().debug('validateHistoricalStatsPoint: TVL value out of safe bounds, filtering point', {
           timestamp: point.timestamp,
           version,
           value,
@@ -88,7 +97,7 @@ function validateHistoricalStatsPoint(
     if (!isFinite(value) || value < 0 || value > config.maxSafeVolumeValue) {
       // Only log in verbose mode to reduce log noise
       if (config.enableDetailedLogging) {
-        logger.debug('validateHistoricalStatsPoint: Volume value out of safe bounds, filtering point', {
+        getLogger().debug('validateHistoricalStatsPoint: Volume value out of safe bounds, filtering point', {
           timestamp: point.timestamp,
           version,
           value,
@@ -120,7 +129,7 @@ function loadHistoricalProtocolStats(config: ProtocolStatsConfig): Record<string
     for (const [chainIdStr, points] of Object.entries(rawData || {})) {
       // points is Array<HistoricalProtocolStatsDataPoint> (单层数组，不是嵌套数组)
       if (!Array.isArray(points) || points.length === 0) {
-        logger.warn('loadHistoricalProtocolStats: Invalid data format for chain', { chainIdStr })
+        getLogger().warn('loadHistoricalProtocolStats: Invalid data format for chain', { chainIdStr })
         continue
       }
 
@@ -146,7 +155,7 @@ function loadHistoricalProtocolStats(config: ProtocolStatsConfig): Record<string
     }
 
     if (filteredPoints > 0 && config.enableDetailedLogging) {
-      logger.info('loadHistoricalProtocolStats: Filtered invalid data points', {
+      getLogger().info('loadHistoricalProtocolStats: Filtered invalid data points', {
         totalPoints,
         filteredPoints,
         remainingPoints: totalPoints - filteredPoints,
@@ -156,7 +165,7 @@ function loadHistoricalProtocolStats(config: ProtocolStatsConfig): Record<string
 
     return validatedData
   } catch (error) {
-    logger.debug('Failed to load historical protocol stats, will use placeholder data', {
+    getLogger().debug('Failed to load historical protocol stats, will use placeholder data', {
       error: error instanceof Error ? error.message : String(error),
     })
     return {}
@@ -193,7 +202,7 @@ function aggregateProtocolStats(
 
     // Skip pools with invalid protocol versions
     if (version !== 'V2' && version !== 'V3' && version !== 'V4') {
-      logger.debug('aggregateProtocolStats: Skipping pool with invalid protocol version', {
+      getLogger().debug('aggregateProtocolStats: Skipping pool with invalid protocol version', {
         poolId: pool.id,
         version,
       })
@@ -237,7 +246,7 @@ function aggregateProtocolStats(
     // can cause display issues, calculation errors, or UI overflow
     if (tvlValue > config.maxSafeTvlValue) {
       if (config.enableDetailedLogging) {
-        logger.warn('aggregateProtocolStats: TVL value seems abnormally large - skipping to ensure frontend compatibility', {
+        getLogger().warn('aggregateProtocolStats: TVL value seems abnormally large - skipping to ensure frontend compatibility', {
           poolId: pool.id,
           chain: pool.chain,
           chainId: pool.chainId,
@@ -289,7 +298,7 @@ function aggregateProtocolStats(
     // can cause display issues, calculation errors, or UI overflow
     if (volumeValue > config.maxSafeVolumeValue) {
       if (config.enableDetailedLogging) {
-        logger.warn('aggregateProtocolStats: Volume value seems abnormally large - skipping to ensure frontend compatibility', {
+        getLogger().warn('aggregateProtocolStats: Volume value seems abnormally large - skipping to ensure frontend compatibility', {
           poolId: pool.id,
           chain: pool.chain,
           chainId: pool.chainId,
@@ -343,51 +352,63 @@ function generateDailyProtocolTvl(
   v3: ProtocolStatsTimestampedAmount[]
   v4: ProtocolStatsTimestampedAmount[]
 } {
-  const currentTimestamp = Number(generateTimestamp('unix'))
-  const previousTimestamp = getPreviousDayTimestamp()
+  const currentTimestamp = Math.max(0, Math.floor(Number(generateTimestamp('unix'))))
+  const previousTimestamp = Math.max(0, Math.floor(getPreviousDayTimestamp()))
+  const safeCurrentStats = {
+    v2: toSafeFiniteNumber(currentStats.v2, Number.MAX_SAFE_INTEGER),
+    v3: toSafeFiniteNumber(currentStats.v3, Number.MAX_SAFE_INTEGER),
+    v4: toSafeFiniteNumber(currentStats.v4, Number.MAX_SAFE_INTEGER),
+  }
+  const safePreviousStats = previousStats
+    ? {
+        v2: toSafeFiniteNumber(previousStats.v2, Number.MAX_SAFE_INTEGER),
+        v3: toSafeFiniteNumber(previousStats.v3, Number.MAX_SAFE_INTEGER),
+        v4: toSafeFiniteNumber(previousStats.v4, Number.MAX_SAFE_INTEGER),
+      }
+    : undefined
 
   // Generate current day data (only include fields used by frontend: timestamp and value)
   const currentDayV2: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v2,
+      value: safeCurrentStats.v2,
     },
   ]
   const currentDayV3: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v3,
+      value: safeCurrentStats.v3,
     },
   ]
   const currentDayV4: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v4,
+      value: safeCurrentStats.v4,
     },
   ]
 
   // Generate previous day data if available (only include fields used by frontend)
-  const previousDayV2: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV2: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v2,
+          value: safePreviousStats.v2,
         },
       ]
     : []
-  const previousDayV3: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV3: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v3,
+          value: safePreviousStats.v3,
         },
       ]
     : []
-  const previousDayV4: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV4: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v4,
+          value: safePreviousStats.v4,
         },
       ]
     : []
@@ -416,51 +437,63 @@ function generateHistoricalProtocolVolume(
   v3: ProtocolStatsTimestampedAmount[]
   v4: ProtocolStatsTimestampedAmount[]
 } {
-  const currentTimestamp = Number(generateTimestamp('unix'))
-  const previousTimestamp = getPreviousDayTimestamp()
+  const currentTimestamp = Math.max(0, Math.floor(Number(generateTimestamp('unix'))))
+  const previousTimestamp = Math.max(0, Math.floor(getPreviousDayTimestamp()))
+  const safeCurrentStats = {
+    v2: toSafeFiniteNumber(currentStats.v2, Number.MAX_SAFE_INTEGER),
+    v3: toSafeFiniteNumber(currentStats.v3, Number.MAX_SAFE_INTEGER),
+    v4: toSafeFiniteNumber(currentStats.v4, Number.MAX_SAFE_INTEGER),
+  }
+  const safePreviousStats = previousStats
+    ? {
+        v2: toSafeFiniteNumber(previousStats.v2, Number.MAX_SAFE_INTEGER),
+        v3: toSafeFiniteNumber(previousStats.v3, Number.MAX_SAFE_INTEGER),
+        v4: toSafeFiniteNumber(previousStats.v4, Number.MAX_SAFE_INTEGER),
+      }
+    : undefined
 
   // Generate current day data (only include fields used by frontend: timestamp and value)
   const currentDayV2: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v2,
+      value: safeCurrentStats.v2,
     },
   ]
   const currentDayV3: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v3,
+      value: safeCurrentStats.v3,
     },
   ]
   const currentDayV4: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v4,
+      value: safeCurrentStats.v4,
     },
   ]
 
   // Generate previous day data if available (only include fields used by frontend)
-  const previousDayV2: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV2: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v2,
+          value: safePreviousStats.v2,
         },
       ]
     : []
-  const previousDayV3: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV3: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v3,
+          value: safePreviousStats.v3,
         },
       ]
     : []
-  const previousDayV4: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV4: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v4,
+          value: safePreviousStats.v4,
         },
       ]
     : []
@@ -473,13 +506,23 @@ function generateHistoricalProtocolVolume(
   }
 }
 
+/** Optional inputs for {@link getProtocolStats} (e.g. exploreStats reuses one local pool snapshot). */
+export type GetProtocolStatsOptions = {
+  /**
+   * Pools already loaded for this `chainId` (same snapshot as explore). On cache miss, skips a second
+   * `getLocalPoolsByChainId` read. Cache hit path is unchanged (pools not consulted).
+   */
+  preloadedPools?: readonly LocalPoolData[]
+}
+
 /**
  * Get protocol statistics
  * Aggregates TVL and volume data from local pools
  */
 export async function getProtocolStats(
   chainId?: string,
-  config: ProtocolStatsConfig = DEFAULT_PROTOCOL_STATS_CONFIG
+  config: ProtocolStatsConfig = DEFAULT_PROTOCOL_STATS_CONFIG,
+  options?: GetProtocolStatsOptions
 ): Promise<{
   dailyProtocolTvl: {
     v2: ProtocolStatsTimestampedAmount[]
@@ -521,22 +564,25 @@ export async function getProtocolStats(
         // This check is defensive programming to handle edge cases
         if (cached !== null && cached !== undefined) {
           if (config.enableDetailedLogging) {
-            logger.debug('getProtocolStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+            getLogger().debug('getProtocolStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
           }
           return cached
         } else {
           // Cached null value (should not happen, but handle defensively)
-          logger.warn('getProtocolStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+          getLogger().warn('getProtocolStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
           // Continue to fetch fresh data instead of returning null
         }
       }
     }
 
-    // ✅ 统一传 chainIdNorm（含 'ALL_NETWORKS'）给 localDataService
-    const pools = getLocalPoolsByChainId(chainIdNorm) as LocalPoolData[]
+    // ✅ 统一传 chainIdNorm（含 'ALL_NETWORKS'）给 localDataService；explore 等可注入同一次已加载的快照避免重复读
+    const pools =
+      options?.preloadedPools != null
+        ? [...options.preloadedPools]
+        : (getLocalPoolsByChainId(chainIdNorm) as LocalPoolData[])
 
     if (pools.length === 0) {
-      logger.warn('getProtocolStats: No pools data available')
+      getLogger().warn('getProtocolStats: No pools data available')
       const emptyResult = {
         dailyProtocolTvl: {
           v2: [],
@@ -557,7 +603,7 @@ export async function getProtocolStats(
           const ttlMs = getProtocolStatsTTLMs(chainIdNorm)
           setCached(cacheKey, emptyResult, ttlMs)
           if (config.enableDetailedLogging) {
-            logger.debug('getProtocolStats: Cached empty result', {
+            getLogger().debug('getProtocolStats: Cached empty result', {
               chainId: chainIdNorm,
               cacheKey,
               ttlMs,
@@ -565,7 +611,7 @@ export async function getProtocolStats(
           }
         } catch (cacheError) {
           // Log cache error but don't fail the request
-          logger.warn('getProtocolStats: Failed to cache empty result', {
+          getLogger().warn('getProtocolStats: Failed to cache empty result', {
             chainId: chainIdNorm,
             cacheKey,
             error: cacheError instanceof Error ? cacheError.message : String(cacheError),
@@ -599,7 +645,7 @@ export async function getProtocolStats(
       })
     }
 
-    // Try to find historical data points near one day ago
+    // Try to find historical data points near one day ago（Unix 窗口比较统一用 time-helpers 规范化后的秒）
     for (const chainIdStr of chainIdsToCheck) {
       const chainHistoricalData = historicalStats[chainIdStr]
       if (chainHistoricalData && chainHistoricalData.length > 0) {
@@ -607,15 +653,18 @@ export async function getProtocolStats(
         const toleranceStart = oneDayAgo - config.historicalDataTolerance
         const toleranceEnd = oneDayAgo + config.historicalDataTolerance
 
-        const relevantPoints = chainHistoricalData.filter(
-          (point) => point.timestamp >= toleranceStart && point.timestamp <= toleranceEnd
-        )
+        const relevantPoints = chainHistoricalData.filter((point) => {
+          const unix = normalizeProtocolHistoricalTimestampToUnixSeconds(point.timestamp)
+          return unix != null && unix >= toleranceStart && unix <= toleranceEnd
+        })
 
         if (relevantPoints.length > 0) {
           // Use the closest point to one day ago
           const closestPoint = relevantPoints.reduce((closest, current) => {
-            const closestDiff = Math.abs(closest.timestamp - oneDayAgo)
-            const currentDiff = Math.abs(current.timestamp - oneDayAgo)
+            const cu = normalizeProtocolHistoricalTimestampToUnixSeconds(current.timestamp) ?? current.timestamp
+            const cl = normalizeProtocolHistoricalTimestampToUnixSeconds(closest.timestamp) ?? closest.timestamp
+            const closestDiff = Math.abs(cl - oneDayAgo)
+            const currentDiff = Math.abs(cu - oneDayAgo)
             return currentDiff < closestDiff ? current : closest
           })
 
@@ -633,7 +682,7 @@ export async function getProtocolStats(
           }
 
           if (config.enableDetailedLogging) {
-            logger.debug('getProtocolStats: Using historical stats from historicalProtocolStats.json', {
+            getLogger().debug('getProtocolStats: Using historical stats from historicalProtocolStats.json', {
               chainId: chainIdStr,
               historicalTimestamp: closestPoint.timestamp,
               targetTimestamp: oneDayAgo,
@@ -643,6 +692,40 @@ export async function getProtocolStats(
             })
           }
           break
+        }
+      }
+    }
+
+    // 无法匹配日历窗口时：按链对时间序排序，取倒数第二个点累加（合成时间戳 / 非标准刻度的序数回退）
+    if (!previousStats && config.useHistoricalData) {
+      let aggTvl: { v2: number; v3: number; v4: number } | undefined
+      let aggVol: { v2: number; v3: number; v4: number } | undefined
+      for (const chainIdStr of chainIdsToCheck) {
+        const chainHistoricalData = historicalStats[chainIdStr]
+        if (!chainHistoricalData || chainHistoricalData.length < 2) {
+          continue
+        }
+        const sorted = [...chainHistoricalData].sort((a, b) => a.timestamp - b.timestamp)
+        const prev = sorted[sorted.length - 2]!
+        if (!aggTvl) {
+          aggTvl = { v2: 0, v3: 0, v4: 0 }
+          aggVol = { v2: 0, v3: 0, v4: 0 }
+        }
+        aggTvl.v2 += clampProtocolTvl(prev.tvl.v2, config.maxSafeTvlValue)
+        aggTvl.v3 += clampProtocolTvl(prev.tvl.v3, config.maxSafeTvlValue)
+        aggTvl.v4 += clampProtocolTvl(prev.tvl.v4, config.maxSafeTvlValue)
+        aggVol!.v2 += clampProtocolVolume(prev.volume.v2, config.maxSafeVolumeValue)
+        aggVol!.v3 += clampProtocolVolume(prev.volume.v3, config.maxSafeVolumeValue)
+        aggVol!.v4 += clampProtocolVolume(prev.volume.v4, config.maxSafeVolumeValue)
+      }
+      if (aggTvl && aggVol) {
+        previousStats = aggTvl
+        previousVolumeStats = aggVol
+        if (config.enableDetailedLogging) {
+          getLogger().debug('getProtocolStats: Ordinal fallback (second-to-last point per chain)', {
+            chainId: chainIdNorm,
+            chainsChecked: chainIdsToCheck.length,
+          })
         }
       }
     }
@@ -662,7 +745,7 @@ export async function getProtocolStats(
       }
 
       if (config.enableDetailedLogging) {
-        logger.debug('getProtocolStats: Using placeholder historical stats (90% of current)', {
+        getLogger().debug('getProtocolStats: Using placeholder historical stats (90% of current)', {
           chainId,
           previousStats,
           previousVolumeStats,
@@ -689,7 +772,7 @@ export async function getProtocolStats(
         const ttlMs = getProtocolStatsTTLMs(chainIdNorm)
         setCached(cacheKey, result, ttlMs)
         if (config.enableDetailedLogging) {
-          logger.debug('getProtocolStats: Cached result', {
+          getLogger().debug('getProtocolStats: Cached result', {
             chainId,
             cacheKey,
             ttlMs,
@@ -697,7 +780,7 @@ export async function getProtocolStats(
         }
       } catch (cacheError) {
         // Log cache error but don't fail the request
-        logger.warn('getProtocolStats: Failed to cache result', {
+        getLogger().warn('getProtocolStats: Failed to cache result', {
           chainId,
           cacheKey,
           error: cacheError instanceof Error ? cacheError.message : String(cacheError),
@@ -706,7 +789,7 @@ export async function getProtocolStats(
     }
 
     if (config.enableDetailedLogging) {
-      logger.info('getProtocolStats: Protocol stats aggregated', {
+      getLogger().info('getProtocolStats: Protocol stats aggregated', {
         chainId: chainIdNorm,
         totalPools: pools.length,
         filteredPools: !isAllNetworksRequest(chainIdNorm) ? pools.filter((p) => {
@@ -729,7 +812,7 @@ export async function getProtocolStats(
 
     return result
   } catch (error) {
-    logger.error('Error in getProtocolStats:', error)
+    getLogger().error('Error in getProtocolStats:', error)
     throw error
   }
 }

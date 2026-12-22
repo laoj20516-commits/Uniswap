@@ -16,10 +16,10 @@ import { config } from '../config/env.js'
  * - data:、空：原样返回或 null
  */
 export function getAbsoluteLogoUrl(url: Maybe<string>): string | null {
-  if (!url || typeof url !== 'string' || !url.trim()) return null
+  if (!url || typeof url !== 'string' || !url.trim()) {return null}
   const trimmed = url.trim()
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed
-  if (trimmed.startsWith('data:')) return trimmed
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {return trimmed}
+  if (trimmed.startsWith('data:')) {return trimmed}
   const base = (config.domain || 'http://localhost:3000').replace(/\/+$/, '')
   const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
   return `${base}${path}`

@@ -6,7 +6,7 @@
  */
 
 import type { Maybe } from '../../constants/chainAddresses.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import type { Chain } from '../../types/chain.js'
 import type { GraphQLTypename, IContract} from '../../types/graphql.js'
 import { getChainId } from '../client.js'
@@ -63,6 +63,21 @@ export interface BatchQueryOptions {
   mergeSimilar?: boolean // Merge similar queries
 }
 
+/** batchQueryTokensByChainsAndAddressesMultiChain 失败原因（供 TokenProject.tokens 等构造 GraphQLError） */
+export type BatchMultiChainTokenFailureKind = 'UNKNOWN_CHAIN' | 'BATCH_QUERY'
+
+export type BatchMultiChainTokenQueryResult =
+  | {
+      success: true
+      data: Array<{ chain: Chain; contracts: IContract[] }>
+    }
+  | {
+      success: false
+      failureKind: BatchMultiChainTokenFailureKind
+      message: string
+      chains: Chain[]
+    }
+
 /**
  * Token request type for batch queries
  * Used by batchQueryTokensMultiChain function
@@ -116,7 +131,7 @@ export async function processTokenProjectTokensBatch(
     batchArray.push(items.slice(i, i + opts.batchSize))
   }
 
-  logger.debug(`Processing ${items.length} TokenProject.tokens items across ${batchArray.length} chains in ${batchArray.length} batches (batchSize: ${opts.batchSize}, concurrency: ${opts.concurrency})`)
+  getLogger().debug(`Processing ${items.length} TokenProject.tokens items across ${batchArray.length} chains in ${batchArray.length} batches (batchSize: ${opts.batchSize}, concurrency: ${opts.concurrency})`)
 
   // Process batches with concurrency limit
   const resultArray: Array<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData }> = []
@@ -137,7 +152,7 @@ export async function processTokenProjectTokensBatch(
       const errorCause = error instanceof Error && 'cause' in error ? error.cause : undefined
       const batchIndices = concurrentBatches.map((_, idx) => i + idx)
 
-      logger.error(`processTokenProjectTokensBatch: Error processing TokenProject.tokens batch indices ${batchIndices.join(', ')}:`, {
+      getLogger().error(`processTokenProjectTokensBatch: Error processing TokenProject.tokens batch indices ${batchIndices.join(', ')}:`, {
         batchIndices,
         batchCount: concurrentBatches.length,
         itemsCount: concurrentBatches.reduce((sum, batch) => sum + batch.length, 0),
@@ -256,7 +271,7 @@ export async function batchTokenProjectTokens(
       }
     })
   } catch (error) {
-    logger.error(`batchTokenProjectTokens: Error in batch query for chain ${chain}:`, {
+    getLogger().error(`batchTokenProjectTokens: Error in batch query for chain ${chain}:`, {
       chain,
       chainId: getChainId(chain),
       tokenAddressesCount: tokenAddresses.length,
@@ -282,15 +297,13 @@ export async function batchTokenProjectTokens(
  * @param chains - Array of chains, single chain, or ContractInput to query
  * @param tokenAddresses - Record of chainId (number or string) to token addresses (can be empty, single, or multiple)
  * @param options - Batch query options
- * @returns Array of token data with chain information
+ * @returns 成功时 `success: true` + data；失败时 `success: false` + failureKind/message（由调用方决定是否抛 GraphQLError）
  */
 export async function batchQueryTokensByChainsAndAddressesMultiChain(
   chains: Chain[] | Chain | ContractInput,
   tokenAddresses: Record<number | string, IContract[] | undefined>,
   options: BatchQueryOptions = {}
-): Promise<Array<{ chain: Chain; contracts: IContract[] }>> {
-  // ✅ 使用 tokensService.queryTokens 实现
-  const { queryTokens } = await import('../services/tokensService.js')
+): Promise<BatchMultiChainTokenQueryResult> {
   const results: Array<{ chain: Chain; contracts: IContract[] }> = []
 
   const chainsArray: Chain[] = Array.isArray(chains)
@@ -299,23 +312,29 @@ export async function batchQueryTokensByChainsAndAddressesMultiChain(
       ? [chains as Chain]
       : Object.values(chains as Record<string, Chain>).filter(Boolean)
 
-  // ✅ 收集所有 contracts 转换为 ContractInput[]
-  const allContracts: Array<{ chain: Chain; address: string }> = []
-  for (const chain of chainsArray) {
-    const chainId = getChainId(chain)
-    const contracts = tokenAddresses[chainId] ?? tokenAddresses[String(chainId)] ?? []
-
-    for (const contract of contracts) {
-      // ✅ 支持原生 token：address 可为 ''，与 fragments 约定一致
-      allContracts.push({ chain, address: contract.address ?? '' })
-    }
-  }
-
-  if (allContracts.length === 0) {
-    return results
-  }
+  /** Declared outside try so catch can log how far we got before failure */
+  let allContracts: Array<{ chain: Chain; address: string }> = []
 
   try {
+    // ✅ 使用 tokensService.queryTokens 实现（import / getChainId / query 同一 try，避免未知链等在 try 外抛错冒泡到 TokenProject.tokens）
+    const { queryTokens } = await import('../services/tokensService.js')
+
+    // ✅ 收集所有 contracts 转换为 ContractInput[]（getChainId 非法 Chain 会在此抛错，由下方 catch 统一记录并返回 []）
+    allContracts = []
+    for (const chain of chainsArray) {
+      const chainId = getChainId(chain)
+      const contracts = tokenAddresses[chainId] ?? tokenAddresses[String(chainId)] ?? []
+
+      for (const contract of contracts) {
+        // ✅ 支持原生 token：address 可为 ''，与 fragments 约定一致
+        allContracts.push({ chain, address: contract.address ?? '' })
+      }
+    }
+
+    if (allContracts.length === 0) {
+      return { success: true, data: results }
+    }
+
     // ✅ 使用 tokensService.queryTokens 查询所有 tokens
     const tokens = await queryTokens(allContracts as ContractInput[], {
       enableCache: options.enableCache ?? true,
@@ -346,18 +365,28 @@ export async function batchQueryTokensByChainsAndAddressesMultiChain(
       results.push({ chain, contracts })
     }
   } catch (error) {
-    // ✅ 为每个链单独捕获错误，避免一个链失败导致整个批处理失败
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error(`batchQueryTokensByChainsAndAddressesMultiChain: Failed to query tokens:`, {
+    const errorStack = error instanceof Error ? error.stack : undefined
+    const unknownChain =
+      error instanceof Error && /^Unknown chain:/i.test(errorMessage.trim())
+    const failureKind: BatchMultiChainTokenFailureKind = unknownChain ? 'UNKNOWN_CHAIN' : 'BATCH_QUERY'
+    getLogger().error(`batchQueryTokensByChainsAndAddressesMultiChain: Failed to query tokens`, {
       chains: chainsArray,
       contractsCount: allContracts.length,
       error: errorMessage,
-      note: 'Continuing with other chains...',
+      errorStack,
+      failureKind,
+      note: 'Batch failed; returning success: false for caller (e.g. GraphQL field error).',
     })
-    // 继续处理，返回部分结果
+    return {
+      success: false,
+      failureKind,
+      message: errorMessage,
+      chains: chainsArray,
+    }
   }
 
-  return results
+  return { success: true, data: results }
 }
 
 /**
@@ -422,7 +451,7 @@ export async function querySingleToken(
       } as TokenBasicData,
     }
   } catch (error) {
-    logger.error(`querySingleToken: Error querying token for chain ${chain}:`, {
+    getLogger().error(`querySingleToken: Error querying token for chain ${chain}:`, {
       chain,
       address,
       error: error instanceof Error ? error.message : String(error),

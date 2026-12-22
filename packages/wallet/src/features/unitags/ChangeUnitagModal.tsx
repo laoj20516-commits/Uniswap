@@ -22,7 +22,7 @@ import { parseUnitagErrorCode } from 'uniswap/src/features/unitags/utils'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isMobileApp } from 'utilities/src/platform'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { ModalBackButton } from 'wallet/src/components/modals/ModalBackButton'
@@ -95,7 +95,7 @@ export function ChangeUnitagModal({
 
   const onChangeSubmit = async (): Promise<void> => {
     if (!deviceId) {
-      logger.error(new Error('DeviceId is undefined'), {
+      getLogger().error(new Error('DeviceId is undefined'), {
         tags: { file: 'ChangeUnitagModal', function: 'onChangeSubmit' },
       })
       return // Should never hit this condition. Button is disabled if deviceId is undefined
@@ -142,7 +142,7 @@ export function ChangeUnitagModal({
       }
     } catch (e) {
       // If some other error occurs, log it and display a generic error message
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'ChangeUnitagModal', function: 'onChangeSubmit' },
       })
       dispatch(

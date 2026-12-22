@@ -1,9 +1,6 @@
 import { approvedERC20 } from 'pages/Landing/assets/approvedTokens'
 import { Flex } from 'ui/src'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
-import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
-
 const TOKEN_SIZE = 40
 
 const scrollKeyframes = `
@@ -19,12 +16,9 @@ const scrollKeyframes = `
 
 function Tokens() {
   return approvedERC20.map((token) => {
-    const chainId = fromGraphQLChain(token.chain) ?? undefined
-    const proxiedLogoUrl =
-      getProxiedImageUrl(token.logoUrl, { chainId, address: token.address }) || token.logoUrl
     return (
       <Flex key={token.address} mr="$gap32">
-        <TokenLogo url={proxiedLogoUrl} symbol={token.symbol} size={TOKEN_SIZE} />
+        <TokenLogo url={token.logoUrl} symbol={token.symbol} size={TOKEN_SIZE} />
       </Flex>
     )
   })

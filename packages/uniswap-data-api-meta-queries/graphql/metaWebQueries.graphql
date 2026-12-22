@@ -1,0 +1,70 @@
+# 镜像：与 `src/metaWebQueries.ts` 中 gql 文档保持一致，供 VS Code GraphQL 扩展 / graphql-config 校验。
+# 修改查询时请同时改 TS 与本文件（或只改 TS 后复制过来）。
+
+query MetaWebToken($chain: Chain!, $address: String) {
+  token(chain: $chain, address: $address) {
+    id
+    symbol
+    name
+    project {
+      logo {
+        url
+      }
+    }
+  }
+}
+
+query MetaWebV3Pool($chain: Chain!, $address: EthereumAddress!) {
+  v3Pool(chain: $chain, address: $address) {
+    id
+    token0 {
+      id
+      symbol
+      name
+      project {
+        logo {
+          url
+        }
+      }
+    }
+    token1 {
+      id
+      symbol
+      name
+      project {
+        logo {
+          url
+        }
+      }
+    }
+    feeTier
+    protocolVersion
+  }
+}
+
+query MetaWebV2Pair($chain: Chain!, $address: EthereumAddress!) {
+  v2Pair(chain: $chain, address: $address) {
+    id
+    token0 {
+      id
+      symbol
+      name
+      project {
+        logo {
+          url
+        }
+      }
+    }
+    token1 {
+      id
+      symbol
+      name
+      project {
+        logo {
+          url
+        }
+      }
+    }
+    protocolVersion
+  }
+}

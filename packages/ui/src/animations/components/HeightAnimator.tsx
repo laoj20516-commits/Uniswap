@@ -1,11 +1,15 @@
-import { useState } from 'react'
-import { View, useEvent } from 'tamagui'
+import { useState, type Ref } from 'react'
+import type { LayoutChangeEvent } from 'react-native'
+import { type GetProps, type TamaguiElement, View, useEvent } from 'tamagui'
 
-export const HeightAnimator = View.styleable<{ open?: boolean; useInitialHeight?: boolean }>((props, ref) => {
+type HeightAnimatorExtra = { open?: boolean; useInitialHeight?: boolean }
+type HeightAnimatorProps = GetProps<typeof View> & HeightAnimatorExtra
+
+export const HeightAnimator = View.styleable<HeightAnimatorExtra>((props: HeightAnimatorProps, ref: Ref<TamaguiElement>) => {
   const { open = true, children, useInitialHeight, ...rest } = props
   const [visibleHeight, setVisibleHeight] = useState(useInitialHeight ? children.height : 0)
 
-  const onLayout = useEvent(({ nativeEvent }) => {
+  const onLayout = useEvent(({ nativeEvent }: LayoutChangeEvent) => {
     if (nativeEvent.layout.height) {
       setVisibleHeight(nativeEvent.layout.height)
     }

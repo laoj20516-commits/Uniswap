@@ -1,3 +1,4 @@
+import '@nomiclabs/hardhat-ethers'
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { Wallet } from '@ethersproject/wallet'
 import hre from 'hardhat'

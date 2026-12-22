@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { unstable_batchedUpdates } from 'react-dom'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface AsyncMemoState<T> {
   loading: boolean
   error: Error | null
   value: T | null
+}
+
+export type UseAsyncMemoOptions = {
+  /** When false, the async factory is not run; state stays at rest (`loading: false`, `value === initial`). */
+  enabled?: boolean
 }
 
 /**
@@ -14,15 +20,18 @@ interface AsyncMemoState<T> {
  * @param deps 依赖项数组
  * @param initial 初始值
  * @param onCancel 取消回调函数
+ * @param options 可选：禁用异步计算（例如测试环境关闭 Permit2 指纹）
  */
 export function useAsyncMemo<T>(
   factory: () => Promise<T>,
   deps: React.DependencyList,
   initial: T | null = null,
   onCancel?: () => void,
+  options?: UseAsyncMemoOptions,
 ): AsyncMemoState<T> {
+  const enabled = options?.enabled !== false
   const [state, setState] = useState<AsyncMemoState<T>>({
-    loading: true,
+    loading: enabled,
     error: null,
     value: initial,
   })
@@ -42,7 +51,9 @@ export function useAsyncMemo<T>(
     lastPromise.current = thisPromise
     lastFactory.current = factory
 
-    setState((prev) => ({ ...prev, loading: true }))
+    unstable_batchedUpdates(() => {
+      setState((prev) => ({ ...prev, loading: true }))
+    })
 
     // 返回清理函数
     const cleanup = () => {
@@ -59,10 +70,12 @@ export function useAsyncMemo<T>(
           return
         }
 
-        setState({
-          loading: false,
-          error: null,
-          value: result,
+        unstable_batchedUpdates(() => {
+          setState({
+            loading: false,
+            error: null,
+            value: result,
+          })
         })
       },
       (error) => {
@@ -71,11 +84,13 @@ export function useAsyncMemo<T>(
           return
         }
 
-        logger.debug('useAsyncMemo', 'useAsyncMemo', 'Error in useAsyncMemo:', error)
-        setState({
-          loading: false,
-          error: error instanceof Error ? error : new Error(String(error)),
-          value: initial,
+        getLogger().debug('useAsyncMemo', 'useAsyncMemo', 'Error in useAsyncMemo:', error)
+        unstable_batchedUpdates(() => {
+          setState({
+            loading: false,
+            error: error instanceof Error ? error : new Error(String(error)),
+            value: initial,
+          })
         })
       },
     )
@@ -84,10 +99,16 @@ export function useAsyncMemo<T>(
   }, [factory, initial])
 
   useEffect(() => {
+    if (!enabled) {
+      unstable_batchedUpdates(() => {
+        setState({ loading: false, error: null, value: initial })
+      })
+      return undefined
+    }
     const cleanup = runFactory()
     return cleanup
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
+  }, [...deps, enabled, initial])
 
   return state
 }

@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import type { GestureResponderEvent } from 'react-native'
 import { Flex, TouchableArea } from 'ui/src'
-import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/delay200ms'
+import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/staggerSpring200'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'

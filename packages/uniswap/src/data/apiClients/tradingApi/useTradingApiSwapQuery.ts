@@ -1,6 +1,7 @@
 import { UseQueryResult, skipToken } from '@tanstack/react-query'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useQueryWithImmediateGarbageCollection } from 'uniswap/src/data/apiClients/hooks/useQueryWithImmediateGarbageCollection'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { WithV4Flag, fetchSwap, fetchSwap5792 } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { UseQueryWithImmediateGarbageCollectionApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import { CreateSwapRequest } from 'uniswap/src/data/tradingApi/__generated__'
@@ -15,7 +16,11 @@ export function useTradingApiSwapQuery(
   { params, ...rest }: UseQueryWithImmediateGarbageCollectionApiHelperHookArgs<WithV4Flag<CreateSwapRequest>, SwapData>,
   config?: { canBatchTransactions?: boolean },
 ): UseQueryResult<SwapData> {
-  const queryKey = [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.swap, params]
+  const queryKey = [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.swap,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
   const fetch = config?.canBatchTransactions ? fetch5792 : fetchLegacy
 
   return useQueryWithImmediateGarbageCollection<SwapData>({

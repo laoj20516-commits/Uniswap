@@ -3,6 +3,8 @@
  *
  * Matches packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts
  * All built-in and custom scalars, mapped to their actual values.
+ *
+ * 后端 `process.env` 布尔解析不属于本文件；见 `backend/src/services/config/parseServiceEnvBool.ts`。
  */
 
 /**
@@ -63,9 +65,9 @@ export type JsonValue = null | boolean | number | string | JsonValue[] | { [key:
  * Type guard: check if value is a valid RFC 8259 JSON value.
  */
 export function isJsonValue(value: unknown): value is JsonValue {
-  if (value === null) return true
-  if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') return true
-  if (Array.isArray(value)) return value.every(isJsonValue)
+  if (value === null) {return true}
+  if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {return true}
+  if (Array.isArray(value)) {return value.every(isJsonValue)}
   if (typeof value === 'object' && value !== null) {
     return Object.values(value).every(isJsonValue)
   }

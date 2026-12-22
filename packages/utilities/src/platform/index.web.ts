@@ -51,5 +51,12 @@ export const isMobileWebAndroid: boolean = isTouchable && isWebAndroid
 // App
 export const isExtension: boolean = process.env.IS_UNISWAP_EXTENSION === 'true'
 export const isMobileApp: boolean = false
-export const isInterface: boolean = process.env.REACT_APP_IS_UNISWAP_INTERFACE === 'true'
+const explicitInterfaceFlag = process.env.REACT_APP_IS_UNISWAP_INTERFACE
+/**
+ * Web builds default to interface runtime unless explicitly disabled.
+ * This keeps environment classification stable when a dev toolchain forgets
+ * to inject REACT_APP_IS_UNISWAP_INTERFACE.
+ */
+export const isInterface: boolean =
+  !isExtension && (explicitInterfaceFlag ? explicitInterfaceFlag === 'true' : true)
 export const isInterfaceDesktop: boolean = isInterface && !isMobileWeb

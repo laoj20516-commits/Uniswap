@@ -1,7 +1,7 @@
 import { getOneSignalPushToken } from 'src/features/notifications/Onesignal'
 import { config } from 'uniswap/src/config'
 import { isTestEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isAndroid } from 'utilities/src/platform'
 
 const WC_HOSTED_PUSH_SERVER_URL = `https://echo.walletconnect.com/${config.walletConnectProjectId}`
@@ -37,7 +37,7 @@ export async function registerWCClientForPushNotifications(clientId: string): Pr
   } catch (error) {
     // Shouldn't log if this is a jest run to avoid logging after a test completes
     if (!isTestEnv()) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'walletConnectApi', function: 'registerWCv2ClientForPushNotifications' },
       })
     }

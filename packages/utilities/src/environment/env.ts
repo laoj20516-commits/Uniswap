@@ -1,5 +1,7 @@
 import { PlatformSplitStubError } from 'utilities/src/errors'
 
+declare const __RUNTIME_REACT_APP_ENV__: Record<string, string> | undefined
+
 // Ugly hack to get around the fact that _playwright_ doesn't have a window object
 // during setup so we need to early return
 function checkWindowForPlaywright(): boolean {
@@ -88,4 +90,21 @@ export function isRemoteReportingEnabled(): boolean {
   }
 
   throw new PlatformSplitStubError('isRemoteReportingEnabled')
+}
+
+/**
+ * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
+ * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ */
+export function readReactAppEnvVar(key: string): string | undefined {
+  // Storybook injects this constant at compile time; available before module side effects run.
+  if (typeof __RUNTIME_REACT_APP_ENV__ !== 'undefined' && key in __RUNTIME_REACT_APP_ENV__) {
+    return __RUNTIME_REACT_APP_ENV__[key]
+  }
+
+  if (typeof process === 'undefined' || !process.env) {
+    return undefined
+  }
+
+  return (process.env as Record<string, string | undefined>)[key]
 }

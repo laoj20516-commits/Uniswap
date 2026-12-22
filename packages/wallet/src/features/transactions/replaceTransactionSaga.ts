@@ -12,7 +12,7 @@ import {
 import i18n from 'uniswap/src/i18n'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
 import { getSerializableTransactionRequest } from 'wallet/src/features/transactions/utils'
 import { getPrivateProvider, getProvider, getSignerManager } from 'wallet/src/features/wallet/context'
@@ -24,7 +24,7 @@ export function* attemptReplaceTransaction(
   isCancellation = false,
 ) {
   const { chainId, hash, options } = transaction
-  logger.debug('replaceTransaction', '', 'Attempting tx replacement', hash)
+  getLogger().debug('replaceTransaction', '', 'Attempting tx replacement', hash)
   const replacementTxnId = createTransactionId()
 
   try {
@@ -63,7 +63,7 @@ export function* attemptReplaceTransaction(
       provider,
       signerManager,
     )
-    logger.debug('replaceTransaction', '', 'Tx submitted. New hash:', transactionResponse.hash)
+    getLogger().debug('replaceTransaction', '', 'Tx submitted. New hash:', transactionResponse.hash)
 
     const replacementTransaction: TransactionDetails = {
       ...transaction,
@@ -82,7 +82,7 @@ export function* attemptReplaceTransaction(
     // Add new transaction for monitoring after submitting on chain
     yield* put(addTransaction(replacementTransaction))
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'replaceTransactionSaga', function: 'attemptReplaceTransaction' },
       extra: { txHash: hash },
     })

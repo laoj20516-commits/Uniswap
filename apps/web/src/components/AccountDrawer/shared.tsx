@@ -1,5 +1,4 @@
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled, { useTheme } from 'lib/styled-components'
 import { ReactNode } from 'react'
 import { Check } from 'react-feather'
@@ -7,6 +6,7 @@ import type { To } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
 import { ClickableStyle } from 'theme/components/styles'
+import { Flex } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
 
 const InternalLinkMenuItem = styled(Link)`
@@ -51,10 +51,10 @@ export function MenuItem({
 
   return (
     <InternalLinkMenuItem onClick={onClick} to={to}>
-      <Row gap="md">
+      <Flex row alignItems="center" gap="$gap12">
         {logo && logo}
         <ThemedText.BodySmall data-testid={testId}>{label}</ThemedText.BodySmall>
-      </Row>
+      </Flex>
       {isActive && (
         <Check color={theme.accent1} opacity={1} size={20} style={{ marginRight: '12px' }} />
       )}

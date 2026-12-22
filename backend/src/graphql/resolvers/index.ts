@@ -52,6 +52,8 @@ import { NftTradeResolvers } from './NftTradeResolver.js'
 import { OffRampServiceProviderResolvers } from './OffRampServiceProviderResolver.js'
 import { OnRampServiceProviderResolvers } from './OnRampServiceProviderResolver.js'
 import { AssetActivityResolvers } from './AssetActivityResolver.js'
+import { AssetActivityConnectionResolvers } from './AssetActivityConnectionResolver.js'
+import { AssetActivityEdgeResolvers } from './AssetActivityEdgeResolver.js'
 import { TokenTransferResolvers } from './TokenTransferResolver.js'
 import { NftTransferResolvers } from './NftTransferResolver.js'
 import { OnRampTransferResolvers } from './OnRampTransferResolver.js'
@@ -66,6 +68,7 @@ import { OnRampTransactionDetailsResolvers } from './OnRampTransactionDetailsRes
 import { OffRampTransactionDetailsResolvers } from './OffRampTransactionDetailsResolver.js'
 import { PortfolioResolvers, TokenBalanceResolvers } from './PortfolioResolver.js'
 import { AWSJSONResolver } from './AWSJSONResolver.js'
+import { EthereumAddressScalar } from '../scalars/ethereumAddressScalar.js'
 import { NetworkFeeResolvers } from './NetworkFeeResolver.js'
 import { StatusResolvers } from './StatusResolver.js'
 import { MutationResolvers } from './MutationResolver.js'
@@ -85,6 +88,7 @@ export const resolvers = {
   Mutation: MutationResolvers.Mutation, // assetActivity, heartbeat, unsubscribe
   Subscription: SubscriptionResolvers.Subscription, // onAssetActivity
   AWSJSON: AWSJSONResolver,
+  EthereumAddress: EthereumAddressScalar,
   V3Pool: V3PoolResolvers.V3Pool,
   V2Pair: V2PairResolvers.V2Pair,
   V4Pool: V4PoolResolvers.V4Pool,
@@ -134,6 +138,8 @@ export const resolvers = {
   AmountChange: AmountChangeResolvers.AmountChange,
   // Asset Activity resolver
   AssetActivity: AssetActivityResolvers.AssetActivity,
+  AssetActivityConnection: AssetActivityConnectionResolvers.AssetActivityConnection,
+  AssetActivityEdge: AssetActivityEdgeResolvers.AssetActivityEdge,
   // Transaction resolvers
   Transaction: TransactionResolvers.Transaction,
   TransactionNotification: TransactionNotificationResolvers.TransactionNotification,

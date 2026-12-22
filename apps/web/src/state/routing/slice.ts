@@ -5,6 +5,7 @@ import {
   ClassicAPIConfig,
   GetQuoteArgs,
   INTERNAL_ROUTER_PREFERENCE_PRICE,
+  LimitOrderAPIConfig,
   QuoteIntent,
   QuoteMethod,
   QuoteState,
@@ -18,23 +19,28 @@ import {
   UniswapXv2Config,
   UniswapXv3Config,
 } from 'state/routing/types'
+import { isQuoteLimitMarketPriceForceLimitOrderEnabled } from 'state/routing/quoteLimitMarketEnv'
 import { isExactInput, transformQuoteToTrade } from 'state/routing/utils'
 import { trace } from 'tracing/trace'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
 
 const protocols: Protocol[] = [Protocol.V2, Protocol.V3, Protocol.MIXED]
 
-// routing API quote query params: https://github.com/Uniswap/routing-api/blob/main/lib/handlers/quote/schema/quote-schema.ts
-const DEFAULT_QUERY_PARAMS = {
-  // this should be removed once BE fixes issue where enableUniversalRouter is required for fees to work
-  enableUniversalRouter: true,
+function resolveQuoteIntent(args: GetQuoteArgs): QuoteIntent {
+  if (args.quoteIntent !== undefined) {
+    return args.quoteIntent
+  }
+  return args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE ? QuoteIntent.Pricing : QuoteIntent.Quote
 }
+
+// routing API quote query params: https://github.com/Uniswap/routing-api/blob/main/lib/handlers/quote/schema/quote-schema.ts
+const DEFAULT_QUERY_PARAMS = {}
 
 /**
  * 验证响应是否为有效的 URAQuoteResponse
@@ -58,7 +64,19 @@ function isValidURAQuoteResponse(data: unknown): data is URAQuoteResponse {
   }
 
   const quoteObj = quote as Record<string, unknown>
-  // 只检查必需字段，可选字段不检查
+
+  if (response.routing === URAQuoteType.LIMIT_ORDER) {
+    const allQuotes = response.allQuotes
+    if (!Array.isArray(allQuotes) || allQuotes.length === 0) {
+      return false
+    }
+    const hasLimitAnchor =
+      ('limitPrice' in quoteObj && quoteObj.limitPrice != null && quoteObj.limitPrice !== '') ||
+      ('quoteId' in quoteObj && quoteObj.quoteId != null && quoteObj.quoteId !== '')
+    return hasLimitAnchor
+  }
+
+  // Classic / spot quotes: nested classic shape on `quote`
   return (
     'blockNumber' in quoteObj &&
     'amount' in quoteObj &&
@@ -86,7 +104,22 @@ function getRoutingAPIConfig(args: GetQuoteArgs): RoutingConfig {
     routerPreference,
     protocolPreferences,
     routingType,
+    tokenInChainId,
+    tokenOutChainId,
   } = args
+
+  const quoteIntent = resolveQuoteIntent(args)
+  if (
+    quoteIntent === QuoteIntent.LimitMarketPrice &&
+    isQuoteLimitMarketPriceForceLimitOrderEnabled() &&
+    tokenInChainId === tokenOutChainId
+  ) {
+    const limitOrderConfig: LimitOrderAPIConfig = {
+      routingType: URAQuoteType.LIMIT_ORDER,
+      ...(account ? { swapper: account } : {}),
+    }
+    return [limitOrderConfig]
+  }
 
   const uniswapX: UniswapXConfig = {
     useSyntheticQuotes: uniswapXForceSyntheticQuotes,
@@ -182,10 +215,7 @@ export const routingApi = createApi({
             amount,
             sendPortionEnabled,
             type: isExactInput(tradeType) ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
-            intent:
-              args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE
-                ? QuoteIntent.Pricing
-                : QuoteIntent.Quote,
+            intent: resolveQuoteIntent(args),
             configs: getRoutingAPIConfig(args), // 路由配置数组，告诉后端需要哪些类型的报价
             useUniswapX: args.routerPreference === RouterPreference.X,
             swapper: args.account,
@@ -212,7 +242,9 @@ export const routingApi = createApi({
                   if (
                     errorData &&
                     typeof errorData === 'object' &&
-                    (errorData.errorCode === 'NO_ROUTE' || errorData.detail === 'No quotes available')
+                    (errorData.errorCode === 'NO_ROUTE' ||
+                      errorData.errorCode === 'BridgeQuoteUnavailable' ||
+                      errorData.detail === 'No quotes available')
                   ) {
                     sendAnalyticsEvent(InterfaceEventNameLocal.NoQuoteReceivedFromRoutingAPI, {
                       requestBody,
@@ -220,7 +252,11 @@ export const routingApi = createApi({
                       routerPreference: args.routerPreference,
                     })
                     return {
-                      data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
+                      data: {
+                        state: QuoteState.NOT_FOUND,
+                        latencyMs: trace.now(),
+                        ...(errorData.errorCode ? { errorCode: errorData.errorCode } : {}),
+                      },
                     }
                   }
 
@@ -234,7 +270,7 @@ export const routingApi = createApi({
 
               // 检查响应数据是否存在且有效
               if (!response.data) {
-                logger.warn('routing/slice', 'queryFn', 'No data in response', { response })
+                getLogger().warn('routing/slice', 'queryFn', 'No data in response', { response })
                 return {
                   data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
                 }
@@ -242,7 +278,7 @@ export const routingApi = createApi({
 
               // 检查响应数据是否是错误格式
               if (isErrorResponse(response.data)) {
-                logger.warn('routing/slice', 'queryFn', 'Error response from server', {
+                getLogger().warn('routing/slice', 'queryFn', 'Error response from server', {
                   errorCode: response.data.errorCode,
                   detail: response.data.detail,
                 })
@@ -256,7 +292,7 @@ export const routingApi = createApi({
 
               // 验证 URAQuoteResponse 格式
               if (!isValidURAQuoteResponse(response.data)) {
-                logger.warn('routing/slice', 'queryFn', 'Invalid URAQuoteResponse format', {
+                getLogger().warn('routing/slice', 'queryFn', 'Invalid URAQuoteResponse format', {
                   responseDataType: typeof response.data,
                   hasData: !!response.data,
                 })
@@ -287,7 +323,7 @@ export const routingApi = createApi({
                   ? String((error as any).detail)
                   : String(error)
 
-            logger.warn('routing/slice', 'queryFn', 'GetQuote failed on Unified Routing API', {
+            getLogger().warn('routing/slice', 'queryFn', 'GetQuote failed on Unified Routing API', {
               error: errorMessage,
               chainId: args.tokenInChainId,
               tokenIn: args.tokenInAddress,

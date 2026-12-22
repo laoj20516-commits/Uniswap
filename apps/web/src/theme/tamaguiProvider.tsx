@@ -1,6 +1,7 @@
-import { useIsDarkMode } from 'theme/components/ThemeToggle'
-import { TamaguiProvider as OGTamaguiProvider, TamaguiProviderProps } from 'ui/src'
+// Register apps/web `tamagui.config` before `ThemeToggle` (it imports `ui/src` barrel, which runs `packages/ui` Tamagui init).
 import config from 'tamagui.config'
+import { TamaguiProvider as OGTamaguiProvider, type TamaguiProviderProps } from 'tamagui'
+import { useIsDarkMode } from 'theme/components/ThemeToggle'
 
 export function TamaguiProvider({
   children,

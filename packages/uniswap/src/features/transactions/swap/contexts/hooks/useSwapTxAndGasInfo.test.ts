@@ -15,8 +15,12 @@ import { ClassicSwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/
 import { ApprovalAction } from 'uniswap/src/features/transactions/swap/types/trade'
 import { createMockDerivedSwapInfo } from 'uniswap/src/test/fixtures/transactions/swap'
 
-jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useTokenApprovalInfo')
-jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useTransactionRequestInfo')
+jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useTokenApprovalInfo', () => ({
+  useTokenApprovalInfo: jest.fn(),
+}))
+jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useTransactionRequestInfo', () => ({
+  useTransactionRequestInfo: jest.fn(),
+}))
 
 describe('useSwapTxAndGasInfo', () => {
   const mockDerivedSwapInfo: DerivedSwapInfo = createMockDerivedSwapInfo(

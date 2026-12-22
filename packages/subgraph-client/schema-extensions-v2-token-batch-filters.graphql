@@ -1,0 +1,13 @@
+# V2：按多 pair 批量查 swaps/mints/burns（与 `operations/v2/tokens.ts` 一致）
+
+extend input Swap_filter {
+  pair_in: [ID!]
+}
+
+extend input Mint_filter {
+  pair_in: [ID!]
+}
+
+extend input Burn_filter {
+  pair_in: [ID!]
+}

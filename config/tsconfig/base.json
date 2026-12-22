@@ -1,4 +1,5 @@
 {
+  "extends": "./workspace-packages.json",
   "compilerOptions": {
     "composite": true,
     "incremental": true,
@@ -36,16 +37,6 @@
     "outDir": "../../dist/out-tsc",
     "types": [
       "node"
-    ],
-    "paths": {
-      "ui": ["packages/ui"],
-      "ui/*": ["packages/ui/*"],
-      "uniswap": ["packages/uniswap"],
-      "uniswap/*": ["packages/uniswap/*"],
-      "utilities": ["packages/utilities"],
-      "utilities/*": ["packages/utilities/*"],
-      "wallet": ["packages/wallet"],
-      "wallet/*": ["packages/wallet/*"]
-    }
+    ]
   }
 }

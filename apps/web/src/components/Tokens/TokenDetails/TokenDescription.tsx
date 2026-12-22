@@ -100,7 +100,10 @@ export function TokenDescription() {
   const truncatedDescription = truncateDescription(description ?? '', TRUNCATE_CHARACTER_COUNT)
   const shouldTruncate = !!description && description.length > TRUNCATE_CHARACTER_COUNT
   const showTruncatedDescription = shouldTruncate && isDescriptionTruncated
-  const { inputTax: sellFee, outputTax: buyFee } = useSwapTaxes(address, address, currency.chainId)
+  const { inputTax: sellFee, outputTax: buyFee } = useSwapTaxes(address, address, currency.chainId, {
+    inputCurrency: currency,
+    outputCurrency: currency,
+  })
   const { formatPercent } = useFormatter()
   const { sellFeeString, buyFeeString } = {
     sellFeeString: formatPercent(sellFee),

@@ -9,7 +9,7 @@
  *   NATIVE_ADDRESS_FOR_TRADING_API = '0x0000...'，请求中 native 代币使用该值；未提供 userAddress 时亦用此占位符。
  */
 
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { BigNumber } from '@ethersproject/bignumber'
 import axios, { AxiosError } from 'axios'
 import type { Maybe } from '../constants/chainAddresses.js'
@@ -103,7 +103,7 @@ interface BridgeServiceConfig {
  * 加载桥接服务配置
  */
 function loadBridgeServiceConfig(): BridgeServiceConfig {
-  const enabled = process.env.BRIDGE_SERVICE_ENABLED !== 'false'
+  const enabled = process.env.BRIDGE_SERVICE_ENABLED?.trim().toLowerCase() === 'true'
   const defaultTimeout = parseInt(process.env.BRIDGE_SERVICE_TIMEOUT || '5000', 10)
 
   // 配置桥接提供商
@@ -112,28 +112,29 @@ function loadBridgeServiceConfig(): BridgeServiceConfig {
       name: 'socket',
       apiUrl: process.env.SOCKET_API_URL || 'https://api.socket.tech/v2/quote',
       apiKey: process.env.SOCKET_API_KEY,
-      enabled: process.env.SOCKET_ENABLED !== 'false',
+      enabled: process.env.SOCKET_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.SOCKET_TIMEOUT || '5000', 10),
     },
     {
       name: 'lifi',
       apiUrl: process.env.LIFI_API_URL || 'https://li.quest/v1/quote',
       apiKey: process.env.LIFI_API_KEY,
-      enabled: process.env.LIFI_ENABLED !== 'false',
+      enabled: process.env.LIFI_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.LIFI_TIMEOUT || '5000', 10),
     },
     {
       name: 'stargate',
       apiUrl: process.env.STARGATE_API_URL,
       apiKey: process.env.STARGATE_API_KEY,
-      enabled: process.env.STARGATE_ENABLED !== 'false',
+      // Opt-in: no default API URL; avoid treating unset env as enabled (unlike Socket/LI.FI).
+      enabled: process.env.STARGATE_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.STARGATE_TIMEOUT || '5000', 10),
     },
     {
       name: 'across',
       apiUrl: process.env.ACROSS_API_URL || 'https://app.across.to/api',
       apiKey: process.env.ACROSS_INTEGRATOR_ID,
-      enabled: process.env.ACROSS_ENABLED !== 'false',
+      enabled: process.env.ACROSS_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.ACROSS_TIMEOUT || '8000', 10),
     },
   ]
@@ -142,8 +143,8 @@ function loadBridgeServiceConfig(): BridgeServiceConfig {
     enabled,
     providers: providers.filter((p) => p.enabled),
     defaultTimeout,
-    usePlaceholderFallback: process.env.BRIDGE_USE_PLACEHOLDER_FALLBACK !== 'false',
-    enableLocalDataPriority: process.env.BRIDGE_ENABLE_LOCAL_DATA_PRIORITY !== 'false',
+    usePlaceholderFallback: process.env.BRIDGE_USE_PLACEHOLDER_FALLBACK?.trim().toLowerCase() === 'true',
+    enableLocalDataPriority: process.env.BRIDGE_ENABLE_LOCAL_DATA_PRIORITY?.trim().toLowerCase() === 'true',
     defaultBridgeFeeBps: parseInt(process.env.BRIDGE_DEFAULT_FEE_BPS || '10', 10), // 默认 0.1%
     defaultBridgeFillTimeMs: parseInt(process.env.BRIDGE_DEFAULT_FILL_TIME_MS || '300000', 10), // 默认 5 分钟
   }
@@ -183,7 +184,7 @@ async function normalizeTokenAddressForProvider(
 ): Promise<string> {
   const { currencyFromChainIdAndAddress, isNativeCurrency } = await import('../graphql/utils/currencyResolver.js')
   const chain = getChainFromChainId(chainId)
-  if (!chain) return tokenAddress
+  if (!chain) {return tokenAddress}
   const currency = currencyFromChainIdAndAddress(chainId, tokenAddress)
   if (currency !== null && isNativeCurrency(currency)) {
     return currency.wrapped?.address ?? getWrappedNativeAddressByChain(chain)
@@ -201,7 +202,7 @@ async function resolveTokenOutForBridgeApi(
   tokenInChainId: number,
   tokenOutChainId: number
 ): Promise<string> {
-  if (tokenInChainId === tokenOutChainId) return tokenOut
+  if (tokenInChainId === tokenOutChainId) {return tokenOut}
   const resolved = await getBridgedTokenAddress(tokenOut, tokenInChainId, tokenOutChainId)
   return resolved ?? tokenOut
 }
@@ -216,7 +217,7 @@ async function resolveTokenInForBridgeApi(
   tokenInChainId: number,
   tokenOutChainId: number
 ): Promise<string> {
-  if (tokenInChainId === tokenOutChainId) return tokenIn
+  if (tokenInChainId === tokenOutChainId) {return tokenIn}
   const resolved = await getBridgedTokenAddress(tokenIn, tokenOutChainId, tokenInChainId)
   return resolved ?? tokenIn
 }
@@ -280,7 +281,7 @@ async function fetchQuoteFromSocket(
     })
 
     if (response.status !== 200 || !response.data) {
-      logger.debug('bridgeService', 'fetchQuoteFromSocket', 'Invalid response', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromSocket', 'Invalid response', {
         status: response.status,
         tokenInChainId,
         tokenOutChainId,
@@ -293,7 +294,7 @@ async function fetchQuoteFromSocket(
     const outputAmount = data.toAmount || data.quote?.toAmount || null
 
     if (!outputAmount) {
-      logger.debug('bridgeService', 'fetchQuoteFromSocket', 'No output amount in response', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromSocket', 'No output amount in response', {
         tokenInChainId,
         tokenOutChainId,
       })
@@ -312,7 +313,7 @@ async function fetchQuoteFromSocket(
       ? `HTTP ${error.response?.status || 'unknown'}: ${error.message}${error.response?.data ? ` - ${JSON.stringify(error.response.data)}` : ''}`
       : getErrorMessage(error)
 
-    logger.debug('bridgeService', 'fetchQuoteFromSocket', 'Failed to fetch quote', {
+    getLogger().debug('bridgeService', 'fetchQuoteFromSocket', 'Failed to fetch quote', {
       error: errorMessage,
       tokenInChainId,
       tokenOutChainId,
@@ -356,7 +357,7 @@ async function fetchQuoteFromLocalData(
     const tokenOutChain = AddressValidator.validateChainFromChainIdSafe(tokenOutChainId, 'tokenOutChainId')
 
     if (!tokenInChain || !tokenOutChain) {
-      logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid chain IDs', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid chain IDs', {
         tokenInChainId,
         tokenOutChainId,
       })
@@ -377,7 +378,7 @@ async function fetchQuoteFromLocalData(
     const tokenOutLocal = getLocalTokenForLookup(tokenOutChain, resolvedTokenOut)
 
     if (!tokenInLocal || !tokenOutLocal) {
-      logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Token not found in local data', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Token not found in local data', {
         tokenIn: resolvedTokenIn,
         tokenOut: resolvedTokenOut,
         tokenInChainId,
@@ -391,7 +392,7 @@ async function fetchQuoteFromLocalData(
     const tokenOutPrice = tokenOutLocal.market?.price?.value || tokenOutLocal.price
 
     if (!tokenInPrice || !tokenOutPrice) {
-      logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Price not found in local data', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Price not found in local data', {
         tokenIn: resolvedTokenIn,
         tokenOut: resolvedTokenOut,
         hasTokenInPrice: !!tokenInPrice,
@@ -405,7 +406,7 @@ async function fetchQuoteFromLocalData(
 
     if (isNaN(priceIn) || !isFinite(priceIn) || priceIn <= 0 ||
         isNaN(priceOut) || !isFinite(priceOut) || priceOut <= 0) {
-      logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid price values', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid price values', {
         priceIn,
         priceOut,
       })
@@ -419,7 +420,7 @@ async function fetchQuoteFromLocalData(
     const exchangeRate = priceIn / priceOut
 
     if (isNaN(exchangeRate) || !isFinite(exchangeRate) || exchangeRate <= 0) {
-      logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid exchange rate', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid exchange rate', {
         exchangeRate,
         priceIn,
         priceOut,
@@ -468,7 +469,7 @@ async function fetchQuoteFromLocalData(
     // ✅ 计算桥接费用（以输入代币计价）
     const bridgeFee = inputAmount.mul(bridgeFeeBps).div(10000)
 
-    logger.info('bridgeService', 'fetchQuoteFromLocalData', 'Bridge quote calculated from local data', {
+    getLogger().info('bridgeService', 'fetchQuoteFromLocalData', 'Bridge quote calculated from local data', {
       tokenIn: resolvedTokenIn,
       tokenOut: resolvedTokenOut,
       tokenInChainId,
@@ -490,7 +491,7 @@ async function fetchQuoteFromLocalData(
       estimatedFillTimeMs: config.defaultBridgeFillTimeMs || 300000, // 默认 5 分钟
     }
   } catch (error) {
-    logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Failed to fetch quote from local data', {
+    getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Failed to fetch quote from local data', {
       error: getErrorMessage(error),
       tokenInChainId,
       tokenOutChainId,
@@ -558,7 +559,7 @@ async function fetchQuoteFromLifi(
     })
 
     if (response.status !== 200 || !response.data) {
-      logger.debug('bridgeService', 'fetchQuoteFromLifi', 'Invalid response', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLifi', 'Invalid response', {
         status: response.status,
         tokenInChainId,
         tokenOutChainId,
@@ -571,7 +572,7 @@ async function fetchQuoteFromLifi(
     const outputAmount = data.estimate?.toAmount || data.toAmount || null
 
     if (!outputAmount) {
-      logger.debug('bridgeService', 'fetchQuoteFromLifi', 'No output amount in response', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLifi', 'No output amount in response', {
         tokenInChainId,
         tokenOutChainId,
       })
@@ -592,7 +593,7 @@ async function fetchQuoteFromLifi(
       ? `HTTP ${error.response?.status || 'unknown'}: ${error.message}${error.response?.data ? ` - ${JSON.stringify(error.response.data)}` : ''}`
       : getErrorMessage(error)
 
-    logger.debug('bridgeService', 'fetchQuoteFromLifi', 'Failed to fetch quote', {
+    getLogger().debug('bridgeService', 'fetchQuoteFromLifi', 'Failed to fetch quote', {
       error: errorMessage,
       tokenInChainId,
       tokenOutChainId,
@@ -655,7 +656,7 @@ async function fetchQuoteFromAcross(
     })
 
     if (response.status !== 200 || !response.data) {
-      logger.debug('bridgeService', 'fetchQuoteFromAcross', 'Invalid response', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromAcross', 'Invalid response', {
         status: response.status,
         tokenInChainId,
         tokenOutChainId,
@@ -667,7 +668,7 @@ async function fetchQuoteFromAcross(
     const expectedOutput =
       data.expectedOutputAmount ?? data.minOutputAmount ?? data.steps?.bridge?.outputAmount
     if (!expectedOutput) {
-      logger.debug('bridgeService', 'fetchQuoteFromAcross', 'No output amount in response', {
+      getLogger().debug('bridgeService', 'fetchQuoteFromAcross', 'No output amount in response', {
         tokenInChainId,
         tokenOutChainId,
       })
@@ -686,7 +687,7 @@ async function fetchQuoteFromAcross(
     if (tokenInChainId === 1 && data.swapTx?.to) {
       const spokePoolAddress = getBridgeProviderContractAddress('across')
       if (spokePoolAddress && data.swapTx.to.toLowerCase() !== spokePoolAddress.toLowerCase()) {
-        logger.debug('bridgeService', 'fetchQuoteFromAcross', 'Ethereum swapTx.to differs from ACROSS_ETHEREUM_SPOKE_POOL', {
+        getLogger().debug('bridgeService', 'fetchQuoteFromAcross', 'Ethereum swapTx.to differs from ACROSS_ETHEREUM_SPOKE_POOL', {
           swapTxTo: data.swapTx.to,
           expectedSpokePool: spokePoolAddress,
         })
@@ -728,7 +729,7 @@ async function fetchQuoteFromAcross(
       error instanceof AxiosError
         ? `HTTP ${error.response?.status ?? 'unknown'}: ${error.message}${error.response?.data ? ` - ${JSON.stringify(error.response.data)}` : ''}`
         : getErrorMessage(error)
-    logger.debug('bridgeService', 'fetchQuoteFromAcross', 'Failed to fetch quote', {
+    getLogger().debug('bridgeService', 'fetchQuoteFromAcross', 'Failed to fetch quote', {
       error: errorMessage,
       tokenInChainId,
       tokenOutChainId,
@@ -761,7 +762,7 @@ export async function getBridgeQuote(
 
   // 如果桥接服务未启用，返回 null
   if (!config.enabled) {
-    logger.debug('bridgeService', 'getBridgeQuote', 'Bridge service disabled')
+    getLogger().debug('bridgeService', 'getBridgeQuote', 'Bridge service disabled')
     return null
   }
 
@@ -778,7 +779,7 @@ export async function getBridgeQuote(
     )
 
     if (localQuote) {
-      logger.info('bridgeService', 'getBridgeQuote', 'Bridge quote fetched from local data source (priority 1)', {
+      getLogger().info('bridgeService', 'getBridgeQuote', 'Bridge quote fetched from local data source (priority 1)', {
         tokenInChainId,
         tokenOutChainId,
         inputAmount: amount,
@@ -789,7 +790,7 @@ export async function getBridgeQuote(
       return localQuote
     }
 
-    logger.debug('bridgeService', 'getBridgeQuote', 'Local data not available, trying external providers', {
+    getLogger().debug('bridgeService', 'getBridgeQuote', 'Local data not available, trying external providers', {
       tokenInChainId,
       tokenOutChainId,
     })
@@ -797,7 +798,7 @@ export async function getBridgeQuote(
 
   // 如果没有可用的提供商，返回 null
   if (config.providers.length === 0) {
-    logger.debug('bridgeService', 'getBridgeQuote', 'No bridge providers configured')
+    getLogger().debug('bridgeService', 'getBridgeQuote', 'No bridge providers configured')
     return null
   }
 
@@ -842,7 +843,7 @@ export async function getBridgeQuote(
           )
           break
         default:
-          logger.debug('bridgeService', 'getBridgeQuote', 'Unknown provider', {
+          getLogger().debug('bridgeService', 'getBridgeQuote', 'Unknown provider', {
             provider: provider.name,
           })
           continue
@@ -850,7 +851,7 @@ export async function getBridgeQuote(
 
       if (quote) {
         const providerContractAddress = getBridgeProviderContractAddress(provider.name)
-        logger.info('bridgeService', 'getBridgeQuote', 'Bridge quote fetched successfully', {
+        getLogger().info('bridgeService', 'getBridgeQuote', 'Bridge quote fetched successfully', {
           provider: provider.name,
           ...(providerContractAddress && { providerContractAddress }),
           tokenInChainId,
@@ -862,7 +863,7 @@ export async function getBridgeQuote(
         return quote
       }
     } catch (error) {
-      logger.debug('bridgeService', 'getBridgeQuote', 'Provider failed', {
+      getLogger().debug('bridgeService', 'getBridgeQuote', 'Provider failed', {
         provider: provider.name,
         error: getErrorMessage(error),
       })
@@ -872,7 +873,7 @@ export async function getBridgeQuote(
   }
 
   // 所有提供商都失败
-  logger.warn('bridgeService', 'getBridgeQuote', 'All bridge providers failed', {
+  getLogger().warn('bridgeService', 'getBridgeQuote', 'All bridge providers failed', {
     tokenInChainId,
     tokenOutChainId,
     providersCount: config.providers.length,
@@ -941,7 +942,7 @@ export async function getBridgeQuoteWithFallback(
         outputAmount = inputAmount.div(BigNumber.from(10).pow(-decimalsDiff))
       }
 
-      logger.info('bridgeService', 'getBridgeQuoteWithFallback', 'Using placeholder fallback (1:1 with decimals adjustment)', {
+      getLogger().info('bridgeService', 'getBridgeQuoteWithFallback', 'Using placeholder fallback (1:1 with decimals adjustment)', {
         tokenInChainId,
         tokenOutChainId,
         inputAmount: amount,
@@ -958,7 +959,7 @@ export async function getBridgeQuoteWithFallback(
       }
     } catch (error) {
       // 如果获取代币信息失败，使用简单的 1:1 占位符（不考虑 decimals）
-      logger.warn('bridgeService', 'getBridgeQuoteWithFallback', 'Failed to get token info for placeholder, using simple 1:1', {
+      getLogger().warn('bridgeService', 'getBridgeQuoteWithFallback', 'Failed to get token info for placeholder, using simple 1:1', {
         error: getErrorMessage(error),
         tokenInChainId,
         tokenOutChainId,
@@ -1022,7 +1023,7 @@ export async function getBridgeTransactionRequest(
   )
 
   if (!quote?.transaction) {
-    logger.debug('bridgeService', 'getBridgeTransactionRequest', 'No transaction in Across response', {
+    getLogger().debug('bridgeService', 'getBridgeTransactionRequest', 'No transaction in Across response', {
       tokenInChainId,
       tokenOutChainId,
     })
@@ -1048,7 +1049,7 @@ export async function getBridgeTransactionRequest(
     ...(tx.maxPriorityFeePerGas && { maxPriorityFeePerGas: tx.maxPriorityFeePerGas }),
   }
 
-  logger.info('bridgeService', 'getBridgeTransactionRequest', 'Bridge transaction from Across', {
+  getLogger().info('bridgeService', 'getBridgeTransactionRequest', 'Bridge transaction from Across', {
     tokenInChainId,
     tokenOutChainId,
     to: tx.to,

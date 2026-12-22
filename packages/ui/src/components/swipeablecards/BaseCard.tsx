@@ -1,6 +1,7 @@
 import { PropsWithChildren, useEffect, useState } from 'react'
+import type { LayoutChangeEvent } from 'react-native'
 import { SharedValue, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { FlexReanimated } from 'ui/src/components/layout/Flex'
 
 export const SWIPEABLE_CARD_Y_OFFSET = 8
 
@@ -47,12 +48,12 @@ export function BaseCard({ children, stackIndex, cardHeight, onLayout, panOffset
   }, [panOffset, scale, yOffset])
 
   return (
-    <AnimatedFlex
+    <FlexReanimated
       minHeight={cardHeight ? cardHeight : undefined}
       style={animatedStyle}
-      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+      onLayout={(event: LayoutChangeEvent) => setHeight(event.nativeEvent.layout.height)}
     >
       {children}
-    </AnimatedFlex>
+    </FlexReanimated>
   )
 }

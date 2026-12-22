@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { config } from 'uniswap/src/config'
 import {
   StatsigOptions,
@@ -7,12 +7,17 @@ import {
   StorageProvider,
   useClientAsyncInit,
 } from 'uniswap/src/features/gating/sdk/statsig'
-import { statsigBaseConfig } from 'uniswap/src/features/gating/statsigBaseConfig'
-import { logger } from 'utilities/src/logger/logger'
+import {
+  STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS,
+  statsigBaseConfig,
+} from 'uniswap/src/features/gating/statsigBaseConfig'
+import { getLogger } from 'utilities/src/logger/logger'
+import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 import { Flex } from 'ui/src/components/layout'
 import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
 
-const INIT_TIMEOUT_MS = 10_000
+const INIT_TIMEOUT_MS =
+  process.env.NODE_ENV === 'development' ? STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS : 10_000
 const MAX_RETRIES = 3
 
 type StatsigProviderWrapperProps = {
@@ -41,9 +46,10 @@ export function StatsigProviderWrapper({
   storageProvider,
   user,
 }: Readonly<StatsigProviderWrapperProps>): ReactNode {
+  // Statsig allows optional userID, but a stable per-device id avoids bucketing every anonymous user together.
   const safeUser: StatsigUser = {
     ...user,
-    userID: user?.userID || 'mock-user-id',
+    userID: user?.userID || getOrCreatePersistedAnonymousUserId(),
   }
 
   const [retryKey, setRetryKey] = useState(0)
@@ -104,46 +110,106 @@ function StatsigInitWithRetry({
   updateUser,
 }: Readonly<StatsigInitWithRetryProps>): ReactNode {
   const [timedOut, setTimedOut] = useState(false)
+  const [disableNetworkAfterFailure, setDisableNetworkAfterFailure] = useState(false)
+  const mountedRef = useRef(false)
+  const isDevelopment = process.env.NODE_ENV === 'development'
 
-  const { client, isLoading } = useClientAsyncInit(apiKey, safeUser, options)
+  const effectiveOptions = useMemo<StatsigOptions>(() => {
+    if (!disableNetworkAfterFailure) {
+      return options
+    }
+    return {
+      ...options,
+      networkConfig: {
+        ...(options.networkConfig ?? {}),
+        preventAllNetworkTraffic: true,
+        disableLogging: true,
+      },
+    }
+  }, [disableNetworkAfterFailure, options])
+
+  useLayoutEffect(() => {
+    mountedRef.current = true
+    return (): void => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const { client, isLoading } = useClientAsyncInit(apiKey, safeUser, effectiveOptions)
 
   useEffect(() => {
-    onLoadingChange?.(isLoading)
+    // Defer so we never notify parents during the commit that mounted this subtree (avoids
+    // "state update on a component that hasn't mounted yet" when Statsig flips loading early).
+    queueMicrotask(() => {
+      if (mountedRef.current) {
+        onLoadingChange?.(isLoading)
+      }
+    })
   }, [isLoading, onLoadingChange])
 
   useEffect(() => {
-    if (!isLoading) return
+    if (!isLoading) {
+      return undefined
+    }
     setTimedOut(false)
-    const timer = setTimeout(() => setTimedOut(true), INIT_TIMEOUT_MS)
-    return () => clearTimeout(timer)
-  }, [isLoading])
+    const timer = setTimeout(() => {
+      setTimedOut(true)
+      if (isDevelopment) {
+        setDisableNetworkAfterFailure(true)
+      }
+    }, INIT_TIMEOUT_MS)
+    return (): void => clearTimeout(timer)
+  }, [isDevelopment, isLoading])
 
   useEffect(() => {
-    if (!client) return
+    if (!client) {
+      return undefined
+    }
     const errorHandler = (event: unknown): void => {
-      logger.error('StatsigProviderWrapper', {
+      getLogger().error('StatsigProviderWrapper', {
         tags: { file: 'StatsigProviderWrapper', function: 'error' },
         extra: { event },
       })
-      onRetryRequested?.()
+      // Some Statsig versions invoke listeners synchronously on subscribe; defer so parent
+      // setRetryKey / tree updates run after this component has mounted.
+      queueMicrotask(() => {
+        if (mountedRef.current) {
+          if (isDevelopment) {
+            setDisableNetworkAfterFailure(true)
+          }
+          onRetryRequested?.()
+        }
+      })
     }
     client.on('error', errorHandler)
     client.on('initialization_failure', errorHandler)
-    return () => {
+    return (): void => {
       client.off('error', errorHandler)
       client.off('initialization_failure', errorHandler)
     }
-  }, [client, onRetryRequested])
+  }, [client, isDevelopment, onRetryRequested])
 
   useEffect(() => {
-    if (isLoading) return
-    if (!client) return
-    onInit?.()
+    if (isLoading) {
+      return undefined
+    }
+    if (!client) {
+      return undefined
+    }
+    queueMicrotask(() => {
+      if (mountedRef.current) {
+        onInit?.()
+      }
+    })
+    return undefined
   }, [client, isLoading, onInit])
 
   useEffect(() => {
-    if (!client) return
-    client.updateUserAsync(updateUser)
+    if (!client) {
+      return undefined
+    }
+    client.updateUserAsync(updateUser).catch(() => {})
+    return undefined
   }, [client, updateUser])
 
   const isReady = client && (!isLoading || timedOut)

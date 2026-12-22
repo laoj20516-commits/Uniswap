@@ -6,7 +6,7 @@
  */
 
 import type { Maybe, Nullable } from '../../constants/chainAddresses.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { AddressValidator } from './validation.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from './currencyResolver.js'
 import { getChainId } from '../client.js'
@@ -27,8 +27,8 @@ function is64CharPoolId(s: string): boolean {
 /** 将 64/66 字符 poolId 规范为 66 字符，与 getPoolIdToAddressMap 的键一致 */
 function normalizePoolId64To66(poolId: string): string {
   const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) return t
-  if (/^0x[a-f0-9]{62}$/.test(t)) return '0x00' + t.slice(2)
+  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
+  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
   return t
 }
 
@@ -116,7 +116,7 @@ export function cleanTokenData(p0: LocalTokenDataSource, validatedChain: Chain, 
 
     // Validate required fields
     if (!cleaned.id || !cleaned.address) {
-      logger.warn('Token data missing required address field', {
+      getLogger().warn('Token data missing required address field', {
         token,
         p0: p0 ? { id: p0.id, address: p0.address } : null,
         validatedChain
@@ -126,7 +126,7 @@ export function cleanTokenData(p0: LocalTokenDataSource, validatedChain: Chain, 
 
     return cleaned
   } catch (error) {
-    logger.error('Error cleaning token data:', { error, token, p0: p0 ? { id: p0.id, address: p0.address } : null, validatedChain })
+    getLogger().error('Error cleaning token data:', { error, token, p0: p0 ? { id: p0.id, address: p0.address } : null, validatedChain })
     return null
   }
 }
@@ -163,7 +163,7 @@ function fixTruncatedAddress(address: Maybe<string>): Nullable<string> {
       const padded = '0x' + hexPart.padEnd(40, '0')
       if (/^0x[a-f0-9]{40}$/.test(padded)) {
         // Log warning about truncated address fix
-        logger.debug('Fixed truncated address by padding with zeros', {
+        getLogger().debug('Fixed truncated address by padding with zeros', {
           original: address,
           fixed: padded,
           note: 'Address was truncated and padded. This may not be the correct address.',
@@ -383,7 +383,7 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
 
       // If still no valid poolId, log warning and return null
       if (!poolId) {
-        logger.warn('V4 Pool data missing required poolId field', {
+        getLogger().warn('V4 Pool data missing required poolId field', {
           pool: {
             id: pool.id,
             address: pool.address,
@@ -407,7 +407,7 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
         address: poolId, // V4 pools may use poolId as address for compatibility, but schema uses poolId
         chainId: chainIdNumber,
         protocolVersion: 'V4',
-        poolId: poolId, // Required for V4 pools
+        poolId, // Required for V4 pools
         createdAtTimestamp: cleanTimestamp(pool.createdAtTimestamp),
         feeTier: cleanFeeTier(pool.feeTier),
         txCount: cleanInteger(pool.txCount, 0),
@@ -533,7 +533,7 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
 
       // Validate required fields for V4 pools
       if (!cleaned.id || !cleaned.poolId) {
-        logger.warn('V4 Pool data missing required poolId field', { pool, chain, cleaned })
+        getLogger().warn('V4 Pool data missing required poolId field', { pool, chain, cleaned })
         return null
       }
 
@@ -577,13 +577,13 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
         if (raw64 && typeof raw64 === 'string' && is64CharPoolId(raw64)) {
           const chainIdNum = getChainId(chain)
           const mapped = getAddressFromPoolIdMapping(chainIdNum, raw64)
-          if (mapped) poolAddress = mapped
+          if (mapped) {poolAddress = mapped}
         }
       }
 
       // If still no valid address, log warning and return null
       if (!poolAddress) {
-        logger.warn('Pool data missing required address field', {
+        getLogger().warn('Pool data missing required address field', {
           pool: {
             id: pool.id,
             address: pool.address,
@@ -731,14 +731,14 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
 
       // Validate required fields for V2/V3 pools
       if (!cleaned.id || !cleaned.address) {
-        logger.warn('Pool data missing required address field', { pool, chain, cleaned })
+        getLogger().warn('Pool data missing required address field', { pool, chain, cleaned })
         return null
       }
 
       return cleaned
     }
   } catch (error) {
-    logger.error('Error cleaning pool data:', { error, pool, chain })
+    getLogger().error('Error cleaning pool data:', { error, pool, chain })
     return null
   }
 }
@@ -859,7 +859,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     // Only process transactions that have pool-related data
     if (!hasPoolData) {
       // Not a pool transaction, filter it out
-      logger.debug('Filtering out non-pool transaction (no pool data)', { type: rawType, id: transaction.id })
+      getLogger().debug('Filtering out non-pool transaction (no pool data)', { type: rawType, id: transaction.id })
       return null
     }
 
@@ -934,7 +934,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
       // Verify with quantity signs for consistency (log mismatch but don't override)
       const inferredType = inferTypeFromQuantities()
       if (inferredType && inferredType !== transactionType) {
-        logger.debug('Transaction type mismatch with quantity signs', {
+        getLogger().debug('Transaction type mismatch with quantity signs', {
           declaredType: transactionType,
           inferredType,
           id: transaction.id,
@@ -947,7 +947,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
       // Verify with quantity signs for consistency (log mismatch but don't override)
       const inferredType = inferTypeFromQuantities()
       if (inferredType && inferredType !== transactionType) {
-        logger.debug('Transaction type mismatch with quantity signs', {
+        getLogger().debug('Transaction type mismatch with quantity signs', {
           declaredType: transactionType,
           inferredType,
           id: transaction.id,
@@ -960,7 +960,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
       // Verify with quantity signs for consistency (log mismatch but don't override)
       const inferredType = inferTypeFromQuantities()
       if (inferredType && inferredType !== transactionType) {
-        logger.debug('Transaction type mismatch with quantity signs', {
+        getLogger().debug('Transaction type mismatch with quantity signs', {
           declaredType: transactionType,
           inferredType,
           id: transaction.id,
@@ -971,25 +971,25 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     } else if (rawType === 'MINT') {
       // MINT in pool context is always ADD liquidity
       transactionType = PoolTransactionType.Add
-      logger.debug('Mapping MINT to ADD for pool transaction', { id: transaction.id })
+      getLogger().debug('Mapping MINT to ADD for pool transaction', { id: transaction.id })
     } else if (rawType === 'BURN') {
       // BURN in pool context is always REMOVE liquidity
       transactionType = PoolTransactionType.Remove
-      logger.debug('Mapping BURN to REMOVE for pool transaction', { id: transaction.id })
+      getLogger().debug('Mapping BURN to REMOVE for pool transaction', { id: transaction.id })
     } else if (rawType === 'SEND' || rawType === 'TRANSFER') {
       // SEND/TRANSFER with pool data - must infer from quantity signs
       // Cannot default to SWAP without verification
       const inferredType = inferTypeFromQuantities()
       if (inferredType) {
         transactionType = inferredType
-        logger.debug('Mapping SEND/TRANSFER to inferred type based on quantity signs', {
+        getLogger().debug('Mapping SEND/TRANSFER to inferred type based on quantity signs', {
           originalType: rawType,
           inferredType,
           id: transaction.id,
         })
       } else {
         // Cannot determine type from quantities - filter out invalid transaction
-        logger.warn('Cannot determine transaction type for SEND/TRANSFER (invalid quantities)', {
+        getLogger().warn('Cannot determine transaction type for SEND/TRANSFER (invalid quantities)', {
           id: transaction.id,
           token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
           token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
@@ -1001,13 +1001,13 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
       const inferredType = inferTypeFromQuantities()
       if (inferredType) {
         transactionType = inferredType
-        logger.debug('Inferred transaction type from quantity signs', {
+        getLogger().debug('Inferred transaction type from quantity signs', {
           inferredType,
           id: transaction.id,
         })
       } else {
         // Cannot determine type from quantities - filter out invalid transaction
-        logger.warn('Cannot determine transaction type (no type specified and invalid quantities)', {
+        getLogger().warn('Cannot determine transaction type (no type specified and invalid quantities)', {
           id: transaction.id,
           token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
           token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
@@ -1019,14 +1019,14 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
       const inferredType = inferTypeFromQuantities()
       if (inferredType) {
         transactionType = inferredType
-        logger.debug('Mapping unknown type to inferred type based on quantity signs', {
+        getLogger().debug('Mapping unknown type to inferred type based on quantity signs', {
           originalType: rawType,
           inferredType,
           id: transaction.id,
         })
       } else {
         // Cannot determine type from quantities - filter out invalid transaction
-        logger.warn('Cannot determine transaction type for unknown type (invalid quantities)', {
+        getLogger().warn('Cannot determine transaction type for unknown type (invalid quantities)', {
           originalType: rawType,
           id: transaction.id,
           token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
@@ -1039,7 +1039,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     // Final validation: transactionType must be one of the valid enum values
     // This ensures we never return a transaction with an invalid type
     if (transactionType !== PoolTransactionType.Swap && transactionType !== PoolTransactionType.Add && transactionType !== PoolTransactionType.Remove) {
-      logger.warn('Transaction type validation failed - invalid type', {
+      getLogger().warn('Transaction type validation failed - invalid type', {
         id: transaction.id,
         transactionType,
         rawType,
@@ -1051,7 +1051,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     // Note: transactionType is validated above and will not be null at this point
     const cleanedTimestamp = cleanTimestamp(transaction.timestamp || transaction.transaction?.timestamp)
     if (cleanedTimestamp === null) {
-      logger.warn('Transaction data missing required timestamp field', { transaction, chain })
+      getLogger().warn('Transaction data missing required timestamp field', { transaction, chain })
       return null
     }
 
@@ -1139,7 +1139,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
 
     // Validate required fields - token0 and token1 are required (non-nullable in GraphQL schema)
     if (!cleaned.id || !cleaned.hash || cleaned.timestamp === null || !cleaned.token0 || !cleaned.token1 || !cleaned.usdValue || !cleaned.token0Quantity || !cleaned.token1Quantity) {
-      logger.warn('Transaction data missing required fields', {
+      getLogger().warn('Transaction data missing required fields', {
         transaction,
         chain,
         missingFields: {
@@ -1178,7 +1178,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     }
     return result
   } catch (error) {
-    logger.error('Error cleaning transaction data:', { error, transaction, chain })
+    getLogger().error('Error cleaning transaction data:', { error, transaction, chain })
     return null
   }
 }
@@ -1201,7 +1201,7 @@ export function cleanString(value: Maybe<string>, maxLength = 1000): Nullable<st
   }
 
   if (cleaned.length > maxLength) {
-    logger.warn(`String value truncated from ${cleaned.length} to ${maxLength} characters`)
+    getLogger().warn(`String value truncated from ${cleaned.length} to ${maxLength} characters`)
     return cleaned.substring(0, maxLength)
   }
 
@@ -1262,7 +1262,7 @@ export function cleanNumericString(value: string | number | bigint | Amount | { 
     // Validate it's a valid number string
     const num = parseFloat(trimmed)
     if (isNaN(num) || !isFinite(num)) {
-      logger.warn(`Invalid numeric string: ${trimmed}`)
+      getLogger().warn(`Invalid numeric string: ${trimmed}`)
       return null
     }
     return trimmed
@@ -1420,7 +1420,7 @@ export function cleanUrl(url: Maybe<string>, maxLength = 2048): Nullable<string>
     new URL(cleaned)
     return cleaned
   } catch {
-    logger.warn(`Invalid URL format: ${cleaned}`)
+    getLogger().warn(`Invalid URL format: ${cleaned}`)
     return null
   }
 }
@@ -1454,7 +1454,7 @@ export function cleanArray<T>(items: unknown[] | null | undefined, cleaner: (ite
         cleaned.push(cleanedItem)
       }
     } catch (error) {
-      logger.debug('Error cleaning array item, skipping:', { error, item })
+      getLogger().debug('Error cleaning array item, skipping:', { error, item })
     }
   }
 
@@ -1629,7 +1629,7 @@ export async function convertLocalPoolToV4Pool(
         poolId = AddressValidator.validateV4PoolId(pool.poolId, 'poolId')
       } catch (error) {
         // pool.poolId exists but invalid format, try next option
-        logger.debug('convertLocalPoolToV4Pool: pool.poolId invalid format, trying pool.id', {
+        getLogger().debug('convertLocalPoolToV4Pool: pool.poolId invalid format, trying pool.id', {
           poolId: pool.poolId,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -1642,7 +1642,7 @@ export async function convertLocalPoolToV4Pool(
         poolId = AddressValidator.validateV4PoolId(pool.id, 'id')
       } catch (error) {
         // pool.id exists but invalid format, try next option
-        logger.debug('convertLocalPoolToV4Pool: pool.id invalid format, trying pool.address', {
+        getLogger().debug('convertLocalPoolToV4Pool: pool.id invalid format, trying pool.address', {
           id: pool.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -1655,7 +1655,7 @@ export async function convertLocalPoolToV4Pool(
         poolId = AddressValidator.validateV4PoolId(pool.address, 'address')
       } catch (error) {
         // pool.address exists but invalid format
-        logger.debug('convertLocalPoolToV4Pool: pool.address invalid format', {
+        getLogger().debug('convertLocalPoolToV4Pool: pool.address invalid format', {
           address: pool.address,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -1665,7 +1665,7 @@ export async function convertLocalPoolToV4Pool(
     // If still no valid poolId, return null
     if (!poolId) {
       // ✅ 记录详细的错误信息，但使用 debug 级别（因为可能是数据源问题，不是代码错误）
-      logger.debug('convertLocalPoolToV4Pool: Missing or invalid poolId for V4 pool, skipping conversion', {
+      getLogger().debug('convertLocalPoolToV4Pool: Missing or invalid poolId for V4 pool, skipping conversion', {
         id: pool.id,
         poolId: pool.poolId,
         address: pool.address,
@@ -1701,7 +1701,7 @@ export async function convertLocalPoolToV4Pool(
         if (match) {
           hookAddressRaw = match[1]
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug('convertLocalPoolToV4Pool: derived hook.address from hook.id (data source had only id)', {
+            getLogger().debug('convertLocalPoolToV4Pool: derived hook.address from hook.id (data source had only id)', {
               poolId,
               hookId: idTrimmed,
               derivedAddress: hookAddressRaw,
@@ -1712,14 +1712,14 @@ export async function convertLocalPoolToV4Pool(
 
       // ✅ 验证 hook.id 和 hook.address（或推导的 address）都存在且有效
       if (!hookId || typeof hookId !== 'string' || hookId.trim().length === 0) {
-        logger.debug('convertLocalPoolToV4Pool: hook missing required id field, setting hook to null', {
+        getLogger().debug('convertLocalPoolToV4Pool: hook missing required id field, setting hook to null', {
           poolId,
           hook: pool.hook,
           note: 'GraphQL schema allows hook to be null',
         })
         hook = null
       } else if (!hookAddressRaw || hookAddressRaw.trim().length === 0) {
-        logger.debug('convertLocalPoolToV4Pool: hook missing required address field, setting hook to null', {
+        getLogger().debug('convertLocalPoolToV4Pool: hook missing required address field, setting hook to null', {
           poolId,
           hook: pool.hook,
           note: 'GraphQL schema allows hook to be null',
@@ -1745,7 +1745,7 @@ export async function convertLocalPoolToV4Pool(
             if (addressLength === 42) {
               const currencyHook = currencyFromChainAndAddress(chainForValidation, trimmedAddress)
               if (currencyHook !== null && isNativeCurrency(currencyHook)) {
-                logger.warn('convertLocalPoolToV4Pool: hook.address is a native token address (unexpected)', {
+                getLogger().warn('convertLocalPoolToV4Pool: hook.address is a native token address (unexpected)', {
                   poolId,
                   hookAddress: trimmedAddress,
                   chain: chainForValidation,
@@ -1769,7 +1769,7 @@ export async function convertLocalPoolToV4Pool(
                 throw new Error(`Invalid V4 pool ID format for hook.address: ${trimmedAddress}`)
               }
               if (process.env.VERBOSE_LOGS === 'true') {
-                logger.debug('convertLocalPoolToV4Pool: hook.address is V4 pool ID format, accepting as valid', {
+                getLogger().debug('convertLocalPoolToV4Pool: hook.address is V4 pool ID format, accepting as valid', {
                   poolId,
                   hookAddress: trimmedAddress,
                   normalizedAddress,
@@ -1796,7 +1796,7 @@ export async function convertLocalPoolToV4Pool(
           // ✅ 仅在详细日志模式下输出，减少日志噪音（这是正常的数据清理行为）
           const errMsg = error instanceof Error ? error.message : String(error)
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug(`convertLocalPoolToV4Pool: hook.address is not a valid address, setting hook to null: ${errMsg}`, {
+            getLogger().debug(`convertLocalPoolToV4Pool: hook.address is not a valid address, setting hook to null: ${errMsg}`, {
               poolId,
               hookAddress: hookAddressRaw,
               hook: pool.hook,
@@ -1812,7 +1812,7 @@ export async function convertLocalPoolToV4Pool(
       }
     } else {
       // 无效的 hook 格式
-      logger.error('convertLocalPoolToV4Pool: Invalid hook format (must be V4PoolHookDataSource object or null)', {
+      getLogger().error('convertLocalPoolToV4Pool: Invalid hook format (must be V4PoolHookDataSource object or null)', {
         poolId,
         hook: pool.hook,
         hookType: typeof pool.hook,
@@ -1832,7 +1832,7 @@ export async function convertLocalPoolToV4Pool(
       } else if (pool.rewardsCampaign && typeof pool.rewardsCampaign === 'object') {
         // 必须确保必需字段存在（id, boostedApr）
         if (!pool.rewardsCampaign.id || pool.rewardsCampaign.boostedApr === undefined || pool.rewardsCampaign.boostedApr === null) {
-          logger.error('convertLocalPoolToV4Pool: rewardsCampaign missing required fields (id or boostedApr)', {
+          getLogger().error('convertLocalPoolToV4Pool: rewardsCampaign missing required fields (id or boostedApr)', {
             poolId,
             rewardsCampaign: pool.rewardsCampaign,
           })
@@ -1848,7 +1848,7 @@ export async function convertLocalPoolToV4Pool(
           __typename: GraphQLTypename.RewardsCampaign,
         } as ResolversParentTypes['RewardsCampaign']
       } else {
-        logger.error('convertLocalPoolToV4Pool: Invalid rewardsCampaign format', {
+        getLogger().error('convertLocalPoolToV4Pool: Invalid rewardsCampaign format', {
           poolId,
           rewardsCampaign: pool.rewardsCampaign,
         })
@@ -1860,14 +1860,14 @@ export async function convertLocalPoolToV4Pool(
     // 前端查询: token0Supply, token1Supply
     // GraphQL schema: token0Supply: Float, token1Supply: Float
     if (!pool.token0Supply || typeof pool.token0Supply !== 'string') {
-      logger.error('convertLocalPoolToV4Pool: Missing required token0Supply field', {
+      getLogger().error('convertLocalPoolToV4Pool: Missing required token0Supply field', {
         poolId,
         token0Supply: pool.token0Supply,
       })
       return null
     }
     if (!pool.token1Supply || typeof pool.token1Supply !== 'string') {
-      logger.error('convertLocalPoolToV4Pool: Missing required token1Supply field', {
+      getLogger().error('convertLocalPoolToV4Pool: Missing required token1Supply field', {
         poolId,
         token1Supply: pool.token1Supply,
       })
@@ -1876,7 +1876,7 @@ export async function convertLocalPoolToV4Pool(
     const token0Supply = safeParseFloat(pool.token0Supply)
     const token1Supply = safeParseFloat(pool.token1Supply)
     if (token0Supply === null || token1Supply === null) {
-      logger.error('convertLocalPoolToV4Pool: Invalid token0Supply or token1Supply format', {
+      getLogger().error('convertLocalPoolToV4Pool: Invalid token0Supply or token1Supply format', {
         poolId,
         token0Supply: pool.token0Supply,
         token1Supply: pool.token1Supply,
@@ -1889,7 +1889,7 @@ export async function convertLocalPoolToV4Pool(
     // GraphQL schema: feeTier: Float
     // ⚠️ 重要：前端会将 feeTier 转换为 BigInt，所以不能返回 NaN 或 null
     if (pool.feeTier === undefined || pool.feeTier === null) {
-      logger.error('convertLocalPoolToV4Pool: Missing required feeTier field', {
+      getLogger().error('convertLocalPoolToV4Pool: Missing required feeTier field', {
         poolId,
         feeTier: pool.feeTier,
       })
@@ -1899,7 +1899,7 @@ export async function convertLocalPoolToV4Pool(
     const feeTier = safeParseFloat(pool.feeTier)
     // ✅ 严格验证：确保 feeTier 是有效的数字（不是 null, NaN, 或 Infinity）
     if (feeTier === null || !isFinite(feeTier) || isNaN(feeTier)) {
-      logger.error('convertLocalPoolToV4Pool: Invalid feeTier format (NaN/Infinity/null)', {
+      getLogger().error('convertLocalPoolToV4Pool: Invalid feeTier format (NaN/Infinity/null)', {
         poolId,
         feeTier: pool.feeTier,
         parsedFeeTier: feeTier,
@@ -1910,7 +1910,7 @@ export async function convertLocalPoolToV4Pool(
     const feeTierInt = feeTier < 1 ? Math.round(feeTier * 10000) : Math.round(feeTier)
     // ✅ 最终验证：确保结果不是 NaN
     if (!isFinite(feeTierInt) || isNaN(feeTierInt)) {
-      logger.error('convertLocalPoolToV4Pool: Invalid feeTier after conversion (NaN)', {
+      getLogger().error('convertLocalPoolToV4Pool: Invalid feeTier after conversion (NaN)', {
         poolId,
         feeTier: pool.feeTier,
         feeTierInt,
@@ -1922,7 +1922,7 @@ export async function convertLocalPoolToV4Pool(
     // 前端查询: txCount
     // GraphQL schema: txCount: Int
     if (pool.txCount === undefined || pool.txCount === null) {
-      logger.error('convertLocalPoolToV4Pool: Missing required txCount field', {
+      getLogger().error('convertLocalPoolToV4Pool: Missing required txCount field', {
         poolId,
         txCount: pool.txCount,
       })
@@ -1931,7 +1931,7 @@ export async function convertLocalPoolToV4Pool(
     // 处理字符串类型的 txCount（V4 pools 可能使用字符串）
     const txCount = typeof pool.txCount === 'string' ? parseInt(pool.txCount, 10) : pool.txCount
     if (isNaN(txCount) || txCount < 0) {
-      logger.error('convertLocalPoolToV4Pool: Invalid txCount format', {
+      getLogger().error('convertLocalPoolToV4Pool: Invalid txCount format', {
         poolId,
         txCount: pool.txCount,
       })
@@ -1953,7 +1953,7 @@ export async function convertLocalPoolToV4Pool(
           ? pool.totalLiquidity.value
           : safeParseFloat(pool.totalLiquidity.value)
         if (value === null) {
-          logger.error('convertLocalPoolToV4Pool: Invalid totalLiquidity.value format', {
+          getLogger().error('convertLocalPoolToV4Pool: Invalid totalLiquidity.value format', {
             poolId,
             totalLiquidity: pool.totalLiquidity,
           })
@@ -1969,7 +1969,7 @@ export async function convertLocalPoolToV4Pool(
         // 字符串格式，转换为 Amount
         const value = safeParseFloat(pool.totalLiquidity)
         if (value === null) {
-          logger.error('convertLocalPoolToV4Pool: Invalid totalLiquidity string format', {
+          getLogger().error('convertLocalPoolToV4Pool: Invalid totalLiquidity string format', {
             poolId,
             totalLiquidity: pool.totalLiquidity,
           })
@@ -1982,7 +1982,7 @@ export async function convertLocalPoolToV4Pool(
           __typename: GraphQLTypename.Amount,
         } as ResolversParentTypes['Amount']
       } else {
-        logger.error('convertLocalPoolToV4Pool: Invalid totalLiquidity format', {
+        getLogger().error('convertLocalPoolToV4Pool: Invalid totalLiquidity format', {
           poolId,
           totalLiquidity: pool.totalLiquidity,
         })
@@ -1994,7 +1994,7 @@ export async function convertLocalPoolToV4Pool(
         ? pool.totalLiquidityAmount.value
         : safeParseFloat(pool.totalLiquidityAmount.value)
       if (value === null) {
-        logger.error('convertLocalPoolToV4Pool: Invalid totalLiquidityAmount.value format', {
+        getLogger().error('convertLocalPoolToV4Pool: Invalid totalLiquidityAmount.value format', {
           poolId,
           totalLiquidityAmount: pool.totalLiquidityAmount,
         })
@@ -2009,7 +2009,7 @@ export async function convertLocalPoolToV4Pool(
     } else {
       // totalLiquidity 是可选字段，但如果前端查询了，应该提供
       // 这里不返回 null，而是设置为 undefined（让 resolver 处理）
-      logger.debug('convertLocalPoolToV4Pool: totalLiquidity not found in data source', {
+      getLogger().debug('convertLocalPoolToV4Pool: totalLiquidity not found in data source', {
         poolId,
       })
     }
@@ -2018,7 +2018,7 @@ export async function convertLocalPoolToV4Pool(
     // 前端查询: token0 { ...SimpleTokenDetails }, token1 { ...SimpleTokenDetails }
     // GraphQL schema: token0: Token, token1: Token
     if (!pool.token0 || !pool.token1) {
-      logger.error('convertLocalPoolToV4Pool: Missing required token0 or token1 fields', {
+      getLogger().error('convertLocalPoolToV4Pool: Missing required token0 or token1 fields', {
         poolId,
         hasToken0: !!pool.token0,
         hasToken1: !!pool.token1,
@@ -2032,7 +2032,7 @@ export async function convertLocalPoolToV4Pool(
       __typename: GraphQLTypename.V4Pool,
       // 必需字段（前端查询: id, protocolVersion, poolId, chain）
       id: poolId, // GraphQL schema: id: ID!
-      poolId: poolId, // GraphQL schema: poolId: String!
+      poolId, // GraphQL schema: poolId: String!
       protocolVersion: ProtocolVersionEnum.V4, // GraphQL schema: protocolVersion: ProtocolVersion!
       chain: pool.chain, // GraphQL schema: chain: Chain!
       // 必需字段（前端查询: hook）
@@ -2064,7 +2064,7 @@ export async function convertLocalPoolToV4Pool(
 
     return v4Pool
   } catch (error) {
-    logger.error('convertLocalPoolToV4Pool: Error converting pool', {
+    getLogger().error('convertLocalPoolToV4Pool: Error converting pool', {
       error: error instanceof Error ? error.message : String(error),
       poolId: pool.poolId || pool.id,
       protocolVersion: pool.protocolVersion,
@@ -2150,7 +2150,7 @@ export function sortPoolTransactionsByField<T extends { usdValue?: { value?: unk
   orderBy?: string | null,
   asc?: boolean | null
 ): T[] {
-  if (!txs.length || !orderBy) return txs
+  if (!txs.length || !orderBy) {return txs}
   const mult = asc === true ? 1 : -1
   return [...txs].sort((a, b) => {
     let va: number

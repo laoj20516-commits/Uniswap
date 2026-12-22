@@ -37,16 +37,16 @@ Object.defineProperty(global, 'chrome', {
       local: {
         get: mockGet,
         set: jest.fn(),
-        onChanged: {
-          addListener: mockAddListener,
-        },
+      },
+      onChanged: {
+        addListener: mockAddListener,
       },
     },
   },
 })
 
 describe('Dapp hooks', () => {
-  let onChangeListener: (changes: { dappState: chrome.storage.StorageChange }) => void
+  let onChangeListener: Parameters<typeof chrome.storage.onChanged.addListener>[0]
   beforeAll(async () => {
     await dappStore.init()
     onChangeListener = mockAddListener.mock.calls[0][0]
@@ -56,7 +56,7 @@ describe('Dapp hooks', () => {
     const { result } = renderHook(() => useDappStateUpdated())
     expect(result.current).toBe(false)
     act(() => {
-      onChangeListener({ dappState: { newValue: dappState } })
+      onChangeListener({ dappState: { newValue: dappState } }, 'local')
     })
     expect(result.current).toBe(true)
   })

@@ -7,6 +7,7 @@ import {
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { useSwapTxContext } from 'uniswap/src/features/transactions/swap/contexts/SwapTxContext'
 import { GasInfo } from 'uniswap/src/features/transactions/swap/form/footer/types'
+import { useSwapTxGasQueryMeta } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/hooks'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { usePrevious } from 'utilities/src/react/hooks'
@@ -21,6 +22,7 @@ export function useDebouncedGasInfo(): GasInfo {
 
   const swapTxContext = useSwapTxContext()
   const { gasFee } = swapTxContext
+  const swapTxGasQueryMeta = useSwapTxGasQueryMeta()
   const uniswapXGasFeeInfo = useFormattedUniswapXGasFeeInfo(
     isUniswapX(swapTxContext) ? swapTxContext.gasFeeBreakdown : undefined,
     chainId,
@@ -50,7 +52,8 @@ export function useDebouncedGasInfo(): GasInfo {
       uniswapXGasFeeInfo,
       isLoading,
       chainId,
+      swapTxGasQueryMeta,
     }),
-    [gasFee, gasFeeFormatted, isHighRelativeToValue, isLoading, uniswapXGasFeeInfo, chainId],
+    [gasFee, gasFeeFormatted, isHighRelativeToValue, isLoading, uniswapXGasFeeInfo, chainId, swapTxGasQueryMeta],
   )
 }

@@ -7,29 +7,25 @@ import { UniversalRouterVersion } from '@uniswap/universal-router-sdk'
 describe('QuoteHandler', () => {
   describe('.protocolsFromRequest', () => {
     it('returns V3 when no protocols are requested', () => {
-      expect(
-        QuoteHandler.protocolsFromRequest(ChainId.MAINNET, '', '', UniversalRouterVersion.V1_2, undefined, undefined)
-      ).toEqual([Protocol.V3])
+      expect(QuoteHandler.protocolsFromRequest(ChainId.MAINNET, UniversalRouterVersion.V1_2, undefined, undefined)).toEqual(
+        [Protocol.V3]
+      )
     })
 
     it('returns V3 when forceCrossProtocol is false', () => {
-      expect(
-        QuoteHandler.protocolsFromRequest(ChainId.MAINNET, '', '', UniversalRouterVersion.V1_2, undefined, false)
-      ).toEqual([Protocol.V3])
+      expect(QuoteHandler.protocolsFromRequest(ChainId.MAINNET, UniversalRouterVersion.V1_2, undefined, false)).toEqual([
+        Protocol.V3,
+      ])
     })
 
     it('returns empty when forceCrossProtocol is true', () => {
-      expect(
-        QuoteHandler.protocolsFromRequest(ChainId.MAINNET, '', '', UniversalRouterVersion.V1_2, undefined, true)
-      ).toEqual([])
+      expect(QuoteHandler.protocolsFromRequest(ChainId.MAINNET, UniversalRouterVersion.V1_2, undefined, true)).toEqual([])
     })
 
     it('returns requested protocols', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.MAINNET,
-          '',
-          '',
           UniversalRouterVersion.V1_2,
           ['v2', 'v3', 'mixed'],
           undefined
@@ -41,8 +37,6 @@ describe('QuoteHandler', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.MAINNET,
-          '',
-          '',
           UniversalRouterVersion.V1_2,
           ['v3', 'mixed'],
           undefined
@@ -54,8 +48,6 @@ describe('QuoteHandler', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.BASE,
-          '',
-          '',
           UniversalRouterVersion.V1_2,
           ['v2', 'v3', 'mixed'],
           undefined
@@ -67,8 +59,6 @@ describe('QuoteHandler', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.BASE,
-          '',
-          '',
           UniversalRouterVersion.V1_2,
           ['v2', 'v3', 'mixed', 'miguel'],
           undefined
@@ -80,8 +70,6 @@ describe('QuoteHandler', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.MAINNET,
-          '',
-          '',
           UniversalRouterVersion.V1_2,
           ['v2', 'v3', 'v4', 'mixed'],
           undefined
@@ -93,8 +81,6 @@ describe('QuoteHandler', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.MAINNET,
-          '',
-          '',
           UniversalRouterVersion.V2_0,
           ['v2', 'v3', 'v4', 'mixed'],
           undefined
@@ -102,17 +88,15 @@ describe('QuoteHandler', () => {
       ).toEqual([Protocol.V2, Protocol.V3, Protocol.V4, Protocol.MIXED])
     })
 
-    it('returns v4 for specific token pair on unichain', () => {
+    it('does not force v4 for specific token pair on unichain', () => {
       expect(
         QuoteHandler.protocolsFromRequest(
           ChainId.UNICHAIN,
-          '0x9151434b16b9763660705744891fa906f660ecc5',
-          '0x078d782b760474a361dda0af3839290b0ef57ad6',
           UniversalRouterVersion.V2_0,
           ['v2', 'v3', 'v4', 'mixed'],
           undefined
         )
-      ).toEqual([Protocol.V4])
+      ).toEqual([Protocol.V2, Protocol.V3, Protocol.V4, Protocol.MIXED])
     })
   })
 })

@@ -28,7 +28,6 @@ export interface ClassicAPIConfig {
   permitExpiration?: number
   permitAmount?: string
   permitSigDeadline?: number
-  enableUniversalRouter?: boolean
   deadline?: number
   minSplits?: number
   forceCrossProtocol?: boolean
@@ -187,6 +186,9 @@ export function isUniswapXPriorityOrdersConfig(
   return config !== undefined && config.routingType === 'PRIORITY'
 }
 
+/** Matches apps/web `QuoteIntent` / Unified Routing API `intent` field. */
+export type UnifiedQuoteIntent = 'quote' | 'pricing' | 'limit_market_price'
+
 export interface QuoteRequest {
   tokenIn: string
   tokenInChainId: number
@@ -194,7 +196,25 @@ export interface QuoteRequest {
   tokenOutChainId: number
   amount: string
   type: 'EXACT_INPUT' | 'EXACT_OUTPUT'
-  intent?: 'Quote' | 'Pricing'
+  /** 可选：Classic GET /api/quote 等传入时覆盖链上 gas price（wei），与 routing-api E2E `gasPriceWei` 对齐 */
+  gasPriceWei?: string
+  /**
+   * Routing API GET 调试：与 Lambda 一致仅在 `unicornSecret === process.env.UNICORN_SECRET` 时并入 AlphaRouterConfig
+   *（如 `useCachedRoutes`）。
+   */
+  debugRoutingConfig?: string
+  unicornSecret?: string
+  /** Classic GET query：与 routing-api `slippageTolerance` 同形（如 `"5"` → 5%），用于构造 SOR Universal Router SwapOptions（影响 UR 版本与 route cache 门控） */
+  classicSlippageTolerance?: string
+  /** Classic GET：`deadline` 秒增量（与 `parseDeadline` 一致：now + seconds） */
+  classicDeadline?: string
+  classicRecipient?: string
+  /**
+   * - `limit_market_price`: limit UI reference pricing. `generateQuote` logs dedicated lines; if any `configs[]`
+   *   has `routingType: 'LIMIT_ORDER'` (same-chain), final routing aligns to the LIMIT_ORDER branch.
+   *   Otherwise stays on CLASSIC/DUTCH_* (spot reference) — see quoteService.
+   */
+  intent?: UnifiedQuoteIntent
   configs: RoutingConfig[]
 }
 
@@ -297,114 +317,30 @@ export interface V2PairFromSubgraph {
 // ============================================================================
 // 路由类型定义（对外 API 只暴露 tokenIn/tokenOut，表示交易方向）
 // ============================================================================
+// V2/V3 跳与嵌入 Token 与 `packages/trading-api-route-types` 及 Trading API 生成体共用一份定义。
+// V4：与 OpenAPI / Routing API 一致，classic route 使用扁平 `FlatV4PoolInRoute`（`V4PoolInRoute` 别名）。
+import type {
+  FlatV4PoolInRoute,
+  QuoteServiceV4PoolInRoute,
+  TokenInRoute,
+  V2PoolInRoute,
+  V2Reserve,
+  V3PoolInRoute,
+  V4PoolKey,
+} from '@uniswap/trading-api-route-types'
 
-/** 路由中的 V3 一跳；tokenIn/tokenOut 表示该跳的进出代币（交易方向）。 */
-export interface V3PoolInRoute {
-  type: 'v3-pool'
-  tokenIn: {
-    address: string
-    chainId: number
-    symbol: string
-    decimals: number
-    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-  }
-  tokenOut: {
-    address: string
-    chainId: number
-    symbol: string
-    decimals: number
-    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-  }
-  sqrtRatioX96: string
-  liquidity: string
-  tickCurrent: string
-  fee: string
-  amountIn?: string
-  amountOut?: string
-  address?: string // 可选字段，与前端类型匹配
-  /** 是否为 token0 -> token1 方向（与 v3-sdk zeroForOne 一致，供前端/报价逻辑使用） */
-  zeroForOne?: boolean
+export type {
+  FlatV4PoolInRoute,
+  QuoteServiceV4PoolInRoute,
+  TokenInRoute,
+  V2PoolInRoute,
+  V2Reserve,
+  V3PoolInRoute,
+  V4PoolKey,
 }
 
-/** v4 池子标识（与 v4-core PoolKey 对应：currency0 < currency1） */
-export interface V4PoolKey {
-  currency0: string
-  currency1: string
-  fee: number
-  tickSpacing: number
-  hooks: string
-}
-
-/** 路由中的 V4 一跳；与 V4Router SWAP_EXACT_IN_SINGLE 参数一致 */
-export interface V4PoolInRoute {
-  type: 'v4-pool'
-  tokenIn: {
-    address: string
-    chainId: number
-    symbol: string
-    decimals: number
-  }
-  tokenOut: {
-    address: string
-    chainId: number
-    symbol: string
-    decimals: number
-  }
-  poolKey: V4PoolKey
-  zeroForOne: boolean
-  fee: string
-  tickSpacing: number
-  amountIn?: string
-  amountOut?: string
-}
-
-/** 路由中的 V2 一跳；tokenIn/tokenOut 表示该跳的进出代币（交易方向）。 */
-export interface V2PoolInRoute {
-  type: 'v2-pool'
-  tokenIn: {
-    address: string
-    chainId: number
-    symbol: string
-    decimals: number
-    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-  }
-  tokenOut: {
-    address: string
-    chainId: number
-    symbol: string
-    decimals: number
-    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-  }
-  reserve0: {
-    token: {
-      address: string
-      chainId: number
-      symbol: string
-      decimals: number
-      buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-      sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-    }
-    quotient: string
-  }
-  reserve1: {
-    token: {
-      address: string
-      chainId: number
-      symbol: string
-      decimals: number
-      buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-      sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
-    }
-    quotient: string
-  }
-  amountIn?: string
-  amountOut?: string
-  address?: string // 可选字段，与前端类型匹配
-}
+/** 后端 classic 路由中的 v4 一跳（与 OpenAPI `V4PoolInRoute` 相同扁平形状）。 */
+export type V4PoolInRoute = FlatV4PoolInRoute
 
 // ============================================================================
 // CLASSIC 报价类型定义
@@ -436,6 +372,10 @@ export interface ClassicMarketPriceData {
   pricePerBaseUnitRaw: string
 }
 
+/**
+ * Internal classic quote from `generateQuote` / `buildClassicQuoteData` (routing + amounts + route hops).
+ * **仅服务内部；HTTP 契约为 OpenAPI `ClassicQuote` — 使用 `toTradingApiClassicQuote` 映射，勿对响应 `as ClassicQuoteData`。**
+ */
 export interface ClassicQuoteData {
   requestId?: string
   quoteId?: string
@@ -446,6 +386,13 @@ export interface ClassicQuoteData {
   quoteDecimals: string
   quoteGasAdjusted: string
   quoteGasAdjustedDecimals: string
+  /**
+   * Per-hop pools from the router/SOR. Token addresses follow **on-chain** pools: when the client
+   * requests native currency, hops use **wrapped native** (e.g. WETH on Ethereum) in `tokenIn` /
+   * `tokenOut`, not a separate “native-only” pool token. Web must align `Currency` (native) with
+   * these endpoints when building `@uniswap/v3-sdk` `Route` — see `apps/web` `getTradeCurrencies` /
+   * `alignNativeEndpointsWithClassicRoute` in `state/routing/utils.ts`.
+   */
   route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>
   routeString: string
   gasUseEstimate?: string
@@ -453,7 +400,10 @@ export interface ClassicQuoteData {
   gasPriceWei?: string
   gasUseEstimateQuote?: string
   gasUseEstimateQuoteDecimals?: string
-  methodParameters?: { calldata: string; value: string }
+  /** 与 Routing API `QuoteResponse` 对齐：gas 以 gas 代币（多为链上 native）计的 raw / 人类可读小数 */
+  gasUseEstimateGasToken?: string
+  gasUseEstimateGasTokenDecimals?: string
+  methodParameters?: { calldata: string; value: string; to?: string }
   /**
    * Optional service fee on output (Trading API / URA “portion” fields). Frontend maps these to
    * `SwapFeeInfo` in `apps/web/src/state/routing/utils.ts` (`getSwapFee`): `portionBips` → percent,
@@ -476,6 +426,8 @@ export interface ClassicQuoteData {
   chainId?: number
   slippage?: number
   tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  /** SOR `swapRoute.hitsCachedRoute`；GET `/api/quote` 映射为 Routing API `hitsCachedRoutes` */
+  hitsCachedRoutes?: boolean
   gasFee?: string
   gasFeeUSD?: string
   gasFeeQuote?: string
@@ -485,7 +437,7 @@ export interface ClassicQuoteData {
   txFailureReasons?: Array<{ reason?: string }>
   priceImpact?: number
   aggregatedOutputs?: Array<{ token?: string; amount?: string; recipient?: string }>
-  /** 当 configs 中 enableUniversalRouter 为 true 时，由 backend 填充；供前端调用 UniversalRouter.execute */
+  /** 由 backend 默认填充；供前端调用 UniversalRouter.execute */
   universalRouter?: { commands: string; inputs: string[]; deadline: number; routerAddress?: string | null }
   /** 报价来源：v2/v3 用 SwapRouter02 或 UniversalRouter；v4 用 V4RouterWithNative.unlock */
   quoteSource?: 'v2' | 'v3' | 'v4'
@@ -734,10 +686,27 @@ export interface PriorityOrderQuoteData {
 // 统一响应类型定义
 // ============================================================================
 
+/**
+ * Local-first / dev telemetry: whether this quote skipped RPC-heavy steps (gas probe, on-chain pool refresh).
+ * HTTP handlers may omit this in production unless explicitly enabled — see `QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS`.
+ */
+export interface LocalFirstShortcutsMeta {
+  skippedGasProbe: boolean
+  skippedOnChainRefresh: boolean
+}
+
 export interface URAQuoteResponse {
   routing: 'CLASSIC' | 'DUTCH_LIMIT' | 'DUTCH_V2' | 'DUTCH_V3' | 'PRIORITY' | 'BRIDGE' | 'LIMIT_ORDER' | 'WRAP' | 'UNWRAP'
   quote: ClassicQuoteData | DutchOrderQuoteData | DutchOrderV2QuoteData | DutchOrderV3QuoteData | PriorityOrderQuoteData | BridgeQuoteData | WrapUnwrapQuoteData | LimitOrderQuoteData
   allQuotes: Array<URAQuoteResponse>
+  /**
+   * When `true`, any embedded classic `quote.route` uses **wrapped native** at pool endpoints when
+   * the user requested native — same as {@link ClassicQuoteData.route}. Clients still map
+   * Native ↔ Wrapped for SDK route construction; this flag documents the contract for tooling.
+   */
+  classicRouteEndpointsUseWrappedNative?: boolean
+  /** Filled by `generateQuote` when parallel-fetch flags are computed; optional for older callers/tests. */
+  localFirstShortcuts?: LocalFirstShortcutsMeta
 }
 
 // ============================================================================
@@ -832,6 +801,15 @@ export interface LimitOrderQuoteData {
   }
   tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
   limitPrice: string // The limit price for the order
+  /**
+   * When set (e.g. limit_market_price anchor), reference price must use this exact ratio — same raw
+   * amounts as nested CLASSIC `amount` / `quote` for EXACT_INPUT (inputRaw/outputRaw).
+   */
+  classicReferenceAmounts?: { inputRaw: string; outputRaw: string }
+  /** 与嵌套 CLASSIC `midPriceFormatted` 一致（每 1 单位 input → output，toFixed(6)） */
+  midPriceFormatted?: string
+  /** 倒数同规则，供反转价格展示 */
+  midPriceFormattedInverted?: string
   gasFee?: string
   gasFeeUSD?: string
   gasUseEstimate?: string
@@ -842,4 +820,18 @@ export interface LimitOrderQuoteData {
   portionAmount?: string
   portionRecipient?: string
 }
+
+// ============================================================================
+// 通用工具类型
+// ============================================================================
+
+/**
+ * 深度 partial（工厂 / 测试夹具）。叶子含 `null` 以便表达运行时畸形 JSON（如 `calldata: null`）。
+ * 生产路径的业务类型请仍以精确类型为准。
+ */
+export type DeepPartial<T> = T extends (infer U)[]
+  ? DeepPartial<U>[]
+  : T extends object
+    ? { [K in keyof T]?: DeepPartial<T[K]> }
+    : T | null
 

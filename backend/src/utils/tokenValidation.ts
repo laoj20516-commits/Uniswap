@@ -77,7 +77,7 @@ export function validateEVMAddress(address: string): string {
  * Uses sdk-core checkValidAddress - does not throw, returns true/false.
  */
 export function isValidTokenAddress(address: string): boolean {
-  if (!address || typeof address !== 'string') return false
+  if (!address || typeof address !== 'string') {return false}
   try {
     checkValidAddress(address.trim())
     return true
@@ -103,7 +103,7 @@ export function validateTokenAddress(address: string): string {
  * Try to validate address; returns normalized address or null on failure.
  */
 export function tryValidateEVMAddress(address: Maybe<string>): Nullable<string> {
-  if (!address || typeof address !== 'string') return null
+  if (!address || typeof address !== 'string') {return null}
   try {
     return validateAndParseAddress(address.trim())
   } catch {
@@ -115,7 +115,7 @@ export function tryValidateEVMAddress(address: Maybe<string>): Nullable<string> 
  * Try to validate token address (EVM or Solana); returns address or null on failure.
  */
 export function tryValidateTokenAddress(address: Maybe<string>): Nullable<string> {
-  if (!address || typeof address !== 'string') return null
+  if (!address || typeof address !== 'string') {return null}
   try {
     return checkValidAddress(address.trim())
   } catch {
@@ -147,7 +147,7 @@ export function getWrappedNativeAddress(chainOrChainId: Chain | number): string 
     }
   })()
 
-  if (chainId === undefined) return null
+  if (chainId === undefined) {return null}
 
   // Prefer sdk-core WETH9 when available
   const weth9 = WETH9[chainId as keyof typeof WETH9]
@@ -176,7 +176,7 @@ export function getWeth9ForChainId(chainId: number): {
   name: string
 } | null {
   const weth9 = WETH9[chainId as keyof typeof WETH9]
-  if (!weth9) return null
+  if (!weth9) {return null}
   return {
     address: weth9.address,
     decimals: weth9.decimals,

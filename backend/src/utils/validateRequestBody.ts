@@ -11,8 +11,10 @@
  *   └── req.body    → 请求体
  *         ↓
  *   parseRequest(req, options)
- *   ├── ConnectRPC     → parseConnectMessage
- *   ├── TradingAPI    → parseRequestBody (validateTradingApiResponse)
+ *   ├── ConnectRPC     → parseConnectMessage（仅 query.message + req.body，与前端 Connect transport 及 routes/connectrpc 约定一致；忽略 mergeOrder）
+ *   ├── TradingAPI    → mergeRequestSources 后 → validateTradingApiResponse.parseRequestBody（Zod）。
+ *   │                    POST JSON 路由请用 `routes/tradingApi/parseTradingApiRequest.parseTradingApiPostBody`，
+ *   │                    内部固定 `apiType: 'TradingAPI'`、`mergeOrder: ['body']`；400 体用 `toValidationErrorResponse`。
  *   ├── TRM           → TRMScreenRequestSchema
  *   ├── Permit2       → Permit2SubmitRequestSchema
  *   ├── Solana        → SolanaApproveRequestSchema
@@ -28,7 +30,7 @@ import {
   parseRequestBody as parseTradingRequestBody,
   type ParseRequestBodyResult,
 } from './validateTradingApiResponse.js'
-import { logger } from './logger.js'
+import { getLogger } from './logger.js'
 
 /** 统一校验结果 */
 export type ParseRequestResult<T = Record<string, unknown>> =
@@ -84,9 +86,15 @@ export interface ParseRequestOptions {
   requestType?: ConnectRpcRequestType | TradingRequestType | string
   /** Custom 模式时传入的 Zod schema */
   schema?: z.ZodType<unknown>
-  /** 合并优先级，靠后覆盖靠前；默认 params < query < body */
+  /**
+   * 合并优先级，靠后覆盖靠前；默认 params → query → body。
+   * ConnectRPC 不使用此字段（合并规则固定为 validateConnectRpc.parseConnectMessage：仅 message 查询参数 JSON + body）。
+   */
   mergeOrder?: Array<'params' | 'query' | 'body'>
-  /** 是否解包代理包装的 body（{ body: string | object }），默认 true */
+  /**
+   * 是否解包代理包装的 body（{ body: string | object }），默认 true。
+   * ConnectRPC 与前端 `packages/uniswap/src/data/rest` 一致：普通 JSON body 不受影响；仅在有嵌套 `body` 键时解包。
+   */
   unwrapBody?: boolean
 }
 
@@ -103,7 +111,7 @@ export function unwrapRequestBody(body: unknown): unknown {
     const bodyValue = (body as { body: string | object }).body
     if (typeof bodyValue === 'string') {
       const parsed = parseSafe(bodyValue)
-      if (parsed === null) return null
+      if (parsed === null) {return null}
       return parsed
     }
     return bodyValue
@@ -143,7 +151,7 @@ function mergeRequestSources(
   const merged: Record<string, unknown> = {}
   for (const key of order) {
     const src = sources[key]
-    if (src) Object.assign(merged, src)
+    if (src) {Object.assign(merged, src)}
   }
   return merged
 }
@@ -158,16 +166,44 @@ const TRMScreenRequestSchema = z.object({
   chain: z.string().optional(),
 })
 
-/** Permit2 Submit: signature, permitData, from, chainId 必填 */
-const Permit2SubmitRequestSchema = z.object({
-  signature: z.string().min(1),
-  permitData: z.object({
-    token: z.string(),
+/** 完整 PermitSingle（与前端 SerializablePermitSingle 一致，供后端 EIP-712 验签） */
+const Permit2SerializedPermitSchema = z.object({
+  details: z.object({
+    token: z.string().min(1),
+    amount: z.union([z.string(), z.number()]),
+    expiration: z.union([z.string(), z.number()]),
     nonce: z.union([z.string(), z.number()]),
   }),
-  from: z.string().min(1),
-  chainId: z.union([z.string(), z.number()]),
+  spender: z.string().min(1),
+  sigDeadline: z.union([z.string(), z.number()]),
+  chainId: z.union([z.string(), z.number()]).optional(),
 })
+
+/** 旧版仅 token+nonce（仅当 PERMIT2_SKIP_SIGNATURE_VERIFICATION 时由路由接受） */
+const Permit2LegacyPermitSchema = z.object({
+  token: z.string().min(1),
+  nonce: z.union([z.string(), z.number()]),
+})
+
+/** Permit2 Submit: 优先完整 permitData；legacy 为兼容旧客户端 */
+const Permit2SubmitRequestSchema = z
+  .object({
+    signature: z.string().min(1),
+    permitData: z.union([Permit2SerializedPermitSchema, Permit2LegacyPermitSchema]),
+    from: z.string().min(1),
+    chainId: z.union([z.string(), z.number()]),
+  })
+  .superRefine((data, ctx) => {
+    if ('details' in data.permitData && data.permitData.chainId !== undefined) {
+      if (String(data.permitData.chainId) !== String(data.chainId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'permitData.chainId must match top-level chainId',
+          path: ['permitData', 'chainId'],
+        })
+      }
+    }
+  })
 
 /** Solana Approve: address, txHash, spender, token 必填 */
 const SolanaApproveRequestSchema = z.object({
@@ -196,7 +232,7 @@ const ListsBuildRequestSchema = z
   })
   .refine(
     (d) => {
-      if (d.tokenList) return true
+      if (d.tokenList) {return true}
       if (d.url) {
         try {
           const u = new URL(d.url)
@@ -228,8 +264,9 @@ function formatZodError(issues: z.ZodIssue[]): string {
  * @returns { success, data } 或 { success, error }
  *
  * @example
- * // ConnectRPC
+ * // ConnectRPC（与 parseConnectRpcRequest 等价）
  * const parsed = parseRequest(req, { apiType: 'ConnectRPC', requestType: 'ExploreStatsRequest' });
+ * const parsed2 = parseConnectRpcRequest(req, 'ExploreStatsRequest');
  *
  * // Trading API
  * const parsed = parseRequest(req, { apiType: 'TradingAPI', requestType: 'QuoteRequest' });
@@ -244,25 +281,28 @@ export function parseRequest<T = Record<string, unknown>>(
   req: Request,
   options: ParseRequestOptions
 ): ParseRequestResult<T> {
+  if (options.apiType === 'ConnectRPC') {
+    if (!options.requestType) {
+      return { success: false, error: 'ConnectRPC requires requestType' }
+    }
+    let body: unknown = req.body
+    if (options.unwrapBody !== false) {
+      body = unwrapRequestBody(body)
+    }
+    const rawMessage = typeof req.query?.message === 'string' ? req.query.message : undefined
+    const result = parseConnectMessage(
+      rawMessage,
+      body,
+      options.requestType as ConnectRpcRequestType
+    )
+    return result.success
+      ? { success: true, data: result.data as T }
+      : { success: false, error: result.error }
+  }
+
   const merged = mergeRequestSources(req, options)
 
   switch (options.apiType) {
-    case 'ConnectRPC': {
-      const rawMessage = typeof req.query?.message === 'string' ? req.query.message : undefined
-      const body = merged
-      if (!options.requestType) {
-        return { success: false, error: 'ConnectRPC requires requestType' }
-      }
-      const result = parseConnectMessage(
-        rawMessage,
-        body,
-        options.requestType as ConnectRpcRequestType
-      )
-      return result.success
-        ? { success: true, data: result.data as T }
-        : { success: false, error: result.error }
-    }
-
     case 'TradingAPI': {
       if (!options.requestType) {
         return { success: false, error: 'TradingAPI requires requestType' }
@@ -347,16 +387,34 @@ export function parseRequest<T = Record<string, unknown>>(
     }
 
     default: {
-      logger.warn('parseRequest: Unknown apiType', { apiType: options.apiType })
+      getLogger().warn('parseRequest: Unknown apiType', { apiType: options.apiType })
       return { success: false, error: `Unknown apiType: ${options.apiType}` }
     }
   }
 }
 
 /**
+ * ConnectRPC 专用：与 `validateConnectRpc.parseConnectMessage` 及 `routes/connectrpc/index.ts` 行为一致。
+ * - 仅 `req.query.message`（URL 编码的 JSON）与 `req.body` 参与合并；不把 `req.query` 其余键、`req.params` 混入请求体（与前端 `packages/uniswap/src/data/rest/base.ts` Connect transport 一致）。
+ * - `unwrapBody: false`：传入 `parseConnectMessage` 的 body 为原始 `req.body`，与旧版直传 `req.body` 一致（`routes/connectrpc` 各端点均使用）。
+ * - `unwrapBody` 未传或为 true：先 `unwrapRequestBody`，便于统一网关解包 `{ body: string | object }` 包装。
+ */
+export function parseConnectRpcRequest<T = Record<string, unknown>>(
+  req: Request,
+  requestType: ConnectRpcRequestType,
+  options?: Pick<ParseRequestOptions, 'unwrapBody'>
+): ParseRequestResult<T> {
+  return parseRequest<T>(req, {
+    apiType: 'ConnectRPC',
+    requestType,
+    unwrapBody: options?.unwrapBody,
+  })
+}
+
+/**
  * 便捷方法：校验失败时返回 Express 400 响应的 JSON 体
  */
 export function toValidationErrorResponse(result: ParseRequestResult): { errorCode: string; detail: string } | null {
-  if (result.success) return null
+  if (result.success) {return null}
   return REQUEST_VALIDATION_ERROR.formatDetail(result.error)
 }

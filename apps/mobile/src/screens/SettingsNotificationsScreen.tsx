@@ -18,6 +18,7 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { NotificationToggleLoggingType } from 'uniswap/src/features/telemetry/types'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { isIOS } from 'utilities/src/platform'
+import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { useAccountsList } from 'wallet/src/features/wallet/hooks'
 
@@ -30,7 +31,7 @@ enum NotificationItemType {
 
 type AccountItem = {
   type: NotificationItemType.Account
-  address: string
+  address: Address
   isViewOnly: boolean
 }
 
@@ -205,7 +206,7 @@ const NotificationSettingsRow = memo(function NotificationSettingsRow({
 NotificationSettingsRow.displayName = 'NotificationSettingsRow'
 
 interface AccountNotificationRowProps {
-  address: string
+  address: Address
   isViewOnly: boolean
 }
 
@@ -238,7 +239,7 @@ function onPermissionChanged(enabled: boolean, type: NotificationToggleLoggingTy
 
 const PENDING_DELAY = 100
 
-function _AddressNotificationsSwitch({ address }: { address: string }): JSX.Element {
+function _AddressNotificationsSwitch({ address }: { address: Address }): JSX.Element {
   const { isEnabled, isPending, toggle } = useAddressNotificationToggle({
     address,
     onToggle: (enabled) => onPermissionChanged(enabled, 'wallet_activity'),

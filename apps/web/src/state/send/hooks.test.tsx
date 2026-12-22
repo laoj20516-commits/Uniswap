@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react-hooks'
+﻿import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { useDerivedSendInfo } from 'state/send/hooks'
 import { SendState } from 'state/send/SendContext'
 import { useAddressFromEns, useENSName } from 'uniswap/src/features/ens/api'
@@ -11,9 +11,21 @@ jest.mock('@web3-react/core', () => ({
     provider: {},
   }),
 }))
-jest.mock('hooks/useAccount', () => ({
-  useAccount: () => '0xYourAccountAddress',
-}))
+jest.mock('hooks/useAccount', () => {
+  const { createMockAppAccountConnected } = jest.requireActual<
+    typeof import('test-utils/appAccountTestDoubles')
+  >('test-utils/appAccountTestDoubles')
+  const { UniverseChainId } = jest.requireActual<typeof import('uniswap/src/features/chains/types')>(
+    'uniswap/src/features/chains/types',
+  )
+  return {
+    useAccount: () =>
+      createMockAppAccountConnected({
+        address: '0x0000000000000000000000000000000000000001',
+        chainId: UniverseChainId.Mainnet,
+      }),
+  }
+})
 jest.mock('state/multichain/useMultichainContext', () => ({
   ...jest.requireActual('state/multichain/useMultichainContext'),
   useMultichainContext: () => ({
@@ -78,7 +90,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns correct recipientData when user input is a valid vanilla address (non-ens or unitag)', () => {
+  it('returns correct recipientData when user input is a valid vanilla address (non-ens or unitag)', async () => {
     const validVanillaAddress = '0x123456789abcdef0000000000000000000000000'
 
     // This is the input state to the hook
@@ -87,7 +99,7 @@ describe('useDerivedSendInfo', () => {
       recipient: validVanillaAddress,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual({
@@ -97,7 +109,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns undefined when input is an invalid address', () => {
+  it('returns undefined when input is an invalid address', async () => {
     const invalidAddress = '0x123456789abcdef'
 
     // This is the input state to the hook
@@ -106,13 +118,13 @@ describe('useDerivedSendInfo', () => {
       recipient: invalidAddress,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual(undefined)
   })
 
-  it('returns correct recipientData when input is an address with a reverse ENS lookup', () => {
+  it('returns correct recipientData when input is an address with a reverse ENS lookup', async () => {
     const validAddressWithENS = '0x123456789abcdef0000000000000000000000000'
     const ensName = 'my-reverse-ens.eth'
 
@@ -125,7 +137,7 @@ describe('useDerivedSendInfo', () => {
       recipient: validAddressWithENS,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual({
@@ -135,7 +147,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns correct recipientData when user inputs an ens name', () => {
+  it('returns correct recipientData when user inputs an ens name', async () => {
     const validAddressWithENS = '0x123456789abcdef0000000000000000000000000'
     const ensName = 'my-forward-ens.eth'
 
@@ -148,7 +160,7 @@ describe('useDerivedSendInfo', () => {
       recipient: ensName,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual({
@@ -158,7 +170,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns correct recipientData when user inputs a unitag name with an address', () => {
+  it('returns correct recipientData when user inputs a unitag name with an address', async () => {
     const validAddressWithUnitag = '0x123456789abcdef0000000000000000000000000'
     const unitagName = 'myunitag'
 
@@ -171,7 +183,7 @@ describe('useDerivedSendInfo', () => {
       recipient: unitagName,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual({
@@ -181,7 +193,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns correct recipientData when user inputs a unitag name with username via fallback', () => {
+  it('returns correct recipientData when user inputs a unitag name with username via fallback', async () => {
     const validAddressWithUnitag = '0x123456789abcdef0000000000000000000000000'
     const unitagName = 'myunitag'
     const fallbackUnitagName = 'myunitagfallackusername'
@@ -198,7 +210,7 @@ describe('useDerivedSendInfo', () => {
       recipient: unitagName,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual({
@@ -208,7 +220,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns correct recipientData when user address has reverse ENS lookup and unitag', () => {
+  it('returns correct recipientData when user address has reverse ENS lookup and unitag', async () => {
     const validAddressWithEnsAndUnitag = '0x123456789abcdef0000000000000000000000000'
     const fallbackUnitagName = 'myunitagfallackusername'
     const ensName = 'my-reverse-ens.eth'
@@ -228,7 +240,7 @@ describe('useDerivedSendInfo', () => {
       recipient: validAddressWithEnsAndUnitag,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual({
@@ -238,7 +250,7 @@ describe('useDerivedSendInfo', () => {
     })
   })
 
-  it('returns validated recipientData when it exists', () => {
+  it('returns validated recipientData when it exists', async () => {
     const validAddress = '0x123456789abcdef0000000000000000000000000'
 
     const validatedRecipientData = {
@@ -253,9 +265,10 @@ describe('useDerivedSendInfo', () => {
       validatedRecipientData,
     }
 
-    const { result } = renderHook(() => useDerivedSendInfo(mockSendState))
+    const { result } = await renderHookAndFlush(() => useDerivedSendInfo(mockSendState))
     const info = result.current
 
     expect(info.recipientData).toEqual(validatedRecipientData)
   })
 })
+

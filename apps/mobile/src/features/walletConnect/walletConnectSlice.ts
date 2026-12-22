@@ -54,11 +54,19 @@ export interface WalletSendCallsRequest extends BaseRequest {
   id: string
   type: EthMethod.WalletSendCalls
   version: string
+  /** From EIP-5792; defaults to true when omitted (see `SendCallsParamsSchema`). */
+  atomicRequired?: boolean
 }
 
 export interface WalletSendCallsEncodedRequest extends WalletSendCallsRequest {
   encodedTransaction: EthTransaction
   encodedRequestId: string
+}
+
+/** Non-atomic batch: user confirms multiple sequential chain txs (no 7702 bundle). */
+export interface WalletSendCallsSequentialRequest extends WalletSendCallsRequest {
+  encodedRequestId: string
+  sequentialEthTransactions: EthTransaction[]
 }
 
 export interface WalletGetCallsStatusRequest extends BaseRequest {
@@ -87,13 +95,36 @@ export type WalletConnectSigningRequest =
   | TransactionRequest
   | UwuLinkErc20Request
   | WalletSendCallsEncodedRequest
+  | WalletSendCallsSequentialRequest
 
 export const isTransactionRequest = (request: WalletConnectSigningRequest): request is TransactionRequest =>
   request.type === EthMethod.EthSendTransaction || request.type === UwULinkMethod.Erc20Send
 
+export function isWalletSendCallsEncodedRequest(
+  request: WalletConnectSigningRequest,
+): request is WalletSendCallsEncodedRequest {
+  return (
+    request.type === EthMethod.WalletSendCalls &&
+    'encodedTransaction' in request &&
+    Boolean((request as WalletSendCallsEncodedRequest).encodedTransaction)
+  )
+}
+
+export function isWalletSendCallsSequentialRequest(
+  request: WalletConnectSigningRequest,
+): request is WalletSendCallsSequentialRequest {
+  return (
+    request.type === EthMethod.WalletSendCalls &&
+    'sequentialEthTransactions' in request &&
+    Array.isArray((request as WalletSendCallsSequentialRequest).sequentialEthTransactions) &&
+    (request as WalletSendCallsSequentialRequest).sequentialEthTransactions.length > 0
+  )
+}
+
 export const isBatchedTransactionRequest = (
   request: WalletConnectSigningRequest,
-): request is WalletSendCallsEncodedRequest => request.type === EthMethod.WalletSendCalls
+): request is WalletSendCallsEncodedRequest | WalletSendCallsSequentialRequest =>
+  isWalletSendCallsEncodedRequest(request) || isWalletSendCallsSequentialRequest(request)
 
 export interface WalletConnectState {
   byAccount: {

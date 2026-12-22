@@ -327,7 +327,7 @@ export class ChartService {
    * Calculate volume-weighted average price (VWAP)
    */
   calculateVWAP(data: ChartDataPoint[]): number {
-    if (data.length === 0) return 0
+    if (data.length === 0) {return 0}
 
     const totalVolume = data.reduce((sum, point) => sum + point.volume, 0)
     const volumePriceSum = data.reduce((sum, point) => sum + (point.close * point.volume), 0)
@@ -339,7 +339,7 @@ export class ChartService {
    * Get price range from data
    */
   getPriceRange(data: ChartDataPoint[]): { high: number; low: number } {
-    if (data.length === 0) return { high: 0, low: 0 }
+    if (data.length === 0) {return { high: 0, low: 0 }}
 
     const prices = data.map(point => point.close)
     return {
@@ -381,10 +381,10 @@ export class ChartService {
    * Get timeframe string based on number of days
    */
   private getTimeframeForDays(days: number): string {
-    if (days <= 1) return '1d'
-    if (days <= 7) return '1d'
-    if (days <= 30) return '1d'
-    if (days <= 90) return '1d'
+    if (days <= 1) {return '1d'}
+    if (days <= 7) {return '1d'}
+    if (days <= 30) {return '1d'}
+    if (days <= 90) {return '1d'}
     return '1d'
   }
 
@@ -492,7 +492,7 @@ export function aggregateDataByTimeframe(
 }
 
 export function calculateRSI(data: ChartDataPoint[], period: number = 14): number[] {
-  if (data.length < period + 1) return []
+  if (data.length < period + 1) {return []}
 
   const rsi: number[] = []
   let gains = 0
@@ -538,10 +538,10 @@ export function calculateRSI(data: ChartDataPoint[], period: number = 14): numbe
 }
 
 export function formatPrice(price: number, decimals: number = 6): string {
-  if (price === 0) return '0'
-  if (price < 0.000001) return '< 0.000001'
-  if (price < 0.01) return price.toFixed(6)
-  if (price < 1) return price.toFixed(4)
-  if (price < 100) return price.toFixed(2)
+  if (price === 0) {return '0'}
+  if (price < 0.000001) {return '< 0.000001'}
+  if (price < 0.01) {return price.toFixed(6)}
+  if (price < 1) {return price.toFixed(4)}
+  if (price < 100) {return price.toFixed(2)}
   return price.toFixed(0)
 }

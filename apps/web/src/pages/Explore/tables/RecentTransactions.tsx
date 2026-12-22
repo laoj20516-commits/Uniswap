@@ -22,6 +22,7 @@ import { useFilteredTransactions } from 'pages/Explore/tables/useFilterTransacti
 import { memo, useCallback, useMemo, useReducer, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Flex, Text, styled, useMedia } from 'ui/src'
+import { exploreMaxContentWidthPx } from 'ui/src/theme'
 import {
   PoolTransaction,
   PoolTransactionSortableField,
@@ -121,17 +122,20 @@ const RecentTransactions = memo(function RecentTransactions() {
               onPress={() => toggleFilterModal()}
               ref={filterAnchorRef}
             >
-              <Filter
-                allFilters={Object.values(TransactionType)}
-                activeFilter={filter}
-                setFilters={setFilters}
-                isOpen={filterModalIsOpen}
-                toggleFilterModal={toggleFilterModal}
-                anchorRef={filterAnchorRef}
-              />
-              <Text variant="body3" color="$neutral2">
-                <Trans i18nKey="common.type.label" />
-              </Text>
+              {[
+                <Filter
+                  key="explore-tx-filter"
+                  allFilters={Object.values(TransactionType)}
+                  activeFilter={filter}
+                  setFilters={setFilters}
+                  isOpen={filterModalIsOpen}
+                  toggleFilterModal={toggleFilterModal}
+                  anchorRef={filterAnchorRef}
+                />,
+                <Text key="explore-tx-type-label" variant="body3" color="$neutral2">
+                  <Trans i18nKey="common.type.label" />
+                </Text>,
+              ]}
             </FilterHeaderRow>
           </HeaderCell>
         ),
@@ -291,7 +295,7 @@ const RecentTransactions = memo(function RecentTransactions() {
       loading={allDataStillLoading}
       error={combinedError}
       loadMore={loadMore}
-      maxWidth={1200}
+      maxWidth={exploreMaxContentWidthPx}
       defaultPinnedColumns={['timestamp', 'swap-type']}
     />
   )

@@ -1,0 +1,99 @@
+# ConnectRPC 官方形状门禁（渐进式）：当前已支持 pools 本地化基线（无官方 Bearer 也可跑门禁）。
+#
+# 门禁进度模板（每次只改一行 `COMPARE_GATE_ALLOWLIST_IDS`）：
+# - P0（当前）: exploreStats.chain1
+# - P1: exploreStats.chain1,protocolStats.chain1
+# - P2: exploreStats.chain1,protocolStats.chain1,tokenRankings.chain1
+# - P3（加入 pools，本地化基线）: exploreStats.chain1,protocolStats.chain1,tokenRankings.chain1,getPair.chain1.usdcWeth,listPools.chain1.usdcWeth.v2v3,getPool.chain1.usdcWeth.v3_03pct,getRewards.zeroWallet.chain1,getPosition.chain1.usdcWeth.vitalik,listPositions.vitalik.chain1.p20,listPositions.vitalik.chain1.p20.page2
+#   说明：未配置官方 Bearer 时，pools 常为 403；门禁按「状态码一致 + 形状一致」判定，可接受 403/403 的本地化基线。
+# 回滚策略：若某阶段不稳定，仅回退这一行到上一个阶段，无需改脚本与 job 逻辑。
+
+name: ConnectRPC shape gate
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/routes/connectrpc/**'
+      - 'backend/src/services/connectrpcService.ts'
+      - 'backend/scripts/compare-connectrpc-official-local-shape.ts'
+      - 'backend/scripts/verify-connectrpc-frontend-parity.ts'
+      - 'packages/uniswap/src/data/rest/**'
+      - '.github/workflows/connectrpc-shape-gate.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: connectrpc-shape-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shape-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CONNECT_RPC_LOCAL_BASE: http://127.0.0.1:4002
+      COMPARE_OFFICIAL_BASE_MODE: local-mirror
+      COMPARE_OFFICIAL_BASE_MIRROR: http://127.0.0.1:4002
+      COMPARE_LOCAL_FORCE_STRICT_OFFICIAL_SHAPE: '1'
+      COMPARE_INCLUDE_ALL: '0'
+      COMPARE_INCLUDE_POOLS: '1'
+      COMPARE_ENDPOINT_ALLOWLIST_IDS: exploreStats.chain1,protocolStats.chain1,tokenRankings.chain1,getPair.chain1.usdcWeth,listPools.chain1.usdcWeth.v2v3,getPool.chain1.usdcWeth.v3_03pct,getRewards.zeroWallet.chain1,getPosition.chain1.usdcWeth.vitalik,listPositions.vitalik.chain1.p20,listPositions.vitalik.chain1.p20.page2
+      # 渐进白名单（只改这一行推进阶段）：
+      # P1 示例：COMPARE_GATE_ALLOWLIST_IDS: exploreStats.chain1,protocolStats.chain1
+      COMPARE_GATE_ALLOWLIST_IDS: exploreStats.chain1
+      COMPARE_GATE_MODE: strict
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
+      - name: Start ConnectRPC stub (background)
+        working-directory: backend
+        run: |
+          yarn dev:connectrpc-stub &
+          echo $! > /tmp/connectrpc-shape-gate.pid
+
+      - name: Wait for ConnectRPC stub /health
+        run: |
+          for i in {1..60}; do
+            if curl -fsS "http://127.0.0.1:4002/health" >/dev/null; then
+              echo "connectrpc-stub is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "connectrpc-stub did not become ready in time"
+          exit 1
+
+      - name: Generate comparison report (non-gating)
+        run: yarn workspace backend verify:connectrpc-shape-compare:report
+
+      - name: Enforce strict shape gate (progressive allowlist)
+        run: yarn workspace backend verify:connectrpc-shape-compare
+
+      - name: Upload comparison report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: connectrpc-shape-compare-report
+          path: backend/connectrpc-shape-compare-report.json
+          if-no-files-found: warn
+
+      - name: Stop ConnectRPC stub
+        if: always()
+        run: |
+          if [ -f /tmp/connectrpc-shape-gate.pid ]; then
+            kill "$(cat /tmp/connectrpc-shape-gate.pid)" 2>/dev/null || true
+          fi

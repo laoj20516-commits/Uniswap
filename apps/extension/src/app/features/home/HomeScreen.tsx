@@ -21,7 +21,7 @@ import { Flex, Loader, Text, TouchableArea, styled } from 'ui/src'
 import { useSelectAddressHasNotifications } from 'uniswap/src/features/notifications/hooks'
 import { setNotificationStatus } from 'uniswap/src/features/notifications/slice'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_MINUTE_MS, ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useTimeout } from 'utilities/src/time/timing'
 import { NFTS_TAB_DATA_DEPENDENCIES } from 'wallet/src/components/nfts/NftsList'
@@ -74,7 +74,7 @@ export const HomeScreen = memo(function _HomeScreen(): JSX.Element {
     // Only set up the interval if the pin request is open
     if (isPinRequestOpen) {
       // Check immediately on mount
-      checkExtensionPinnedStatus().catch((e) => logger.error('Error checking if extension is pinned in Chrome', e))
+      checkExtensionPinnedStatus().catch((e) => getLogger().error('Error checking if extension is pinned in Chrome', e))
 
       intervalId = window.setInterval(checkExtensionPinnedStatus, ONE_SECOND_MS)
     }
@@ -108,7 +108,7 @@ export const HomeScreen = memo(function _HomeScreen(): JSX.Element {
     if (shouldRefetchNfts()) {
       setLastNftFetchTime(Date.now())
       apolloClient.refetchQueries({ include: NFTS_TAB_DATA_DEPENDENCIES }).catch((e) => {
-        logger.error('Error refetching NFTs tab data', e)
+        getLogger().error('Error refetching NFTs tab data', e)
       })
     }
   }, [apolloClient, shouldRefetchNfts])

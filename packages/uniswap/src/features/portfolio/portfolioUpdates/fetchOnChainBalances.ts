@@ -18,7 +18,7 @@ import { STABLECOIN_AMOUNT_OUT } from 'uniswap/src/features/transactions/hooks/u
 import { toTradingApiSupportedChainId } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { currencyIdToAddress, currencyIdToChain, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type OnChainMap = Map<
   CurrencyId,
@@ -44,7 +44,7 @@ export async function fetchOnChainBalances({
 }): Promise<OnChainMap> {
   const onchainBalancesByCurrencyId: OnChainMap = new Map()
 
-  logger.debug('getOnChainBalances.ts', 'getOnChainBalances', '[ITBU] Fetching onchain balances', currencyIds)
+  getLogger().debug('getOnChainBalances.ts', 'getOnChainBalances', '[ITBU] Fetching onchain balances', currencyIds)
 
   await Promise.all(
     Array.from(currencyIds).map(async (currencyId): Promise<void> => {
@@ -52,7 +52,7 @@ export async function fetchOnChainBalances({
       const chainId = currencyIdToChain(currencyId)
 
       if (!currencyAddress || !chainId) {
-        logger.error(new Error('Unable to parse `currencyId`'), {
+        getLogger().error(new Error('Unable to parse `currencyId`'), {
           tags: { file: 'fetchOnChainBalances.ts', function: 'fetchOnChainBalances' },
           extra: { currencyId },
         })
@@ -72,14 +72,14 @@ export async function fetchOnChainBalances({
       })?.token
 
       if (!token) {
-        logger.warn('fetchOnChainBalances.ts', 'fetchOnChainBalances', 'No `token` found', { currencyId })
+        getLogger().warn('fetchOnChainBalances.ts', 'fetchOnChainBalances', 'No `token` found', { currencyId })
         return
       }
 
       const currencyInfo = gqlTokenToCurrencyInfo(token)
 
       if (!currencyInfo) {
-        logger.warn('fetchOnChainBalances.ts', 'fetchOnChainBalances', 'No `currency` found')
+        getLogger().warn('fetchOnChainBalances.ts', 'fetchOnChainBalances', 'No `currency` found')
         return
       }
 
@@ -109,7 +109,7 @@ export async function fetchOnChainBalances({
     }),
   )
 
-  logger.debug(
+  getLogger().debug(
     'getOnChainBalances.ts',
     'getOnChainBalances',
     '[ITBU] Onchain balances fetched',
@@ -152,7 +152,7 @@ async function getDenominatedValue({
   const chainId = toTradingApiSupportedChainId(fromGraphQLChain(token.chain))
 
   if (!chainId) {
-    logger.error(new Error('[ITBU] No `chainId` found'), {
+    getLogger().error(new Error('[ITBU] No `chainId` found'), {
       tags: {
         file: 'fetchOnChainBalances.ts',
         function: 'getDenominatedValue',
@@ -174,7 +174,7 @@ async function getDenominatedValue({
   const stablecoinCurrency = STABLECOIN_AMOUNT_OUT[universeChainId]?.currency
 
   if (!stablecoinCurrency) {
-    logger.error(new Error('[ITBU] No `stablecoinCurrency` found'), {
+    getLogger().error(new Error('[ITBU] No `stablecoinCurrency` found'), {
       tags: {
         file: 'fetchOnChainBalances.ts',
         function: 'getDenominatedValue',
@@ -245,7 +245,7 @@ async function fetchIndicativeQuote(params: IndicativeQuoteRequest): Promise<Ind
     return await fetchTradingApiIndicativeQuoteIgnoring404({ params })
   } catch (error) {
     // We log any other errors, but we don't want to throw and instead just continue with an "N/A" value.
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'fetchOnChainBalances.ts',
         function: 'getIndicativeQuote',

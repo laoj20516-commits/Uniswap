@@ -1,7 +1,8 @@
 import { ProtocolStatsResponse } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { ExploreContext } from 'state/explore'
 import { use24hProtocolVolume, useDailyTVLWithChange } from 'state/explore/protocolStats'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import * as GatingHooks from 'uniswap/src/features/gating/hooks'
 
 jest.mock('uniswap/src/features/gating/hooks', () => ({
@@ -60,8 +61,8 @@ beforeEach(() => {
 })
 
 describe('use24hProtocolVolume', () => {
-  it('calculates total volume and percent change correctly', () => {
-    render(
+  it('calculates total volume and percent change correctly', async () => {
+    await renderAndFlush(
       <ExploreContext.Provider value={mockContextValue}>
         <TestComponent24hProtocolVolume />
       </ExploreContext.Provider>,
@@ -77,8 +78,8 @@ describe('use24hProtocolVolume', () => {
 })
 
 describe('useDailyTVLWithChange', () => {
-  it('calculates total TVL and individual protocol TVL with percent changes correctly', () => {
-    render(
+  it('calculates total TVL and individual protocol TVL with percent changes correctly', async () => {
+    await renderAndFlush(
       <ExploreContext.Provider value={mockContextValue}>
         <TestComponent24HrTVL />
       </ExploreContext.Provider>,

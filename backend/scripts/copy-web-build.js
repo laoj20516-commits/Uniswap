@@ -123,6 +123,51 @@ export function countFiles(dir) {
 }
 
 /**
+ * 与 {@link copyDir} 相同遍历规则，统计「写入目标后的叶子文件」唯一路径数。
+ * 多个源文件名经 safeDestName 映射到同一目标路径时只计 1（与覆盖写入一致）。
+ * 用于与 countFiles(target) 对比；raw 的 countFiles(source) 可能更大（例如 Windows 下 `a` 与 `a.`）。
+ */
+export function countUniqueDestLeavesMirroringCopy(src, dest) {
+  const keys = new Set();
+  function walk(s, d) {
+    let entries;
+    try {
+      entries = fs.readdirSync(s, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const destName = safeDestName(entry.name);
+      const srcPath = path.join(s, entry.name);
+      const destPath = path.join(d, destName);
+      if (entry.isSymbolicLink()) {
+        try {
+          const resolved = path.resolve(path.dirname(srcPath), fs.readlinkSync(srcPath));
+          if (fs.existsSync(resolved)) {
+            const stat = fs.statSync(resolved);
+            if (stat.isDirectory()) {
+              walk(resolved, destPath);
+            } else {
+              keys.add(path.normalize(destPath));
+            }
+          }
+        } catch {
+          /* 与 copyDir 一致：无法解析则跳过 */
+        }
+        continue;
+      }
+      if (entry.isDirectory()) {
+        walk(srcPath, destPath);
+      } else {
+        keys.add(path.normalize(destPath));
+      }
+    }
+  }
+  walk(src, dest);
+  return keys.size;
+}
+
+/**
  * 执行复制：将 apps/web/build 复制到 backend/public/web，并复制 empty-token.webp。
  * @param {string} scriptDir - 脚本所在目录（用于解析路径，通常为 path.dirname(fileURLToPath(import.meta.url))）
  */
@@ -145,12 +190,21 @@ export function run(scriptDir) {
 
     copyDir(sourcePath, targetPath);
 
-    const sourceFiles = countFiles(sourcePath);
+    const rawSourceLeaves = countFiles(sourcePath);
+    const expectedTargetLeaves = countUniqueDestLeavesMirroringCopy(sourcePath, targetPath);
     const targetFiles = countFiles(targetPath);
-    log(`Copy completed: ${sourceFiles} files copied to ${targetPath}`);
+    log(`Copy completed: ${targetFiles} files in ${targetPath}`);
 
-    if (sourceFiles !== targetFiles) {
-      log(`Warning: File count mismatch (source: ${sourceFiles}, target: ${targetFiles})`, 'warn');
+    if (expectedTargetLeaves !== targetFiles) {
+      log(
+        `Warning: File count mismatch (expected from source walk: ${expectedTargetLeaves}, target on disk: ${targetFiles})`,
+        'warn',
+      );
+    } else if (rawSourceLeaves !== expectedTargetLeaves) {
+      log(
+        `Note: build tree has ${rawSourceLeaves} source file entries vs ${expectedTargetLeaves} unique destination paths (e.g. safeDestName / trailing-dot collisions on Windows). Copy matches unique targets.`,
+        'info',
+      );
     }
 
     const emptyTokenSrc = path.join(projectRoot, 'apps', 'web', 'public', 'web', 'token-logos', 'empty-token.webp');

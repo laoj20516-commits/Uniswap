@@ -53,16 +53,7 @@ function getInjectedConnectors(
   connectors: readonly Connector[],
   isEmbeddedWalletEnabled?: boolean,
 ) {
-  let isCoinbaseWalletBrowser = false
   const injectedConnectors = connectors.filter((c) => {
-    // Special-case: Ignore coinbase eip6963-injected connector; coinbase connection is handled via the SDK connector.
-    if (c.id === CONNECTION_PROVIDER_IDS.COINBASE_RDNS) {
-      if (isMobileWeb) {
-        isCoinbaseWalletBrowser = true
-      }
-      return false
-    }
-
     // Special-case: Ignore the Uniswap Extension injection here if it's being displayed separately. This logic is updated with Embedded Wallet support where the Uniswap Extension is displayed with other connectors
     if (c.id === CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS && !isEmbeddedWalletEnabled) {
       return false
@@ -83,10 +74,10 @@ function getInjectedConnectors(
     },
   )
   if (!injectedConnectors.length && Boolean(window.ethereum)) {
-    return { injectedConnectors: [fallbackInjector], isCoinbaseWalletBrowser }
+    return { injectedConnectors: [fallbackInjector] }
   }
 
-  return { injectedConnectors, isCoinbaseWalletBrowser }
+  return { injectedConnectors }
 }
 
 /**
@@ -118,8 +109,10 @@ export function useOrderedConnections(options?: {
 
   return useMemo(() => {
     const connectionConnectors = 'connectors' in connection ? connection.connectors : []
-    const { injectedConnectors: injectedConnectorsBase, isCoinbaseWalletBrowser } =
-      getInjectedConnectors(connectionConnectors, isEmbeddedWalletEnabled)
+    const { injectedConnectors: injectedConnectorsBase } = getInjectedConnectors(
+      connectionConnectors,
+      isEmbeddedWalletEnabled,
+    )
     const injectedConnectors = injectedConnectorsBase.map((c) => ({ ...c, isInjected: true }))
 
     const embeddedWalletConnector = getConnectorWithId(
@@ -153,11 +146,6 @@ export function useOrderedConnections(options?: {
     // Special-case: Only display the injected connector for in-wallet browsers.
     if (isMobileWeb && injectedConnectors.length === 1) {
       return injectedConnectors
-    }
-
-    // Special-case: Only display the Coinbase connector in the Coinbase Wallet.
-    if (isCoinbaseWalletBrowser) {
-      return [coinbaseSdkConnector]
     }
 
     const orderedConnectors: InjectableConnector[] = []
@@ -200,16 +188,16 @@ export enum ExtensionRequestMethods {
   OPEN_SIDEBAR = 'uniswap_openSidebar',
 }
 
-const ExtensionRequestArguments = {
-  [ExtensionRequestMethods.OPEN_SIDEBAR]: ['Tokens', 'Activity'],
-} as const
+type ExtensionRequestArguments = {
+  [ExtensionRequestMethods.OPEN_SIDEBAR]: readonly ['Tokens', 'Activity']
+}
 
 export function useUniswapExtensionConnector() {
   const connector = useConnectorWithId(CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS)
   const extensionRequest = useCallback(
     async <
-      Type extends keyof typeof ExtensionRequestArguments,
-      Key extends (typeof ExtensionRequestArguments)[Type][number],
+      Type extends keyof ExtensionRequestArguments,
+      Key extends ExtensionRequestArguments[Type][number],
     >(
       method: Type,
       arg: Key,

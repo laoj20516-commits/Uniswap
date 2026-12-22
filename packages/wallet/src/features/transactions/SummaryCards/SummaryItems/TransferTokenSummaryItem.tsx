@@ -87,9 +87,10 @@ export function TransferTokenSummaryItem({
   const { unitag } = useUnitagByAddress(otherAddress as Address)
   const personDisplayName = unitag?.username ?? ensName ?? shortenAddress(otherAddress)
 
-  const tokenAmountWithSymbol = isCurrency
-    ? (currencyAmount ?? '') + (getSymbolDisplayText(currencyInfo?.currency?.symbol) ?? '')
-    : transaction.typeInfo.nftSummaryInfo?.name
+  const tokenAmountWithSymbol =
+    (isCurrency
+      ? (currencyAmount ?? '') + (getSymbolDisplayText(currencyInfo?.currency?.symbol) ?? '')
+      : transaction.typeInfo.nftSummaryInfo?.name) ?? ''
 
   let captionText = ''
   if (transactionType === TransactionType.Send) {

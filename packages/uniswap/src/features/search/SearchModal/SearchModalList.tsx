@@ -13,6 +13,7 @@ import {
   TokenContextMenuAction,
   TokenOptionItemContextMenu,
 } from 'uniswap/src/components/lists/items/tokens/TokenOptionItemContextMenu'
+import { tokenOptionToPortfolioBalance } from 'uniswap/src/components/lists/items/tokens/tokenOptionPortfolioBalance'
 import { OnchainItemListOptionType, SearchModalOption } from 'uniswap/src/components/lists/items/types'
 import { ENSAddressOptionItem } from 'uniswap/src/components/lists/items/wallets/ENSAddressOptionItem'
 import { UnitagOptionItem } from 'uniswap/src/components/lists/items/wallets/UnitagOptionItem'
@@ -35,6 +36,7 @@ export interface SearchModalListProps {
   errorText?: string
   onSelect?: () => void
   searchFilters: SearchFilterContext
+  ListComponent?: typeof SelectorBaseList<SearchModalOption>
 }
 
 export const SearchModalList = memo(function _SearchModalList({
@@ -46,8 +48,10 @@ export const SearchModalList = memo(function _SearchModalList({
   errorText,
   onSelect,
   searchFilters,
+  ListComponent = SelectorBaseList,
 }: SearchModalListProps): JSX.Element {
-  const { navigateToTokenDetails, navigateToExternalProfile, navigateToNftCollection } = useUniswapContext()
+  const { navigateToTokenDetails, navigateToPoolDetails, navigateToExternalProfile, navigateToNftCollection } =
+    useUniswapContext()
   const { registerSearchItem } = useAddToSearchHistory()
 
   const { value: isContextMenuOpen, setFalse: closeContextMenu, toggle: toggleContextMenu } = useBooleanState(false)
@@ -75,6 +79,12 @@ export const SearchModalList = memo(function _SearchModalList({
             protocolVersion={item.protocolVersion}
             hookAddress={item.hookAddress}
             feeTier={item.feeTier}
+            token0Symbol={item.token0Symbol}
+            token1Symbol={item.token1Symbol}
+            tvlUSD={item.tvlUSD}
+            volume24hUSD={item.volume24hUSD}
+            liquidityChange24hPercent={item.liquidityChange24hPercent}
+            apr24hPercent={item.apr24hPercent}
             focusedRowControl={{
               rowIndex,
               setFocusedRowIndex,
@@ -83,7 +93,7 @@ export const SearchModalList = memo(function _SearchModalList({
             onPress={() => {
               registerSearchItem(item)
 
-              // TODO: navigate to pool details
+              navigateToPoolDetails({ chainId: item.chainId, poolId: item.poolId })
 
               sendSearchOptionItemClickedAnalytics({
                 item,
@@ -129,9 +139,11 @@ export const SearchModalList = memo(function _SearchModalList({
                       TokenContextMenuAction.Send,
                       TokenContextMenuAction.Receive,
                       TokenContextMenuAction.Share,
+                      TokenContextMenuAction.HideToken,
                     ]}
                     triggerMode={ContextMenuTriggerMode.Primary}
                     currency={item.currencyInfo.currency}
+                    portfolioBalance={tokenOptionToPortfolioBalance(item)}
                     isOpen={previousFocusedRowIndex === focusedRowIndex && isContextMenuOpen}
                     openMenu={noop}
                     closeMenu={noop}
@@ -245,7 +257,7 @@ export const SearchModalList = memo(function _SearchModalList({
   }
 
   return (
-    <SelectorBaseList<SearchModalOption>
+    <ListComponent
       focusedRowControl={{
         focusedRowIndex,
         setFocusedRowIndex,

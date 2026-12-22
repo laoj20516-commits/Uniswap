@@ -1,5 +1,14 @@
 # 服务器启动流程
 
+## 📚 文档索引
+
+| 文档 | 说明 |
+|------|------|
+| [docs/LOCAL_DATA_TIERS.md](docs/LOCAL_DATA_TIERS.md) | 本地数据分档 `LOCAL_DATA_TIER` 与档 B 数据源 |
+| [docs/EXPLORE_STATS_OPERATIONS.md](docs/EXPLORE_STATS_OPERATIONS.md) | Explore Stats 运维：单链 vs `ALL_NETWORKS`、缓存分桶、TTL、性能收窄与 `.env.defaults` 对照 |
+| [docs/EXPLORE_LOCAL_DATA_PARITY.md](docs/EXPLORE_LOCAL_DATA_PARITY.md) | Explore 本地数据与图表预期 |
+| [docs/CONVERSION_PROXY_CONNECTRPC.md](docs/CONVERSION_PROXY_CONNECTRPC.md) | Conversion Proxy ConnectRPC 路由、ProxyRequest、配置与集成测试命令 |
+
 ## 🚀 启动命令
 
 ### 开发环境

@@ -90,7 +90,7 @@ function SendFormScreenContent({ hideContent }: { hideContent: boolean }): JSX.E
           <Modal
             extendOnKeyboardVisible
             fullScreen
-            backgroundColor={colors.surface1.val}
+            backgroundColor={colors.surface1!.val}
             name={ModalName.TokenSelector}
             snapPoints={['65%', '100%']}
             onClose={onHideRecipientSelector}

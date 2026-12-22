@@ -1,5 +1,5 @@
-import { SignatureTransfer } from './signatureTransfer.js'
-import { MaxUnorderedNonce, MaxSignatureTransferAmount, MaxSigDeadline } from './constants.js'
+import { SignatureTransfer } from './signatureTransfer'
+import { MaxUnorderedNonce, MaxSignatureTransferAmount, MaxSigDeadline } from './constants'
 
 describe('SignatureTransfer', () => {
   describe('Max values', () => {

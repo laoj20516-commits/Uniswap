@@ -55,7 +55,7 @@ const CHAIN_ID_TO_GQL_NAME: Record<number, Chain> = {
 const UNIVERSE_CHAIN_CONFIG_ENTRIES: readonly UniverseChainConfigEntry[] = [
   ...SUPPORTED_MAINNET_CHAIN_IDS_ORDER.map((chainId): UniverseChainConfigEntry => {
     const gqlChainName = CHAIN_ID_TO_GQL_NAME[chainId]
-    if (!gqlChainName) throw new Error(`Missing GQL chain name for chainId ${chainId}`)
+    if (!gqlChainName) {throw new Error(`Missing GQL chain name for chainId ${chainId}`)}
     return {
       chainId,
       testnet: false,
@@ -97,6 +97,6 @@ export const GQL_TESTNET_CHAIN_IDS: readonly number[] = UNIVERSE_CHAIN_CONFIG_EN
 ).map((e) => e.chainId)
 
 export function isUniverseChainId(chainId: number | null | undefined): boolean {
-  if (chainId == null) return false
+  if (chainId == null) {return false}
   return (ALL_CHAIN_IDS as readonly number[]).includes(chainId)
 }

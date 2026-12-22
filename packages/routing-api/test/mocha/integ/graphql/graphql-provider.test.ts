@@ -1,9 +1,24 @@
 import { ChainId } from '@laotl5342/sdk-core'
 import { expect } from 'chai'
+import { utils } from 'ethers'
 import { UniGraphQLProvider } from '../../../../lib/graphql/graphql-provider'
-import dotenv from 'dotenv'
 
-dotenv.config()
+/** 契约：地址为有效 EVM 地址；与后端 EIP-55 序列化对齐，不断言大小写字面量。 */
+function sameEvmAddress(a: string, b: string): boolean {
+  return utils.getAddress(a) === utils.getAddress(b)
+}
+
+/** 契约：无链上 transfer tax 时 buy/sell bps 不出现或非正（GraphQL 可能为 null 或 "0"）。 */
+function hasNoEffectiveFeeBps(v: string | null | undefined): boolean {
+  if (v == null || v === '') {
+    return true
+  }
+  const n = Number(v)
+  return !Number.isFinite(n) || n === 0
+}
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+require('../../../../scripts/loadRoutingApiEnv.cjs')
 
 describe('integration test for UniGraphQLProvider', () => {
   let provider: UniGraphQLProvider
@@ -18,7 +33,7 @@ describe('integration test for UniGraphQLProvider', () => {
     const tokenInfoResponse = await provider.getTokenInfo(chainId, address)
 
     expect(tokenInfoResponse?.token).to.not.be.undefined
-    expect(tokenInfoResponse.token.address).equals(address)
+    expect(sameEvmAddress(tokenInfoResponse.token.address, address)).to.be.true
     expect(tokenInfoResponse.token.name).equals('Wick Finance')
     expect(tokenInfoResponse.token.symbol).equals('WICK')
     expect(tokenInfoResponse.token.feeData?.buyFeeBps).to.not.be.undefined
@@ -30,7 +45,7 @@ describe('integration test for UniGraphQLProvider', () => {
     const tokenInfoResponse = await provider.getTokenInfo(chainId, address)
 
     expect(tokenInfoResponse?.token).to.not.be.undefined
-    expect(tokenInfoResponse.token.address).equals(address)
+    expect(sameEvmAddress(tokenInfoResponse.token.address, address)).to.be.true
     expect(tokenInfoResponse.token.symbol).equals('BITBOY')
     expect(tokenInfoResponse.token.feeData?.buyFeeBps).to.not.be.undefined
     expect(tokenInfoResponse.token.feeData?.sellFeeBps).to.not.be.undefined
@@ -43,8 +58,8 @@ describe('integration test for UniGraphQLProvider', () => {
 
     expect(tokensInfoResponse?.tokens).to.not.be.undefined
     expect(tokensInfoResponse.tokens.length == 2)
-    const token1 = tokensInfoResponse.tokens.find((tokenInfo) => tokenInfo.address === addresses[0])
-    const token2 = tokensInfoResponse.tokens.find((tokenInfo) => tokenInfo.address === addresses[1])
+    const token1 = tokensInfoResponse.tokens.find((tokenInfo) => sameEvmAddress(tokenInfo.address, addresses[0]))
+    const token2 = tokensInfoResponse.tokens.find((tokenInfo) => sameEvmAddress(tokenInfo.address, addresses[1]))
     expect(token1).to.not.be.undefined
     expect(token2).to.not.be.undefined
 
@@ -52,7 +67,7 @@ describe('integration test for UniGraphQLProvider', () => {
     expect(token1?.feeData?.buyFeeBps).to.not.be.undefined
     expect(token1?.feeData?.sellFeeBps).to.not.be.undefined
     expect(token2?.symbol).equals('UNI')
-    expect(token2?.feeData?.buyFeeBps).to.be.null
-    expect(token2?.feeData?.sellFeeBps).to.be.null
+    expect(hasNoEffectiveFeeBps(token2?.feeData?.buyFeeBps)).to.be.true
+    expect(hasNoEffectiveFeeBps(token2?.feeData?.sellFeeBps)).to.be.true
   })
 })

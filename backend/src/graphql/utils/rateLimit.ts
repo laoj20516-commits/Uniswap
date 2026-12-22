@@ -5,7 +5,7 @@
  * Implements token bucket algorithm for smooth rate limiting.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 
 export interface RateLimitConfig {
@@ -98,7 +98,7 @@ export function checkRateLimit(
     entry.count++
     rateLimitStore.set(identifier, entry)
 
-    logger.debug(`Rate limit check: ${identifier} (${queryType}) - BURST ALLOWED`, {
+    getLogger().debug(`Rate limit check: ${identifier} (${queryType}) - BURST ALLOWED`, {
       remaining: entry.burstTokens + config.maxRequests - entry.count,
       resetTime: entry.resetTime,
     })
@@ -115,7 +115,7 @@ export function checkRateLimit(
     entry.count++
     rateLimitStore.set(identifier, entry)
 
-    logger.debug(`Rate limit check: ${identifier} (${queryType}) - ALLOWED`, {
+    getLogger().debug(`Rate limit check: ${identifier} (${queryType}) - ALLOWED`, {
       remaining: config.maxRequests - entry.count,
       resetTime: entry.resetTime,
     })
@@ -130,7 +130,7 @@ export function checkRateLimit(
   // Rate limit exceeded
   const retryAfter = Math.ceil((entry.resetTime - now) / 1000)
 
-  logger.warn(`Rate limit exceeded: ${identifier} (${queryType})`, {
+  getLogger().warn(`Rate limit exceeded: ${identifier} (${queryType})`, {
     count: entry.count,
     maxRequests: config.maxRequests,
     resetTime: entry.resetTime,
@@ -171,7 +171,7 @@ export function getRateLimitStats(identifier: string): {
  */
 export function resetRateLimit(identifier: string): void {
   rateLimitStore.delete(identifier)
-  logger.debug(`Rate limit reset: ${identifier}`)
+  getLogger().debug(`Rate limit reset: ${identifier}`)
 }
 
 /**
@@ -180,6 +180,6 @@ export function resetRateLimit(identifier: string): void {
 export function clearRateLimits(): void {
   const size = rateLimitStore.size
   rateLimitStore.clear()
-  logger.info(`Rate limits cleared: removed ${size} entries`)
+  getLogger().info(`Rate limits cleared: removed ${size} entries`)
 }
 

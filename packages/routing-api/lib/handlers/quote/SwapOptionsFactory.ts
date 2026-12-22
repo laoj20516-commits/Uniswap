@@ -15,7 +15,6 @@ export type SwapOptionsUniversalRouterInput = {
   universalRouterVersion: UniversalRouterVersion
   amountRaw: string
   slippageTolerance?: string
-  enableUniversalRouter?: boolean
   portionBips?: number
   portionRecipient?: string
   portionAmount?: string
@@ -52,7 +51,6 @@ export class SwapOptionsFactory {
     universalRouterVersion,
     amountRaw,
     slippageTolerance,
-    enableUniversalRouter,
     portionBips,
     portionRecipient,
     portionAmount,
@@ -65,40 +63,26 @@ export class SwapOptionsFactory {
     permitSigDeadline,
     simulateFromAddress,
   }: SwapOptionsInput): SwapOptions | undefined {
-    if (enableUniversalRouter) {
-      return SwapOptionsFactory.createUniversalRouterOptions({
-        chainId,
-        currencyIn,
-        currencyOut,
-        tradeType,
-        universalRouterVersion,
-        slippageTolerance,
-        portionBips,
-        portionRecipient,
-        portionAmount,
-        amountRaw,
-        deadline,
-        recipient,
-        permitSignature,
-        permitNonce,
-        permitExpiration,
-        permitAmount,
-        permitSigDeadline,
-        simulateFromAddress,
-      })
-    } else {
-      return SwapOptionsFactory.createSwapRouter02Options({
-        slippageTolerance,
-        deadline,
-        recipient,
-        permitSignature,
-        permitNonce,
-        permitExpiration,
-        permitAmount,
-        permitSigDeadline,
-        simulateFromAddress,
-      })
-    }
+    return SwapOptionsFactory.createUniversalRouterOptions({
+      chainId,
+      currencyIn,
+      currencyOut,
+      tradeType,
+      universalRouterVersion,
+      slippageTolerance,
+      portionBips,
+      portionRecipient,
+      portionAmount,
+      amountRaw,
+      deadline,
+      recipient,
+      permitSignature,
+      permitNonce,
+      permitExpiration,
+      permitAmount,
+      permitSigDeadline,
+      simulateFromAddress,
+    })
   }
 
   static createUniversalRouterOptions({

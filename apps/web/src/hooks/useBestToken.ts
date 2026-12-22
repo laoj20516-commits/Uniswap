@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { erc20Abi as ERC20_ABI, getAddress, type Address } from 'viem'
-import { useAccount, useChainId, usePublicClient } from 'wagmi'
+import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wagmiHooks'
 
 import aptosTokens from 'config/aptosTokens.json'
 import solanaTokens from 'config/solanaTokens.json'
 import tronTokens from 'config/tronTokens.json'
 import { getSupportedTokensForChain, type TokenInfo } from 'constants/tokens'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchAggregatorQuote } from 'utils/fetchAggregatorQuote'
 
 /* ------------------------- 返回类型 ------------------------- */
@@ -20,9 +20,9 @@ interface UseBestTokenResult {
 /* ------------------------- Hook 本体 ------------------------ */
 export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenResult {
   /* wagmi */
-  const account = useAccount()
-  const chainId = useChainId()
-  const publicClient = usePublicClient()
+  const account = useWagmiAccount()
+  const chainId = useWagmiChainId()
+  const publicClient = useWagmiPublicClient()
 
   /* local state */
   const [bestToken, setBestToken] = useState<TokenInfo | null>(null)
@@ -36,7 +36,7 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
       onlyVerified: true,
       sortByPriority: true,
     })
-    logger.debug('useBestToken', 'fetchTokens', '[BestToken] list on chain', { cid, tokens })
+    getLogger().debug('useBestToken', 'fetchTokens', '[BestToken] list on chain', { cid, tokens })
 
     if (!tokens.length) {
       setError('当前网络暂不支持任何已验证代币')
@@ -121,7 +121,7 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
         /* best token */
         setBestToken(selectBest(tokens, bals) ?? null)
       } catch (err) {
-        logger.error(err, { tags: { file: 'useBestToken', function: 'run' } })
+        getLogger().error(err, { tags: { file: 'useBestToken', function: 'run' } })
         setError('加载代币或余额失败')
       } finally {
         if (!stop) {

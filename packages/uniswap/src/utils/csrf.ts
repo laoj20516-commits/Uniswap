@@ -3,7 +3,7 @@
  * 提供了获取和设置 CSRF Token 的方法，兼容 CSR 和 SSR 环境
  */
 
-import axios from 'axios';
+import { axiosRuntime } from 'uniswap/src/data/apiClients/resolveAxios'
 
 // 存储手动设置的 CSRF Token (用于 SSR 环境)
 let manualCsrfToken: string | null = null;
@@ -25,7 +25,7 @@ async function fetchCsrfToken(): Promise<string | null> {
 }
 
 async function fetchMainCsrfToken(): Promise<string | null> {
-  const response = await axios.get<{ token: string }>('/api/csrf-token', {
+  const response = await axiosRuntime.get<{ token: string }>('/api/csrf-token', {
     timeout: 5000,
     withCredentials: true,
     headers: {
@@ -46,7 +46,7 @@ async function fetchMainCsrfToken(): Promise<string | null> {
 
 async function fetchProxyCsrfToken(): Promise<string | null> {
   try {
-    const proxyResponse = await axios.get<{ token: string }>('/api/trading/csrf-token', {
+    const proxyResponse = await axiosRuntime.get<{ token: string }>('/api/trading/csrf-token', {
       timeout: 5000,
       withCredentials: true,
       headers: {
@@ -66,7 +66,7 @@ async function fetchProxyCsrfToken(): Promise<string | null> {
 }
 
 async function handleCsrfError(error: unknown): Promise<string | null> {
-  if (axios.isAxiosError(error)) {
+  if (axiosRuntime.isAxiosError(error)) {
     // 处理 CORS 错误
     if (error.response?.status === 0 || error.message?.includes('CORS')) {
       return await fetchProxyCsrfToken();

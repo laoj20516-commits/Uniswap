@@ -1,4 +1,6 @@
 import { memo, useCallback, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { TokenSelectorList } from 'uniswap/src/components/TokenSelector/TokenSelectorList'
 import { useCommonTokensOptionsWithFallback } from 'uniswap/src/components/TokenSelector/hooks/useCommonTokensOptionsWithFallback'
 import { useFavoriteTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useFavoriteTokensOptions'
@@ -12,9 +14,13 @@ import { TokenSelectorOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { GqlResult } from 'uniswap/src/data/types'
 import { useBridgingTokensOptions } from 'uniswap/src/features/bridging/hooks/tokens'
+import { getSwappableTokensErrorText } from 'uniswap/src/features/bridging/utils/swappableTokensError'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { selectHasCustomFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 import { isMobileApp } from 'utilities/src/platform'
+
+type TokenSwapOutputSectionsSnapshot = { data: OnchainItemSection<TokenSelectorOption>[] | undefined }
 
 // eslint-disable-next-line complexity
 function useTokenSectionsForSwapOutput({
@@ -22,6 +28,7 @@ function useTokenSectionsForSwapOutput({
   chainFilter,
   oppositeSelectedToken: input,
 }: TokenSectionsHookProps): GqlResult<OnchainItemSection<TokenSelectorOption>[]> {
+  const hasCustomFavoriteTokens = useSelector(selectHasCustomFavoriteTokens)
   const { defaultChainId, isTestnetModeEnabled } = useEnabledChains()
 
   const {
@@ -77,9 +84,9 @@ function useTokenSectionsForSwapOutput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAllRef = useRef<() => Promise<any>>(async () => ({ data: sections }))
+  const refetchAllRef = useRef<() => Promise<TokenSwapOutputSectionsSnapshot>>(async () => ({ data: undefined }))
 
-  refetchAllRef.current = async (): Promise<any> => {
+  refetchAllRef.current = async (): Promise<TokenSwapOutputSectionsSnapshot> => {
     await Promise.all([
       refetchPortfolioTokenOptions?.(),
       refetchTrendingTokenOptions?.(),
@@ -142,9 +149,7 @@ function useTokenSectionsForSwapOutput({
       ...(bridgingSection ?? []),
       ...(portfolioSection ?? []),
       ...(recentSection ?? []),
-      // TODO(WEB-3061): Favorited wallets/tokens
-      // Extension & interface do not support favoriting but has a default list, so we can't rely on empty array check
-      ...(isMobileApp ? favoriteSection ?? [] : []),
+      ...(isMobileApp || hasCustomFavoriteTokens ? favoriteSection ?? [] : []),
       ...(trendingSection ?? []),
     ]
   }, [
@@ -156,6 +161,7 @@ function useTokenSectionsForSwapOutput({
     recentSection,
     favoriteSection,
     isTestnetModeEnabled,
+    hasCustomFavoriteTokens,
   ])
 
   return useMemo(
@@ -178,6 +184,7 @@ function _TokenSelectorSwapOutputList({
   onSelectCurrency: OnSelectCurrency
   chainFilter: UniverseChainId | null
 }): JSX.Element {
+  const { t } = useTranslation()
   const {
     data: sections,
     loading,
@@ -188,11 +195,14 @@ function _TokenSelectorSwapOutputList({
     chainFilter,
     oppositeSelectedToken: input,
   })
+  const bridgingErrorText = getSwappableTokensErrorText(error, t)
+
   return (
     <TokenSelectorList
       showTokenAddress
       chainFilter={chainFilter}
       hasError={Boolean(error)}
+      errorText={bridgingErrorText}
       loading={loading}
       refetch={refetch}
       sections={sections}

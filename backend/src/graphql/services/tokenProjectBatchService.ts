@@ -25,9 +25,10 @@
  * @see {@link ../schema.ts} GraphQL schema 定义
  * @see {@link ../resolvers/Token_implements_IContract_Resolver.ts} Token.project resolver
  * @see {@link ./tokenProjectService.ts} 单个 TokenProject 数据获取
+ * @see {@link ./localDataService.ts} 列表合并 = 元数据为主；行情走 tokenMarketService
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { AddressValidator } from '../utils/validation.js'
 import { CACHE_TTL, getCached, setCached } from '../utils/graphQLcache.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
@@ -120,7 +121,7 @@ export async function batchQueryTokenProjects(
   } = options
 
   if (tokens.length === 0) {
-    logger.debug('batchQueryTokenProjects: Empty tokens array', context)
+    getLogger().debug('batchQueryTokenProjects: Empty tokens array', context)
     return []
   }
 
@@ -138,7 +139,7 @@ export async function batchQueryTokenProjects(
         const normalized = AddressValidator.normalizeToken(validatedChain, token.address) ||
                           AddressValidator.normalizeNative(validatedChain, token.address)
         if (!normalized) {
-          logger.debug('batchQueryTokenProjects: Invalid address, skipping', {
+          getLogger().debug('batchQueryTokenProjects: Invalid address, skipping', {
             ...context,
             chain: token.chain,
             address: token.address,
@@ -156,7 +157,7 @@ export async function batchQueryTokenProjects(
         address: validatedAddress,
       })
     } catch (error) {
-      logger.debug('batchQueryTokenProjects: Validation error, skipping', {
+      getLogger().debug('batchQueryTokenProjects: Validation error, skipping', {
         ...context,
         chain: token.chain,
         address: token.address,
@@ -167,7 +168,7 @@ export async function batchQueryTokenProjects(
   }
 
   if (validatedTokens.length === 0) {
-    logger.debug('batchQueryTokenProjects: No valid tokens after validation', {
+    getLogger().debug('batchQueryTokenProjects: No valid tokens after validation', {
       ...context,
       inputCount: tokens.length,
     })
@@ -200,7 +201,7 @@ export async function batchQueryTokenProjects(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || uniqueTokens.length > 10) {
-    logger.debug('batchQueryTokenProjects: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokenProjects: Processing queries with batching and concurrency control', {
       ...context,
       totalTokens: uniqueTokens.length,
       batchSize,
@@ -237,7 +238,7 @@ export async function batchQueryTokenProjects(
               ...context,
               ...(token.context || {}),
             }
-            logger.debug('batchQueryTokenProjects: Failed to query token project', {
+            getLogger().debug('batchQueryTokenProjects: Failed to query token project', {
               ...mergedContext,
               chain: token.chain,
               address: token.address,
@@ -324,7 +325,7 @@ async function querySingleTokenProject(
 
   // ✅ 优先级 1: 从父对象中获取 project（如果已解析）
   if (parentProject !== null && parentProject !== undefined) {
-    logger.debug('batchQueryTokenProjects: Found project in parent object', {
+    getLogger().debug('batchQueryTokenProjects: Found project in parent object', {
       ...context,
       chain,
       address,
@@ -346,7 +347,7 @@ async function querySingleTokenProject(
   if (enableCache) {
     const cached = getCached<ResolversParentTypes['TokenProject']>(cacheKey)
     if (cached) {
-      logger.debug('batchQueryTokenProjects: cache HIT', {
+      getLogger().debug('batchQueryTokenProjects: cache HIT', {
         ...context,
         chain,
         address,
@@ -372,7 +373,7 @@ async function querySingleTokenProject(
 
   // ✅ 优先级 2: 从 _localData 中获取 project（从本地数据源）
   if (localData && localData.project) {
-    logger.debug('batchQueryTokenProjects: Using project data from localData', {
+    getLogger().debug('batchQueryTokenProjects: Using project data from localData', {
       ...context,
       chain,
       address,
@@ -419,7 +420,7 @@ async function querySingleTokenProject(
       markets: undefined as ResolversParentTypes['TokenProject']['markets'],
       _localData: {
         id: normalizedProjectId,
-        address: address,
+        address,
         currency: validatedCurrency,
       } as { id: string; address: string; currency: Currency },
     } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } }
@@ -439,7 +440,7 @@ async function querySingleTokenProject(
 
   // ✅ 优先级 3: 从服务层获取 project 数据
   // ✅ 复用 tokenProjectsService.queryTokenProjects 的逻辑，保持一致性
-  logger.debug('batchQueryTokenProjects: Fetching project data from service', {
+  getLogger().debug('batchQueryTokenProjects: Fetching project data from service', {
     ...context,
     chain,
     address,
@@ -470,7 +471,7 @@ async function querySingleTokenProject(
         const { getLocalToken } = await import('./localDataService.js')
         const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
 
-        logger.debug('batchQueryTokenProjects: No project data found', {
+        getLogger().debug('batchQueryTokenProjects: No project data found', {
           ...context,
           chain,
           address,
@@ -494,7 +495,7 @@ async function querySingleTokenProject(
       ...projectData,
       _localData: {
         id: baseProjectId,
-        address: address,
+        address,
         currency: validatedCurrency,
       } as { id: string; address: string; currency: Currency },
     } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } }
@@ -511,7 +512,7 @@ async function querySingleTokenProject(
       fromCache: false,
     }
   } catch (error) {
-    logger.error('batchQueryTokenProjects: Error fetching project data', {
+    getLogger().error('batchQueryTokenProjects: Error fetching project data', {
       ...context,
       chain,
       address,

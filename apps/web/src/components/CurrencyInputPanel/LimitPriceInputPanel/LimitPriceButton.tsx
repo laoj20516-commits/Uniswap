@@ -1,10 +1,10 @@
 import { Percent } from '@uniswap/sdk-core'
-import Row from 'components/deprecated/Row'
 import styled, { css } from 'lib/styled-components'
 import { X } from 'react-feather'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { ClickableStyle } from 'theme/components/styles'
+import { Flex } from 'ui/src'
 import { useFormatter } from 'utils/formatNumbers'
 
 interface LimitPriceButtonProps {
@@ -117,7 +117,7 @@ export function LimitCustomMarketPriceButton({
   const onSetAdjustmentPercentage = () => !disabled && onSelect(0)
   const { formatPercent } = useFormatter()
   return (
-    <Row width="unset" gap="1px">
+    <Flex row alignItems="center" gap={1}>
       <Container
         $selected={selected}
         $disabled={disabled}
@@ -140,6 +140,6 @@ export function LimitCustomMarketPriceButton({
           <X size={16} />
         </HighlightedContainerXButton>
       )}
-    </Row>
+    </Flex>
   )
 }

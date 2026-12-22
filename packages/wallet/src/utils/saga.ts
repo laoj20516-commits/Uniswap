@@ -10,7 +10,7 @@ import { call, delay, put, race, take } from 'typed-redux-saga'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { errorToString } from 'utilities/src/errors'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const DEFAULT_TIMEOUT = 90 * 1000 // 1.5 minutes
 
@@ -82,7 +82,7 @@ export function createMonitoredSaga<SagaParams, SagaYieldType, SagaResultType>(
     while (true) {
       try {
         const trigger = yield* take<{ type: typeof triggerAction.type; payload: SagaParams }>(triggerAction.type)
-        logger.debug('saga', 'monitoredSaga', `${name} triggered`)
+        getLogger().debug('saga', 'monitoredSaga', `${name} triggered`)
         yield* put(statusAction(SagaStatus.Started))
         const { result, cancel, timeout } = yield* race({
           // Note: Use fork here instead if parallelism is required for the saga
@@ -92,27 +92,27 @@ export function createMonitoredSaga<SagaParams, SagaYieldType, SagaResultType>(
         })
 
         if (cancel) {
-          logger.debug('saga', 'monitoredSaga', `${name} canceled`)
+          getLogger().debug('saga', 'monitoredSaga', `${name} canceled`)
           yield* put(errorAction('Action was cancelled.'))
           continue
         }
 
         if (timeout) {
-          logger.warn('saga', 'monitoredSaga', `${name} timed out`)
+          getLogger().warn('saga', 'monitoredSaga', `${name} timed out`)
           throw new Error('Action timed out.')
         }
 
         if (result === false) {
-          logger.warn('saga', 'monitoredSaga', `${name} returned failure result`)
+          getLogger().warn('saga', 'monitoredSaga', `${name} returned failure result`)
           throw new Error('Action returned failure result.')
         }
 
         yield* put(statusAction(SagaStatus.Success))
-        logger.debug('saga', 'monitoredSaga', `${name} finished`)
+        getLogger().debug('saga', 'monitoredSaga', `${name} finished`)
       } catch (error) {
         const errorMessage = errorToString(error)
         if (!options?.doNotLogErrors?.includes(errorMessage)) {
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'utils/saga', function: 'createMonitoredSaga' },
             extra: { sagaName: name },
           })

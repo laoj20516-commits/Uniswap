@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "A név nem található",
   "tdp.noInfoAvailable": "Nem áll rendelkezésre token információ",
   "tdp.noTestnetSupportDescription": "Egyes teszthálózatok nem támogatják a tokenek cseréjét, küldését vagy vásárlását.",
-  "tdp.stats.unsupportedChainDescription": "A {{chain}} tokenstatisztikái és diagramjai a {{infoLink}}oldalon érhetők el",
+  "tdp.stats.unsupportedChainDescription": "A {{chain}} tokenstatisztikái és diagramjai a <infoLink>info.uniswap.org</infoLink>oldalon érhetők el",
   "tdp.symbolNotFound": "A szimbólum nem található",
   "testnet.modal.swapDeepLink.description.toProdMode": "Ehhez a művelethez le kell tiltani a teszthálózati módot. A Testnet mód a beállításokon belül bármikor újra engedélyezhető.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Ehhez a művelethez engedélyezni kell a teszthálózati módot. A teszthálókon található tokenek nem rendelkeznek valós értékkel. A Testnet mód bármikor letiltható a beállításokon belül.",

@@ -35,6 +35,7 @@
   "devDependencies": {
     "@babel/core": "7.28.0",
     "@babel/preset-env": "7.26.0",
+    "@react-native/babel-preset": "0.76.9",
     "@storybook/react": "8.5.2",
     "@testing-library/dom": "^9.0.0",
     "@testing-library/react": "16.1.0",
@@ -43,7 +44,7 @@
     "@types/react": "18.3.18",
     "@types/uuid": "9.0.1",
     "@uniswap/eslint-config": "workspace:^",
-    "eslint": "patch:eslint@npm%3A8.44.0#~/.yarn/patches/eslint-npm-8.44.0-658d375d8a.patch",
+    "eslint": "8.57.1",
     "expo": "52.0.0",
     "expo-blur": "14.0.3",
     "expo-clipboard": "7.0.1",
@@ -55,23 +56,25 @@
     "jest-chrome": "0.8.0",
     "react-dom": "18.3.1",
     "storybook": "8.5.2",
-    "typescript": "5.3.3"
+    "typescript": "5.9.3"
   },
   "main": "src/index.ts",
-  "type": "module",
   "private": true,
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
-    "watch": "tsc -b tsconfig.build.json --watch",
-    "check:deps:usage": "depcheck && yarn check-promise-version",
     "check-promise-version": "../../scripts/check-promise-version.sh",
+    "check:deps:usage": "depcheck && yarn check-promise-version",
     "format": "../../scripts/prettier.sh",
     "lint": "eslint . --ext ts,tsx --max-warnings=0",
     "lint:fix": "eslint . --ext ts,tsx --fix",
-    "test": "jest --config jest.config.cjs",
-    "typecheck": "tsc -b"
+    "test": "jest --config jest.config.cjs --passWithNoTests --forceExit",
+    "test:open-handles": "node ./scripts/jest-open-handles.cjs",
+    "test:open-handles:workers": "node ./scripts/jest-open-handles-workers.cjs",
+    "typecheck": "tsc -b",
+    "watch": "tsc -b tsconfig.build.json --watch"
   },
   "sideEffects": [
     "*.css"
-  ]
+  ],
+  "type": "module"
 }

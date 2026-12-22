@@ -6,7 +6,7 @@ import https from 'https'
 import http from 'http'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import { HttpProxyAgent } from 'http-proxy-agent'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { parseSafe } from '../types/scalars.js'
 import { createDnsUtils, isDnsResolutionError } from '../utils/dnsUtils.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
@@ -60,7 +60,7 @@ function createProxyAgent(url: string): http.Agent | https.Agent | undefined {
       return new HttpProxyAgent(proxyUrl) as http.Agent
     }
   } catch (error) {
-    logger.warn('imageProxy', 'createProxyAgent', 'Failed to create proxy agent', {
+    getLogger().warn('imageProxy', 'createProxyAgent', 'Failed to create proxy agent', {
       proxyUrl,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -80,7 +80,7 @@ const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
 /** Landing 页 i.seadn.io URL -> 本地文件名（由 download:landing-seadn 生成），懒加载 */
 let landingSeadnUrlToFile: Record<string, string> | null = null
 function getLandingSeadnUrlMap(): Record<string, string> {
-  if (landingSeadnUrlToFile !== null) return landingSeadnUrlToFile
+  if (landingSeadnUrlToFile !== null) {return landingSeadnUrlToFile}
   try {
     if (fs.existsSync(LANDING_SEADN_URL_TO_FILE_JSON)) {
       const raw = fs.readFileSync(LANDING_SEADN_URL_TO_FILE_JSON, 'utf-8')
@@ -275,7 +275,7 @@ router.get('/token-logo', async (req: Request, res: Response) => {
     const proxyUrl = `${baseUrl}/api/image-proxy?url=${encodeURIComponent(logoUrl)}`
     return res.redirect(302, proxyUrl)
   } catch (err) {
-    logger.warn('imageProxy', 'token-logo', 'Token logo lookup failed', {
+    getLogger().warn('imageProxy', 'token-logo', 'Token logo lookup failed', {
       error: err instanceof Error ? err.message : String(err),
     })
     return res.status(500).json({ error: 'Token logo resolution failed' })
@@ -313,9 +313,9 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'public, max-age=300')
       res.setHeader('Access-Control-Allow-Origin', '*')
       res.setHeader('X-Placeholder', 'true')
-      if (placeholderChainId) res.setHeader('X-Placeholder-ChainId', placeholderChainId)
-      if (placeholderChain) res.setHeader('X-Placeholder-Chain', placeholderChain)
-      if (placeholderAddress) res.setHeader('X-Placeholder-Address', placeholderAddress)
+      if (placeholderChainId) {res.setHeader('X-Placeholder-ChainId', placeholderChainId)}
+      if (placeholderChain) {res.setHeader('X-Placeholder-Chain', placeholderChain)}
+      if (placeholderAddress) {res.setHeader('X-Placeholder-Address', placeholderAddress)}
       res.setHeader('Content-Length', placeholderImage.length.toString())
       return res.status(200).end(placeholderImage)
     }
@@ -330,7 +330,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     }
 
     if (!imageUrl) {
-      logger.warn('imageProxy', 'imageProxy', 'Missing url parameter', { query: req.query })
+      getLogger().warn('imageProxy', 'imageProxy', 'Missing url parameter', { query: req.query })
       return res.status(400).json({ error: 'Missing url parameter' })
     }
 
@@ -341,7 +341,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
         console.log('[image-proxy] Decoded URL', { original: imageUrl, decoded: decodedUrl })
       }
     } catch (error) {
-      logger.warn('imageProxy', 'imageProxy', 'Invalid URL encoding', {
+      getLogger().warn('imageProxy', 'imageProxy', 'Invalid URL encoding', {
         url: imageUrl,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -358,7 +358,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
           console.log('[image-proxy] Converted IPFS URL to HTTP URL', { original: imageUrl, converted: decodedUrl })
         }
       } else {
-        logger.warn('imageProxy', 'imageProxy', 'Failed to convert IPFS URL', { decodedUrl })
+        getLogger().warn('imageProxy', 'imageProxy', 'Failed to convert IPFS URL', { decodedUrl })
         return res.status(400).json({ error: 'Invalid IPFS URL format' })
       }
     }
@@ -721,7 +721,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
               const localToken = getLocalTokenForLookup(chainFromId, addressToTry)
               if (localToken) {
                 // 优先使用 project.logoURI，然后是 token.logoURI
-                let logoUri = localToken.project?.logoURI || localToken.logoURI
+                const logoUri = localToken.project?.logoURI || localToken.logoURI
 
                 if (logoUri) {
                   // 如果是本地路径，直接返回
@@ -782,7 +782,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
 
     // 验证 URL 是否为有效的 HTTP/HTTPS URL
     if (!decodedUrl || (!decodedUrl.startsWith('http://') && !decodedUrl.startsWith('https://'))) {
-      logger.warn('imageProxy', 'imageProxy', 'Invalid URL scheme', { decodedUrl })
+      getLogger().warn('imageProxy', 'imageProxy', 'Invalid URL scheme', { decodedUrl })
       return res.status(400).json({ error: 'Invalid URL scheme. Only http://, https://, and ipfs:// are allowed' })
     }
 
@@ -961,12 +961,12 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       const dnsErrorMessage = dnsError instanceof Error ? dnsError.message : String(dnsError)
 
       if (isOpenSea) {
-        logger.warn('imageProxy', 'imageProxy', 'DNS pre-resolution failed for OpenSea CDN, returning placeholder', {
+        getLogger().warn('imageProxy', 'imageProxy', 'DNS pre-resolution failed for OpenSea CDN, returning placeholder', {
           hostname: urlObj!.hostname,
           error: dnsErrorMessage,
         })
       } else {
-        logger.debug('imageProxy', 'imageProxy', 'DNS pre-resolution failed, returning placeholder', {
+        getLogger().debug('imageProxy', 'imageProxy', 'DNS pre-resolution failed, returning placeholder', {
           hostname: urlObj!.hostname,
           error: dnsErrorMessage,
         })
@@ -1042,7 +1042,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
 
     // 确保响应数据存在
     if (!response.data || response.data.length === 0) {
-      logger.warn('imageProxy', 'imageProxy', 'Empty response data', {
+      getLogger().warn('imageProxy', 'imageProxy', 'Empty response data', {
         url: decodedUrl,
         status: response.status,
         headers: response.headers,
@@ -1100,7 +1100,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
           // 检查文件是否已存在
           if (!fs.existsSync(localFilePath)) {
             fs.writeFileSync(localFilePath, imageBuffer)
-            logger.info('imageProxy: Auto-saved external image to local', {
+            getLogger().info('imageProxy: Auto-saved external image to local', {
               url: decodedUrl,
               localPath: localFilePath,
               chainId: chainIdToSave,
@@ -1111,7 +1111,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
           }
         } catch (saveError) {
           // 保存失败不影响响应，只记录日志
-          logger.debug('imageProxy: Failed to auto-save image to local (non-critical)', {
+          getLogger().debug('imageProxy: Failed to auto-save image to local (non-critical)', {
             error: saveError instanceof Error ? saveError.message : String(saveError),
             chainId: chainIdToSave,
             address: addressToSave,
@@ -1133,7 +1133,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     res.setHeader('Content-Length', imageBuffer.length.toString())
     res.setHeader('X-Cache', 'MISS')
     res.end(imageBuffer)
-    return
+    return undefined
   } catch (error: any) {
     // 处理 304 Not Modified 或 403 Forbidden 响应
     // 如果源服务器返回 304，axios 会抛出错误（因为 validateStatus 不接受 304）
@@ -1172,7 +1172,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
         })
 
         if (!retryResponse.data || retryResponse.data.length === 0) {
-          logger.warn('imageProxy', 'imageProxy', 'Empty response data after retry', {
+          getLogger().warn('imageProxy', 'imageProxy', 'Empty response data after retry', {
             url: decodedUrl,
             status: retryResponse.status,
           })
@@ -1191,10 +1191,10 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
         res.setHeader('X-Content-Type-Options', 'nosniff')
         res.setHeader('Content-Length', imageBuffer.length.toString())
         res.end(imageBuffer)
-        return
+        return undefined
       } catch (retryError: any) {
         // 重试也失败了，继续到下面的错误处理
-        logger.warn('imageProxy', 'imageProxy', `Retry after ${error.response?.status} also failed`, {
+        getLogger().warn('imageProxy', 'imageProxy', `Retry after ${error.response?.status} also failed`, {
           url: decodedUrl,
           error: retryError instanceof Error ? retryError.message : String(retryError),
           retryStatus: retryError.response?.status,
@@ -1210,7 +1210,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       responseData: error.response?.data ? String(error.response.data).substring(0, 200) : undefined,
     }
 
-    logger.warn('imageProxy', 'imageProxy', 'Failed to proxy image', errorDetails)
+    getLogger().warn('imageProxy', 'imageProxy', 'Failed to proxy image', errorDetails)
 
     if (process.env.NODE_ENV === 'development') {
       console.error('[image-proxy] Error details:', errorDetails)
@@ -1326,7 +1326,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
         res.setHeader('Cache-Control', 'public, max-age=300')
         res.setHeader('Access-Control-Allow-Origin', '*')
         res.setHeader('X-Image-Proxy-Error', '403-Forbidden')
-        if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+        if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
         res.setHeader('Content-Length', fallbackPng.length.toString())
         return res.status(200).end(fallbackPng)
       }
@@ -1340,7 +1340,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'public, max-age=300')
       res.setHeader('Access-Control-Allow-Origin', '*')
       res.setHeader('X-Image-Proxy-Error', `HTTP-${error.response.status}`)
-      if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+      if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
       res.setHeader('Content-Length', fallbackPng.length.toString())
       return res.status(200).end(fallbackPng)
     }
@@ -1357,13 +1357,13 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
 
     // DNS 错误和超时错误使用 debug 级别，因为这些是预期的错误（某些域名可能无法访问）
     if (isDNSError || isTimeoutError) {
-      logger.debug('imageProxy', 'imageProxy', `${errorType}: ${error instanceof Error ? error.message : String(error)}`, {
+      getLogger().debug('imageProxy', 'imageProxy', `${errorType}: ${error instanceof Error ? error.message : String(error)}`, {
         url: decodedUrl || imageUrl,
         isTimeout: isTimeoutError,
         isDNSError,
       })
     } else {
-      logger.warn('imageProxy', 'imageProxy', `${errorType}: ${error instanceof Error ? error.message : String(error)}`, {
+      getLogger().warn('imageProxy', 'imageProxy', `${errorType}: ${error instanceof Error ? error.message : String(error)}`, {
         url: decodedUrl || imageUrl,
       })
     }
@@ -1459,7 +1459,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('Access-Control-Allow-Origin', '*')
       res.setHeader('X-Cache', 'DEFAULT-LOGO-NETWORK-ERROR')
       res.setHeader('X-Image-Proxy-Error', errorType)
-      if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+      if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
       res.setHeader('Content-Length', defaultLogoBuffer.length.toString())
       return res.status(200).end(defaultLogoBuffer)
     }
@@ -1470,7 +1470,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=300')
     res.setHeader('Access-Control-Allow-Origin', '*')
     res.setHeader('X-Image-Proxy-Error', errorType)
-    if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+    if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
     res.setHeader('Content-Length', fallbackPng.length.toString())
     return res.status(200).end(fallbackPng)
   }

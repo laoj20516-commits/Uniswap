@@ -10,6 +10,7 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { usePortfolioValueModifiers } from 'uniswap/src/features/dataApi/balances'
 import { usePrevious } from 'utilities/src/react/hooks'
+import { usePreviousWithLayoutEffect } from 'utilities/src/react/usePreviousWithLayoutEffect'
 
 function useHasAccountUpdate() {
   // Used to detect account updates without relying on subscription data.
@@ -19,21 +20,27 @@ function useHasAccountUpdate() {
     !!prevPendingActivityCount && pendingActivityCount < prevPendingActivityCount
 
   const account = useAccount()
-  const prevAccount = usePrevious(account.address)
+  const prevAccount = usePreviousWithLayoutEffect(account.address)
+  const prevChainId = usePreviousWithLayoutEffect(account.chainId)
 
   const { isTestnetModeEnabled } = useEnabledChains()
-  const prevIsTestnetModeEnabled = usePrevious(isTestnetModeEnabled)
+  const prevIsTestnetModeEnabled = usePreviousWithLayoutEffect(isTestnetModeEnabled)
 
   return useMemo(() => {
     const hasPolledTxUpdate = hasLocalStateUpdate
     const accountChanged = Boolean(prevAccount !== account.address && account.address)
+    const chainIdChanged = Boolean(
+      account.address && prevChainId !== undefined && prevChainId !== account.chainId,
+    )
     const hasTestnetModeChanged = prevIsTestnetModeEnabled !== isTestnetModeEnabled
 
-    return hasPolledTxUpdate || accountChanged || hasTestnetModeChanged
+    return hasPolledTxUpdate || accountChanged || chainIdChanged || hasTestnetModeChanged
   }, [
     account.address,
+    account.chainId,
     hasLocalStateUpdate,
     prevAccount,
+    prevChainId,
     prevIsTestnetModeEnabled,
     isTestnetModeEnabled,
   ])
@@ -45,7 +52,7 @@ function TokenBalancesProviderInternal({ children }: PropsWithChildren) {
   const hasAccountUpdate = useHasAccountUpdate()
 
   const valueModifiers = usePortfolioValueModifiers(account.address)
-  const prevValueModifiers = usePrevious(valueModifiers)
+  const prevValueModifiers = usePreviousWithLayoutEffect(valueModifiers)
 
   const { gqlChains } = useEnabledChains()
   const pendingTransactions = usePendingTransactions()

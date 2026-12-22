@@ -12,8 +12,13 @@ import {
 import { clearAllTransactions, finalizeTransaction } from 'state/transactions/reducer'
 import { TransactionInfo, WebTransactionType } from 'state/transactions/types'
 import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  createMockAppAccountChainOnly,
+  createMockAppAccountConnected,
+} from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
-import { act, renderHook } from 'test-utils/render'
+import { act, type TestRenderHookOptions } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -48,15 +53,34 @@ const mockRevocationTransactionInfo: TransactionInfo = {
   amount: '0',
 }
 
-jest.mock('hooks/useAccount')
+jest.mock('hooks/useAccount', () => ({
+  useAccount: jest.fn(),
+}))
+
+/**
+ * `flushProviderAsyncState` 使用真实 `setTimeout`；本文件 `beforeEach` 启用了 fake timers，
+ * 若不暂时切回 real timers，`renderHookAndFlush` 会永远等不到 timer 回调 → 15s 超时。
+ */
+async function renderHookAndFlushWithRealTimers<Result, Props>(
+  hook: (initialProps: Props) => Result,
+  options?: TestRenderHookOptions<Props>,
+) {
+  jest.useRealTimers()
+  try {
+    return await renderHookAndFlush(hook, options)
+  } finally {
+    jest.useFakeTimers()
+  }
+}
 
 describe('Transactions hooks', () => {
   beforeEach(() => {
-    mocked(useAccount).mockReturnValue({
-      chainId: UniverseChainId.Mainnet,
-      address: '0x123',
-      status: 'connected',
-    } as unknown as ReturnType<typeof useAccount>)
+    mocked(useAccount).mockReturnValue(
+      createMockAppAccountConnected({
+        address: '0x123',
+        chainId: UniverseChainId.Mainnet,
+      }),
+    )
 
     jest.useFakeTimers()
     store.dispatch(
@@ -64,15 +88,15 @@ describe('Transactions hooks', () => {
     )
   })
 
-  function addPendingTransaction(txInfo: TransactionInfo) {
-    const { result } = renderHook(() => useTransactionAdder())
+  async function addPendingTransaction(txInfo: TransactionInfo) {
+    const { result } = await renderHookAndFlushWithRealTimers(() => useTransactionAdder())
     act(() => {
       result.current(pendingTransactionResponse, txInfo)
     })
   }
 
-  function addConfirmedTransaction(txInfo: TransactionInfo) {
-    addPendingTransaction(txInfo)
+  async function addConfirmedTransaction(txInfo: TransactionInfo) {
+    await addPendingTransaction(txInfo)
 
     act(() => {
       store.dispatch(
@@ -86,8 +110,8 @@ describe('Transactions hooks', () => {
     })
   }
 
-  it('useTransactionAdder adds a transaction', () => {
-    addPendingTransaction(mockApprovalTransactionInfo)
+  it('useTransactionAdder adds a transaction', async () => {
+    await addPendingTransaction(mockApprovalTransactionInfo)
     expect(
       store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
         pendingTransactionResponse.hash
@@ -103,10 +127,10 @@ describe('Transactions hooks', () => {
     })
   })
 
-  it('useTransactionRemover removes a transaction', () => {
-    addPendingTransaction(mockApprovalTransactionInfo)
+  it('useTransactionRemover removes a transaction', async () => {
+    await addPendingTransaction(mockApprovalTransactionInfo)
 
-    const { result: remover } = renderHook(() => useTransactionRemover())
+    const { result: remover } = await renderHookAndFlushWithRealTimers(() => useTransactionRemover())
     act(() => {
       remover.current(pendingTransactionResponse.hash)
     })
@@ -118,54 +142,52 @@ describe('Transactions hooks', () => {
   })
 
   describe('useHasPendingApproval', () => {
-    it('returns true when there is a pending transaction', () => {
-      addPendingTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns true when there is a pending transaction', async () => {
+      await addPendingTransaction(mockApprovalTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(true)
     })
 
-    it('returns false when there is a pending transaction but it is not an approval', () => {
-      addPendingTransaction({
+    it('returns false when there is a pending transaction but it is not an approval', async () => {
+      await addPendingTransaction({
         type: UniswapTransactionType.WebOnly,
         webType: WebTransactionType.SUBMIT_PROPOSAL,
       })
-      const { result } = renderHook(() =>
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there is a pending approval but it is not for the current chain', () => {
-      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<
-        typeof useAccount
-      >)
-      addPendingTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns false when there is a pending approval but it is not for the current chain', async () => {
+      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Base))
+      await addPendingTransaction(mockApprovalTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there is a confirmed approval transaction', () => {
-      addConfirmedTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns false when there is a confirmed approval transaction', async () => {
+      await addConfirmedTransaction(mockApprovalTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there are no pending transactions', () => {
-      const { result } = renderHook(() =>
+    it('returns false when there are no pending transactions', async () => {
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there is a pending revocation', () => {
-      addPendingTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns false when there is a pending revocation', async () => {
+      await addPendingTransaction(mockRevocationTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
@@ -173,54 +195,52 @@ describe('Transactions hooks', () => {
   })
 
   describe('useHasPendingRevocation', () => {
-    it('returns true when there is a pending revocation', () => {
-      addPendingTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns true when there is a pending revocation', async () => {
+      await addPendingTransaction(mockRevocationTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(true)
     })
 
-    it('returns false when there is a pending transaction but it is not a revocation', () => {
-      addPendingTransaction({
+    it('returns false when there is a pending transaction but it is not a revocation', async () => {
+      await addPendingTransaction({
         type: UniswapTransactionType.WebOnly,
         webType: WebTransactionType.SUBMIT_PROPOSAL,
       })
-      const { result } = renderHook(() =>
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there is a pending revocation but it is not for the current chain', () => {
-      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<
-        typeof useAccount
-      >)
-      addPendingTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns false when there is a pending revocation but it is not for the current chain', async () => {
+      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Base))
+      await addPendingTransaction(mockRevocationTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there is a confirmed approval transaction', () => {
-      addConfirmedTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns false when there is a confirmed approval transaction', async () => {
+      await addConfirmedTransaction(mockRevocationTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there are no pending transactions', () => {
-      const { result } = renderHook(() =>
+    it('returns false when there are no pending transactions', async () => {
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
     })
 
-    it('returns false when there is a pending approval', () => {
-      addPendingTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() =>
+    it('returns false when there is a pending approval', async () => {
+      await addPendingTransaction(mockApprovalTransactionInfo)
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
       expect(result.current).toBe(false)
@@ -228,9 +248,9 @@ describe('Transactions hooks', () => {
   })
 
   describe('useTransactionCanceller', () => {
-    it('Replaces the original tx with a cancel tx with a different hash', () => {
-      addPendingTransaction(mockApprovalTransactionInfo)
-      const { result: canceller } = renderHook(() => useTransactionCanceller())
+    it('Replaces the original tx with a cancel tx with a different hash', async () => {
+      await addPendingTransaction(mockApprovalTransactionInfo)
+      const { result: canceller } = await renderHookAndFlushWithRealTimers(() => useTransactionCanceller())
 
       const originalTransactionDetails =
         store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[

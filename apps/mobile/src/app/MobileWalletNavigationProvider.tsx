@@ -17,13 +17,14 @@ import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { ShareableEntity } from 'uniswap/src/types/sharing'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { closeKeyboardBeforeCallback } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
 import {
   NavigateToExternalProfileArgs,
   NavigateToFiatOnRampArgs,
   NavigateToNftCollectionArgs,
   NavigateToNftItemArgs,
+  NavigateToPoolDetailsArgs,
   NavigateToSendFlowArgs,
   NavigateToSwapFlowArgs,
   ShareNftArgs,
@@ -49,6 +50,7 @@ export function MobileWalletNavigationProvider({ children }: PropsWithChildren):
   const navigateToTokenDetails = useNavigateToTokenDetails()
   const navigateToFiatOnRamp = useNavigateToFiatOnRamp()
   const navigateToExternalProfile = useNavigateToExternalProfile()
+  const navigateToPoolDetails = useNavigateToPoolDetails()
 
   return (
     <WalletNavigationProvider
@@ -65,6 +67,7 @@ export function MobileWalletNavigationProvider({ children }: PropsWithChildren):
       navigateToSend={navigateToSend}
       navigateToSwapFlow={navigateToSwapFlow}
       navigateToTokenDetails={navigateToTokenDetails}
+      navigateToPoolDetails={navigateToPoolDetails}
     >
       {children}
     </WalletNavigationProvider>
@@ -83,7 +86,7 @@ function useHandleShareNft(): (args: ShareNftArgs) => Promise<void> {
         url,
       })
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'MobileWalletNavigationProvider.tsx', function: 'useHandleShareNft' },
       })
     }
@@ -95,7 +98,7 @@ function useHandleShareToken(): (args: ShareTokenArgs) => Promise<void> {
     const url = getTokenUrl(currencyId, true)
 
     if (!url) {
-      logger.error(new Error('Failed to get token URL'), {
+      getLogger().error(new Error('Failed to get token URL'), {
         tags: { file: 'MobileWalletNavigationProvider.tsx', function: 'useHandleShareToken' },
         extra: { currencyId },
       })
@@ -110,7 +113,7 @@ function useHandleShareToken(): (args: ShareTokenArgs) => Promise<void> {
         url,
       })
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'MobileWalletNavigationProvider.tsx', function: 'useHandleShareToken' },
       })
     }
@@ -205,6 +208,12 @@ function useNavigateToTokenDetails(): (currencyId: string) => void {
   )
 }
 
+function useNavigateToPoolDetails(): (args: NavigateToPoolDetailsArgs) => void {
+  return useCallback((_args: NavigateToPoolDetailsArgs): void => {
+    // In-app pool PDP is web-only for now; shared search may call this on mobile.
+  }, [])
+}
+
 function useNavigateToNftDetails(): (args: NavigateToNftItemArgs) => void {
   const navigation = useAppStackNavigation()
 
@@ -252,7 +261,7 @@ function useNavigateToBuyOrReceiveWithEmptyWallet(): () => void {
   const { data: countryOptionsResult } = useFiatOnRampAggregatorCountryListQuery({
     rampDirection: RampDirection.ONRAMP,
   })
-  const forAggregatorEnabled = countryOptionsResult?.supportedCountries.some(
+  const forAggregatorEnabled = countryOptionsResult?.supportedCountries?.some(
     (c) => c.countryCode === countryResult?.countryCode,
   )
 

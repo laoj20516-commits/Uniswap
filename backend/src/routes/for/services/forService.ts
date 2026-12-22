@@ -11,10 +11,11 @@
 import fs from 'fs'
 import path from 'path'
 import type { Request } from 'express'
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { loadForServiceConfig } from '../config/forServiceConfig.js'
 import type { FORSupportedToken, FORSupportedTokensResponse } from '../forApi.types.js'
 import { getBackendWebDir } from '../../../utils/runtimePaths.js'
+import { getTransferServiceProvidersLocalStubResponse } from './transferServiceProvidersLocalStubResponse.js'
 
 const FOR_SUPPORTED_TOKENS_JSON = path.join(getBackendWebDir(), 'forSupportedTokens.json')
 
@@ -59,18 +60,18 @@ const DEFAULT_FIAT_CURRENCIES = [
 function loadSupportedTokens(): FORSupportedToken[] {
   try {
     if (!fs.existsSync(FOR_SUPPORTED_TOKENS_JSON)) {
-      logger.warn('FOR supported tokens: file not found', { path: FOR_SUPPORTED_TOKENS_JSON })
+      getLogger().warn('FOR supported tokens: file not found', { path: FOR_SUPPORTED_TOKENS_JSON })
       return []
     }
     const raw = fs.readFileSync(FOR_SUPPORTED_TOKENS_JSON, 'utf-8')
     const parsed = JSON.parse(raw) as FORSupportedToken[]
     if (!Array.isArray(parsed)) {
-      logger.warn('FOR supported tokens: invalid format, expected array', { path: FOR_SUPPORTED_TOKENS_JSON })
+      getLogger().warn('FOR supported tokens: invalid format, expected array', { path: FOR_SUPPORTED_TOKENS_JSON })
       return []
     }
     return parsed
   } catch (e) {
-    logger.warn('FOR supported tokens: read or parse failed', {
+    getLogger().warn('FOR supported tokens: read or parse failed', {
       path: FOR_SUPPORTED_TOKENS_JSON,
       error: e instanceof Error ? e.message : String(e),
     })
@@ -103,6 +104,49 @@ export function getSupportedFiatCurrencies(_req: Request): {
 
 export function getSupportedTokens(_req: Request): FORSupportedTokensResponse {
   return { supportedTokens: loadSupportedTokens() }
+}
+
+/**
+ * 本地桩：网关不可达时仍返回通过校验的 `TransferServiceProviders`，避免 Buy 页 RTK Query 500。
+ * 生产勿依赖；仅开发/离线联调（由 FOR_TRANSFER_SERVICE_PROVIDERS_LOCAL_STUB 控制）。
+ */
+export function getTransferServiceProvidersLocalStub(): ReturnType<
+  typeof getTransferServiceProvidersLocalStubResponse
+> {
+  return getTransferServiceProvidersLocalStubResponse()
+}
+
+/** 本地桩：返回最小合法 Quote 响应，避免网关不可达时报 500。 */
+export function getQuoteLocalStub(): { quotes: []; message: null; error: null } {
+  return {
+    quotes: [],
+    message: null,
+    error: null,
+  }
+}
+
+/** 本地桩：返回最小合法 WidgetUrl 响应。 */
+export function getWidgetUrlLocalStub(): { id: string; widgetUrl: string } {
+  return {
+    id: 'local-widget-stub',
+    widgetUrl: 'http://127.0.0.1:3000/buy',
+  }
+}
+
+/** 本地桩：TransferWidgetUrl 响应（结构与 WidgetUrl 一致）。 */
+export function getTransferWidgetUrlLocalStub(): { id: string; widgetUrl: string } {
+  return {
+    id: 'local-transfer-widget-stub',
+    widgetUrl: 'http://127.0.0.1:3000/buy',
+  }
+}
+
+/** 本地桩：OffRampWidgetUrl 响应（结构与 WidgetUrl 一致）。 */
+export function getOffRampWidgetUrlLocalStub(): { id: string; widgetUrl: string } {
+  return {
+    id: 'local-offramp-widget-stub',
+    widgetUrl: 'http://127.0.0.1:3000/sell',
+  }
 }
 
 /**

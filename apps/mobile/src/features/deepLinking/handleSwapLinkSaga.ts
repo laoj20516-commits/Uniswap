@@ -10,7 +10,7 @@ import { TransactionState } from 'uniswap/src/features/transactions/types/transa
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Opens swap modal with the provided swap link parameters; prompts testnet switch modal if necessary.
@@ -65,7 +65,7 @@ export function* handleSwapLink(url: URL) {
       return
     }
   } catch (error) {
-    logger.error(error, { tags: { file: 'handleSwapLinkSaga', function: 'handleSwapLink' } })
+    getLogger().error(error, { tags: { file: 'handleSwapLinkSaga', function: 'handleSwapLink' } })
     yield* put(openModal({ name: ModalName.Swap }))
   }
 }

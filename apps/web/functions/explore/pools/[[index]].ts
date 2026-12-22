@@ -1,24 +1,16 @@
-import {
-  getBackendMetaApiOrigin,
-  getDataFromBackend,
-} from '../../utils/getDataFromBackend'
-import getPool from 'utils/getPool'
+import getPool from '../../utils/getPool'
 import { transformResponse } from '../../utils/transformResponse'
 
-export const onRequest: PagesFunction = async ({ params, request, next, env }) => {
+export const onRequest: PagesFunction = async ({ params, request, next }) => {
   const response = next()
   try {
     const { index } = params
     const networkName = index[0]?.toString()
     const poolAddress = index[1]?.toString()
     if (!poolAddress) {
-      return transformResponse(request, await response, undefined)
+      return response
     }
-    const backendOrigin = getBackendMetaApiOrigin(env as Record<string, unknown>)
-    const getData = backendOrigin
-      ? () => getDataFromBackend(request.url, backendOrigin)
-      : () => getPool(networkName, poolAddress, request.url, env)
-    return transformResponse(request, await response, getData)
+    return transformResponse(request, await response, () => getPool(networkName, poolAddress, request.url))
   } catch (e) {
     return response
   }

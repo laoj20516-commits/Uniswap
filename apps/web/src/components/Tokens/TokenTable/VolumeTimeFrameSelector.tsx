@@ -83,8 +83,9 @@ export default function VolumeTimeFrameSelector() {
               toggleMenu(false)
             }}
           >
-            <Flex>
-              <Text>{DISPLAYS[time]}</Text> {t('common.volume').toLowerCase()}
+            <Flex row gap="$gap4" alignItems="center">
+              <Text>{DISPLAYS[time]}</Text>
+              <Text>{t('common.volume').toLowerCase()}</Text>
             </Flex>
             {time === activeTime && <Check color={theme.accent1} size={16} />}
           </InternalMenuItem>

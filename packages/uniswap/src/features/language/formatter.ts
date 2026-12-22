@@ -9,16 +9,17 @@ import {
   formatPercent,
 } from 'utilities/src/format/localeBased'
 import { NumberType } from 'utilities/src/format/types'
+import type { BridgedNumberType } from 'uniswap/src/features/language/numberTypeBridge'
 
 export type FormatNumberOrStringInput = {
   value: Maybe<number | string>
-  type?: NumberType
+  type?: BridgedNumberType
   currencyCode?: string
   placeholder?: string
 }
 type FormatCurrencyAmountInput = {
   value: CurrencyAmount<Currency> | null | undefined
-  type?: NumberType
+  type?: BridgedNumberType
   placeholder?: string
 }
 type AddFiatSymbolToNumberInput = {
@@ -44,12 +45,12 @@ export function useLocalizedFormatter(): LocalizedFormatter {
 
   const formatNumberOrStringInner = useCallback(
     ({ value, type = NumberType.TokenNonTx, currencyCode, placeholder }: FormatNumberOrStringInput): string =>
-      formatNumberOrString({ price: value, locale, currencyCode, type, placeholder }),
+      formatNumberOrString({ price: value, locale, currencyCode, type: type as NumberType, placeholder }),
     [locale],
   )
   const formatCurrencyAmountInner = useCallback(
     ({ value, type, placeholder }: FormatCurrencyAmountInput): string =>
-      formatCurrencyAmount({ amount: value, locale, type, placeholder }),
+      formatCurrencyAmount({ amount: value, locale, type: type as NumberType, placeholder }),
     [locale],
   )
   const formatPercentInner = useCallback(

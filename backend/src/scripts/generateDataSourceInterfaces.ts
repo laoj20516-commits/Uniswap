@@ -34,8 +34,8 @@ function graphqlToTs(gqlType: string, isRequired: boolean): string {
  */
 function isScalar(gqlType: string): boolean {
   const base = (gqlType.replace(/^\[|\]$|!$/g, '') || '').trim()
-  if (base in GRAPHQL_SCALAR_TO_TS) return true
-  if (GRAPHQL_OBJECT_TYPENAMES.has(base as GraphQLTypename)) return false
+  if (base in GRAPHQL_SCALAR_TO_TS) {return true}
+  if (GRAPHQL_OBJECT_TYPENAMES.has(base as GraphQLTypename)) {return false}
   return base.endsWith('Connection') || base.endsWith('Edge')
 }
 
@@ -49,7 +49,7 @@ function buildTree(_prefix: string, fieldPaths: Map<string, FieldPath>): TreeNod
   const root: TreeNode = { path: [], fields: new Map(), children: new Map() }
 
   for (const [, fp] of fieldPaths) {
-    if (fp.path.length === 0) continue
+    if (fp.path.length === 0) {continue}
     let node = root
     for (let i = 0; i < fp.path.length; i++) {
       const seg = fp.path[i]
@@ -81,14 +81,14 @@ function buildTree(_prefix: string, fieldPaths: Map<string, FieldPath>): TreeNod
 }
 
 function interfaceName(prefix: string, path: string[]): string {
-  if (path.length === 0) return prefix
+  if (path.length === 0) {return prefix}
   return `${prefix}_${path.join('_')}`.replace(/[^a-zA-Z0-9_]/g, '_')
 }
 
 /** 将 source 的 fields/children 合并到 target，以实际并集为准（target 优先保留已有值） */
 function mergeNodeContent(source: TreeNode, target: TreeNode) {
   for (const [k, v] of source.fields) {
-    if (!target.fields.has(k)) target.fields.set(k, v)
+    if (!target.fields.has(k)) {target.fields.set(k, v)}
   }
   for (const [k, child] of source.children) {
     const t = target.children.get(k)
@@ -103,7 +103,7 @@ function mergeNodeContent(source: TreeNode, target: TreeNode) {
 /** 深拷贝 TreeNode（不含循环引用） */
 function cloneNode(n: TreeNode): TreeNode {
   const c: TreeNode = { path: [...n.path], fields: new Map(n.fields), children: new Map() }
-  for (const [k, ch] of n.children) c.children.set(k, cloneNode(ch))
+  for (const [k, ch] of n.children) {c.children.set(k, cloneNode(ch))}
   return c
 }
 
@@ -127,7 +127,7 @@ function addTokenPairAliases(prefix: string, token0: TreeNode, token1: TreeNode,
   map.set(name1, name0)
   for (const [k, c1] of token1.children) {
     const c0 = token0.children.get(k)
-    if (c0) addTokenPairAliases(prefix, c0, c1, map)
+    if (c0) {addTokenPairAliases(prefix, c0, c1, map)}
   }
 }
 
@@ -142,7 +142,7 @@ function getTypeRefOverride(interfacePathStr: string, fieldName: string): string
     USED_DATA_SOURCE_TYPES.add('SafetyLevel')
     return 'SafetyLevel'
   }
-  if (!interfacePathStr.includes('protectionInfo')) return null
+  if (!interfacePathStr.includes('protectionInfo')) {return null}
   if (fieldName === 'result') {
     USED_DATA_SOURCE_TYPES.add('ProtectionResult')
     return 'ProtectionResult'
@@ -168,8 +168,8 @@ function emitNode(
   tokenAliasMap?: Map<string, string>
 ) {
   const name = interfaceName(prefix, node.path)
-  if (seen.has(name)) return
-  if (tokenAliasMap?.has(name)) return // token1 复用 token0，跳过
+  if (seen.has(name)) {return}
+  if (tokenAliasMap?.has(name)) {return} // token1 复用 token0，跳过
   seen.add(name)
 
   for (const [, child] of node.children) {
@@ -179,7 +179,7 @@ function emitNode(
   const lines: string[] = []
   const interfacePathStr = interfaceName(prefix, node.path)
   for (const [fieldName, meta] of node.fields) {
-    if (skipFieldNames?.has(fieldName)) continue
+    if (skipFieldNames?.has(fieldName)) {continue}
     let tsType: string
     const typeRefOverride = getTypeRefOverride(interfacePathStr, fieldName)
     if (typeRefOverride) {
@@ -197,7 +197,7 @@ function emitNode(
         tsType = meta.type
       } else if (preferChild) {
         let childName = interfaceName(prefix, child!.path)
-        if (tokenAliasMap?.has(childName)) childName = tokenAliasMap.get(childName)!
+        if (tokenAliasMap?.has(childName)) {childName = tokenAliasMap.get(childName)!}
         const useArray = fieldName === 'edges' || fieldName === 'tokens' || meta.isArray
         tsType = useArray ? `${childName}[]` : childName
       } else {
@@ -207,9 +207,9 @@ function emitNode(
     lines.push(`  ${fieldName}${optSuffix(meta.isRequired)}: ${tsType}`)
   }
   for (const [childName, childNode] of node.children) {
-    if (node.fields.has(childName) || skipFieldNames?.has(childName)) continue
+    if (node.fields.has(childName) || skipFieldNames?.has(childName)) {continue}
     let childInterface = interfaceName(prefix, childNode.path)
-    if (tokenAliasMap?.has(childInterface)) childInterface = tokenAliasMap.get(childInterface)!
+    if (tokenAliasMap?.has(childInterface)) {childInterface = tokenAliasMap.get(childInterface)!}
     const childMeta = node.fields.get(childName)
     const hasStructure = childNode.children.size > 0 || childNode.fields.size > 0
     const childIsArray =
@@ -237,7 +237,7 @@ function generateForDataSource(prefix: string, fields: Map<string, FieldPath>, s
   const out: string[] = []
   const seen = new Set<string>()
   function walk(node: TreeNode) {
-    for (const [, c] of node.children) walk(c)
+    for (const [, c] of node.children) {walk(c)}
     emitNode(prefix, node, out, seen, skipFieldNames, tokenAliasMap)
   }
   walk(tree)
@@ -248,7 +248,7 @@ function generateRest(restFields: Map<string, FieldPath>): { interfaces: string[
   const byRoot = new Map<string, Map<string, FieldPath>>()
   for (const [key, fp] of restFields) {
     const root = fp.path[0]
-    if (!byRoot.has(root)) byRoot.set(root, new Map())
+    if (!byRoot.has(root)) {byRoot.set(root, new Map())}
     const pathWithoutRoot = fp.path.length > 1 ? fp.path.slice(1) : fp.path
     byRoot.get(root)!.set(pathWithoutRoot.join('.') || key, { ...fp, path: pathWithoutRoot })
   }

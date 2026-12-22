@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger';
+import { getLogger } from 'utilities/src/logger/logger';
 /**
  * Given a URI that may be ipfs, ipns, http, https, ar, or data protocol, return the fetch-able http(s) URLs for the same content
  * @param uri to convert to fetch-able http url
@@ -83,7 +83,7 @@ function parseUrl(url) {
         return new URL(url);
     }
     catch (error) {
-        logger.error(error, {
+        getLogger().error(error, {
             tags: { file: 'format/urls', function: 'parseUrl' },
             extra: { url },
         });

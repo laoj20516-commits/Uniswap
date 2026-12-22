@@ -1,7 +1,7 @@
 import { NavigationAction, NavigationState } from '@react-navigation/core'
 import { navigationRef } from 'src/app/navigation/navigationRef'
 import { RootParamList } from 'src/app/navigation/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type RootNavigationArgs<RouteName extends keyof RootParamList> = undefined extends RootParamList[RouteName]
   ? [RouteName] | [RouteName, RootParamList[RouteName]]
@@ -9,7 +9,7 @@ type RootNavigationArgs<RouteName extends keyof RootParamList> = undefined exten
 
 function isNavigationRefReady(): boolean {
   if (!navigationRef.isReady()) {
-    logger.error(new Error('Navigator was called before it was initialized'), {
+    getLogger().error(new Error('Navigator was called before it was initialized'), {
       tags: { file: 'rootNavigation', function: 'navigate' },
     })
     return false

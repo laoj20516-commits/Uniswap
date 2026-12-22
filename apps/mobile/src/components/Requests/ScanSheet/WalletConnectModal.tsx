@@ -28,7 +28,7 @@ import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { UwULinkRequest } from 'uniswap/src/types/walletConnect'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { WalletQRCode } from 'wallet/src/components/QRCodeScanner/WalletQRCode'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
 import { useContractManager, useProviderManager } from 'wallet/src/features/wallet/context'
@@ -123,7 +123,7 @@ export function WalletConnectModal({
         try {
           await pairWithWalletConnectURI(supportedURI.value)
         } catch (error) {
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'WalletConnectModal', function: 'onScanCode' },
             extra: { wcUri: supportedURI.value },
           })
@@ -173,8 +173,8 @@ export function WalletConnectModal({
             request: parsedUwulinkRequest,
             activeAccount,
             allowList: uwuLinkContractAllowlist,
-            providerManager,
-            contractManager,
+            providerManager: providerManager as any,
+            contractManager: contractManager as any,
           })
 
           dispatch(addRequest(wcRequest.request))
@@ -245,8 +245,8 @@ export function WalletConnectModal({
   return (
     <Modal
       fullScreen
-      handlebarColor={colors.surface3.val}
-      backgroundColor={colors.surface1.val}
+      handlebarColor={colors.surface3!.val}
+      backgroundColor={colors.surface1!.val}
       name={ModalName.WalletConnectScan}
       onClose={onClose}
     >
@@ -284,13 +284,13 @@ export function WalletConnectModal({
             borderWidth="$spacing1"
             p="$spacing16"
             paddingEnd="$spacing24"
-            backgroundColor={colors.DEP_backgroundOverlay.val}
+            backgroundColor={colors.DEP_backgroundOverlay!.val}
             testID={TestID.QRCodeModalToggle}
             onPress={onPressBottomToggle}
           >
             <Flex row alignItems="center" gap="$spacing12">
               {isScanningQr ? <QrCode color="$neutral1" size="$icon.24" /> : <Scan color="$neutral1" size="$icon.24" />}
-              <Text color={colors.neutral1.val} variant="buttonLabel2">
+              <Text color={colors.neutral1!.val} variant="buttonLabel2">
                 {isScanningQr ? t('qrScanner.recipient.action.show') : t('qrScanner.recipient.action.scan')}
               </Text>
             </Flex>

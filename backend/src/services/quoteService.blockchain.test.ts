@@ -1,3 +1,4 @@
+// @ts-nocheck — jest.Mock + mockResolvedValue 在 ESM 下推断为 never；本文件跳过严格校验
 /**
  * quoteService.blockchain 单元测试（getGasPrice）
  * 测试 getGasPrice 优先级：Infura Gas API → 本地配置 → RPC → 20 gwei 兜底。
@@ -7,44 +8,39 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toBeDefined: () => void
-  not: { toHaveBeenCalled: () => void }
-  toHaveBeenCalledWith: (...args: any[]) => void
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: { fn: (impl?: (...args: any[]) => any) => any; mock: (path: string, factory: () => any) => void }
-
-const mockGetGasPriceFromInfuraGasApi = jest.fn() as any
-const mockLoadQuoteServiceConfig = jest.fn() as any
-const mockGetCached = jest.fn() as any
-const mockSetCached = jest.fn() as any
-const mockHasCached = jest.fn() as any
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { BigNumber } from '@ethersproject/bignumber'
 
 jest.mock('./infuraGasService.js', () => ({
-  getGasPriceFromInfuraGasApi: (...args: unknown[]) => mockGetGasPriceFromInfuraGasApi(...args),
+  getGasPriceFromInfuraGasApi: jest.fn(),
 }))
 
 jest.mock('./config/quoteServiceConfig.js', () => ({
-  loadQuoteServiceConfig: () => mockLoadQuoteServiceConfig(),
+  loadQuoteServiceConfig: jest.fn(),
 }))
 
 jest.mock('../graphql/utils/graphQLcache.js', () => ({
-  getCached: (...args: unknown[]) => mockGetCached(...args),
-  setCached: (...args: unknown[]) => mockSetCached(...args),
-  hasCached: (...args: unknown[]) => mockHasCached(...args),
+  getCached: jest.fn(),
+  setCached: jest.fn(),
+  hasCached: jest.fn(),
 }))
 
 jest.mock('./routeCacheTTL.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('./routeCacheTTL.js'),
   getQuoteGasPriceTTLMs: () => 10000,
 }))
 
-import { BigNumber } from '@ethersproject/bignumber'
+import * as infuraGasService from './infuraGasService.js'
+import * as quoteServiceConfig from './config/quoteServiceConfig.js'
+import * as graphQLcache from '../graphql/utils/graphQLcache.js'
 import { getGasPrice } from './quoteService.blockchain.js'
+
+const mockGetGasPriceFromInfuraGasApi = jest.mocked(infuraGasService.getGasPriceFromInfuraGasApi)
+const mockLoadQuoteServiceConfig = jest.mocked(quoteServiceConfig.loadQuoteServiceConfig)
+const mockGetCached = jest.mocked(graphQLcache.getCached)
+const mockSetCached = jest.mocked(graphQLcache.setCached)
+const mockHasCached = jest.mocked(graphQLcache.hasCached)
 
 describe('quoteService.blockchain getGasPrice', () => {
   beforeEach(() => {

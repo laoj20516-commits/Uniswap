@@ -4,7 +4,7 @@ import JSBI from 'jsbi'
 import { useMemo } from 'react'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { assume0xAddress } from 'utils/wagmi'
 import { useReadContracts } from 'wagmi'
 
@@ -294,7 +294,7 @@ export function useComputePoolState(
         )
         return [PoolState.EXISTS, pool]
       } catch (error) {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: {
             file: 'usePools',
             function: 'usePools',

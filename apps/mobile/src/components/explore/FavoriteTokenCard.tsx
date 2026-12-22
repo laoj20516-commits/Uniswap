@@ -24,7 +24,7 @@ import { removeFavoriteToken } from 'uniswap/src/features/favorites/slice'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { SectionName } from 'uniswap/src/features/telemetry/constants'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { isIOS } from 'utilities/src/platform'
 import { isNonPollingRequestInFlight } from 'wallet/src/data/utils'
 
@@ -122,7 +122,7 @@ function FavoriteTokenCard({
       <AnimatedTouchableArea
         activeOpacity={isEditing ? 1 : undefined}
         backgroundColor={isDarkMode ? '$surface2' : '$surface1'}
-        borderColor={isDarkMode ? '$transparent' : colors.surface3.val}
+        borderColor={isDarkMode ? '$transparent' : colors.surface3!.val}
         borderRadius="$rounded16"
         overflow={isIOS ? 'hidden' : 'visible'}
         borderWidth={isDarkMode ? '$none' : '$spacing1'}
@@ -140,7 +140,7 @@ function FavoriteTokenCard({
                 name={token?.name ?? undefined}
                 size={imageSizes.image20}
                 symbol={token?.symbol ?? undefined}
-                url={token?.project?.logoUrl ?? undefined}
+                url={token?.project?.logo?.url ?? undefined}
               />
               <Text variant="body1">{getSymbolDisplayText(token?.symbol)}</Text>
             </Flex>

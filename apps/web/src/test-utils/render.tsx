@@ -1,100 +1,75 @@
-import { MockedProvider } from '@apollo/client/testing'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { MockedResponse } from '@apollo/client/testing'
 import { queries } from '@testing-library/dom'
 import { RenderOptions, render } from '@testing-library/react'
 import { RenderHookOptions, WrapperComponent, renderHook } from '@testing-library/react-hooks'
-import { Permit2Provider } from 'contexts/Permit2Context'
-import Web3Provider, { Web3ProviderUpdater } from 'components/Web3Provider'
-import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider'
-import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
-import { ConnectionProvider } from 'hooks/useConnect'
-import { BlockNumberContext } from 'lib/hooks/useBlockNumber'
-import { PropsWithChildren, ReactElement, ReactNode } from 'react'
-import { HelmetProvider } from 'react-helmet-async/lib/index'
-import { Provider } from 'react-redux'
-import { BrowserRouter } from 'react-router-dom'
-import store from 'state'
-import { ThemeProvider } from 'theme'
-import { TamaguiProvider } from 'theme/tamaguiProvider'
-import { ReactRouterUrlProvider } from 'uniswap/src/contexts/UrlContext'
-import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
+import { ReactElement, ReactNode } from 'react'
+import {
+  AppTestProviders,
+  shouldMountWeb3Updater,
+} from 'test-utils/appTestProviders'
 
-const queryClient = new QueryClient()
-
-const BLOCK_NUMBER_CONTEXT = { fastForward: () => {}, block: 1234, mainnetBlock: 1234 }
-function MockedBlockNumberProvider({ children }: Readonly<PropsWithChildren>) {
-  return (
-    <BlockNumberContext.Provider value={BLOCK_NUMBER_CONTEXT}>
-      {children}
-    </BlockNumberContext.Provider>
-  )
+export type TestRenderOptions = Omit<RenderOptions, 'wrapper'> & {
+  /**
+   * When true, mounts `Web3ProviderUpdater` (same as production `Updaters`). In Jest this pulls in
+   * `useEthersWeb3Provider` → `useConnectorClient`; use only with mocked ethers/wagmi (see `Web3Provider/index.test.tsx`).
+   * Default: omitted → off under `isTestEnv()`, on otherwise (e.g. if this util were used outside Jest).
+   */
+  web3Updater?: boolean
+  /** Passed to {@link AppTestProviders} → `StatsigTestProvider` bootstrap (real gates, no hook mocks). */
+  statsigGateValues?: Record<string, boolean>
+  /** Prepended before default Apollo mocks on {@link AppTestProviders}. */
+  apolloMocks?: MockedResponse[]
 }
 
-const WithProviders = ({ children }: { children?: ReactNode }) => {
-  return (
-    <HelmetProvider>
-      <Provider store={store}>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <Web3Provider>
-              <MockedProvider showWarnings={false}>
-                <AssetActivityProvider>
-                  <TokenBalancesProvider>
-                    <ReactRouterUrlProvider>
-                      <MockedBlockNumberProvider>
-                        <ThemeProvider>
-                          <TamaguiProvider>
-                            <Permit2Provider>
-                              <ConnectionProvider>
-                                <Web3ProviderUpdater />
-                                <MockedMismatchProvider>{children}</MockedMismatchProvider>
-                              </ConnectionProvider>
-                            </Permit2Provider>
-                          </TamaguiProvider>
-                        </ThemeProvider>
-                      </MockedBlockNumberProvider>
-                    </ReactRouterUrlProvider>
-                  </TokenBalancesProvider>
-                </AssetActivityProvider>
-              </MockedProvider>
-            </Web3Provider>
-          </BrowserRouter>
-        </QueryClientProvider>
-      </Provider>
-    </HelmetProvider>
-  )
+/**
+ * 同步 `render`：首次 `act` 不包含 `ConnectionProvider` 子树里 **`useCsrfToken` → `getCsrfToken`**
+ * 完成后的 `setState`，`jest-fail-on-console` 会把 React「not wrapped in act」记成失败。
+ *
+ * 推荐：对挂载完整 `AppTestProviders` 的用例使用 `test-utils/renderAndFlush` 的 `renderAndFlush` /
+ * `renderHookAndFlush`（内部会 `await flushProviderAsyncState()`），走 **真实** axios + nock + `useCsrfToken`，勿全局 mock 该 hook。
+ *
+ * Apollo：`MockLink` 宏任务由 `setupTests.core` 的 `afterEach` 经 {@link flushMockedApolloMacrotasks} 冲刷。
+ *
+ * Provider 树见 {@link AppTestProviders}（`test-utils/renderInterfaceUI` 等同名导出可一并使用）。
+ */
+export function renderWithAppProviders(ui: ReactElement, options?: TestRenderOptions) {
+  const { web3Updater: web3UpdaterOpt, statsigGateValues, apolloMocks, ...renderOptions } = options ?? {}
+  const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
+  function Wrapper({ children }: { children?: ReactNode }) {
+    return (
+      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues} apolloMocks={apolloMocks}>
+        {children}
+      </AppTestProviders>
+    )
+  }
+  return render<typeof queries>(ui, { ...renderOptions, wrapper: Wrapper })
 }
 
-function MockedMismatchProvider({ children }: Readonly<PropsWithChildren>) {
-  return (
-    <MismatchContextProvider
-      address={undefined}
-      chainId={undefined}
-      mismatchCallback={() => Promise.resolve(false)}
-      onHasAnyMismatch={() => {}}
-      chains={[1]}
-      defaultChainId={1}
-      isTestnetModeEnabled={false}
-    >
-      {children}
-    </MismatchContextProvider>
-  )
+export type TestRenderHookOptions<Props> = Omit<RenderHookOptions<Props>, 'wrapper'> & {
+  web3Updater?: boolean
+  statsigGateValues?: Record<string, boolean>
+  apolloMocks?: MockedResponse[]
 }
 
-type CustomRenderOptions = Omit<RenderOptions, 'wrapper'>
-const customRender = (ui: ReactElement, options?: CustomRenderOptions) => {
-  return render<typeof queries>(ui, { ...options, wrapper: WithProviders })
-}
-
-type CustomRenderHookOptions<Props> = Omit<RenderHookOptions<Props>, 'wrapper'>
-const customRenderHook = <Result, Props>(
+function customRenderHook<Result, Props>(
   hook: (initialProps: Props) => Result,
-  options?: CustomRenderHookOptions<Props>,
-) => {
-  return renderHook(hook, { ...options, wrapper: WithProviders as WrapperComponent<Props> })
+  options?: TestRenderHookOptions<Props>,
+) {
+  const { web3Updater: web3UpdaterOpt, statsigGateValues, apolloMocks, ...hookOptions } = options ?? {}
+  const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
+  function Wrapper({ children }: { children?: ReactNode }) {
+    return (
+      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues} apolloMocks={apolloMocks}>
+        {children}
+      </AppTestProviders>
+    )
+  }
+  return renderHook(hook, { ...hookOptions, wrapper: Wrapper as WrapperComponent<Props> })
 }
 
-// Testing utils may export *.
+// Re-export for suites that need an extra flush between assertions (see `renderHookAndFlush`).
+export { flushMockedApolloMacrotasks } from 'test-utils/apolloMockFlush'
+
 // eslint-disable-next-line no-restricted-syntax
 export * from '@testing-library/react'
-export { customRender as render, customRenderHook as renderHook }
+export { renderWithAppProviders as render, customRenderHook as renderHook }

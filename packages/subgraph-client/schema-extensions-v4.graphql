@@ -1,0 +1,20 @@
+# Hosted / gateway V4 subgraphs often expose Token.priceUSD; repo schema omits it.
+extend type Token {
+  priceUSD: BigDecimal!
+}
+
+input RewardsCampaign_filter {
+  status: String
+}
+
+# poolId: LIST_V4_POSITIONS; rewardsCampaigns args: GET_V4_POOL_REWARDS nested list
+extend type Pool {
+  poolId: ID
+  rewardsCampaigns(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: RewardsCampaign_filter
+  ): [RewardsCampaign!]!
+}

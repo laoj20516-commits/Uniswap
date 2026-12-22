@@ -2,12 +2,10 @@ import { useFocusEffect } from '@react-navigation/core'
 import { useHeaderHeight } from '@react-navigation/elements'
 import React, { PropsWithChildren, useCallback } from 'react'
 import { BackHandler, KeyboardAvoidingView, StyleSheet } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { HeaderSkipButton, renderHeaderBackButton } from 'src/app/navigation/components'
 import { useOnboardingStackNavigation } from 'src/app/navigation/types'
 import { SHORT_SCREEN_HEADER_HEIGHT_RATIO, Screen } from 'src/components/layout/Screen'
 import { Flex, GeneratedIcon, SpaceTokens, Text, useMedia } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { fonts } from 'ui/src/theme'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { isIOS } from 'utilities/src/platform'
@@ -74,10 +72,10 @@ export function OnboardingScreen({
         enabled={keyboardAvoidingViewEnabled}
         style={[WrapperStyle.base, { marginBottom: insets.bottom }]}
       >
-        <AnimatedFlex
+        <Flex
           grow
-          entering={FadeIn}
-          exiting={FadeOut}
+          animation="fast"
+          animateEnterExit="fadeInOut"
           gap={gapSize}
           pb="$spacing16"
           px={ignoreContainerPaddingX ? undefined : '$spacing16'}
@@ -112,7 +110,7 @@ export function OnboardingScreen({
           <Flex fill grow justifyContent="space-between">
             {children}
           </Flex>
-        </AnimatedFlex>
+        </Flex>
       </KeyboardAvoidingView>
     </Screen>
   )

@@ -1,9 +1,9 @@
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
-import Row from 'components/deprecated/Row'
 import { useTheme } from 'lib/styled-components'
 import { ArrowRight } from 'react-feather'
 import { InterfaceTrade } from 'state/routing/types'
 import { ThemedText } from 'theme/components'
+import { Flex } from 'ui/src'
 import { useFormatter } from 'utils/formatNumbers'
 
 export function TradeSummary({
@@ -15,7 +15,7 @@ export function TradeSummary({
   const { formatReviewSwapCurrencyAmount } = useFormatter()
 
   return (
-    <Row gap="sm" justify="center" align="center">
+    <Flex row alignItems="center" justifyContent="center" gap="$gap8">
       <CurrencyLogo currency={trade.inputAmount.currency} size={16} />
       <ThemedText.LabelSmall color="neutral1">
         {formatReviewSwapCurrencyAmount(trade.inputAmount)} {trade.inputAmount.currency.symbol}
@@ -25,6 +25,6 @@ export function TradeSummary({
       <ThemedText.LabelSmall color="neutral1">
         {formatReviewSwapCurrencyAmount(trade.outputAmount)} {trade.outputAmount.currency.symbol}
       </ThemedText.LabelSmall>
-    </Row>
+    </Flex>
   )
 }

@@ -59,7 +59,7 @@ function generateTransactionNotificationId(
  * Returns parent hash or empty string
  */
 function resolveHash(parent: TransactionNotificationParent | undefined | null): string {
-  if (!parent || typeof parent !== 'object') return ''
+  if (!parent || typeof parent !== 'object') {return ''}
   const h = parent.hash
   return typeof h === 'string' ? h : ''
 }
@@ -69,7 +69,7 @@ function resolveHash(parent: TransactionNotificationParent | undefined | null): 
  * Returns parent push array or empty array
  */
 function resolvePush(parent: TransactionNotificationParent | undefined | null): unknown[] {
-  if (!parent || typeof parent !== 'object') return []
+  if (!parent || typeof parent !== 'object') {return []}
   const p = parent.push
   return Array.isArray(p) ? p : []
 }

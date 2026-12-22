@@ -1,7 +1,7 @@
 import { JsonRpcProvider } from '@ethersproject/providers'
 import ConfiguredJsonRpcProvider from 'rpc/ConfiguredJsonRpcProvider'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * A controller which marks itself disabled on an error, and re-enables itself using exponential backoff.
@@ -88,7 +88,7 @@ export default class AppJsonRpcProvider extends ConfiguredJsonRpcProvider {
         controller.onSuccess()
         return result
       } catch (error) {
-        logger.warn('AppJsonRpcProvider', 'perform', 'rpc action failed', error)
+        getLogger().warn('AppJsonRpcProvider', 'perform', 'rpc action failed', error)
         controller.onError()
       }
     }

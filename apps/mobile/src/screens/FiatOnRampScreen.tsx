@@ -5,7 +5,6 @@ import React, { ComponentProps, useCallback, useEffect, useMemo, useRef, useStat
 import { useTranslation } from 'react-i18next'
 import { TextInputProps } from 'react-native'
 import FastImage from 'react-native-fast-image'
-import { FadeIn, FadeOut, FadeOutDown } from 'react-native-reanimated'
 import { useDispatch } from 'react-redux'
 import { FiatOnRampStackParamList } from 'src/app/navigation/types'
 import { FiatOnRampCtaButton } from 'src/components/fiatOnRamp/CtaButton'
@@ -16,7 +15,6 @@ import { FiatOnRampCountryListModal } from 'src/features/fiatOnRamp/FiatOnRampCo
 import { FiatOnRampTokenSelectorModal } from 'src/features/fiatOnRamp/FiatOnRampTokenSelector'
 import { OffRampPopover } from 'src/features/fiatOnRamp/OffRampPopover'
 import { Flex, isWeb, useIsDarkMode, useIsShortMobileDevice } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useBottomSheetContext } from 'uniswap/src/components/modals/BottomSheetContext'
 import { HandleBar } from 'uniswap/src/components/modals/HandleBar'
 import { PillMultiToggle } from 'uniswap/src/components/pill/PillMultiToggle'
@@ -480,9 +478,9 @@ export function FiatOnRampScreen({ navigation }: Props): JSX.Element {
   return (
     <Screen edges={['top', 'bottom']}>
       <HandleBar backgroundColor="none" />
-      <AnimatedFlex row height="100%" pt="$spacing12">
+      <Flex row height="100%" pt="$spacing12">
         {isSheetReady && (
-          <AnimatedFlex entering={FadeIn} exiting={FadeOut} gap="$spacing16" px="$spacing24" width="100%">
+          <Flex animation="fast" animateEnterExit="fadeInOut" gap="$spacing16" px="$spacing24" width="100%">
             <Flex row justifyContent="center" mt={isShortMobileDevice ? 0 : '$spacing6'}>
               <OffRampPopover
                 triggerContent={
@@ -535,13 +533,14 @@ export function FiatOnRampScreen({ navigation }: Props): JSX.Element {
             <DecimalPadCalculateSpace
               id={DecimalPadCalculatedSpaceId.FiatOnRamp}
               decimalPadRef={decimalPadRef}
-              // TODO(WALL-6347): pass in the correct height of the additional elements in the AnimatedFlex below.
+              // TODO(WALL-6347): pass in the correct height of the additional elements in the Flex below.
               additionalElementsHeight={0}
             />
 
-            <AnimatedFlex
+            <Flex
+              animation="fast"
+              animateExit="fadeOutDown"
               bottom={0}
-              exiting={FadeOutDown}
               gap={isShortMobileDevice ? 0 : '$spacing8'}
               left={0}
               opacity={decimalPadReady ? 1 : 0}
@@ -586,10 +585,10 @@ export function FiatOnRampScreen({ navigation }: Props): JSX.Element {
                 isLoading={isFORLoading}
                 onPress={onContinue}
               />
-            </AnimatedFlex>
-          </AnimatedFlex>
+            </Flex>
+          </Flex>
         )}
-      </AnimatedFlex>
+      </Flex>
       {selectingCountry && countryCode && (
         <FiatOnRampCountryListModal
           countryCode={countryCode}

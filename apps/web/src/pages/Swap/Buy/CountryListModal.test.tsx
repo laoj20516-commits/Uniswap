@@ -1,6 +1,7 @@
 import { CountryListModal } from 'pages/Swap/Buy/CountryListModal'
 import { US } from 'test-utils/constants'
-import { fireEvent, render, screen } from 'test-utils/render'
+import { fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 jest.mock(
   'react-virtualized-auto-sizer',
@@ -10,10 +11,10 @@ jest.mock(
 )
 
 describe('CountryListModal', () => {
-  it('should render options and call select callback', () => {
+  it('should render options and call select callback', async () => {
     const closeHandler = jest.fn()
     const selectHandler = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <CountryListModal
         countryList={[US]}
         isOpen={true}
@@ -28,10 +29,10 @@ describe('CountryListModal', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render options and call close callback', () => {
+  it('should render options and call close callback', async () => {
     const closeHandler = jest.fn()
     const selectHandler = jest.fn()
-    render(
+    await renderAndFlush(
       <CountryListModal
         countryList={[US]}
         isOpen={true}

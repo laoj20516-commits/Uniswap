@@ -2,10 +2,8 @@ import { useHeaderHeight } from '@react-navigation/elements'
 import { LinearGradient } from 'expo-linear-gradient'
 import React, { PropsWithChildren } from 'react'
 import { ScrollViewProps, StyleSheet } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { SafeKeyboardScreen } from 'src/components/layout/SafeKeyboardScreen'
 import { Flex, GeneratedIcon, SpaceTokens, Text, TouchableArea, useMedia, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { opacify } from 'ui/src/theme'
 
 type OnboardingScreenProps = {
@@ -87,7 +85,7 @@ export function SafeKeyboardOnboardingScreen({
         <LinearGradient
           // Note: must use pointerEvents="none" to prevent the gradient from blocking touch events as it's not styled in a way that respects what you may otherwise expect from the JSX hierarchy
           pointerEvents="none"
-          colors={[colors.surface1.val, opacify(0, colors.surface1.val)]}
+          colors={[colors.surface1!.val, opacify(0, colors.surface1!.val)]}
           locations={[0.6, 0.8]}
           style={[styles.gradient, { height: headerHeight * (responsiveGradientPadding ?? normalGradientPadding) }]}
         />
@@ -95,16 +93,16 @@ export function SafeKeyboardOnboardingScreen({
       keyboardDismissMode={keyboardDismissMode}
       minHeightWhenKeyboardExpanded={minHeightWhenKeyboardExpanded}
     >
-      <AnimatedFlex
+      <Flex
         grow
         $short={{ gap: '$none' }}
-        entering={FadeIn}
-        exiting={FadeOut}
+        animation="fast"
+        animateEnterExit="fadeInOut"
         gap="$spacing16"
-        style={{ paddingTop: headerHeight }}
+        pt={headerHeight}
       >
         {page}
-      </AnimatedFlex>
+      </Flex>
     </SafeKeyboardScreen>
   )
 }

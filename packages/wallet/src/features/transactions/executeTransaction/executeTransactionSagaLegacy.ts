@@ -17,7 +17,7 @@ import {
   TransactionType,
   TransactionTypeInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
 import { CalculatedNonce, tryGetNonce } from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
 import { createGetUpdatedTransactionDetails } from 'wallet/src/features/transactions/executeTransaction/utils/createGetUpdatedTransactionDetails'
@@ -46,7 +46,7 @@ export function* executeTransactionLegacy(params: ExecuteTransactionParams): Sag
   const { chainId, account, options, typeInfo } = params
   let request = options.request
 
-  logger.debug('executeTransaction', '', `Sending tx on ${getChainLabel(chainId)} to ${request.to}`)
+  getLogger().debug('executeTransaction', '', `Sending tx on ${getChainLabel(chainId)} to ${request.to}`)
 
   if (account.type === AccountType.Readonly) {
     throw new Error('Account must support signing')
@@ -78,7 +78,7 @@ export function* executeTransactionLegacy(params: ExecuteTransactionParams): Sag
       provider,
       signerManager,
     )
-    logger.debug('executeTransaction', '', 'Tx submitted:', transactionResponse.hash)
+    getLogger().debug('executeTransaction', '', 'Tx submitted:', transactionResponse.hash)
 
     // Update the transaction with the hash and populated request
     yield* call(
@@ -92,7 +92,7 @@ export function* executeTransactionLegacy(params: ExecuteTransactionParams): Sag
     )
 
     // Log metric for successfully submitted transactions to datadog for alerting %
-    logger.info('sendTransactionSaga', 'sendTransaction', 'Transaction successfully submitted', {
+    getLogger().info('sendTransactionSaga', 'sendTransaction', 'Transaction successfully submitted', {
       chainId,
       transactionType: typeInfo.type,
       hash: transactionResponse.hash,
@@ -114,13 +114,13 @@ export function* executeTransactionLegacy(params: ExecuteTransactionParams): Sag
       }
 
       // Log warning for alerting for datadog metrics
-      logger.warn('executeTransactionSaga', 'executeTransaction', 'RPC Failure', {
+      getLogger().warn('executeTransactionSaga', 'executeTransaction', 'RPC Failure', {
         errorMessage: error.message,
         ...logExtra,
       })
 
       // Log error for full error details to RUM
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'executeTransactionSaga', function: 'executeTransaction' },
         extra: logExtra,
       })
@@ -139,7 +139,7 @@ function* addUnsubmittedTransaction(
 ): SagaIterator<OnChainTransactionDetails> {
   const transaction = createUnsubmittedTransactionDetails(executeTransactionParams)
   yield* put(transactionActions.addTransaction(transaction))
-  logger.debug('executeTransaction', 'addUnsubmittedTransaction', 'Tx added:', {
+  getLogger().debug('executeTransaction', 'addUnsubmittedTransaction', 'Tx added:', {
     chainId: transaction.chainId,
     ...transaction.typeInfo,
   })
@@ -175,7 +175,7 @@ function* updateSubmittedTransaction(
     if (!analytics) {
       // Don't expect swaps from WC or Dapps to always provide analytics object
       if (transaction.transactionOriginType === TransactionOriginType.Internal) {
-        logger.error(new Error('Missing `analytics` for swap when calling `addTransaction`'), {
+        getLogger().error(new Error('Missing `analytics` for swap when calling `addTransaction`'), {
           tags: { file: 'executeTransactionSaga', function: 'addTransaction' },
           extra: { transaction },
         })
@@ -189,7 +189,7 @@ function* updateSubmittedTransaction(
     }
   }
   yield* put(transactionActions.updateTransaction(updatedTransaction))
-  logger.debug('executeTransaction', 'updateSubmittedTransaction', 'Tx updated:', {
+  getLogger().debug('executeTransaction', 'updateSubmittedTransaction', 'Tx updated:', {
     chainId: updatedTransaction.chainId,
     ...updatedTransaction.typeInfo,
   })

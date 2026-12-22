@@ -42,6 +42,8 @@ function getTransactionTypeInfo({
 interface SwapRequestContentProps {
   transactionGasFeeResult: GasFeeResult
   parsedCalldata: UniversalRouterCall
+  /** When true, dApp calls failed validation (no encodable rows). */
+  callsAreUnencodable?: boolean
   onCancel: () => Promise<void>
   onConfirm: (transactionTypeInfo?: TransactionTypeInfo) => Promise<void>
 }
@@ -49,6 +51,7 @@ interface SwapRequestContentProps {
 export function SwapRequestContent({
   transactionGasFeeResult,
   parsedCalldata,
+  callsAreUnencodable,
   onCancel,
   onConfirm,
 }: SwapRequestContentProps): JSX.Element {
@@ -98,6 +101,7 @@ export function SwapRequestContent({
       outputAmount={outputAmount}
       outputCurrencyInfo={currencyInfo1}
       transactionGasFeeResult={transactionGasFeeResult}
+      disableConfirm={callsAreUnencodable}
       isWrap={false}
       isUnwrap={false}
       onCancel={onCancel}

@@ -200,7 +200,7 @@ export class SlippageService {
         market?: { priceHistory?: Array<{ value?: number }> };
       } | null;
       const dayData = token?.market?.priceHistory ?? [];
-      if (dayData.length < 2) return 0;
+      if (dayData.length < 2) {return 0;}
 
       const priceChanges: number[] = [];
       for (let i = 1; i < dayData.length; i++) {

@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isInterface } from 'utilities/src/platform'
 
 // only disable for this enum
@@ -159,7 +159,7 @@ export function getFeatureFlagName(flag: FeatureFlags, client?: FeatureFlagClien
   if (!name) {
     const err = new Error(`Feature ${FeatureFlags[flag]} does not have a name mapped for this application`)
 
-    logger.error(err, {
+    getLogger().error(err, {
       tags: {
         file: 'flags.ts',
         function: 'getFeatureFlagName',

@@ -77,8 +77,8 @@ export interface DefaultMetaPayload {
   title: string
   image: string
   url: string
-  /** og:description 内容，与前端 description 字段对应 */
+  /** 展示名等；描述类 meta 在缺省 `description` 时使用（与 `buildMetaTags` / Edge 一致：`description ?? name`） */
   name?: string
-  /** 前端默认 payload 使用 description，与 name 语义等价 */
+  /** 长描述；优先于 `name` 写入 meta description / og:description */
   description?: string
 }

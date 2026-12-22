@@ -1,3 +1,4 @@
+import '@nomiclabs/hardhat-ethers'
 import { Currency, CurrencyAmount, Token, WETH9 } from '@laotl5342/sdk-core'
 import { providers } from 'ethers'
 import hre from 'hardhat'

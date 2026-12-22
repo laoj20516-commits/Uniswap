@@ -1,7 +1,7 @@
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { createApiClient } from 'uniswap/src/data/apiClients/createApiClient'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const dataApiClient = createApiClient(uniswapUrls.dataApiServiceUrl, {
   isBackendApi: false
@@ -49,7 +49,7 @@ export async function submitTokenReport({ chainId, address, event }: SubmitToken
   }
 
   try {
-    logger.debug('DataApiClient', 'submitTokenReport', `Submitting report: ${JSON.stringify(requestBody)}`)
+    getLogger().debug('DataApiClient', 'submitTokenReport', `Submitting report: ${JSON.stringify(requestBody)}`)
 
     const response = await dataApiClient.post<SubmitReportResponse>(uniswapUrls.dataApiServicePaths.report, {
       body: JSON.stringify(requestBody),
@@ -59,9 +59,9 @@ export async function submitTokenReport({ chainId, address, event }: SubmitToken
       throw new Error('API Error: Report submission indicated failure')
     }
 
-    logger.debug('DataApiClient', 'submitTokenReport', 'Report submitted successfully')
+    getLogger().debug('DataApiClient', 'submitTokenReport', 'Report submitted successfully')
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'DataApiClient.ts', function: 'submitTokenReport' },
       extra: { url: `${uniswapUrls.dataApiServiceUrl}${uniswapUrls.dataApiServicePaths.report}`, requestBody },
     })

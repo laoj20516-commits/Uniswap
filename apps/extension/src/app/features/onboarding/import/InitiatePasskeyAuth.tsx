@@ -26,7 +26,7 @@ import { EXTENSION_PASSKEY_AUTH_PATH } from 'uniswap/src/features/passkey/consta
 import { useEmbeddedWalletBaseUrl } from 'uniswap/src/features/passkey/hooks/useEmbeddedWalletBaseUrl'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ExtensionOnboardingFlow, ExtensionOnboardingScreens } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 import { useInterval } from 'utilities/src/time/timing'
 import { v4 as uuid } from 'uuid'
@@ -100,7 +100,7 @@ function InitiatePasskeyAuthContent(): JSX.Element {
   const initiated = useRef(false)
 
   const handleError = (error: unknown, sourceFunction: string): void => {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'InitiatePasskeyAuth.tsx',
         function: sourceFunction,
@@ -141,7 +141,7 @@ function InitiatePasskeyAuthContent(): JSX.Element {
           }
 
           if (parsedMessage.requestId !== requestId) {
-            logger.debug(
+            getLogger().debug(
               'InitiatePasskeyAuth.tsx',
               'handleMessagePasskeyCredentialRetrieved',
               'Mismatched request ID',
@@ -163,7 +163,7 @@ function InitiatePasskeyAuthContent(): JSX.Element {
           sendResponse: (response: unknown) => void,
         ) => {
           try {
-            logger.debug('InitiatePasskeyAuth.tsx', 'handleMessagePasskeySignInFlowOpened', 'Message received', {
+            getLogger().debug('InitiatePasskeyAuth.tsx', 'handleMessagePasskeySignInFlowOpened', 'Message received', {
               message,
             })
 
@@ -174,14 +174,14 @@ function InitiatePasskeyAuthContent(): JSX.Element {
             }
 
             if (parsedMessage.requestId !== requestId) {
-              logger.debug('InitiatePasskeyAuth.tsx', 'handleMessagePasskeySignInFlowOpened', 'Mismatched request ID', {
+              getLogger().debug('InitiatePasskeyAuth.tsx', 'handleMessagePasskeySignInFlowOpened', 'Mismatched request ID', {
                 requestId,
                 message,
               })
               return
             }
 
-            logger.debug(
+            getLogger().debug(
               'InitiatePasskeyAuth.tsx',
               'handleMessagePasskeySignInFlowOpened',
               `Sending message: ${ExtensionToInterfaceRequestType.PasskeyRequest}`,
@@ -252,7 +252,7 @@ function InitiatePasskeyAuthContent(): JSX.Element {
     try {
       await bringWindowToFront(windowId, { centered: true })
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: {
           file: 'InitiatePasskeyAuth.tsx',
           function: 'onBringWindowToFront',

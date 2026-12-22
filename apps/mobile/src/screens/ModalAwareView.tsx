@@ -25,7 +25,7 @@ export function ExploreModalAwareView({ children }: { children: JSX.Element }): 
     return (
       <View style={flexStyles.fill}>
         <Flex left={0} position="absolute" right={0} top={insets.top} zIndex="$fixed">
-          <HandleBar backgroundColor={colors.transparent.val} />
+          <HandleBar backgroundColor={colors.transparent!.val} />
         </Flex>
         <BottomSheetDraggableView style={flexStyles.fill}>{children}</BottomSheetDraggableView>
         <HorizontalEdgeGestureTarget />

@@ -1,5 +1,5 @@
 import { WalletConnectState } from 'src/features/walletConnect/walletConnectSlice'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function fetchDappDetails(
   topic: string,
@@ -17,7 +17,7 @@ export function fetchDappDetails(
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error retrieving session data'
-    logger.warn('walletConnect/saga.ts', 'createDappNotification', message)
+    getLogger().warn('walletConnect/saga.ts', 'createDappNotification', message)
   }
 
   return { dappIcon: null, dappName: '' }

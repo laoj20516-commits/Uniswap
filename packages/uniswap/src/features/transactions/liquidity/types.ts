@@ -165,7 +165,10 @@ function validateLiquidityTxContext(
       }
       return { ...liquidityTxContext, action, unsigned, txRequest: undefined, permit }
     } else if (txRequest) {
-      return { ...liquidityTxContext, action, unsigned, txRequest, permit: undefined }
+      if (liquidityTxContext.type === LiquidityTransactionType.Decrease) {
+        return { ...liquidityTxContext, action, txRequest, permit: undefined }
+      }
+      return { ...liquidityTxContext, action, unsigned: false, txRequest, permit: undefined }
     }
   }
 

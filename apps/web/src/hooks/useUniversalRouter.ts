@@ -28,7 +28,7 @@ import { trace } from 'tracing/trace'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import i18n from 'uniswap/src/i18n'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
 import { UserRejectedRequestError, WrongChainError } from 'utils/errors'
@@ -139,7 +139,7 @@ export function useUniversalRouterSwapCallback(
               isAutoSlippage,
             })
             const wrappedError = new Error('gas error', { cause: gasError })
-            logger.warn(
+            getLogger().warn(
               'useUniversalRouter',
               'useUniversalRouterSwapCallback',
               'Failed to estimate gas',

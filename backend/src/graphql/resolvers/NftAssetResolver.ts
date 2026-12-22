@@ -7,7 +7,7 @@
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { Chain } from '../../types/chain.js'
 import type { Currency, Maybe, MediaType } from '../../types/graphql.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { cleanUrl } from '../utils/cleanup.js'
 import { AddressValidator } from '../utils/validation.js'
 import { getTokenProtectionInfo } from '../services/protectionInfoService.js'
@@ -313,7 +313,7 @@ async function resolveNftAssetProtectionInfo(
 
     return protectionData || undefined
   } catch (error) {
-    logger.debug('NftAsset.protectionInfo: Error fetching protection info', {
+    getLogger().debug('NftAsset.protectionInfo: Error fetching protection info', {
       assetId: parent.id,
       error: error instanceof Error ? error.message : String(error),
     })

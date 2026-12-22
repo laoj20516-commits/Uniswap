@@ -1,20 +1,23 @@
 import { Currency } from '@uniswap/sdk-core'
 import { LimitPriceErrorType } from 'components/CurrencyInputPanel/LimitPriceInputPanel/useCurrentPriceAdjustment'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled, { useTheme } from 'lib/styled-components'
 import { ReactNode } from 'react'
 import { AlertTriangle } from 'react-feather'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { FadePresence, FadePresenceAnimationType } from 'theme/components/FadePresence'
+import { Flex, styled as tamaguiStyled } from 'ui/src'
 
-const Container = styled(Row)`
-  padding: 12px;
-  border: 1px solid ${({ theme }) => theme.surface3};
-  border-radius: 16px;
-  margin-top: 4px;
-`
+const Container = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  p: '$spacing12',
+  borderWidth: 1,
+  borderColor: '$surface3',
+  borderRadius: '$rounded16',
+  mt: 4,
+})
 
 const LogoContainer = styled.div`
   height: 40px;
@@ -99,7 +102,7 @@ export function LimitPriceError(props: LimitPriceErrorProps) {
       $delay={theme.transition.duration.fast}
       animationType={FadePresenceAnimationType.FadeAndTranslate}
     >
-      <Container gap="md">
+      <Container gap="$gap12">
         <LogoContainer>
           <AlertTriangle strokeWidth={1} color={theme.critical} size="20px" />
         </LogoContainer>

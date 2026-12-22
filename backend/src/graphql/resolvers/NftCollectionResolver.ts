@@ -4,7 +4,7 @@
  * Resolves NftCollection type fields
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { cleanUrl } from '../utils/cleanup.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { createEmptyConnection } from '../utils/pagination.js'
@@ -46,7 +46,7 @@ function resolveImageField(
   if (image && typeof image === 'object' && 'url' in image && image.url !== null && image.url !== undefined) {
     const cleanedUrl = cleanUrl(image.url)
     if (!cleanedUrl) {
-      logger.debug(`NftCollection.${fieldName}: Invalid ${fieldName} URL`, {
+      getLogger().debug(`NftCollection.${fieldName}: Invalid ${fieldName} URL`, {
         collectionId: collectionIdValue,
         url: image.url,
       })
@@ -74,7 +74,7 @@ function resolveImageField(
   if (imageUrlField) {
     const cleanedUrl = cleanUrl(imageUrlField)
     if (!cleanedUrl) {
-      logger.debug(`NftCollection.${fieldName}: Invalid ${fieldName}Url`, {
+      getLogger().debug(`NftCollection.${fieldName}: Invalid ${fieldName}Url`, {
         collectionId: collectionIdValue,
         [`${fieldName}Url`]: imageUrlField,
       })
@@ -183,9 +183,9 @@ export const NftCollectionResolvers = {
 
           // 验证 value 不是 NaN 或 Infinity
           if (isNaN(value) || !isFinite(value)) {
-            logger.warn(`NftCollection.markets: Invalid ${fieldName}.value (NaN/Infinity), filtering out`, {
+            getLogger().warn(`NftCollection.markets: Invalid ${fieldName}.value (NaN/Infinity), filtering out`, {
               ...context,
-              marketId: marketId,
+              marketId,
               originalValue: amount.value,
             })
             return null
@@ -193,9 +193,9 @@ export const NftCollectionResolvers = {
 
           // 对于非负值字段，验证值不能为负数
           if (!allowNegative && value < 0) {
-            logger.warn(`NftCollection.markets: Invalid ${fieldName}.value (negative), filtering out`, {
+            getLogger().warn(`NftCollection.markets: Invalid ${fieldName}.value (negative), filtering out`, {
               ...context,
-              marketId: marketId,
+              marketId,
               originalValue: amount.value,
             })
             return null
@@ -232,10 +232,10 @@ export const NftCollectionResolvers = {
             return async (duration: HistoryDuration): Promise<ResolversParentTypes['TimestampedAmount'] | null> => {
               try {
                 const result = await asyncFn(duration)
-                if (!result) return null
+                if (!result) {return null}
 
                 const validated = validateTimestampedAmount(result, fieldName, allowNegative, market.id)
-                if (!validated) return null
+                if (!validated) {return null}
 
                 return {
                   id: `${fieldName}_${market.id}_${duration}_${validated.currency}_${validated.timestamp}`,
@@ -244,7 +244,7 @@ export const NftCollectionResolvers = {
                   currency: validated.currency,
                 }
               } catch (error) {
-                logger.warn(`NftCollection.markets: Error in ${fieldName} async function`, {
+                getLogger().warn(`NftCollection.markets: Error in ${fieldName} async function`, {
                   ...context,
                   marketId: market.id,
                   duration,
@@ -269,7 +269,7 @@ export const NftCollectionResolvers = {
           }
         })
 
-        logger.debug('NftCollection.markets: Fetched market data', {
+        getLogger().debug('NftCollection.markets: Fetched market data', {
           ...context,
           marketCount: markets.length,
         })
@@ -289,7 +289,7 @@ export const NftCollectionResolvers = {
           percentListed?: ResolversParentTypes['TimestampedAmount'] | null
         }>
       } catch (error) {
-        logger.error('NftCollection.markets failed', {
+        getLogger().error('NftCollection.markets failed', {
           ...context,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -323,7 +323,7 @@ export const NftCollectionResolvers = {
           info
         )) as ResolversParentTypes['NftAssetConnection']
       } catch (err) {
-        logger.debug('NftCollection.assets: delegate to nftAssets failed', {
+        getLogger().debug('NftCollection.assets: delegate to nftAssets failed', {
           collectionId: parent.collectionId,
           address,
           error: err instanceof Error ? err.message : String(err),

@@ -8,7 +8,7 @@ import { useIsUniExtensionConnected } from 'hooks/useIsUniExtensionConnected'
 import { useOnClickOutside } from 'hooks/useOnClickOutside'
 import usePrevious from 'hooks/usePrevious'
 import { useAtom } from 'jotai'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { ChevronsRight } from 'react-feather'
 import { transitions } from 'theme/styles'
 import {
@@ -24,7 +24,7 @@ import {
   useSporeColors,
 } from 'ui/src'
 import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
-import Trace from 'uniswap/src/features/telemetry/Trace'
+import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 const DRAWER_SPECS = {
   WIDTH_XL: '390px',
@@ -33,7 +33,7 @@ const DRAWER_SPECS = {
   OFFSET: '10px',
 }
 
-export const MODAL_WIDTH = '368px'
+const MODAL_WIDTH = '368px'
 
 const AccountDrawerScrollWrapper = styled(Flex, {
   '$platform-web': {
@@ -54,9 +54,10 @@ const ExtensionContainerStyles: FlexProps = {
 const Container = styled(Flex, {
   height: '100%',
   '$platform-web': { position: 'fixed' },
-  top: DRAWER_SPECS.MARGIN,
+  // Align below sticky nav (was MARGIN-only → drawer sat under INTERFACE_NAV_HEIGHT bar and looked “broken”)
+  top: INTERFACE_NAV_HEIGHT,
   right: '0',
-  zIndex: zIndexes.dropdown,
+  zIndex: zIndexes.modal,
   variants: {
     open: {
       true: { right: DRAWER_SPECS.MARGIN },
@@ -172,26 +173,40 @@ function AccountSideDrawer({ isOpen, onClose, children }: AccountDrawerProps) {
   const wasAccountDrawerOpen = usePrevious(accountDrawer.isOpen)
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  const handleCloseDrawerPress = useCallback(() => {
+    sendAnalyticsEvent(InterfaceEventName.MINI_PORTFOLIO_TOGGLED, { type: 'close' })
+    onClose()
+  }, [onClose])
+
   useEffect(() => {
     if (wasAccountDrawerOpen && !accountDrawer.isOpen) {
-      scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      const scrollContainer = scrollRef.current
+      if (!scrollContainer) {
+        return
+      }
+      // Runtime hardening: some environments don't implement Element.scrollTo.
+      if (typeof scrollContainer.scrollTo === 'function') {
+        scrollContainer.scrollTo({ top: 0, behavior: 'smooth' })
+      } else {
+        scrollContainer.scrollTop = 0
+      }
     }
   }, [accountDrawer, wasAccountDrawerOpen])
 
   return (
     <Flex row height={`calc(100% - 2 * ${DRAWER_SPECS.MARGIN})`}>
       {isOpen && (
-        <Trace
-          logPress
-          eventOnTrigger={InterfaceEventName.MINI_PORTFOLIO_TOGGLED}
-          properties={{ type: 'close' }}
+        <TouchableArea
+          group
+          zIndex={zIndexes.background}
+          width={60}
+          testID="close-account-drawer"
+          onPress={handleCloseDrawerPress}
         >
-          <TouchableArea group zIndex={zIndexes.background} width={60}>
-            <CloseDrawer onPress={onClose} data-testid="close-account-drawer">
-              <ChevronsRight color={colors.neutral2.val} size={24} />
-            </CloseDrawer>
-          </TouchableArea>
-        </Trace>
+          <CloseDrawer>
+            <ChevronsRight color={colors.neutral2.val} size={24} />
+          </CloseDrawer>
+        </TouchableArea>
       )}
       <SideDrawerContainer open={isOpen} {...shadowProps}>
         {/* id used for child InfiniteScrolls to reference when it has reached the bottom of the component */}
@@ -213,6 +228,30 @@ function Drawer({ children }: { children: JSX.Element | JSX.Element[] }) {
   const isUniExtensionConnected = useIsUniExtensionConnected()
   const media = useMedia()
   const isAccountConnected = useAccount().isConnected
+  const [web3StatusRef] = useAtom(Web3StatusRef)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const wasAccountDrawerOpen = usePrevious(accountDrawer.isOpen)
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !wasAccountDrawerOpen || accountDrawer.isOpen) {
+      return undefined
+    }
+
+    const activeElement = document.activeElement
+    const drawerContainer = containerRef.current
+    if (!(activeElement instanceof HTMLElement) || !drawerContainer?.contains(activeElement)) {
+      return undefined
+    }
+
+    const trigger = web3StatusRef?.current
+    if (trigger && typeof trigger.focus === 'function') {
+      trigger.focus()
+      return undefined
+    }
+
+    activeElement.blur()
+    return undefined
+  }, [accountDrawer.isOpen, wasAccountDrawerOpen, web3StatusRef])
 
   if (media.md) {
     return (
@@ -226,7 +265,11 @@ function Drawer({ children }: { children: JSX.Element | JSX.Element[] }) {
     )
   } else if (!isUniExtensionConnected && isAccountConnected) {
     return (
-      <Container data-testid="account-drawer">
+      <Container
+        ref={containerRef}
+        data-testid="account-drawer"
+        pointerEvents={accountDrawer.isOpen ? 'auto' : 'none'}
+      >
         <AccountSideDrawer isOpen={accountDrawer.isOpen} onClose={accountDrawer.close}>
           {children}
         </AccountSideDrawer>
@@ -234,7 +277,12 @@ function Drawer({ children }: { children: JSX.Element | JSX.Element[] }) {
     )
   } else {
     return (
-      <Container data-testid="account-drawer" isUniExtensionConnected>
+      <Container
+        ref={containerRef}
+        data-testid="account-drawer"
+        isUniExtensionConnected
+        pointerEvents={accountDrawer.isOpen ? 'auto' : 'none'}
+      >
         <AccountDropdown isOpen={accountDrawer.isOpen} onClose={accountDrawer.close}>
           {children}
         </AccountDropdown>
@@ -245,6 +293,8 @@ function Drawer({ children }: { children: JSX.Element | JSX.Element[] }) {
 
 function AccountDrawer() {
   const accountDrawer = useAccountDrawer()
+  const [web3StatusRef] = useAtom(Web3StatusRef)
+  const wasAccountDrawerOpen = usePrevious(accountDrawer.isOpen)
 
   // close on escape keypress
   useEffect(() => {
@@ -263,6 +313,35 @@ function AccountDrawer() {
   }, [accountDrawer])
 
   useDisableScrolling(accountDrawer.isOpen)
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !wasAccountDrawerOpen || accountDrawer.isOpen) {
+      return undefined
+    }
+
+    const restoreFocus = () => {
+      const activeElement = document.activeElement
+      if (!(activeElement instanceof HTMLElement)) {
+        return
+      }
+
+      const drawerRoots = Array.from(document.querySelectorAll('[data-testid="account-drawer"]'))
+      const isFocusInsideDrawer = drawerRoots.some((node) => node.contains(activeElement))
+      if (!isFocusInsideDrawer) {
+        return
+      }
+
+      const trigger = web3StatusRef?.current
+      if (trigger && typeof trigger.focus === 'function') {
+        trigger.focus()
+      } else {
+        activeElement.blur()
+      }
+    }
+
+    const raf = window.requestAnimationFrame(restoreFocus)
+    return () => window.cancelAnimationFrame(raf)
+  }, [accountDrawer.isOpen, wasAccountDrawerOpen, web3StatusRef])
 
   return (
     <Drawer>

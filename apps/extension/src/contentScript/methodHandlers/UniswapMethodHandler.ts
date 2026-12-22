@@ -13,7 +13,7 @@ import { PendingResponseInfo } from 'src/contentScript/methodHandlers/types'
 import { getPendingResponseInfo } from 'src/contentScript/methodHandlers/utils'
 import { WindowEthereumRequest } from 'src/contentScript/types'
 import { DappRequestType, DappResponseType } from 'uniswap/src/features/dappRequests/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Handles all uniswap-specific requests
@@ -55,7 +55,7 @@ export class UniswapMethodHandler extends BaseMethodHandler<WindowEthereumReques
   async handleRequest(request: WindowEthereumRequest, source: MessageEventSource | null): Promise<void> {
     switch (request.method) {
       case UniswapMethods.uniswap_openSidebar: {
-        logger.debug("Handling 'uniswap_openSidebar' request", request.method, request.toString())
+        getLogger().debug("Handling 'uniswap_openSidebar' request", request.method, request.toString())
         const uniswapOpenTokensRequest = UniswapOpenSidebarRequestSchema.parse(request)
         await this.handleUniswapOpenSidebarRequest(uniswapOpenTokensRequest, source)
         break

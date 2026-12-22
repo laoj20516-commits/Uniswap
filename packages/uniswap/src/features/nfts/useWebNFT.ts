@@ -3,10 +3,10 @@ import { useMemo } from 'react'
 import {
   NftBalanceLookupFragmentDoc,
   useNftBalanceQuery,
-} from '../../data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { GqlResult } from '../../data/types'
-import { getNftBalanceCacheIds } from './nftBalanceCache'
-import { GQLNftAsset } from './types'
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { GqlResult } from 'uniswap/src/data/types'
+import { getNftBalanceCacheIds } from 'uniswap/src/features/nfts/nftBalanceCache'
+import { GQLNftAsset } from 'uniswap/src/features/nfts/types'
 
 /**
  * Web-side hook: fetch a single NFT by owner + contract + tokenId.
@@ -20,12 +20,12 @@ export function useWebNFT(
   const client = useApolloClient()
 
   const cacheIds = useMemo((): [string, string] | null => {
-    if (!owner || !contractAddress || !tokenId) return null
+    if (!owner || !contractAddress || !tokenId) {return null}
     return getNftBalanceCacheIds(owner, contractAddress, tokenId)
   }, [owner, contractAddress, tokenId])
 
   const cached = useMemo((): { ownedAsset?: GQLNftAsset } | null => {
-    if (!client || !cacheIds) return null
+    if (!client || !cacheIds) {return null}
     for (const id of cacheIds) {
       try {
         const data = client.cache.readFragment<{ id: string; ownedAsset?: GQLNftAsset }>({
@@ -33,7 +33,7 @@ export function useWebNFT(
           fragmentName: 'NftBalanceLookup',
           id,
         })
-        if (data?.ownedAsset) return data
+        if (data?.ownedAsset) {return data}
       } catch {
         continue
       }
@@ -53,10 +53,10 @@ export function useWebNFT(
   })
 
   const nftFromQuery = useMemo(() => {
-    if (cached?.ownedAsset) return cached.ownedAsset
+    if (cached?.ownedAsset) {return cached.ownedAsset}
     const node = data?.nftBalances?.edges?.[0]?.node
     const asset = node?.ownedAsset
-    if (!asset) return undefined
+    if (!asset) {return undefined}
     if (
       (asset as { nftContract?: { address?: string } }).nftContract?.address === contractAddress &&
       (asset as { tokenId?: string }).tokenId === tokenId
@@ -68,8 +68,8 @@ export function useWebNFT(
 
   const refetchFn = useMemo(() => {
     if (cached?.ownedAsset) {
-      return () => {
-        client.refetchQueries({ include: ['NftBalance', 'Nfts'] })
+      return (): void => {
+        client.refetchQueries({ include: ['NftBalance', 'Nfts'] }).catch(() => {})
       }
     }
     return refetch

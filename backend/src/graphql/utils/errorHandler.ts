@@ -4,7 +4,7 @@
  * Provides detailed error information, graceful degradation, and structured error responses.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { AddressValidator } from './validation.js'
 
@@ -146,7 +146,7 @@ export function handleErrorWithFallback<T>(
   }
 ): T {
   const structuredError = createStructuredError(error, context)
-  const { logLevel = 'error', includeStack = true } = options || {}
+  const { logLevel: _logLevel = 'error', includeStack = true } = options || {}
 
   // Log based on severity
   const logData: any = {
@@ -165,16 +165,16 @@ export function handleErrorWithFallback<T>(
 
   switch (structuredError.severity) {
     case ErrorSeverity.CRITICAL:
-      logger.error(`CRITICAL: ${structuredError.message}`, logData)
+      getLogger().error(`CRITICAL: ${structuredError.message}`, logData)
       break
     case ErrorSeverity.HIGH:
-      logger.error(`HIGH: ${structuredError.message}`, logData)
+      getLogger().error(`HIGH: ${structuredError.message}`, logData)
       break
     case ErrorSeverity.MEDIUM:
-      logger.warn(`MEDIUM: ${structuredError.message}`, logData)
+      getLogger().warn(`MEDIUM: ${structuredError.message}`, logData)
       break
     case ErrorSeverity.LOW:
-      logger.debug(`LOW: ${structuredError.message}`, logData)
+      getLogger().debug(`LOW: ${structuredError.message}`, logData)
       break
   }
 
@@ -193,20 +193,20 @@ export async function withGracefulDegradation<T>(
   try {
     return await primary()
   } catch (error) {
-    logger.warn('Primary data source failed, attempting fallback', {
+    getLogger().warn('Primary data source failed, attempting fallback', {
       ...context,
       error: error instanceof Error ? error.message : String(error),
     })
 
     try {
       const fallbackData = await fallback()
-      logger.info('Fallback data source succeeded', {
+      getLogger().info('Fallback data source succeeded', {
         ...context,
         fallbackDataSize: Array.isArray(fallbackData) ? fallbackData.length : 1,
       })
       return fallbackData
     } catch (fallbackError) {
-      logger.error('Both primary and fallback data sources failed', {
+      getLogger().error('Both primary and fallback data sources failed', {
         ...context,
         primaryError: error instanceof Error ? error.message : String(error),
         fallbackError:
@@ -258,13 +258,13 @@ export async function retryWithBackoff<T>(
 
         // Log network errors at debug level, others at error level
         if (isNetworkError) {
-          logger.debug(`Max retries exceeded (network error): ${context.operation}`, {
+          getLogger().debug(`Max retries exceeded (network error): ${context.operation}`, {
             ...context,
             attempts: attempt + 1,
             error: errorMessage,
           })
         } else {
-          logger.error(`Max retries exceeded: ${context.operation}`, {
+          getLogger().error(`Max retries exceeded: ${context.operation}`, {
             ...context,
             attempts: attempt + 1,
             error: errorMessage,
@@ -274,7 +274,7 @@ export async function retryWithBackoff<T>(
       }
 
       const delay = Math.min(initialDelay * Math.pow(2, attempt), maxDelay)
-      logger.debug(`Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms`, {
+      getLogger().debug(`Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms`, {
         ...context,
         error: error instanceof Error ? error.message : String(error),
       })

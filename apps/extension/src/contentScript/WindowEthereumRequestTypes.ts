@@ -1,5 +1,5 @@
 import { EthersTransactionRequestSchema } from 'src/app/features/dappRequests/types/EthersTypes'
-import { HexadecimalNumberSchema } from 'src/app/features/dappRequests/types/utilityTypes'
+import { EvmAddressSchema, HexadecimalNumberSchema } from 'src/app/features/dappRequests/types/utilityTypes'
 import { HomeTabs } from 'src/app/navigation/constants'
 import { GetCallsStatusParamsSchema, SendCallsParamsSchema } from 'wallet/src/features/dappRequests/types'
 import { ZodIssueCode, z } from 'zod'
@@ -83,7 +83,7 @@ export const PersonalSignRequestSchema = EthereumRequestWithIdSchema.extend({
   }
 
   const messageHex = z.string().parse(params[0])
-  const address = z.string().parse(params[1])
+  const address = EvmAddressSchema.parse(params[1])
 
   return {
     requestId,
@@ -112,7 +112,7 @@ export const EthSignTypedDataV4RequestSchema = EthereumRequestWithIdSchema.exten
     ])
   }
 
-  const address = z.string().parse(params[0])
+  const address = EvmAddressSchema.parse(params[0])
   const typedData = z.string().parse(params[1])
 
   const chainId = JSON.parse(typedData)?.domain?.chainId
@@ -268,7 +268,7 @@ export const WalletGetCapabilitiesRequestSchema = EthereumRequestWithIdSchema.ex
     ])
   }
 
-  const address = z.string().parse(params[0])
+  const address = EvmAddressSchema.parse(params[0])
   const chainIds = params.length > 1 ? z.array(z.string()).parse(params[1]) : undefined
 
   return {
@@ -311,17 +311,19 @@ export const WalletSendCallsRequestSchema = EthereumRequestWithIdSchema.extend({
     ])
   }
 
-  const parseResult = SendCallsParamsSchema.safeParse(params[0])
+  const sendCallsResult = SendCallsParamsSchema.safeParse(params[0])
 
-  if (!parseResult.success) {
+  if (!sendCallsResult.success) {
     throw new Error('First element of the array must match SendCallsParamsSchema')
   }
 
-  if (!parseResult.data.from) {
+  const sendCallsParams = sendCallsResult.data
+
+  if (!sendCallsParams.from) {
     throw new Error('From address must be specified')
   }
 
-  const { calls, chainId, from, id, capabilities, version } = parseResult.data
+  const { calls, chainId, from, id, capabilities, version, atomicRequired } = sendCallsParams
 
   return {
     requestId,
@@ -333,6 +335,7 @@ export const WalletSendCallsRequestSchema = EthereumRequestWithIdSchema.extend({
     id,
     capabilities,
     version,
+    atomicRequired,
   }
 })
 

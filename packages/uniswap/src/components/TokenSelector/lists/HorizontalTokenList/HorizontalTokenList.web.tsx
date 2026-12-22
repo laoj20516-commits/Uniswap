@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { Flex, Text, TouchableArea } from 'ui/src/'
+import { Flex, Text, TouchableArea } from 'ui'
 import { TokenCard } from 'uniswap/src/components/TokenSelector/items/tokens/TokenCard'
 import { HorizontalTokenListProps } from 'uniswap/src/components/TokenSelector/lists/HorizontalTokenList/HorizontalTokenList'
 
@@ -53,8 +53,8 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
             index={index}
             section={section}
             token={token}
-            onSelectCurrency={onSelectCurrency}
             showChainLabel={showChainLabel}
+            onSelectCurrency={onSelectCurrency}
           />
         </Flex>
       ))}

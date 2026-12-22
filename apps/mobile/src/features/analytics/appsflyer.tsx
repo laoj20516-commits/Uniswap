@@ -1,7 +1,7 @@
 import appsFlyer from 'react-native-appsflyer'
 import { config } from 'uniswap/src/config'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function initAppsFlyer(): void {
   appsFlyer.initSdk(
@@ -16,10 +16,10 @@ export function initAppsFlyer(): void {
       manualStart: true,
     },
     (result) => {
-      logger.debug('appsflyer', 'initAppsFlyer', 'Result:', result)
+      getLogger().debug('appsflyer', 'initAppsFlyer', 'Result:', result)
     },
     (error) => {
-      logger.error(error, { tags: { file: 'appsflyer', function: 'initAppsFlyer' } })
+      getLogger().error(error, { tags: { file: 'appsflyer', function: 'initAppsFlyer' } })
     },
   )
 }

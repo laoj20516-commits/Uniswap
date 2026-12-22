@@ -1,5 +1,5 @@
 import { isNonJestDev } from 'utilities/src/environment/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { UserPropertyValue } from 'utilities/src/telemetry/analytics/analytics'
 
@@ -14,26 +14,26 @@ interface ErrorLoggers {
 export function generateAnalyticsLoggers(fileName: string): ErrorLoggers {
   return {
     init(error: unknown): void {
-      logger.error(error, { tags: { file: fileName, function: 'init' } })
+      getLogger().error(error, { tags: { file: fileName, function: 'init' } })
     },
     sendEvent(eventName: string, eventProperties?: Record<string, unknown>): void {
       if (isNonJestDev) {
-        logger.info('analytics', 'sendEvent', `[Event: ${eventName}]`, eventProperties ?? {})
+        getLogger().info('analytics', 'sendEvent', `[Event: ${eventName}]`, eventProperties ?? {})
       }
     },
     setAllowAnalytics(allow: boolean): void {
       if (isNonJestDev) {
-        logger.info('analytics', 'setAnonymous', `user allows analytics: ${allow}`)
+        getLogger().info('analytics', 'setAnonymous', `user allows analytics: ${allow}`)
       }
     },
     flushEvents(): void {
       if (isNonJestDev) {
-        logger.info('analytics', 'flushEvents', 'flushing analytics events')
+        getLogger().info('analytics', 'flushEvents', 'flushing analytics events')
       }
     },
     setUserProperty(property: string, value: UserPropertyValue): void {
       if (isNonJestDev) {
-        logger.info('analytics', 'setUserProperty', `[Property: ${property}]: ${value}`)
+        getLogger().info('analytics', 'setUserProperty', `[Property: ${property}]: ${value}`)
       }
     },
   }

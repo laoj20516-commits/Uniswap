@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Navn blev ikke fundet",
   "tdp.noInfoAvailable": "Ingen token-information tilgængelig",
   "tdp.noTestnetSupportDescription": "Nogle testnet understøtter ikke bytte, afsendelse eller køb af tokens.",
-  "tdp.stats.unsupportedChainDescription": "Tokenstatistik og diagrammer for {{chain}} er tilgængelige på {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Tokenstatistik og diagrammer for {{chain}} er tilgængelige på <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Symbol ikke fundet",
   "testnet.modal.swapDeepLink.description.toProdMode": "Denne handling kræver, at testnet-tilstand er deaktiveret. Testnet-tilstand kan genaktiveres når som helst i indstillingerne.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Denne handling kræver, at testnet-tilstand er aktiveret. Tokens på testnet har ikke nogen reel værdi. Testnet-tilstand kan til enhver tid deaktiveres i indstillingerne.",

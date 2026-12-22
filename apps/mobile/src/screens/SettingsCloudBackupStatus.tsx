@@ -22,7 +22,7 @@ import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { Account, BackupType, SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
@@ -70,7 +70,7 @@ export function SettingsCloudBackupStatus({
       navigation.navigate(MobileScreens.Settings)
     } catch (error) {
       setShowBackupDeleteWarning(false)
-      logger.error(error, { tags: { file: 'SettingsCloudBackupStatus', function: 'deleteBackup' } })
+      getLogger().error(error, { tags: { file: 'SettingsCloudBackupStatus', function: 'deleteBackup' } })
 
       Alert.alert(
         t('settings.setting.backup.error.title', { cloudProviderName: getCloudProviderName() }),

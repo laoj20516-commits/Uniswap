@@ -6,7 +6,6 @@
     "src/**/*.json",
     "src/**/*.d.ts",
     "src/types/**/*.d.ts",
-    "src/types/permit2.d.ts",
     ".storybook/preview.tsx",
     ".storybook/main.ts",
     "functions/**/*",

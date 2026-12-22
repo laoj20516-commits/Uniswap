@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Nom introuvable",
   "tdp.noInfoAvailable": "Aucune information disponible sur le token",
   "tdp.noTestnetSupportDescription": "Certains réseaux de test ne prennent pas en charge l'échange, l'envoi ou l'achat de tokens.",
-  "tdp.stats.unsupportedChainDescription": "Les statistiques et graphiques des tokens pour {{chain}} sont disponibles sur {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Les statistiques et graphiques des tokens pour {{chain}} sont disponibles sur <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Symbole introuvable",
   "testnet.modal.swapDeepLink.description.toProdMode": "Pour effectuer cette action, le mode réseau de test doit être désactivé. Il peut être réactivé à tout moment depuis les paramètres.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Pour effectuer cette action, le mode réseau de test doit être activé. Les tokens sur les réseaux de test ne possèdent aucune valeur réelle. Le mode réseau de test peut être désactivé à tout moment depuis les paramètres.",

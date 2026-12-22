@@ -19,7 +19,8 @@ import { ElementName } from 'uniswap/src/features/telemetry/constants'
 import i18next from 'uniswap/src/i18n'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { MobileScreens, OnboardingScreens } from 'uniswap/src/types/screens/mobile'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
+import { Address } from 'viem'
 import { DisplayNameText } from 'wallet/src/components/accounts/DisplayNameText'
 import {
   useCreateOnboardingAccountIfNone,
@@ -60,26 +61,32 @@ export function WelcomeWalletScreen({ navigation, route: { params } }: Props): J
   const zeroBalance = convertFiatAmountFormatted(0, NumberType.PortfolioBalance)
 
   const displayName = unitagClaim ? { type: DisplayNameType.Unitag, name: unitagClaim.username } : walletName
+  const accountAddress =
+    onboardingAccountAddress && onboardingAccountAddress.startsWith('0x')
+      ? (onboardingAccountAddress as Address)
+      : undefined
 
   return (
     <Screen mb="$spacing12" mx="$spacing24">
       <Flex fill gap="$spacing36" justifyContent="center">
         <Flex gap="$spacing12" px="$spacing16">
-          {unitagClaim?.avatarUri ? (
+          {accountAddress && unitagClaim?.avatarUri ? (
             <UnitagProfilePicture
-              address={onboardingAccountAddress ?? ''}
+              address={accountAddress}
               size={iconSizes.icon64}
               unitagAvatarUri={unitagClaim?.avatarUri}
             />
-          ) : (
+          ) : accountAddress ? (
             <AccountIcon
-              address={onboardingAccountAddress ?? ''}
+              address={accountAddress}
               avatarUri={avatar}
               showBackground={true}
               showBorder={false}
               showViewOnlyBadge={false}
               size={iconSizes.icon64}
             />
+          ) : (
+            <Loader.Image />
           )}
           <DisplayNameText displayName={displayName} justifyContent="flex-start" textProps={{ variant: 'body1' }} />
           <AnimatedNumber
@@ -136,14 +143,14 @@ function NextButtonIcon(): JSX.Element {
   return (
     <Flex grow row alignItems="center" justifyContent="space-between">
       <Flex row alignItems="center" gap="$spacing8">
-        <Flex backgroundColor={opacify(10, colors.white.val)} borderRadius="$roundedFull" p="$spacing8">
+        <Flex backgroundColor={opacify(10, colors.white!.val)} borderRadius="$roundedFull" p="$spacing8">
           <Lock color="$white" size="$icon.16" />
         </Flex>
         <Text color="$white" variant="buttonLabel1">
           {t('onboarding.wallet.continue')}
         </Text>
       </Flex>
-      <Arrow color={colors.white.val} direction="e" size={iconSizes.icon24} />
+      <Arrow color={colors.white!.val} direction="e" size={iconSizes.icon24} />
     </Flex>
   )
 }

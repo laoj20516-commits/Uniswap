@@ -12,18 +12,28 @@ import { Experiments } from 'uniswap/src/features/gating/experiments'
 import { WALLET_FEATURE_FLAG_NAMES, WEB_FEATURE_FLAG_NAMES } from 'uniswap/src/features/gating/flags'
 import { getDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
-import { getUniqueId } from 'utilities/src/device/getUniqueId'
+import { getUniqueId } from 'utilities/src/device/getUniqueId.web'
 import { datadogEnabledBuild, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { isBetaEnv } from 'utilities/src/environment/env'
 import { getDatadogEnvironment } from 'utilities/src/logger/datadog/env'
-import { logger } from 'utilities/src/logger/logger'
+import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
+import {
+  ensureLocalDatadogBridge,
+  pushLocalDatadog,
+} from 'utilities/src/logger/datadog/localDatadogSink'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isInterface } from 'utilities/src/platform'
+import { flushDatadogRumUserPropertyQueue } from 'uniswap/src/utils/datadogRumUserProperty'
 
 // In case Statsig is not available
 const EXTENSION_DEFAULT_DATADOG_SESSION_SAMPLE_RATE = 10 // percent
 const INTERFACE_DEFAULT_DATADOG_SESSION_SAMPLE_RATE = 10 // percent
 
-function beforeSend(event: RumEvent, context: RumEventDomainContext): boolean {
+/** Statsig `onInit` / React Strict Mode 可能多次触发；Datadog 不支持重复 `datadogRum.init` */
+let datadogWebInitOnce: Promise<void> | undefined
+
+/** Exported for unit tests and passed to `datadogRum.init({ beforeSend })`. */
+export function datadogWebRumBeforeSend(event: RumEvent, context: RumEventDomainContext): boolean {
   // otherwise DataDog will ignore error events
   event.view.url = event.view.url.replace(/^chrome-extension:\/\/[a-z]{32}\//i, '')
   if (event.error && event.type === 'error') {
@@ -61,8 +71,38 @@ function beforeSend(event: RumEvent, context: RumEventDomainContext): boolean {
   return true
 }
 
+/** Allows Jest to re-run `initializeDatadog` across tests (guarded to test env only). */
+export function resetDatadogWebInitForTests(): void {
+  if (process.env.NODE_ENV !== 'test') {
+    return
+  }
+  datadogWebInitOnce = undefined
+}
+
 export async function initializeDatadog(appName: string): Promise<void> {
-  if (!datadogEnabledBuild) {
+  if (!datadogEnabledBuild && !isLocalDatadogObservabilityMode()) {
+    return
+  }
+  datadogWebInitOnce ??= runDatadogWebInit(appName)
+  await datadogWebInitOnce
+}
+
+async function runLocalDatadogWebInit(appName: string): Promise<void> {
+  ensureLocalDatadogBridge(appName)
+  getLogger().setDatadogEnabled(true)
+  try {
+    const userId = await getUniqueId()
+    pushLocalDatadog({ type: 'local_init', ts: Date.now(), appName, userId })
+  } catch (e) {
+    getLogger().error(e, {
+      tags: { file: 'datadog.web.ts', function: 'runLocalDatadogWebInit' },
+    })
+  }
+}
+
+async function runDatadogWebInit(appName: string): Promise<void> {
+  if (isLocalDatadogObservabilityMode()) {
+    await runLocalDatadogWebInit(appName)
     return
   }
 
@@ -96,8 +136,10 @@ export async function initializeDatadog(appName: string): Promise<void> {
     trackLongTasks: true,
     trackUserInteractions: true,
     enablePrivacyForActionName: true,
-    beforeSend,
+    beforeSend: datadogWebRumBeforeSend,
   })
+
+  flushDatadogRumUserPropertyQueue()
 
   // According to the Datadog RUM documentation:
   // https://docs.datadoghq.com/real_user_monitoring/browser/setup/client?tab=rum#access-internal-context
@@ -113,7 +155,7 @@ export async function initializeDatadog(appName: string): Promise<void> {
       site: 'datadoghq.com',
       forwardErrorsToLogs: false,
     })
-    logger.setDatadogEnabled(true)
+    getLogger().setDatadogEnabled(true)
   }
 
   try {
@@ -122,8 +164,8 @@ export async function initializeDatadog(appName: string): Promise<void> {
       id: userId,
     })
   } catch (e) {
-    logger.error(e, {
-      tags: { file: 'datadog.ts', function: 'initializeDatadog' },
+    getLogger().error(e, {
+      tags: { file: 'datadog.web.ts', function: 'runDatadogWebInit' },
     })
   }
 

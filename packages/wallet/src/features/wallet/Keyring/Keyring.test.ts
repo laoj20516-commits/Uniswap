@@ -12,119 +12,17 @@ import {
   SAMPLE_SEED_ADDRESS_8,
   SAMPLE_SEED_ADDRESS_9,
 } from 'uniswap/src/test/fixtures'
+import { ENCRYPTION_KEY_STORAGE_KEY } from 'wallet/src/utils/persistedStorage'
 import { WebKeyring } from 'wallet/src/features/wallet/Keyring/Keyring.web'
 
-type ChromeSessionStore = { [prop: string]: unknown }
+require('./keyringWebTestChromeSession.cjs').installChromeSessionStorageMock()
 
-const mockSessionStorage = (): unknown => {
-  let store: ChromeSessionStore = {}
-
-  return {
-    get: async (
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      key: string | string[] | { [key: string]: any } | null,
-      _callback: (items: { [key: string]: unknown }) => void,
-    ): Promise<Record<string, unknown>> => {
-      if (key === null) {
-        return Promise.resolve(store)
-      }
-
-      if (typeof key === 'string') {
-        return Promise.resolve({ [key]: store[key] })
-      }
-
-      if (Array.isArray(key)) {
-        return Promise.resolve(
-          key.reduce((acc, k) => {
-            acc[k] = store[k]
-            return acc
-          }, {}),
-        )
-      }
-
-      if (typeof key === 'object') {
-        return Promise.resolve(
-          Object.keys(key).reduce((acc, k) => {
-            const value = store[k] ?? key[k]
-            acc[k] = value
-            return acc
-          }, {} as ChromeSessionStore),
-        )
-      }
-
-      return Promise.resolve({})
-    },
-    set: async (
-      obj: { [prop: string]: unknown },
-      _walletConnectcallback: (items: { [key: string]: unknown }) => void,
-    ): Promise<void> => {
-      for (const [key, value] of Object.entries(obj)) {
-        store[key] = value
-      }
-      return Promise.resolve()
-    },
-    remove: async (key: string | string[], _callback: (items: { [key: string]: unknown }) => void): Promise<void> => {
-      if (Array.isArray(key)) {
-        key.forEach((k) => {
-          delete store[k]
-        })
-      } else {
-        delete store[key]
-      }
-      return Promise.resolve()
-    },
-    clear: async (): Promise<void> => {
-      store = {}
-      return Promise.resolve()
-    },
-  }
-}
-
-Object.defineProperty(chrome.storage, 'session', {
-  value: mockSessionStorage(),
-})
-
-const base64EncryptionKey = '9AUCx5ZQFC60vBL51aEwSCPIvAcalrZv3bRKVnRa3E8='
-jest.mock('./crypto', () => ({
-  ...jest.requireActual('./crypto'),
-  exportKey: jest.fn().mockReturnValue('9AUCx5ZQFC60vBL51aEwSCPIvAcalrZv3bRKVnRa3E8='),
-  encrypt: jest.fn().mockResolvedValue('encrypted'),
-  decrypt: jest.fn().mockImplementation(async ({ encryptionKey, ciphertext }): Promise<string> => {
-    const SAMPLE_SEED_MOCK = [
-      'dove',
-      'lumber',
-      'quote',
-      'board',
-      'young',
-      'robust',
-      'kit',
-      'invite',
-      'plastic',
-      'regular',
-      'skull',
-      'history',
-    ].join(' ')
-    if (ciphertext === 'fail') {
-      return Promise.resolve('an invalid seed phrase that will fail at Wallet.fromMnemonic()')
-    }
-    const b64 = await jest.requireActual('./crypto').exportKey(encryptionKey)
-    if (b64 === base64EncryptionKey) {
-      return Promise.resolve(SAMPLE_SEED_MOCK)
-    }
-
-    return Promise.reject('Wrong password')
-  }),
-  generateNewSalt: jest
-    .fn()
-    .mockReturnValue(new Uint8Array([190, 197, 42, 2, 229, 18, 122, 161, 234, 166, 219, 110, 247, 102, 197, 214])),
-  generateNewIV: jest.fn().mockReturnValue(new Uint8Array([142, 65, 15, 198, 69, 200, 74, 43, 159, 8, 170, 46])),
-}))
+jest.mock('./crypto', () => require('./keyringWebTestCryptoMock.cjs').createMock())
+const { base64EncryptionKey } = require('./keyringWebTestCryptoMock.cjs')
 
 const mockStore = async ({ data }: { data: Record<string, string> }): Promise<void> => {
   await chrome.storage.local.set(data)
 }
-
-const ENCRYPTION_KEY_KEY = 'com.uniswap.web.encryptionKey'
 
 describe(WebKeyring, () => {
   beforeEach(async () => {
@@ -249,7 +147,7 @@ describe(WebKeyring, () => {
     beforeEach(() => {
       jest.spyOn(chrome.storage.session, 'get').mockImplementation(() => {
         return new Promise((resolve) => {
-          resolve({ [ENCRYPTION_KEY_KEY]: base64EncryptionKey })
+          resolve({ [ENCRYPTION_KEY_STORAGE_KEY]: base64EncryptionKey })
         })
       })
     })

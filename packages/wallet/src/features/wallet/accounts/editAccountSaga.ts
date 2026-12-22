@@ -2,7 +2,7 @@ import { all, call, put, select } from 'typed-redux-saga'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { unique } from 'utilities/src/primitives/array'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { Account, BackupType } from 'wallet/src/features/wallet/accounts/types'
@@ -101,12 +101,12 @@ function* editAccount(params: EditAccountParams) {
       break
   }
 
-  logger.debug('editAccountSaga', 'editAccount', 'Account updated:', address)
+  getLogger().debug('editAccountSaga', 'editAccount', 'Account updated:', address)
 }
 
 function* renameAccount(params: RenameParams, account: Account) {
   const { newName } = params
-  logger.debug('editAccountSaga', 'renameAccount', 'Renaming account', account.address, 'to ', newName)
+  getLogger().debug('editAccountSaga', 'renameAccount', 'Renaming account', account.address, 'to ', newName)
   yield* put(
     editInStore({
       address: account.address,
@@ -121,7 +121,7 @@ function* renameAccount(params: RenameParams, account: Account) {
 function* removeAccounts(params: RemoveParams) {
   const { accounts } = params
   const addresses = accounts.map((a) => a.address)
-  logger.debug('editAccountSaga', 'removeAccounts', 'Removing accounts', addresses)
+  getLogger().debug('editAccountSaga', 'removeAccounts', 'Removing accounts', addresses)
   yield* put(removeAccountsInStore(addresses))
   yield* all(addresses.map((address) => call([Keyring, Keyring.removePrivateKey], address)))
 }
@@ -159,7 +159,7 @@ function* addBackupMethod(params: AddBackupMethodParams, account: Account) {
     newBackupCount: updatedBackups.length,
   })
 
-  logger.debug(
+  getLogger().debug(
     'editAccountSaga',
     'addBackupMethod',
     'Adding backup method',
@@ -201,7 +201,7 @@ function* removeBackupMethod(params: RemoveBackupMethodParams, account: Account)
     newBackupCount: updatedBackups?.length ?? 0,
   })
 
-  logger.debug(
+  getLogger().debug(
     'editAccountSaga',
     'removeBackupMethod',
     'Removing backup method',

@@ -8,7 +8,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ElementNameType } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ExtensionScreens } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function useInterfaceBuyNavigator(element?: ElementNameType): () => void {
   const { dappUrl } = useDappContext()
@@ -28,7 +28,7 @@ export function navigateToInterfaceFiatOnRamp(chainId?: UniverseChainId): void {
   focusOrCreateUniswapInterfaceTab({
     url: `${uniswapUrls.webInterfaceBuyUrl}${chainParam}`,
   }).catch((err) =>
-    logger.error(err, {
+    getLogger().error(err, {
       tags: {
         file: 'utils',
         function: 'redirectToInterfaceFiatOnRamp',

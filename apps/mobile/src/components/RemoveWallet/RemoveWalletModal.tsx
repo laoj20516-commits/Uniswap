@@ -11,7 +11,7 @@ export function RemoveWalletModal({ route }: AppStackScreenProp<typeof ModalName
   const { address, replaceMnemonic } = route.params ?? {}
 
   return (
-    <Modal backgroundColor={colors.surface1.val} name={ModalName.RemoveSeedPhraseWarningModal} onClose={onClose}>
+    <Modal backgroundColor={colors.surface1!.val} name={ModalName.RemoveSeedPhraseWarningModal} onClose={onClose}>
       <RemoveWalletContent address={address} replaceMnemonic={replaceMnemonic} onClose={onClose} />
     </Modal>
   )

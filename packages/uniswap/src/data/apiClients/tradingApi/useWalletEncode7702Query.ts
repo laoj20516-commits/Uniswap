@@ -1,6 +1,7 @@
 import { QueryFunction, QueryKey, UseQueryResult, skipToken, useQuery } from '@tanstack/react-query'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { fetchWalletEncoding7702 } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import type { Encode7702ResponseBody, WalletEncode7702RequestBody } from 'uniswap/src/data/tradingApi/__generated__'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
@@ -28,7 +29,11 @@ export function useWalletEncode7702Query({
 }
 
 const walletEncode7702QueryKey = (params?: WalletEncode7702Params): QueryKey => {
-  return [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.wallet.encode7702, params]
+  return [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.wallet.encode7702,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
 }
 
 const walletEncode7702QueryFn = (

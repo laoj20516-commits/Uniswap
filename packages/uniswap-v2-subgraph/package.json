@@ -1,37 +1,37 @@
 {
   "name": "uniswap-v2-subgraph",
   "version": "1.0.0",
-  "repository": "https://github.com/graphprotocol/uniswap-v2-subgraph",
-  "license": "GPL-3.0-or-later",
-  "type": "module",
-  "exports": {
-    "./abis/*": "./abis/*"
-  },
-  "scripts": {
-    "lint": "eslint . --ext .ts --fix",
-    "build": "cross-env tsx ./script/build.ts --network ethereum --subgraphType v2",
-    "deploy:local": "node deploy-local.mjs"
-  },
   "devDependencies": {
     "@graphprotocol/graph-cli": "^0.98.1",
     "@graphprotocol/graph-ts": "^0.38.2",
     "@types/fs-extra": "^11.0.1",
     "@types/node": "^18.11.18",
-    "@typescript-eslint/eslint-plugin": "^2.0.0",
-    "@typescript-eslint/parser": "^2.0.0",
-    "@uniswap/eslint-config": "^1.2.0",
+    "@typescript-eslint/eslint-plugin": "8.57.2",
+    "@typescript-eslint/parser": "8.57.2",
+    "@uniswap/eslint-config": "workspace:*",
     "cross-env": "^7.0.3",
     "dotenv": "^16.0.3",
-    "eslint": "patch:eslint@npm%3A8.44.0#~/.yarn/patches/eslint-npm-8.44.0-658d375d8a.patch",
-    "eslint-config-prettier": "^6.1.0",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "8.10.0",
     "fs-extra": "^11.1.0",
     "mustache": "^3.1.0",
     "node-fetch": "2.7.0",
-    "prettier": "^1.18.2",
+    "prettier": "^2.8.0",
     "ts-node": "^10.9.1",
     "tsx": "4.21.0",
     "typescript": "^4.9.4",
     "yaml": "2.3.4",
     "yargs": "17.7.2"
-  }
+  },
+  "exports": {
+    "./abis/*": "./abis/*"
+  },
+  "license": "GPL-3.0-or-later",
+  "repository": "https://github.com/graphprotocol/uniswap-v2-subgraph",
+  "scripts": {
+    "build": "cross-env tsx ./script/build.ts --network ethereum --subgraphType v2",
+    "deploy:local": "node deploy-local.mjs",
+    "lint": "eslint . --ext .ts --fix"
+  },
+  "type": "module"
 }

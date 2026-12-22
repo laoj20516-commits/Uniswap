@@ -5,7 +5,7 @@
  * with configurable retry attempts, delays, and error filtering.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 export interface RetryOptions {
   maxAttempts?: number
@@ -145,14 +145,14 @@ export async function retryWithBackoff<T>(
         const isCommonClientError =
           errorDetails.status === 400 || errorDetails.status === 404 || errorDetails.status === 403
         if (!isCommonClientError) {
-          logger.debug(`Retry: Error is not retryable, aborting`, errorDetails)
+          getLogger().debug(`Retry: Error is not retryable, aborting`, errorDetails)
         }
         throw error
       }
 
       // Don't retry on last attempt
       if (attempt >= opts.maxAttempts) {
-        logger.debug(`Retry: Max attempts reached (${opts.maxAttempts}), aborting`, {
+        getLogger().debug(`Retry: Max attempts reached (${opts.maxAttempts}), aborting`, {
           attempt,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -166,7 +166,7 @@ export async function retryWithBackoff<T>(
         onRetry(attempt, error)
       }
 
-      logger.debug(`Retry: Attempt ${attempt}/${opts.maxAttempts} failed, retrying in ${delay.toFixed(0)}ms`, {
+      getLogger().debug(`Retry: Attempt ${attempt}/${opts.maxAttempts} failed, retrying in ${delay.toFixed(0)}ms`, {
         attempt,
         maxAttempts: opts.maxAttempts,
         delay: Math.round(delay),

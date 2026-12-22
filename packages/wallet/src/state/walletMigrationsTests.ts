@@ -668,3 +668,17 @@ export function testAddBatchedTransactions(migration: (state: any) => any, prevS
   expect(result.batchedTransactions).toBeDefined()
   expect(result.batchedTransactions).toEqual({})
 }
+
+export function testBackfillBatchedTransactionAtomic(migration: (state: any) => any): void {
+  const prev = {
+    batchedTransactions: {
+      '0xa': { txHashes: ['0x1'], requestId: 'r1', chainId: 1 },
+      '0xb': { txHashes: ['0x1', '0x2'], requestId: 'r2', chainId: 1 },
+      '0xc': { txHashes: ['0x1'], requestId: 'r3', chainId: 1, atomic: false },
+    },
+  }
+  const result = migration(prev)
+  expect(result.batchedTransactions['0xa'].atomic).toBe(true)
+  expect(result.batchedTransactions['0xb'].atomic).toBe(false)
+  expect(result.batchedTransactions['0xc'].atomic).toBe(false)
+}

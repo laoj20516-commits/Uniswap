@@ -16,7 +16,6 @@ import {
   HeaderSortText,
   TableText,
 } from 'components/Table/styled'
-import { MAX_WIDTH_MEDIA_BREAKPOINT } from 'components/Tokens/constants'
 import { exploreSearchStringAtom } from 'components/Tokens/state'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import { PoolSortFields, TablePool } from 'graphql/data/pools/useTopPools'
@@ -38,6 +37,7 @@ import { TABLE_PAGE_SIZE, giveExploreStatDefaultValue } from 'state/explore'
 import { useExploreContextTopPools } from 'state/explore/topPools'
 import { PoolStat } from 'state/explore/types'
 import { Flex, Text, styled, useMedia } from 'ui/src'
+import { exploreMaxContentWidth, exploreMaxContentWidthPx } from 'ui/src/theme'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { BIPS_BASE } from 'uniswap/src/constants/misc'
@@ -59,7 +59,7 @@ import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 const TableWrapper = styled(Flex, {
   m: '0 auto',
-  maxWidth: MAX_WIDTH_MEDIA_BREAKPOINT,
+  maxWidth: exploreMaxContentWidth,
 })
 
 export const PoolDetailsBadge = styled(Text, {
@@ -253,7 +253,7 @@ export const TopPoolTable = memo(function TopPoolTable({
         loading={isLoading}
         error={isError}
         loadMore={staticSize ? undefined : loadMore}
-        maxWidth={1200}
+        maxWidth={exploreMaxContentWidthPx}
         forcePinning={forcePinning}
         maxHeight={staticSize ? 1000 : undefined}
       />

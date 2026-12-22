@@ -1,6 +1,7 @@
 import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { migrateLpPosition } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import { MigrateLPPositionRequest, MigrateLPPositionResponse } from 'uniswap/src/data/tradingApi/__generated__'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
@@ -12,7 +13,11 @@ export function useMigrateV3LpPositionCalldataQuery({
   MigrateLPPositionRequest,
   MigrateLPPositionResponse
 >): UseQueryResult<MigrateLPPositionResponse> {
-  const queryKey = [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.migrate, params]
+  const queryKey = [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.migrate,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
 
   return useQuery<MigrateLPPositionResponse>({
     queryKey,

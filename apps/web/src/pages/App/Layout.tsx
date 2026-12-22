@@ -5,7 +5,7 @@ import { Header } from 'pages/App/Header'
 import { GRID_AREAS } from 'pages/App/utils/shared'
 import React from 'react'
 import { breakpoints } from 'ui/src/theme'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -40,7 +40,7 @@ export function AppLayout() {
   const connectCtx = useConnect()
 
   React.useEffect(() => {
-    logger.debug('AppLayout', 'useEffect', '[AppLayout] useConnect context:', connectCtx)
+    getLogger().debug('AppLayout', 'useEffect', '[AppLayout] useConnect context:', connectCtx)
   }, [connectCtx])
 
   return (

@@ -1,34 +1,18 @@
 {
   "name": "@uniswap/eslint-config",
-  "version": "0.0.1",
   "description": "Uniswap ESLint config",
-  "repository": "https://github.com/Uniswap/eslint-config",
-  "homepage": "https://github.com/Uniswap/eslint-config#readme",
+  "version": "0.0.1",
   "bugs": "https://github.com/Uniswap/eslint-config/issues",
-  "license": "MIT",
-  "scripts": {
-    "format": "../../scripts/prettier.sh",
-    "lint": "eslint .",
-    "test": "jest"
-  },
-  "main": "base.js",
-  "files": [
-    "restrictedImports.js",
-    "base.js",
-    "interface.js",
-    "native.js",
-    "load.js"
-  ],
   "dependencies": {
     "@jambit/eslint-plugin-typed-redux-saga": "0.4.0",
     "@react-native-community/eslint-config": "3.2.0",
     "@rushstack/eslint-patch": "1.5.1",
-    "@typescript-eslint/eslint-plugin": "6.20.0",
-    "@typescript-eslint/experimental-utils": "2.34.0",
-    "@typescript-eslint/parser": "6.20.0",
-    "@typescript-eslint/utils": "6.20.0",
+    "@typescript-eslint/eslint-plugin": "8.57.2",
+    "@typescript-eslint/parser": "8.57.2",
+    "@typescript-eslint/utils": "8.57.2",
+    "confusing-browser-globals": "1.0.11",
     "eslint-config-prettier": "8.10.0",
-    "eslint-config-turbo": "latest",
+    "eslint-config-turbo": "2.5.4",
     "eslint-import-resolver-typescript": "3.6.3",
     "eslint-plugin-check-file": "2.8.0",
     "eslint-plugin-cypress": "2.15.2",
@@ -46,12 +30,9 @@
     "eslint-plugin-security": "1.5.0",
     "eslint-plugin-spellcheck": "0.0.20",
     "eslint-plugin-storybook": "0.8.0",
-    "eslint-plugin-unused-imports": "2.0.0",
+    "eslint-plugin-unused-imports": "4.4.1",
     "string.prototype.repeat": "1.0.0",
     "supports-color": "9.4.0"
-  },
-  "peerDependencies": {
-    "eslint": "8.44.0"
   },
   "devDependencies": {
     "@babel/core": "7.26.0",
@@ -60,10 +41,44 @@
     "@babel/preset-typescript": "7.26.0",
     "@types/jest": "29.5.14",
     "babel-jest": "29.7.0",
-    "eslint": "patch:eslint@npm%3A8.44.0#~/.yarn/patches/eslint-npm-8.44.0-658d375d8a.patch",
+    "eslint": "8.57.1",
     "jest": "29.7.0",
     "prettier": "^2.8.0",
     "turbo": "2.5.4",
-    "typescript": "5.3.3"
+    "typescript": "5.9.3"
+  },
+  "files": [
+    "restrictedImports.js",
+    "base.js",
+    "interface.js",
+    "native.js",
+    "node.js",
+    "load.js",
+    "webPlatform.js",
+    "extension.js",
+    "mobile.js",
+    "overrides/tamaguiConfigEntry.js",
+    "plugins/no-unwrapped-t.js",
+    "plugins/custom-map-sort.js",
+    "plugins/prevent-this-method-destructure.js",
+    "plugins/no-undefined-or.js",
+    "plugins/i18n.js",
+    "plugins/no-redux-modals.js",
+    "scripts/verify-craco-test-no-jest-config.cjs",
+    "scripts/verify-craco-test-no-jest-config.manifest.json"
+  ],
+  "homepage": "https://github.com/Uniswap/eslint-config#readme",
+  "license": "MIT",
+  "main": "base.js",
+  "peerDependencies": {
+    "eslint": "^8.57.0"
+  },
+  "repository": "https://github.com/Uniswap/eslint-config",
+  "scripts": {
+    "format": "../../scripts/prettier.sh",
+    "lint": "eslint .",
+    "test": "jest",
+    "verify:craco-test": "node ./scripts/verify-craco-test-no-jest-config.cjs",
+    "verify:web-craco-test": "node ./scripts/verify-craco-test-no-jest-config.cjs --packageRoot apps/web"
   }
 }

@@ -28,7 +28,8 @@ export enum SpamCode {
 }
 
 /**
- * 探索页排序维度（TVL、市值、成交量、热度等）。
+ * 探索页排序维度（TVL、市值、成交量、热度）。
+ * 不含 TRENDING；热度类「Trending」见 CustomRankingType（与 backend tokenRankingsConfig RankingType 对齐）。
  * 当前未包含在 protobuf 生成类型中，在此定义；等后端加入 protobuf 后可移除。
  * @see https://github.com/Uniswap/backend/blob/397033c6c63703f2dddfd5ae4bb95c54ecd0c23b/packages/services/explore/src/model/types.ts#L19-L30
  */
@@ -40,7 +41,7 @@ export enum RankingType {
 }
 
 /**
- * 扩展排序类型：1 日涨跌幅升序/降序、Trending。
+ * 扩展排序类型：1 日涨跌幅升序/降序、Trending（TRENDING 仅在此枚举，不在 RankingType）。
  */
 export enum CustomRankingType {
   PricePercentChange1DayAsc = 'PRICE_PERCENT_CHANGE_1_DAY_ASC',

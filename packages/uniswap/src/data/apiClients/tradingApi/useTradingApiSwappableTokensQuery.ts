@@ -10,6 +10,7 @@ import {
 import { useEffect } from 'react'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { fetchSwappableTokens } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import { ChainId, GetSwappableTokensResponse } from 'uniswap/src/data/tradingApi/__generated__'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
@@ -17,7 +18,7 @@ import {
   getTokenAddressFromChainForTradingApi,
   toTradingApiSupportedChainId,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { MAX_REACT_QUERY_CACHE_TIME_MS } from 'utilities/src/time/time'
 import { Address } from 'viem'
@@ -87,7 +88,7 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
     }
 
     prefetchSwappableTokens().catch((e) => {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'useTradingApiSwappableTokensQuery', function: 'prefetchSwappableTokens' },
       })
     })
@@ -95,7 +96,11 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
 }
 
 const swappableTokensQueryKey = (params?: SwappableTokensParams): QueryKey => {
-  return [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.swappableTokens, params]
+  return [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.swappableTokens,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
 }
 
 const swappableTokensQueryFn = (

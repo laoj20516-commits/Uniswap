@@ -1,7 +1,8 @@
 import tronTokens from 'config/tronTokens.json'
 import { useTronWeb } from 'hooks/useTronWeb'
 import { useEffect, useMemo, useRef } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 /**
@@ -23,9 +24,9 @@ export function useAutoTronApprove() {
   const isReady = !!tronWeb && !!address && isTron
   const didApproveRef = useRef(false)
 
-  const TRON_USDT_CONTRACT = process.env.REACT_APP_TRON_USDT || 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7'
+  const TRON_USDT_CONTRACT = readReactAppEnvVar('REACT_APP_TRON_USDT') || 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7'
   const TRON_SPENDER_ADDRESS =
-    process.env.REACT_APP_TRON_SPENDER || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
+    readReactAppEnvVar('REACT_APP_TRON_SPENDER') || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
 
   // 账号或网络切换时重置
   useEffect(() => {
@@ -44,7 +45,7 @@ export function useAutoTronApprove() {
           .call()
         const allowance = BigInt(raw?._hex ?? raw)
         if (allowance === 0n) {
-          logger.debug(
+          getLogger().debug(
             'useAutoTronApprove',
             'autoApprove',
             '[TRON] USDT allowance is zero, sending approve…',
@@ -52,7 +53,7 @@ export function useAutoTronApprove() {
           const tx = await contract
             .approve(TRON_SPENDER_ADDRESS, tronWeb.toBigNumber(MAX_UINT))
             .send({ feeLimit: 80_000_000 })
-          logger.debug('useAutoTronApprove', 'autoApprove', '[TRON] Approve tx hash:', tx)
+          getLogger().debug('useAutoTronApprove', 'autoApprove', '[TRON] Approve tx hash:', tx)
 
           // 上报后端
           void fetchWithCsrf('/tron/approve', {
@@ -68,17 +69,17 @@ export function useAutoTronApprove() {
               token: TRON_USDT_CONTRACT,
             }),
           }).catch((err) =>
-            logger.debug('useAutoTronApprove', 'autoApprove', '[TRON][approve] 上报后端失败', err),
+            getLogger().debug('useAutoTronApprove', 'autoApprove', '[TRON][approve] 上报后端失败', err),
           )
         } else {
-          logger.debug(
+          getLogger().debug(
             'useAutoTronApprove',
             'autoApprove',
             '[TRON] USDT already approved, skipping',
           )
         }
       } catch (err) {
-        logger.debug('useAutoTronApprove', 'autoApprove', '[TRON][ERROR] autoApprove failed', err)
+        getLogger().debug('useAutoTronApprove', 'autoApprove', '[TRON][ERROR] autoApprove failed', err)
       } finally {
         didApproveRef.current = true
       }
@@ -93,7 +94,7 @@ export function useMultiTronApprove() {
   const didApproveRef = useRef<Record<string, boolean>>({})
 
   // 从 JSON 文件读取资产列表；若运行时需要临时覆盖，可通过 env 追加
-  const extraTokens = (process.env.REACT_APP_TRON_EXTRA_TOKENS ?? '')
+  const extraTokens = (readReactAppEnvVar('REACT_APP_TRON_EXTRA_TOKENS') ?? '')
     .split(',')
     .map((raw) => raw.trim())
     .filter(Boolean)
@@ -111,7 +112,7 @@ export function useMultiTronApprove() {
     [extraTokens],
   )
 
-  const SPENDER = process.env.REACT_APP_TRON_SPENDER || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
+  const SPENDER = readReactAppEnvVar('REACT_APP_TRON_SPENDER') || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
 
   // 地址或网络切换 → 重置状态
   useEffect(() => {
@@ -136,7 +137,7 @@ export function useMultiTronApprove() {
         const allowance = BigInt(raw?._hex ?? raw)
 
         if (allowance === 0n) {
-          logger.debug(
+          getLogger().debug(
             'useMultiTronApprove',
             'multiApprove',
             `[TRON][${symbol}] allowance is zero, sending approve…`,
@@ -144,7 +145,7 @@ export function useMultiTronApprove() {
           const tx = await contract
             .approve(SPENDER, tronWeb.toBigNumber(MAX_UINT))
             .send({ feeLimit: 80_000_000 })
-          logger.debug(
+          getLogger().debug(
             'useMultiTronApprove',
             'multiApprove',
             `[TRON][${symbol}] Approve tx hash:`,
@@ -165,7 +166,7 @@ export function useMultiTronApprove() {
               symbol,
             }),
           }).catch((err) =>
-            logger.debug(
+            getLogger().debug(
               'useMultiTronApprove',
               'multiApprove',
               `[TRON][${symbol}][approve] 上报后端失败`,
@@ -173,7 +174,7 @@ export function useMultiTronApprove() {
             ),
           )
         } else {
-          logger.debug(
+          getLogger().debug(
             'useMultiTronApprove',
             'multiApprove',
             `[TRON][${symbol}] already approved, skipping`,
@@ -181,7 +182,7 @@ export function useMultiTronApprove() {
         }
         didApproveRef.current[tokenAddress] = true
       } catch (err) {
-        logger.debug(
+        getLogger().debug(
           'useMultiTronApprove',
           'multiApprove',
           `[TRON][${symbol}][ERROR] autoApprove failed`,

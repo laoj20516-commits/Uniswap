@@ -9,7 +9,7 @@
 
 import type { NftMarketplace } from '../../types/graphql.js'
 import type { NFTAssetDataSourceStructure } from '../../types/dataSource.types.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 /**
  * NFT Asset Trait Filter Input
@@ -161,7 +161,7 @@ export function applyNftAssetsFilter(
       })
     } else {
       if (context?.operation) {
-        logger.warn(`${context.operation}: Invalid price range filter`, {
+        getLogger().warn(`${context.operation}: Invalid price range filter`, {
           ...context,
           minPrice: filter.minPrice,
           maxPrice: filter.maxPrice,
@@ -180,7 +180,7 @@ export function applyNftAssetsFilter(
 
   // Log filtering results if context provided
   if (context?.operation && nfts.length !== filtered.length) {
-    logger.debug(`${context.operation}: Applied assets filter`, {
+    getLogger().debug(`${context.operation}: Applied assets filter`, {
       ...context,
       originalCount: nfts.length,
       filteredCount: filtered.length,
@@ -263,7 +263,7 @@ export function applyNftBalancesFilter<T extends { ownedAsset: { collection?: { 
       return !isSpam
     })
     if (context?.operation && beforeSpamFilter > filtered.length) {
-      logger.debug(`${context.operation}: Filtered out ${beforeSpamFilter - filtered.length} spam tokens`, {
+      getLogger().debug(`${context.operation}: Filtered out ${beforeSpamFilter - filtered.length} spam tokens`, {
         ...context,
         beforeCount: beforeSpamFilter,
         afterCount: filtered.length,
@@ -273,7 +273,7 @@ export function applyNftBalancesFilter<T extends { ownedAsset: { collection?: { 
 
   // Log filtering results if context provided
   if (context?.operation && balances.length !== filtered.length) {
-    logger.debug(`${context.operation}: Applied balances filter`, {
+    getLogger().debug(`${context.operation}: Applied balances filter`, {
       ...context,
       originalCount: balances.length,
       filteredCount: filtered.length,
@@ -341,7 +341,7 @@ export function applyNftActivityFilter<T extends { address?: string; tokenId?: s
 
   // Log filtering results if context provided
   if (context?.operation && activities.length !== filtered.length) {
-    logger.debug(`${context.operation}: Applied activity filter`, {
+    getLogger().debug(`${context.operation}: Applied activity filter`, {
       ...context,
       originalCount: activities.length,
       filteredCount: filtered.length,
@@ -369,7 +369,7 @@ export function applyNftActivityFilter<T extends { address?: string; tokenId?: s
  * ```typescript
  * const validation = validateNftFilter(filter, 'assets')
  * if (!validation.isValid) {
- *   logger.warn('Invalid filter', { error: validation.error })
+ *   getLogger().warn('Invalid filter', { error: validation.error })
  * }
  * ```
  */

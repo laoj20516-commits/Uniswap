@@ -12,7 +12,7 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { useUpdateDelegatedState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateState'
+import { useUpdateDelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateImplementationState'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { createHasMismatchUtil } from 'uniswap/src/features/smartWallet/mismatch/mismatch'
@@ -74,6 +74,7 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
     navigateToExternalProfile,
     navigateToNftCollection,
     handleShareToken,
+    navigateToPoolDetails,
   } = useWalletNavigation()
   const showSwapNetworkNotification = useShowSwapNetworkNotification()
 
@@ -142,6 +143,7 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
       navigateToSendFlow={navigateToSend}
       navigateToReceive={navigateToReceive}
       navigateToTokenDetails={navigateToTokenDetails}
+      navigateToPoolDetails={navigateToPoolDetails}
       navigateToExternalProfile={navigateToExternalProfile}
       navigateToNftCollection={navigateToNftCollection}
       handleShareToken={handleShareToken}
@@ -189,15 +191,17 @@ const MismatchContextWrapper = React.memo(function MismatchContextWrapper({
 MismatchContextWrapper.displayName = 'MismatchContextWrapper'
 
 function useMismatchCallback(): (input: { chainId: UniverseChainId; address: string }) => Promise<boolean> {
-  const updateDelegatedState = useUpdateDelegatedState()
+  const updateDelegateImplementationState = useUpdateDelegateImplementationState()
   return useEvent(
     async (input: { chainId: UniverseChainId; address: string }): Promise<boolean> =>
       createHasMismatchUtil({
         logger: getLogger(),
         delegationService: getDelegationService({
           onDelegationDetected: (payload) => {
-            // update redux state
-            updateDelegatedState({ chainId: String(payload.chainId), address: payload.address })
+            updateDelegateImplementationState({
+              chainId: String(payload.chainId),
+              delegateImplementationAddress: payload.delegateImplementationAddress,
+            })
           },
         }),
         getIsAtomicBatchingSupported: async () => {

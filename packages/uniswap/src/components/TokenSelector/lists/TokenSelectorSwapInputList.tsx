@@ -1,4 +1,6 @@
 import { memo, useCallback, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { TokenSelectorList } from 'uniswap/src/components/TokenSelector/TokenSelectorList'
 import { useCommonTokensOptionsWithFallback } from 'uniswap/src/components/TokenSelector/hooks/useCommonTokensOptionsWithFallback'
 import { useFavoriteTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useFavoriteTokensOptions'
@@ -7,13 +9,20 @@ import { useRecentlySearchedTokens } from 'uniswap/src/components/TokenSelector/
 import { useTrendingTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useTrendingTokensOptions'
 import { OnSelectCurrency, TokenSectionsHookProps } from 'uniswap/src/components/TokenSelector/types'
 import { isSwapListLoading } from 'uniswap/src/components/TokenSelector/utils'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenSelectorOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { GqlResult } from 'uniswap/src/data/types'
 import { useBridgingTokensOptions } from 'uniswap/src/features/bridging/hooks/tokens'
+import { getSwappableTokensErrorText } from 'uniswap/src/features/bridging/utils/swappableTokensError'
+import { selectHasCustomFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { isMobileApp } from 'utilities/src/platform'
+
+type TokenSwapInputSectionsSnapshot = { data: OnchainItemSection<TokenSelectorOption>[] | undefined }
 
 // eslint-disable-next-line complexity
 function useTokenSectionsForSwapInput({
@@ -21,6 +30,7 @@ function useTokenSectionsForSwapInput({
   chainFilter,
   oppositeSelectedToken: output,
 }: TokenSectionsHookProps): GqlResult<OnchainItemSection<TokenSelectorOption>[]> {
+  const hasCustomFavoriteTokens = useSelector(selectHasCustomFavoriteTokens)
   const { defaultChainId, isTestnetModeEnabled } = useEnabledChains()
   const {
     data: portfolioTokenOptions,
@@ -74,7 +84,7 @@ function useTokenSectionsForSwapInput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAllRef = useRef<() => Promise<any>>(async () => ({ data: undefined }))
+  const refetchAllRef = useRef<() => Promise<TokenSwapInputSectionsSnapshot>>(async () => ({ data: undefined }))
 
   const suggestedSectionOptions = useMemo(() => [commonTokenOptions ?? []], [commonTokenOptions])
   const suggestedSection = useOnchainItemListSection({
@@ -121,9 +131,7 @@ function useTokenSectionsForSwapInput({
       ...(bridgingSection ?? []),
       ...(portfolioSection ?? []),
       ...(recentSection ?? []),
-      // TODO(WEB-3061): Favorited wallets/tokens
-      // Extension & interface do not support favoriting but has a default list, so we can't rely on empty array check
-      ...(isMobileApp ? favoriteSection ?? [] : []),
+      ...(isMobileApp || hasCustomFavoriteTokens ? favoriteSection ?? [] : []),
       ...(trendingSection ?? []),
     ] satisfies OnchainItemSection<TokenSelectorOption>[]
   }, [
@@ -135,9 +143,10 @@ function useTokenSectionsForSwapInput({
     recentSection,
     isTestnetModeEnabled,
     bridgingSection,
+    hasCustomFavoriteTokens,
   ])
 
-  refetchAllRef.current = async (): Promise<any> => {
+  refetchAllRef.current = async (): Promise<TokenSwapInputSectionsSnapshot> => {
     await Promise.all([
       refetchPortfolioTokenOptions?.(),
       refetchTrendingTokenOptions?.(),
@@ -171,6 +180,7 @@ function _TokenSelectorSwapInputList({
 }: TokenSectionsHookProps & {
   onSelectCurrency: OnSelectCurrency
 }): JSX.Element {
+  const { t } = useTranslation()
   const {
     data: sections,
     loading,
@@ -182,11 +192,14 @@ function _TokenSelectorSwapInputList({
     oppositeSelectedToken,
   })
 
+  const bridgingErrorText = getSwappableTokensErrorText(error, t)
+
   return (
     <TokenSelectorList
       showTokenAddress
       chainFilter={chainFilter}
       hasError={Boolean(error)}
+      errorText={bridgingErrorText}
       loading={loading}
       refetch={refetch}
       sections={sections}

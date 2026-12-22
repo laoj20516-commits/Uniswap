@@ -40,7 +40,7 @@ const DEFAULT_SLIPPAGE_BPS = 50
 
 /** Resolve pool token address: native → WETH for V2 pools. 先解析为 Currency，再按 isNativeCurrency 精准分支。 */
 function resolvePoolTokenAddress(chainId: number, address: string): string {
-  if (!address) return getWrappedNativeAddressByChainIdSync(chainId)
+  if (!address) {return getWrappedNativeAddressByChainIdSync(chainId)}
   const currency = currencyFromChainIdAndAddress(chainId, address)
   if (currency !== null && isNativeCurrency(currency)) {
     return getWrappedNativeAddressByChainIdSync(chainId)
@@ -49,7 +49,7 @@ function resolvePoolTokenAddress(chainId: number, address: string): string {
 }
 
 function parseAmount(v: string | { amount?: string } | undefined): string {
-  if (v == null) return '0'
+  if (v == null) {return '0'}
   const s = typeof v === 'string' ? v : (v as { amount?: string })?.amount
   return s && s !== '0' ? String(BigInt(s)) : '0'
 }
@@ -61,14 +61,14 @@ function sortTokenPair(addr0: string, addr1: string): [string, string] {
 }
 
 function getPoolFromPosition(position: unknown): { token0: string; token1: string } | null {
-  if (!position || typeof position !== 'object') return null
+  if (!position || typeof position !== 'object') {return null}
   const p = position as Record<string, unknown>
   const pool = p.pool ?? p
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
   const po = pool as Record<string, unknown>
   const t0 = po.token0 ?? po.tokenA
   const t1 = po.token1 ?? po.tokenB
-  if (typeof t0 !== 'string' || typeof t1 !== 'string') return null
+  if (typeof t0 !== 'string' || typeof t1 !== 'string') {return null}
   return { token0: t0, token1: t1 }
 }
 

@@ -5,101 +5,72 @@
  * shares the same order hash logic as the SDK (single source of truth).
  */
 
-import { BigNumber } from '@ethersproject/bignumber'
-import {
-  UnsignedV3DutchOrder,
-  UnsignedPriorityOrder,
-} from '@laotl5342/uniswapx-sdk'
+import { ZeroAddress } from 'ethers'
+import { UnsignedPriorityOrder, UnsignedV3DutchOrder } from '@laotl5342/uniswapx-sdk'
 import type {
-  UnsignedV3DutchOrderInfoJSON,
   UnsignedPriorityOrderInfoJSON,
+  UnsignedV3DutchOrderInfoJSON,
 } from '../../../services/quoteService.types.js'
 
+const ZERO = ZeroAddress
+
 /**
- * Build V3 order hash from backend orderInfoJSON using SDK's UnsignedV3DutchOrder.hash()
- * Uses the same decoded fields (exclusiveFiller, permit2Signature) as buildV3OrderInfoJSON.
- * @param inputToken - Input token address (V3 orderInfoJSON.input does not include token)
+ * Build V3 order hash from internal orderInfoJSON using SDK UnsignedV3DutchOrder.hash()
+ * (Permit2-witness / block-decay V3 model — aligned with @uniswap/uniswapx-sdk 3.0.0-beta.7).
  */
 export function getV3OrderHashFromOrderInfo(
   orderInfo: UnsignedV3DutchOrderInfoJSON,
   chainId: number,
-  inputToken: string
+  inputToken: string,
 ): string {
   const o = orderInfo
-  const firstOutput = o.outputs?.[0]
-  if (!firstOutput) {
-    throw new Error('V3 order must have at least one output')
-  }
-  const order = new UnsignedV3DutchOrder(
+  const order = UnsignedV3DutchOrder.fromJSON(
     {
       reactor: o.reactor ?? '',
       swapper: o.swapper ?? '',
-      nonce: BigNumber.from(o.nonce ?? '0'),
+      nonce: o.nonce ?? '0',
       deadline: o.deadline ?? 0,
+      additionalValidationContract: o.additionalValidationContract ?? ZERO,
+      additionalValidationData: o.additionalValidationData ?? '0x',
+      cosigner: ZERO,
+      startingBaseFee: o.startingBaseFee ?? '0',
       input: {
         token: inputToken,
-        startAmount: BigNumber.from(o.input?.startAmount ?? '0'),
-        endAmount: BigNumber.from(o.input?.maxAmount ?? '0'),
+        startAmount: o.input.startAmount,
+        maxAmount: o.input.maxAmount,
+        adjustmentPerGweiBaseFee: o.input.adjustmentPerGweiBaseFee,
+        curve: o.input.curve,
       },
-      outputs: [
-        {
-          token: firstOutput.token,
-          startAmount: BigNumber.from(firstOutput.startAmount ?? '0'),
-          endAmount: BigNumber.from(firstOutput.minAmount ?? '0'),
-          recipient: firstOutput.recipient ?? '',
-        },
-      ],
-      exclusiveFiller: o.exclusiveFiller ?? '0x0000000000000000000000000000000000000000',
-      exclusivityOverrideBps: parseInt(String(o.exclusivityOverrideBps ?? '0'), 10),
-      permit2Signature: o.permit2Signature ?? '0x',
-      additionalValidationContract: o.additionalValidationContract ?? '0x0000000000000000000000000000000000000000',
-      additionalValidationData: o.additionalValidationData ?? '0x',
+      outputs: o.outputs,
     },
-    chainId
+    chainId,
   )
   return order.hash()
 }
 
 /**
- * Build Priority order hash from backend orderInfoJSON using SDK's UnsignedPriorityOrder.hash()
+ * Build Priority order hash from internal orderInfoJSON using SDK UnsignedPriorityOrder.hash()
  */
 export function getPriorityOrderHashFromOrderInfo(
   orderInfo: UnsignedPriorityOrderInfoJSON,
-  chainId: number
+  chainId: number,
 ): string {
   const o = orderInfo
-  const firstOutput = o.outputs?.[0]
-  if (!firstOutput) {
-    throw new Error('Priority order must have at least one output')
-  }
-  const order = new UnsignedPriorityOrder(
+  const order = UnsignedPriorityOrder.fromJSON(
     {
       reactor: o.reactor ?? '',
       swapper: o.swapper ?? '',
-      nonce: BigNumber.from(o.nonce ?? '0'),
+      nonce: o.nonce ?? '0',
       deadline: o.deadline ?? 0,
-      input: {
-        token: o.input?.token ?? '',
-        startAmount: BigNumber.from(o.input?.amount ?? '0'),
-        endAmount: BigNumber.from(o.input?.amount ?? '0'),
-      },
-      outputs: [
-        {
-          token: firstOutput.token,
-          startAmount: BigNumber.from(firstOutput.amount ?? '0'),
-          endAmount: BigNumber.from(firstOutput.amount ?? '0'),
-          recipient: firstOutput.recipient ?? '',
-        },
-      ],
-      exclusiveFiller: o.exclusiveFiller ?? '0x0000000000000000000000000000000000000000',
-      exclusivityOverrideBps: parseInt(String(o.exclusivityOverrideBps ?? '0'), 10),
-      permit2Signature: o.permit2Signature ?? '0x',
-      additionalValidationContract: o.additionalValidationContract ?? '0x0000000000000000000000000000000000000000',
+      additionalValidationContract: o.additionalValidationContract ?? ZERO,
       additionalValidationData: o.additionalValidationData ?? '0x',
-      mpsPerPriorityFeeWei: parseInt(String(o.mpsPerPriorityFeeWei ?? '0'), 10),
-      baselinePriorityFeeWei: parseInt(String(o.baselinePriorityFeeWei ?? '0'), 10),
+      cosigner: ZERO,
+      auctionStartBlock: o.auctionStartBlock ?? '0',
+      baselinePriorityFeeWei: o.baselinePriorityFeeWei ?? '0',
+      input: o.input,
+      outputs: o.outputs,
     },
-    chainId
+    chainId,
   )
   return order.hash()
 }

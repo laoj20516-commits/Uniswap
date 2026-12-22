@@ -36,6 +36,7 @@ const mockNavigationFunctions: WalletNavigationContextState = {
   navigateToNftCollection: jest.fn(),
   navigateToSwapFlow: jest.fn(),
   navigateToTokenDetails: jest.fn(),
+  navigateToPoolDetails: jest.fn(),
   navigateToReceive: jest.fn(),
   navigateToSend: jest.fn(),
   handleShareNft: jest.fn(),

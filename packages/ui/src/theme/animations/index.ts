@@ -1,7 +1,12 @@
-import { createAnimations } from '@tamagui/animations-moti'
-import { Easing } from 'react-native-reanimated'
-import { delayAnimations200ms } from 'ui/src/theme/animations/delay200ms'
+import { createAnimations } from '@tamagui/animations-react-native'
+import { Easing } from 'react-native'
+import { STAGGER_SPRING_200_SPRING_CONFIG } from 'ui/src/theme/animations/staggerSpring200'
 
+/**
+ * Web + native: `@tamagui/animations-react-native` drives `Animated` from react-native-web / RN.
+ * This avoids `@tamagui/animations-moti` on web, where CSS-style `transform` strings do not satisfy
+ * Moti's array transform contract (`[moti]: Invalid transform value. Needs to be an array.`).
+ */
 export const animations = createAnimations({
   '100ms': {
     type: 'timing',
@@ -28,7 +33,8 @@ export const animations = createAnimations({
     type: 'timing',
     duration: 200,
   },
-  ...delayAnimations200ms,
+  /** Base spring for `animation={['staggerSpring200', { delay }]}` (WALL-6098). */
+  staggerSpring200: STAGGER_SPRING_200_SPRING_CONFIG,
   '300ms': {
     type: 'timing',
     duration: 300,
@@ -73,7 +79,7 @@ export const animations = createAnimations({
     mass: 0.9,
     stiffness: 390,
   },
-  // Same as quicker but with delay: 70. Use this until AnimationProp types support array form: ['quicker', { delay: N }]
+  // Same as quicker but with delay: 70. Prefer `animation={['quicker', { delay: 70 }]}` when call sites are updated.
   quickishDelayed: {
     type: 'spring',
     damping: 18,

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getUnitagAvatarUploadUrl } from 'uniswap/src/data/apiClients/unitagsApi/UnitagsApiClient'
 import { AVATAR_UPLOAD_CREDS_EXPIRY_SECONDS } from 'uniswap/src/features/unitags/constants'
 import { UnitagGetAvatarUploadUrlResponse } from 'uniswap/src/features/unitags/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { SignerManager } from 'wallet/src/features/wallet/signing/SignerManager'
@@ -35,7 +35,7 @@ export const useAvatarUploadCredsWithRefresh = ({
         })
         setAvatarUploadUrlResponse(data)
       } catch (e) {
-        logger.error(e, {
+        getLogger().error(e, {
           tags: { file: 'EditUnitagProfileScreen', function: 'fetchAvatarUploadUrl' },
         })
       } finally {
@@ -45,7 +45,7 @@ export const useAvatarUploadCredsWithRefresh = ({
 
     // Call immediately on component mount
     fetchAvatarUploadUrl().catch((e) => {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'EditUnitagProfileScreen', function: 'fetchAvatarUploadUrl' },
       })
     })
@@ -54,7 +54,9 @@ export const useAvatarUploadCredsWithRefresh = ({
     const intervalId = setInterval(fetchAvatarUploadUrl, (AVATAR_UPLOAD_CREDS_EXPIRY_SECONDS - 10) * ONE_SECOND_MS)
 
     // Clear the interval on component unmount
-    return () => clearInterval(intervalId)
+    return (): void => {
+      clearInterval(intervalId)
+    }
   }, [unitag, account, signerManager])
 
   return { avatarUploadUrlLoading, avatarUploadUrlResponse }

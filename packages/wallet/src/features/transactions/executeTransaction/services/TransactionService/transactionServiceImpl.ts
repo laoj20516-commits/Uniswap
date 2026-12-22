@@ -7,7 +7,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger as loggerUtil } from 'utilities/src/logger/logger'
+import type { Logger } from 'utilities/src/logger/logger'
 import { isPrivateRpcSupportedOnChain } from 'wallet/src/features/providers/utils'
 import type { ExecuteTransactionParams } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import type { AnalyticsService } from 'wallet/src/features/transactions/executeTransaction/services/analyticsService'
@@ -31,7 +31,7 @@ export function createTransactionService(ctx: {
   transactionSigner: TransactionSigner
   analyticsService: AnalyticsService
   configService: TransactionConfigService
-  logger: typeof loggerUtil
+  logger: Logger
   getProvider: () => Promise<Provider>
 }): TransactionService {
   const { transactionRepository, transactionSigner, analyticsService, logger } = ctx

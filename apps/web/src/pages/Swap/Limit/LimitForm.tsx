@@ -29,6 +29,7 @@ import { LimitExpirySection } from 'pages/Swap/Limit/LimitExpirySection'
 import { LimitFormFeeSection } from 'pages/Swap/Limit/LimitFormFeeSection'
 import LimitOrdersNotSupportedBanner from 'pages/Swap/Limit/LimitOrdersNotSupportedBanner'
 import { LimitPriceError } from 'pages/Swap/Limit/LimitPriceError'
+import JSBI from 'jsbi'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDown } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
@@ -105,6 +106,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
     limitOrderTrade,
     marketPrice,
     fee: derivedLimitSwapFee,
+    marketMidPriceStrings,
   } = derivedLimitInfo
   const [showConfirm, setShowConfirm] = useState(false)
   const [swapResult, setSwapResult] = useState<SwapResult>()
@@ -137,22 +139,34 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
       return
     }
 
-    const marketPriceString = formatCurrencyAmountWithoutUserLocale({
-      amount: (() => {
-        if (limitState.limitPriceInverted) {
-          return marketPrice
-            .invert()
-            .quote(CurrencyAmount.fromRawAmount(outputCurrency, 10 ** outputCurrency.decimals))
-        } else {
-          return marketPrice.quote(
-            CurrencyAmount.fromRawAmount(inputCurrency, 10 ** inputCurrency.decimals),
-          )
-        }
-      })(),
-      type: NumberType.SwapTradeAmount,
-      placeholder: '',
-      locale: Locale.EnglishUnitedStates,
-    })
+    const oneUnitRaw = (decimals: number) =>
+      JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(decimals))
+
+    const apiMid =
+      limitState.limitPriceInverted && marketMidPriceStrings?.inverted
+        ? marketMidPriceStrings.inverted
+        : !limitState.limitPriceInverted && marketMidPriceStrings?.straight
+          ? marketMidPriceStrings.straight
+          : undefined
+
+    const marketPriceString =
+      apiMid ??
+      formatCurrencyAmountWithoutUserLocale({
+        amount: (() => {
+          if (limitState.limitPriceInverted) {
+            return marketPrice
+              .invert()
+              .quote(CurrencyAmount.fromRawAmount(outputCurrency, oneUnitRaw(outputCurrency.decimals)))
+          } else {
+            return marketPrice.quote(
+              CurrencyAmount.fromRawAmount(inputCurrency, oneUnitRaw(inputCurrency.decimals)),
+            )
+          }
+        })(),
+        type: NumberType.SwapTradeAmount,
+        placeholder: '',
+        locale: Locale.EnglishUnitedStates,
+      })
 
     setLimitState((prev) => ({
       ...prev,
@@ -163,6 +177,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
     inputCurrency,
     limitState.limitPriceEdited,
     limitState.limitPriceInverted,
+    marketMidPriceStrings,
     marketPrice,
     outputCurrency,
     setLimitState,
@@ -298,7 +313,10 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
     parsedAmounts.input?.currency?.isNative
       ? undefined
       : (parsedAmounts.input as CurrencyAmount<Token>),
-    isSupportedChain ? UNIVERSAL_ROUTER_ADDRESS(UniversalRouterVersion.V1_2, chainId) : undefined,
+    // Limit orders + Universal Router are EVM/mainnet-only; `useIsSupportedChainId` is true for Solana (101) etc.
+    isLimitSupportedChain && chainId
+      ? UNIVERSAL_ROUTER_ADDRESS(UniversalRouterVersion.V1_2, chainId)
+      : undefined,
     TradeFillType.UniswapX,
   )
 

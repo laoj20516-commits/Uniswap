@@ -83,10 +83,15 @@ describe(formatTokenSearchResults, () => {
 
     it('properly formats NFT collection search result', () => {
       const result = gqlNFTToNFTCollectionSearchResult(collection)
+      const firstContract = collection.nftContracts?.[0] as { address?: string } | undefined
 
       expect(result?.type).toEqual(SearchResultType.NFTCollection)
       expect(result?.chainId).toEqual(fromGraphQLChain(Chain.Ethereum))
-      expect(result?.address).toEqual(collection.nftContracts[0]?.address)
+      expect(result).toBeTruthy()
+      if (!result) {
+        throw new Error('Expected NFT collection result')
+      }
+      expect(result.address).toEqual(firstContract?.address)
       expect(result?.name).toEqual(collection?.name)
       expect(result?.imageUrl).toEqual(collection?.image?.url)
       expect(result?.isVerified).toEqual(collection?.isVerified)

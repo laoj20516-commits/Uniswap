@@ -9,15 +9,14 @@
  * - Incremental updates (only updates missing data)
  * - Configurable batch size, delays, and other settings
  *
- * Usage:
- *   npm run generate-historical-volume
- *   or
- *   tsx backend/src/scripts/generateHistoricalVolumeData.ts
+ * Usage (from `backend/`):
+ *   yarn generate:historical-volume-data
+ *   or: yarn exec tsx src/scripts/generateHistoricalVolumeData.ts
  */
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient } from '../graphql/client.js'
 import { GET_TOKEN_DAY_DATA_QUERY, GET_TOKEN_DAY_DATA_SIMPLE_QUERY, GET_TOKEN_TVL_QUERY, GET_TOKEN_EXISTS_QUERY } from '../graphql/queries/tokenQueries.js'
@@ -33,11 +32,12 @@ import type {
 import type { Chain } from '../types/chain.js'
 import { Currency } from '../types/graphql.js'
 import type { LocalTokenDataSource, HistoricalVolumeDataPointStructure } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
+import { mirrorNativeTokenTimeSeriesToWrappedInPlace } from './mirrorHistoricalTokenSeriesNativeToWrapped.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -65,6 +65,16 @@ const subgraphSchemaCache = new Map<Chain, { supportsPriceUSD: boolean; supports
 const errorCounts = new Map<string, number>()
 let firstErrorLogged = false
 
+// Runtime negative cache: avoid querying clearly invalid/no-data tokens repeatedly in one run
+const tokenNegativeCache = new Map<string, 'NOT_FOUND' | 'NO_DATA' | 'SUBGRAPH_UNAVAILABLE'>()
+
+// Chain-level circuit breaker for noisy subgraph failures
+const CHAIN_BREAKER_WINDOW_MS = 60_000
+const CHAIN_BREAKER_FAIL_THRESHOLD = 25
+const CHAIN_BREAKER_COOLDOWN_MS = 120_000
+const chainFailureTimestamps = new Map<string, number[]>()
+const chainCircuitOpenUntil = new Map<string, number>()
+
 /**
  * Check if subgraph supports priceUSD field (cached)
  */
@@ -86,6 +96,43 @@ function getSubgraphSupportsPriceUSDInDayData(chain: Chain): boolean | null {
  */
 function setSubgraphSchemaCache(chain: Chain, supportsPriceUSD: boolean, supportsPriceUSDInDayData: boolean): void {
   subgraphSchemaCache.set(chain, { supportsPriceUSD, supportsPriceUSDInDayData })
+}
+
+function tokenCacheKey(chainId: number | string, address: string): string {
+  return `${chainId}:${address.toLowerCase()}`
+}
+
+function isChainCircuitOpen(chainId: number | string): boolean {
+  const now = Date.now()
+  const until = chainCircuitOpenUntil.get(String(chainId)) ?? 0
+  return until > now
+}
+
+function recordChainFailure(chainId: number | string): void {
+  const key = String(chainId)
+  const now = Date.now()
+  const list = chainFailureTimestamps.get(key) ?? []
+  const pruned = list.filter((ts) => now - ts <= CHAIN_BREAKER_WINDOW_MS)
+  pruned.push(now)
+  chainFailureTimestamps.set(key, pruned)
+  if (pruned.length >= CHAIN_BREAKER_FAIL_THRESHOLD) {
+    const openUntil = now + CHAIN_BREAKER_COOLDOWN_MS
+    const prevOpenUntil = chainCircuitOpenUntil.get(key) ?? 0
+    chainCircuitOpenUntil.set(key, Math.max(prevOpenUntil, openUntil))
+  }
+}
+
+function getTokenNegativeCacheReason(chainId: number | string, address: string): string | null {
+  const reason = tokenNegativeCache.get(tokenCacheKey(chainId, address))
+  return reason ?? null
+}
+
+function setTokenNegativeCache(
+  chainId: number | string,
+  address: string,
+  reason: 'NOT_FOUND' | 'NO_DATA' | 'SUBGRAPH_UNAVAILABLE'
+): void {
+  tokenNegativeCache.set(tokenCacheKey(chainId, address), reason)
 }
 
 // File paths
@@ -124,7 +171,7 @@ function loadConfig(): Config {
       return JSON.parse(configContent) as Config
     }
   } catch (error) {
-    logger.warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   // Default configuration
@@ -149,7 +196,7 @@ function loadExistingData(): Record<string, Record<string, HistoricalVolumeDataP
       return JSON.parse(dataContent) as Record<string, Record<string, HistoricalVolumeDataPointStructure[]>>
     }
   } catch (error) {
-    logger.warn(`Failed to load existing data from ${HISTORICAL_VOLUME_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing data from ${HISTORICAL_VOLUME_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return {}
 }
@@ -249,53 +296,53 @@ function calculateStatistics(
  * Log script execution statistics
  */
 function logStatistics(stats: ScriptStatistics): void {
-  logger.info(`Statistics:`)
-  logger.info(`  - Processed: ${stats.processed} tokens`)
-  logger.info(`  - Updated: ${stats.updated} tokens`)
-  logger.info(`  - Skipped: ${stats.skipped} tokens`)
-  logger.info(`  - Errors: ${stats.errors} tokens`)
+  getLogger().info(`Statistics:`)
+  getLogger().info(`  - Processed: ${stats.processed} tokens`)
+  getLogger().info(`  - Updated: ${stats.updated} tokens`)
+  getLogger().info(`  - Skipped: ${stats.skipped} tokens`)
+  getLogger().info(`  - Errors: ${stats.errors} tokens`)
   if (stats.notFound !== undefined) {
-    logger.info(`  - Not found in subgraph: ${stats.notFound} tokens`)
+    getLogger().info(`  - Not found in subgraph: ${stats.notFound} tokens`)
   }
   if (stats.subgraphErrors !== undefined) {
-    logger.info(`  - Subgraph errors: ${stats.subgraphErrors} tokens`)
+    getLogger().info(`  - Subgraph errors: ${stats.subgraphErrors} tokens`)
   }
-  logger.info(`  - Total tokens with historical data: ${stats.totalTokens}`)
-  logger.info(`  - Total data points: ${stats.totalDataPoints}`)
-  logger.info(`  - Average data points per token: ${stats.averageDataPoints}`)
+  getLogger().info(`  - Total tokens with historical data: ${stats.totalTokens}`)
+  getLogger().info(`  - Total data points: ${stats.totalDataPoints}`)
+  getLogger().info(`  - Average data points per token: ${stats.averageDataPoints}`)
 
   // Log error summary if there are repeated errors
   if (errorCounts.size > 0) {
-    logger.info(`  - Error summary:`)
+    getLogger().info(`  - Error summary:`)
     const sortedErrors = Array.from(errorCounts.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5) // Show top 5 most common errors
     for (const [errorKey, count] of sortedErrors) {
-      logger.info(`    ${errorKey.substring(0, 80)}... (${count}x)`)
+      getLogger().info(`    ${errorKey.substring(0, 80)}... (${count}x)`)
     }
   }
 
   // Show chain-specific statistics
   if (Object.keys(stats.chainStats).length > 0) {
-    logger.info(`  - Data by chain:`)
+    getLogger().info(`  - Data by chain:`)
     for (const chainId in stats.chainStats) {
       const chainStat = stats.chainStats[chainId]
       if (chainStat.tokens > 0) {
-        logger.info(`    Chain ${chainId}: ${chainStat.tokens} tokens, ${chainStat.dataPoints} data points`)
+        getLogger().info(`    Chain ${chainId}: ${chainStat.tokens} tokens, ${chainStat.dataPoints} data points`)
       }
     }
   } else {
-    logger.warn(`  - No data was fetched. Possible reasons:`)
-    logger.warn(`    1. The Graph API may require payment/subscription (check for "payment required" or "auth error" messages)`)
-    logger.warn(`    2. Subgraph services may be unavailable`)
-    logger.warn(`    3. Tokens may not have historical volume data in subgraph`)
-    logger.warn(`    4. Check subgraph URLs in configuration`)
-    logger.warn(`    5. GraphQL query format may be incorrect`)
-    logger.warn(`    Note: Many chains (BNB, AVALANCHE, CELO, etc.) use localhost:8000 which may not be running`)
-    logger.warn(`    Note: If you see many SUBGRAPH_ERROR, check the GraphQL error messages in debug logs above`)
-    logger.warn(`    Note: "auth error: payment required" indicates The Graph API quota exceeded - upgrade subscription or wait for quota reset`)
-    logger.warn(`    Note: First error sample was logged above with console.error for detailed debugging (only once)`)
-    logger.warn(`    Note: Repeated error patterns were logged above with console.info for error summary (only once)`)
+    getLogger().warn(`  - No data was fetched. Possible reasons:`)
+    getLogger().warn(`    1. The Graph API may require payment/subscription (check for "payment required" or "auth error" messages)`)
+    getLogger().warn(`    2. Subgraph services may be unavailable`)
+    getLogger().warn(`    3. Tokens may not have historical volume data in subgraph`)
+    getLogger().warn(`    4. Check subgraph URLs in configuration`)
+    getLogger().warn(`    5. GraphQL query format may be incorrect`)
+    getLogger().warn(`    Note: Many chains (BNB, AVALANCHE, CELO, etc.) use localhost:8000 which may not be running`)
+    getLogger().warn(`    Note: If you see many SUBGRAPH_ERROR, check the GraphQL error messages in debug logs above`)
+    getLogger().warn(`    Note: "auth error: payment required" indicates The Graph API quota exceeded - upgrade subscription or wait for quota reset`)
+    getLogger().warn(`    Note: First error sample was logged above with console.error for detailed debugging (only once)`)
+    getLogger().warn(`    Note: Repeated error patterns were logged above with console.info for error summary (only once)`)
   }
 }
 
@@ -371,7 +418,7 @@ async function findTokenId(
   // First try with GET_TOKEN_TVL_QUERY (includes priceUSD) to cache schema capabilities,
   // fallback to GET_TOKEN_EXISTS_QUERY if priceUSD is not supported
   // Note: We don't actually need priceUSD here, but checking helps cache schema info
-  let queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY : GET_TOKEN_TVL_QUERY
+  const queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY : GET_TOKEN_TVL_QUERY
   let retryWithSimplifiedQuery = false
 
   try {
@@ -395,12 +442,12 @@ async function findTokenId(
         // Subgraph doesn't support priceUSD field, cache this and retry with simplified query
         if (cachedSupportsPriceUSD === null) {
           setSubgraphSchemaCache(chain, false, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-          logger.debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
+          getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
         }
         retryWithSimplifiedQuery = true
       } else {
         // Log with structured format to avoid truncation
-        logger.debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`, {
+        getLogger().debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`, {
           tokenAddress: tokenAddress.substring(0, 8) + '...',
           tokenId: lowerAddress,
           errors: errorDetails,
@@ -419,7 +466,7 @@ async function findTokenId(
         // Check if this is a payment/authentication error from The Graph API
         const errorMessagesText = errorDetails.map(e => e.message).join(' ')
         if (errorMessagesText.includes('payment required') || errorMessagesText.includes('auth error')) {
-          logger.debug(`The Graph API payment required for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... - API quota exceeded or subscription required`)
+          getLogger().debug(`The Graph API payment required for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... - API quota exceeded or subscription required`)
         }
 
         // GraphQL errors indicate subgraph issues, not just token not found
@@ -436,16 +483,16 @@ async function findTokenId(
       // Cache that this subgraph supports priceUSD if we successfully queried with it
       if (cachedSupportsPriceUSD === null && queryToUse === GET_TOKEN_TVL_QUERY) {
         setSubgraphSchemaCache(chain, true, getSubgraphSupportsPriceUSDInDayData(chain) ?? true)
-        logger.debug(`[Schema Cache] Cached: ${chain} supports priceUSD in Token`)
+        getLogger().debug(`[Schema Cache] Cached: ${chain} supports priceUSD in Token`)
       }
-      logger.debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+      getLogger().debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
       return {
         found: true,
         tokenId: result.data.token.id,
       }
     } else if (!retryWithSimplifiedQuery && result.data?.token === null) {
       // Query succeeded but token doesn't exist (this is normal - token may not have any V3 pools)
-      logger.debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress}) - token may not exist in V3 subgraph`)
+      getLogger().debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress}) - token may not exist in V3 subgraph`)
     }
   } catch (error) {
     // Check if error is about missing priceUSD field
@@ -454,7 +501,7 @@ async function findTokenId(
       // Cache that this subgraph doesn't support priceUSD
       if (cachedSupportsPriceUSD === null) {
         setSubgraphSchemaCache(chain, false, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-        logger.debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
+        getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
       }
       retryWithSimplifiedQuery = true
     } else {
@@ -469,7 +516,7 @@ async function findTokenId(
         }).join('; ') || ''
 
         // Log with structured format to avoid truncation
-        logger.debug(`Apollo error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`, {
+        getLogger().debug(`Apollo error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`, {
           tokenAddress: tokenAddress.substring(0, 8) + '...',
           tokenId: lowerAddress,
           graphQLErrors: apolloError.graphQLErrors?.map((e: any) => ({
@@ -507,12 +554,12 @@ async function findTokenId(
           }
         }
       } else {
-        logger.debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with ${lowerAddress}: ${errorMessage}`)
+        getLogger().debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with ${lowerAddress}: ${errorMessage}`)
         // Return error for non-Apollo errors
         return {
           found: false,
           errorType: 'UNKNOWN',
-          errorMessage: errorMessage,
+          errorMessage,
         }
       }
     }
@@ -524,7 +571,7 @@ async function findTokenId(
     try {
       // Only log if not using cached info (to reduce log noise)
       if (cachedSupportsPriceUSD === null) {
-        logger.debug(`Retrying with GET_TOKEN_EXISTS_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+        getLogger().debug(`Retrying with GET_TOKEN_EXISTS_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
       }
       const result = await chainClient.query({
         query: GET_TOKEN_EXISTS_QUERY,
@@ -553,18 +600,18 @@ async function findTokenId(
       }
 
       if (result.data?.token?.id) {
-        logger.debug(`Token found (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+        getLogger().debug(`Token found (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
         return {
           found: true,
           tokenId: result.data.token.id,
         }
       } else if (result.data?.token === null) {
-        logger.debug(`Token query succeeded but token is null (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress})`)
+        getLogger().debug(`Token query succeeded but token is null (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress})`)
         // Token not found, continue to try with chainId prefix
       }
     } catch (retryError) {
       const errorMessage = retryError instanceof Error ? retryError.message : String(retryError)
-      logger.debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
+      getLogger().debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
       return {
         found: false,
         errorType: 'SUBGRAPH_ERROR',
@@ -590,7 +637,7 @@ async function findTokenId(
         const extensions = e.extensions ? ` (extensions: ${JSON.stringify(e.extensions)})` : ''
         return `${message}${path}${extensions}`
       }).join('; ')
-      logger.debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with ${tokenIdWithChain}: ${errorMessages}`)
+      getLogger().debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with ${tokenIdWithChain}: ${errorMessages}`)
       // GraphQL errors indicate subgraph issues, not just token not found
       return {
         found: false,
@@ -600,13 +647,13 @@ async function findTokenId(
     }
 
     if (result.data?.token?.id) {
-      logger.debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+      getLogger().debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
       return {
         found: true,
         tokenId: result.data.token.id,
       }
     } else if (result.data?.token === null) {
-      logger.debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${tokenIdWithChain}) - token may not exist in V3 subgraph`)
+      getLogger().debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${tokenIdWithChain}) - token may not exist in V3 subgraph`)
     }
   } catch (error) {
     // Check if error has Apollo Client's structured error properties
@@ -620,7 +667,7 @@ async function findTokenId(
       }).join('; ') || ''
 
       // Log with structured format to avoid truncation
-      logger.debug(`Apollo error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`, {
+      getLogger().debug(`Apollo error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`, {
         tokenAddress: tokenAddress.substring(0, 8) + '...',
         tokenId: `${chainId}:${lowerAddress}`,
         graphQLErrors: apolloError.graphQLErrors?.map((e: any) => ({
@@ -659,7 +706,7 @@ async function findTokenId(
       }
     } else {
       const errorMessage = error instanceof Error ? error.message : String(error)
-      logger.debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with ${chainId}:${lowerAddress}: ${errorMessage}`)
+      getLogger().debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with ${chainId}:${lowerAddress}: ${errorMessage}`)
 
       // Fallback error classification for non-ApolloError
       if (errorMessage.includes('timeout') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('ENOTFOUND')) {
@@ -679,7 +726,7 @@ async function findTokenId(
     }
   }
 
-  logger.debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${chainId}:${lowerAddress}). Note: Token may not exist in Uniswap V3 subgraph if it has no V3 pools.`)
+  getLogger().debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${chainId}:${lowerAddress}). Note: Token may not exist in Uniswap V3 subgraph if it has no V3 pools.`)
   return {
     found: false,
     errorType: 'NOT_FOUND',
@@ -764,7 +811,7 @@ async function fetchTokenHistoricalVolume(
         probeOk = true
       } catch {
         probeOk = false
-        logger.debug(`V3 subgraph probe failed for ${chain} (chainId: ${chainId})`)
+        getLogger().debug(`V3 subgraph probe failed for ${chain} (chainId: ${chainId})`)
       }
       v3ProbeCache.set(chain, probeOk)
     }
@@ -808,13 +855,13 @@ async function fetchTokenHistoricalVolume(
       result = await chainClient.query<GetTokenDayDataQuery>({
         query: useSimpleQuery ? GET_TOKEN_DAY_DATA_SIMPLE_QUERY : GET_TOKEN_DAY_DATA_QUERY,
         variables: {
-          tokenId: tokenId,
+          tokenId,
           days: Math.min(days, MAX_DAYS_TO_FETCH),
         },
         fetchPolicy: 'network-only',
       })
       dayData = result.data?.tokenDayDatas || []
-      logger.debug(`Query tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
+      getLogger().debug(`Query tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
     } catch (error) {
       // Check if error is about missing priceUSD field
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -824,7 +871,7 @@ async function fetchTokenHistoricalVolume(
         // Subgraph doesn't support priceUSD field, cache this and retry with simplified query
         if (cachedSupportsPriceUSDInDayData === null) {
           setSubgraphSchemaCache(chain, getSubgraphSupportsPriceUSD(chain) ?? false, false)
-          logger.debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in tokenDayDatas`)
+          getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in tokenDayDatas`)
         }
         shouldRetryWithSimple = true
       } else {
@@ -840,9 +887,9 @@ async function fetchTokenHistoricalVolume(
           const networkError = apolloError.networkError ? `Network error: ${apolloError.networkError.message || String(apolloError.networkError)}` : ''
           const errorDetails = [graphQLErrors, networkError].filter(Boolean).join('; ') || apolloError.message
 
-          logger.debug(`Apollo error querying tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with tokenId ${tokenId}: ${errorDetails}`)
+          getLogger().debug(`Apollo error querying tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with tokenId ${tokenId}: ${errorDetails}`)
         } else {
-          logger.debug(`Error querying tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with tokenId ${tokenId}: ${errorMessage}`)
+          getLogger().debug(`Error querying tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... with tokenId ${tokenId}: ${errorMessage}`)
         }
         // Query failed with non-priceUSD error
         throw error
@@ -854,34 +901,34 @@ async function fetchTokenHistoricalVolume(
       try {
         // Only log if not using cached info (to reduce log noise)
         if (cachedSupportsPriceUSDInDayData === null) {
-          logger.debug(`Retrying tokenDayDatas with GET_TOKEN_DAY_DATA_SIMPLE_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
+          getLogger().debug(`Retrying tokenDayDatas with GET_TOKEN_DAY_DATA_SIMPLE_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
         }
         result = await chainClient.query<GetTokenDayDataQuery>({
           query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY,
           variables: {
-            tokenId: tokenId,
+            tokenId,
             days: Math.min(days, MAX_DAYS_TO_FETCH),
           },
           fetchPolicy: 'network-only',
         })
         dayData = result.data?.tokenDayDatas || []
-        logger.debug(`Query tokenDayDatas (simplified) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
+        getLogger().debug(`Query tokenDayDatas (simplified) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
       } catch (retryError) {
         const errorMessage = retryError instanceof Error ? retryError.message : String(retryError)
-        logger.debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
+        getLogger().debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
         throw retryError
       }
     } else if (!useSimpleQuery && dayData.length > 0) {
       // Cache that this subgraph supports priceUSD in tokenDayDatas if we successfully queried with it
       if (cachedSupportsPriceUSDInDayData === null) {
         setSubgraphSchemaCache(chain, getSubgraphSupportsPriceUSD(chain) ?? true, true)
-        logger.debug(`[Schema Cache] Cached: ${chain} supports priceUSD in tokenDayDatas`)
+        getLogger().debug(`[Schema Cache] Cached: ${chain} supports priceUSD in tokenDayDatas`)
       }
     }
 
     if (dayData.length === 0) {
       // Token exists but has no historical volume data
-      logger.debug(`Token exists but has no tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${tokenId})`)
+      getLogger().debug(`Token exists but has no tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${tokenId})`)
       return {
         data: [],
         error: {
@@ -915,7 +962,7 @@ async function fetchTokenHistoricalVolume(
         // If timestamp normalization failed (null), skip this data point
         if (timestamp === null) {
           const dateValue = typeof day.date === 'number' ? day.date : parseInt(String(day.date), 10)
-          logger.warn(`Failed to normalize timestamp from date ${dateValue} for token ${tokenAddress}, skipping this data point`)
+          getLogger().warn(`Failed to normalize timestamp from date ${dateValue} for token ${tokenAddress}, skipping this data point`)
           return null
         }
 
@@ -952,20 +999,20 @@ async function fetchTokenHistoricalVolume(
       if (apolloError.graphQLErrors && apolloError.graphQLErrors.length > 0) {
         errorType = 'SUBGRAPH_ERROR'
         errorMessage = `GraphQL error: ${graphQLErrors}`
-        logger.debug(`GraphQL error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`GraphQL error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       } else if (apolloError.networkError) {
         const networkErrorMsg = networkError
         if (networkErrorMsg.includes('timeout') || networkErrorMsg.includes('ECONNREFUSED') || networkErrorMsg.includes('ENOTFOUND')) {
           errorType = 'NETWORK_ERROR'
           errorMessage = `Subgraph unavailable: ${networkErrorMsg}`
-          logger.debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+          getLogger().debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
         } else {
           errorType = 'NETWORK_ERROR'
           errorMessage = `Network error: ${networkErrorMsg}`
-          logger.debug(`Network error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+          getLogger().debug(`Network error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
         }
       } else {
-        logger.debug(`Error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`Error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       }
 
       return {
@@ -983,12 +1030,12 @@ async function fetchTokenHistoricalVolume(
       let errorType: FetchError['type'] = 'UNKNOWN'
       if (errorMessage.includes('timeout') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('ENOTFOUND')) {
         errorType = 'NETWORK_ERROR'
-        logger.debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       } else if (errorMessage.includes('GraphQL') || errorMessage.includes('query')) {
         errorType = 'SUBGRAPH_ERROR'
-        logger.debug(`GraphQL error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`GraphQL error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       } else {
-        logger.debug(`Error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
+        getLogger().debug(`Error fetching historical volume for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
       }
 
       return {
@@ -1014,8 +1061,8 @@ async function fetchTokenHistoricalVolume(
  */
 async function generateHistoricalVolumeData(): Promise<void> {
   const config = loadConfig()
-  logger.info('Starting historical volume data generation...')
-  logger.info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}`)
+  getLogger().info('Starting historical volume data generation...')
+  getLogger().info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}`)
 
   // Load existing data if incremental update is enabled
   const existingData = config.incrementalUpdate ? loadExistingData() : {}
@@ -1024,7 +1071,7 @@ async function generateHistoricalVolumeData(): Promise<void> {
   // Load local tokens
   const tokens = getLocalTokens()
   if (tokens.length === 0) {
-    logger.error('No tokens found in localTokens.json')
+    getLogger().error('No tokens found in localTokens.json')
     process.exit(1)
   }
 
@@ -1090,12 +1137,12 @@ async function generateHistoricalVolumeData(): Promise<void> {
     })
   }
 
-  logger.info(
+  getLogger().info(
     `Found ${tokens.length} total tokens, ${filteredTokens.length} after filtering, ${tokensNeedingUpdate.length} need update`
   )
 
   if (tokensNeedingUpdate.length === 0) {
-    logger.info('No tokens need updating. Exiting.')
+    getLogger().info('No tokens need updating. Exiting.')
     return
   }
 
@@ -1122,6 +1169,8 @@ async function generateHistoricalVolumeData(): Promise<void> {
   let errorCount = 0
   let notFoundCount = 0 // Tokens not found in subgraph
   let subgraphErrorCount = 0 // Subgraph query errors
+  let skippedByTokenBlacklistCount = 0
+  let skippedByChainBreakerCount = 0
   let firstErrorSample: { chain: string; address: string; error: any; errorType: string } | null = null // Store first error for debugging
 
   // Process tokens in batches
@@ -1131,7 +1180,7 @@ async function generateHistoricalVolumeData(): Promise<void> {
     const totalBatches = Math.ceil(tokensNeedingUpdate.length / config.batchSize)
 
     if (!config.progressBar || !progressBar) {
-      logger.info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} tokens)`)
+      getLogger().info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} tokens)`)
     }
 
     const batchPromises = batch.map(async (token: LocalTokenDataSource) => {
@@ -1142,6 +1191,23 @@ async function generateHistoricalVolumeData(): Promise<void> {
 
         if (!chain || !address || !chainId) {
           skippedCount++
+          return
+        }
+
+        if (isChainCircuitOpen(chainId)) {
+          skippedCount++
+          skippedByChainBreakerCount++
+          getLogger().debug(`Skip token due to chain circuit breaker: ${chain} (chainId: ${chainId}) ${address.substring(0, 8)}...`)
+          return
+        }
+
+        const negativeCacheReason = getTokenNegativeCacheReason(chainId, address)
+        if (negativeCacheReason) {
+          skippedCount++
+          skippedByTokenBlacklistCount++
+          getLogger().debug(
+            `Skip token due to negative cache (${negativeCacheReason}): ${chain} (chainId: ${chainId}) ${address.substring(0, 8)}...`
+          )
           return
         }
 
@@ -1179,10 +1245,19 @@ async function generateHistoricalVolumeData(): Promise<void> {
         if (fetchError) {
           if (fetchError.type === 'NOT_FOUND') {
             notFoundCount++
+            setTokenNegativeCache(chainId, address, 'NOT_FOUND')
           } else if (fetchError.type === 'SUBGRAPH_ERROR') {
             subgraphErrorCount++
+            recordChainFailure(chainId)
+            if (fetchError.message?.includes('Subgraph unavailable')) {
+              setTokenNegativeCache(chainId, address, 'SUBGRAPH_UNAVAILABLE')
+            }
           } else {
             errorCount++
+            if (fetchError.type === 'NETWORK_ERROR') {
+              recordChainFailure(chainId)
+              setTokenNegativeCache(chainId, address, 'SUBGRAPH_UNAVAILABLE')
+            }
           }
         }
 
@@ -1212,11 +1287,12 @@ async function generateHistoricalVolumeData(): Promise<void> {
           }
 
           updatedCount++
-          logger.debug(`Successfully fetched ${historicalData.length} data points for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
+          getLogger().debug(`Successfully fetched ${historicalData.length} data points for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
         } else {
           skippedCount++
+          setTokenNegativeCache(chainId, address, 'NO_DATA')
           // Log why it was skipped (no data from subgraph)
-          logger.debug(`No historical volume data available for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
+          getLogger().debug(`No historical volume data available for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
         }
 
         processedCount++
@@ -1227,7 +1303,7 @@ async function generateHistoricalVolumeData(): Promise<void> {
         }
       } catch (error) {
         errorCount++
-        logger.warn(`Error processing token ${token.address}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().warn(`Error processing token ${token.address}: ${error instanceof Error ? error.message : String(error)}`)
 
         processedCount++
         if (config.progressBar && progressBar) {
@@ -1255,7 +1331,16 @@ async function generateHistoricalVolumeData(): Promise<void> {
     const dir = path.dirname(HISTORICAL_VOLUME_PATH)
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
-      logger.debug(`Created directory: ${dir}`)
+      getLogger().debug(`Created directory: ${dir}`)
+    }
+
+    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(
+      historicalVolumeData as Record<string, Record<string, unknown[]>>,
+    )
+    if (mirrorResult.keysWritten > 0) {
+      getLogger().info(
+        `Mirrored native historical volume to wrapped-native keys: ${mirrorResult.keysWritten} chain(s) updated`,
+      )
     }
 
     fs.writeFileSync(
@@ -1263,7 +1348,7 @@ async function generateHistoricalVolumeData(): Promise<void> {
       JSON.stringify(historicalVolumeData, null, 2),
       'utf-8'
     )
-    logger.info(`Successfully saved historical volume data to ${HISTORICAL_VOLUME_PATH}`)
+    getLogger().info(`Successfully saved historical volume data to ${HISTORICAL_VOLUME_PATH}`)
 
     // Calculate statistics
     const stats = calculateStatistics(
@@ -1278,12 +1363,14 @@ async function generateHistoricalVolumeData(): Promise<void> {
 
     // Log statistics
     logStatistics(stats)
+  getLogger().info(`  - Skipped by token blacklist: ${skippedByTokenBlacklistCount} tokens`)
+  getLogger().info(`  - Skipped by chain circuit breaker: ${skippedByChainBreakerCount} tokens`)
   } catch (error) {
-    logger.error(`Error saving historical volume data: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error saving historical volume data: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 
-  logger.info('Historical volume data generation completed!')
+  getLogger().info('Historical volume data generation completed!')
 }
 
 // Run the script if executed directly
@@ -1293,7 +1380,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href || import.meta.url.e
       process.exit(0)
     })
     .catch((error) => {
-      logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
       process.exit(1)
     })
 }

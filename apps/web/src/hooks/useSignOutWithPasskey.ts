@@ -1,7 +1,7 @@
 import { usePasskeyAuthWithHelpModal } from 'hooks/usePasskeyAuthWithHelpModal'
 import { useEmbeddedWalletState } from 'state/embeddedWallet/store'
 import { disconnectWallet } from 'uniswap/src/features/passkey/embeddedWallet'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface SignOutWithPasskeyOptions {
   onSuccess?: () => void
@@ -33,7 +33,7 @@ export function useSignOutWithPasskey({ onSuccess, onError }: SignOutWithPasskey
         onSuccess?.()
       },
       onError: (error: Error) => {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: {
             file: 'useSignOutWithPasskey',
             function: 'signOutWithPasskey',

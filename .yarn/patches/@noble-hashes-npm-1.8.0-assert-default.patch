@@ -1,18 +1,48 @@
 diff --git a/_assert.js b/_assert.js
+index b54da64a127fded1631d6a013d8a8cc19c204428..f18f64ecec5c28d1e8d65b686964216c530b880d 100644
 --- a/_assert.js
 +++ b/_assert.js
-@@ -16,3 +16,5 @@
+@@ -1,6 +1,6 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+-exports.aoutput = exports.anumber = exports.aexists = exports.abytes = void 0;
++exports.aoutput = exports.anumber = exports.aexists = exports.bytes = exports.abytes = void 0;
+ /**
+  * Internal assertion helpers.
+  * @module
+@@ -9,10 +9,14 @@ exports.aoutput = exports.anumber = exports.aexists = exports.abytes = void 0;
+ const utils_ts_1 = require("./utils.js");
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ exports.abytes = utils_ts_1.abytes;
++/** @deprecated Backward compat for older consumers */
++exports.bytes = utils_ts_1.abytes;
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ exports.aexists = utils_ts_1.aexists;
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ exports.anumber = utils_ts_1.anumber;
  /** @deprecated Use import from `noble/hashes/utils` module */
  exports.aoutput = utils_ts_1.aoutput;
 +/** Default export for ESM/bundler interop */
-+exports.default = { abytes: utils_ts_1.abytes, aexists: utils_ts_1.aexists, anumber: utils_ts_1.anumber, aoutput: utils_ts_1.aoutput };
++exports.default = { abytes: utils_ts_1.abytes, bytes: utils_ts_1.abytes, aexists: utils_ts_1.aexists, anumber: utils_ts_1.anumber, aoutput: utils_ts_1.aoutput };
  //# sourceMappingURL=_assert.js.map
+\ No newline at end of file
 diff --git a/esm/_assert.js b/esm/_assert.js
+index 91286fdfdd9ba911f0c26427022226477fba0331..75fa9565c714ee76321879214de0b414d2384854 100644
 --- a/esm/_assert.js
 +++ b/esm/_assert.js
-@@ -13,3 +13,5 @@
+@@ -6,10 +6,14 @@
+ import { abytes as ab, aexists as ae, anumber as an, aoutput as ao, } from "./utils.js";
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ export const abytes = ab;
++/** @deprecated Backward compat for older consumers */
++export const bytes = ab;
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ export const aexists = ae;
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ export const anumber = an;
  /** @deprecated Use import from `noble/hashes/utils` module */
  export const aoutput = ao;
 +/** Default export for ESM/bundler interop */
-+export default { abytes, aexists, anumber, aoutput };
++export default { abytes, bytes, aexists, anumber, aoutput };
  //# sourceMappingURL=_assert.js.map
+\ No newline at end of file

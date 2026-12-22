@@ -1,6 +1,5 @@
 import { ethCurrencyInfo } from 'pages/Swap/Buy/BuyFormContext'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { getFiatCurrencyComponents } from 'utilities/src/format/localeBased'
+import { getFiatCurrencyComponents } from 'utils/formatNumbers'
 
 export const mockServiceProvider = {
   serviceProvider: 'test-provider',
@@ -38,6 +37,7 @@ export const mockBuyFormContext = {
       code: 'USD',
     },
     notAvailableInThisRegion: false,
+    supportedTokensLoading: false,
     fetchingQuotes: false,
   },
   setBuyFormState: jest.fn(),

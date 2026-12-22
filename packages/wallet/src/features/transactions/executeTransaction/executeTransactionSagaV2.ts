@@ -11,7 +11,7 @@ import {
   TransactionOriginType,
   TransactionTypeInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger as loggerUtil } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { createAnalyticsService } from 'wallet/src/features/transactions/executeTransaction/services/analyticsServiceImpl'
 import { createFeatureFlagService } from 'wallet/src/features/transactions/executeTransaction/services/featureFlagServiceImpl'
 import type { Provider } from 'wallet/src/features/transactions/executeTransaction/services/providerService'
@@ -26,7 +26,7 @@ import {
 import { createTransactionSignerService } from 'wallet/src/features/transactions/executeTransaction/services/TransactionSignerService/transactionSignerServiceImpl'
 import { getSignerManager, walletContextValue } from 'wallet/src/features/wallet/context'
 import { runSagaEffect } from 'wallet/src/state'
-const logger = loggerUtil
+const logger = getLogger()
 
 export interface ExecuteTransactionParams {
   // internal id used for tracking transactions before they're submitted

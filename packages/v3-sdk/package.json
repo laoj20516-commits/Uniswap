@@ -1,0 +1,80 @@
+{
+  "name": "@laotl5342/v3-sdk",
+  "description": "An SDK for building applications on top of Uniswap V3",
+  "version": "3.25.2",
+  "dependencies": {
+    "@ethersproject/abi": "^5.0.12",
+    "@ethersproject/solidity": "^5.0.9",
+    "@laotl5342/sdk-core": "4.2.0",
+    "@laotl5342/swap-router-contracts": "1.1.0",
+    "@laotl5342/v3-periphery": "1.4.4",
+    "@laotl5342/v3-staker": "1.0.2",
+    "jsbi": "3.2.5",
+    "tiny-invariant": "^1.1.0",
+    "tiny-warning": "^1.0.3"
+  },
+  "devDependencies": {
+    "@laotl5342/v3-core": "1.0.1",
+    "@rollup/plugin-terser": "0.4.4",
+    "@types/jest": "24.0.25",
+    "tsd": "0.31.2",
+    "tsdx": "0.14.1",
+    "tsup": "8.5.0"
+  },
+  "engines": {
+    "node": ">=10"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "ethereum",
+    "uniswap"
+  ],
+  "license": "MIT",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "pipeline": {
+    "build": "tsc -b"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "semi": false,
+    "singleQuote": true
+  },
+  "private": true,
+  "repository": "https://github.com/Uniswap/uniswap-v3-sdk.git",
+  "jest": {
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "transform": {
+      ".(ts|tsx)$": "ts-jest",
+      ".(js|jsx)$": "babel-jest"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "build:clean": "rm -rf dist && tsup",
+    "check:dist": "node -e \"const fs=require('fs'); const pkg=require('./package.json'); const main=pkg.main||'dist/index.js'; const types=pkg.types||'dist/index.d.ts'; const files=[main,types]; const missing=files.filter(f=>!fs.existsSync(f)); if(missing.length>0){console.error('❌ Missing build outputs:',missing);process.exit(1)}else{console.log('✅ All build outputs present')}\"",
+    "depcruise": "depcruise --config ../../.dependency-cruiser.js src",
+    "prepack": "echo 'Skipping prepack build for v3-sdk'",
+    "prepublishOnly": "tsup",
+    "prune": "ts-prune",
+    "start": "tsup --watch",
+    "test": "tsdx test --config jest.config.cjs",
+    "test:types": "tsd && node -e \"console.log('✓ tsd: type definition tests passed')\"",
+    "watch": "tsup --watch"
+  },
+  "type": "module",
+  "types": "dist/index.d.ts"
+}

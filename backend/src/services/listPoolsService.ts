@@ -10,8 +10,9 @@
  * - unified caching via `graphql/utils/graphQLcache`
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { ListPoolsConfig, DEFAULT_LIST_POOLS_CONFIG, loadListPoolsConfig } from './config/listPoolsConfig.js'
+import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
 import { getListPoolsTTLMs } from './routeCacheTTL.js'
@@ -23,6 +24,7 @@ import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/se
 import { fetchPoolsFromSubgraph } from '../graphql/services/listPoolsService.subgraph.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import { generateTimestamp } from './time-helpers/index.js'
+import { shouldKeepLocalPoolByQualityGate } from './poolQualityGate.js'
 
 
 
@@ -130,7 +132,7 @@ function convertLocalPoolToPool(
     // Validate chainId consistency for data integrity
     if (pool.chainId !== undefined && pool.chainId !== chainId) {
       if (config.enableDetailedLogging) {
-        logger.warn('ListPools: chainId mismatch between request and pool data', {
+        getLogger().warn('ListPools: chainId mismatch between request and pool data', {
           poolId: pool.id,
           requestedChainId: chainId,
           poolChainId: pool.chainId,
@@ -140,7 +142,7 @@ function convertLocalPoolToPool(
 
     if (!pool.token0 || !pool.token1) {
       if (config.enableDetailedLogging) {
-        logger.warn('ListPools: Local pool missing token0 or token1', {
+        getLogger().warn('ListPools: Local pool missing token0 or token1', {
           poolId: pool.id,
           chainId,
         })
@@ -167,7 +169,7 @@ function convertLocalPoolToPool(
     poolAny.feeTier = convertFeeTierToIntegerString(pool.feeTier)
 
     if (config.enableDetailedLogging) {
-      logger.debug('ListPools: Converted local pool to Pool', {
+      getLogger().debug('ListPools: Converted local pool to Pool', {
         chainId,
         poolId: pool.id,
         protocolVersion: pool.protocolVersion,
@@ -178,7 +180,7 @@ function convertLocalPoolToPool(
 
     return poolProtobuf
   } catch (error) {
-    logger.error('ListPools: Error converting local pool to Pool', {
+    getLogger().error('ListPools: Error converting local pool to Pool', {
       error: error instanceof Error ? error.message : String(error),
       poolId: pool.id,
       chainId,
@@ -224,7 +226,7 @@ async function fetchPoolsFromLocalData(
       const chain = getChainFromChainId(chainId)
       if (!chain) {
         if (config.enableDetailedLogging) {
-          logger.debug('ListPools: Unsupported chainId for local data', { chainId })
+          getLogger().debug('ListPools: Unsupported chainId for local data', { chainId })
         }
         continue
       }
@@ -232,7 +234,7 @@ async function fetchPoolsFromLocalData(
       // Filter testnets if configured
       if (config.filterTestnets && isTestnetChainId(chainId)) {
         if (config.enableDetailedLogging) {
-          logger.debug('ListPools: Filtering out testnet chain', { chainId, chain })
+          getLogger().debug('ListPools: Filtering out testnet chain', { chainId, chain })
         }
         continue
       }
@@ -249,7 +251,7 @@ async function fetchPoolsFromLocalData(
         }
 
         if (config.enableDetailedLogging) {
-          logger.debug('ListPools: Found local pools for chain', {
+          getLogger().debug('ListPools: Found local pools for chain', {
             chainId,
             chain,
             poolCount: localPools.length,
@@ -261,6 +263,9 @@ async function fetchPoolsFromLocalData(
         // Filter by protocol version and convert to protobuf
         for (const pool of localPools) {
           if (!pool.id || !pool.token0 || !pool.token1) {
+            continue
+          }
+          if (!shouldKeepLocalPoolByQualityGate(pool, config)) {
             continue
           }
 
@@ -281,7 +286,7 @@ async function fetchPoolsFromLocalData(
         }
       } catch (error) {
         if (config.enableDetailedLogging) {
-          logger.debug('ListPools: Local data fetch error for chain', {
+          getLogger().debug('ListPools: Local data fetch error for chain', {
             chainId,
             chain,
             token0,
@@ -293,7 +298,7 @@ async function fetchPoolsFromLocalData(
     }
   } catch (error) {
     if (config.enableDetailedLogging) {
-      logger.debug('ListPools: Local data fetch error', {
+      getLogger().debug('ListPools: Local data fetch error', {
         token0,
         token1,
         error: error instanceof Error ? error.message : String(error),
@@ -305,7 +310,7 @@ async function fetchPoolsFromLocalData(
   const paginatedPools = allPools.slice(skip, skip + pageSize)
 
   if (config.enableDetailedLogging) {
-    logger.debug('ListPools: Fetched pools from local data', {
+    getLogger().debug('ListPools: Fetched pools from local data', {
       token0,
       token1,
       chainIds,
@@ -367,13 +372,13 @@ export async function getListPools(
         // cached can be null if it was cached as null (negative cache)
         if (cached !== null && cached !== undefined) {
           if (fullConfig.enableDetailedLogging) {
-            logger.debug('getListPools: Cache HIT', { cacheKey, token0, token1 })
+            getLogger().debug('getListPools: Cache HIT', { cacheKey, token0, token1 })
           }
           return cached
         } else {
           // Cached null value (should not happen, but handle defensively)
           if (fullConfig.enableDetailedLogging) {
-            logger.debug('getListPools: Cached null value detected, fetching fresh data', { cacheKey, token0, token1 })
+            getLogger().debug('getListPools: Cached null value detected, fetching fresh data', { cacheKey, token0, token1 })
           }
           // Continue to fetch fresh data instead of returning null
         }
@@ -381,7 +386,7 @@ export async function getListPools(
     }
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('getListPools: Cache MISS, fetching pools', {
+      getLogger().debug('getListPools: Cache MISS, fetching pools', {
         cacheKey,
         token0,
         token1,
@@ -404,7 +409,7 @@ export async function getListPools(
     )
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('getListPools: Fetched pools from local data', {
+      getLogger().debug('getListPools: Fetched pools from local data', {
         token0,
         token1,
         chainIds,
@@ -434,7 +439,7 @@ export async function getListPools(
           ),
         ])
         if (pools.length > 0 && fullConfig.enableDetailedLogging) {
-          logger.debug('getListPools: Fetched pools from subgraph (fallback)', {
+          getLogger().debug('getListPools: Fetched pools from subgraph (fallback)', {
             token0,
             token1,
             chainIds,
@@ -443,7 +448,7 @@ export async function getListPools(
         }
       } catch (error) {
         if (fullConfig.enableDetailedLogging) {
-          logger.debug('getListPools: Subgraph fallback failed', {
+          getLogger().debug('getListPools: Subgraph fallback failed', {
             token0,
             token1,
             error: error instanceof Error ? error.message : String(error),
@@ -501,7 +506,7 @@ export async function getListPools(
     }
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('getListPools: Returning pools', {
+      getLogger().debug('getListPools: Returning pools', {
         token0,
         token1,
         chainIds,
@@ -513,7 +518,7 @@ export async function getListPools(
 
     return response
   } catch (error) {
-    logger.error('Error in getListPools:', error)
+    getLogger().error('Error in getListPools:', error)
     // Return empty response on error
     const response = new ListPoolsResponse()
     const responseAny = response as unknown as Record<string, unknown>
@@ -528,13 +533,10 @@ export async function getListPools(
  * Keys are cleared when age >= TTL (LIST_POOLS_CACHE_TTL, default 2min).
  */
 export function cleanupListPoolsCache(): void {
-  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
-    cleanupByCacheType: (cacheType: 'LIST_POOLS') => number
-  }
   const cleared = cleanupByCacheType('LIST_POOLS')
   const effectiveConfig = loadListPoolsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('ListPools: Cleaned expired cache entries', { cleared })
+    getLogger().debug('ListPools: Cleaned expired cache entries', { cleared })
   }
 }
 

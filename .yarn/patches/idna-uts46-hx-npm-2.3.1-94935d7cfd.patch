@@ -1,0 +1,21 @@
+diff --git a/uts46.js b/uts46.js
+index ece002fad0c0d3797bb42a91d15637be60ae94a0..56cbf8b79998fb4c638032c020c27dcd04374298 100644
+--- a/uts46.js
++++ b/uts46.js
+@@ -1,12 +1,14 @@
+ (function(root, factory) {
+   /* istanbul ignore next */
+   if (typeof define === 'function' && define.amd) {
+-    define(['punycode', './idna-map'], function(punycode, idna_map) {
++    // Bundlers / AMD: use package subpath so resolution targets userland punycode (not Node builtin).
++    define(['punycode/punycode.js', './idna-map'], function(punycode, idna_map) {
+       return factory(punycode, idna_map);
+     });
+   }
+   else if (typeof exports === 'object') {
+-    module.exports = factory(require('punycode'), require('./idna-map'));
++    // Node CommonJS: bare `require('punycode')` resolves to deprecated builtin (DEP0040).
++    module.exports = factory(require('punycode/punycode.js'), require('./idna-map'));
+   }
+   else {
+     root.uts46 = factory(root.punycode, root.idna_map);

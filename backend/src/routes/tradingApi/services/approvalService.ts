@@ -5,7 +5,7 @@
  * Handles token allowance checking, approval transaction encoding, and gas estimation.
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { Contract } from '@ethersproject/contracts'
 import { BigNumber } from '@ethersproject/bignumber'
@@ -29,58 +29,12 @@ import {
   type ApprovalConfig,
 } from '../config/approvalConfig.js'
 import { ERC20_APPROVAL_ABI } from '../../../constants/abis.js'
-// Import gas-related types from the frontend package
-// These types are used for gas estimation with multiple strategies
-type GasStrategy = {
-  limitInflationFactor: number
-  displayLimitInflationFactor: number
-  priceInflationFactor: number
-  percentileThresholdFor1559Fee: number
-  thresholdToInflateLastBlockBaseFee?: number | null
-  baseFeeMultiplier?: number | null
-  baseFeeHistoryWindow?: number | null
-  minPriorityFeeRatioOfBaseFee?: number | null
-  minPriorityFeeGwei?: number | null
-  maxPriorityFeeGwei?: number | null
-}
-
-// Default "Urgent" gas strategy matching frontend DEFAULT_GAS_STRATEGY
-const DEFAULT_GAS_STRATEGY: GasStrategy = {
-  limitInflationFactor: 1.15,
-  displayLimitInflationFactor: 1,
-  priceInflationFactor: 1.5,
-  percentileThresholdFor1559Fee: 75,
-  thresholdToInflateLastBlockBaseFee: 0,
-  baseFeeMultiplier: 1.05,
-  baseFeeHistoryWindow: 100,
-  minPriorityFeeRatioOfBaseFee: undefined,
-  minPriorityFeeGwei: 2,
-  maxPriorityFeeGwei: 9,
-}
-
-enum FeeType {
-  LEGACY = 'legacy',
-  EIP1559 = 'eip1559',
-}
-
-type GasEstimateLegacy = {
-  gasPrice: string
-  gasLimit: string
-  type: FeeType.LEGACY
-  strategy: GasStrategy
-  gasFee: string
-}
-
-type GasEstimateEip1559 = {
-  maxFeePerGas: string
-  maxPriorityFeePerGas: string
-  gasLimit: string
-  type: FeeType.EIP1559
-  strategy: GasStrategy
-  gasFee: string
-}
-
-type GasEstimate = GasEstimateLegacy | GasEstimateEip1559
+import {
+  DEFAULT_GAS_STRATEGY,
+  generateGasEstimates,
+  type GasEstimate,
+  type GasStrategy,
+} from './gasEstimates.js'
 
 /**
  * Create timeout promise with cleanup
@@ -127,7 +81,7 @@ export async function checkTokenAllowance(
   try {
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
-      logger.debug(
+      getLogger().debug(
         `checkTokenAllowance: RPC provider not available for chainId ${chainId}`
       )
       return null
@@ -151,12 +105,12 @@ export async function checkTokenAllowance(
     return allowance
   } catch (error) {
     // Cleanup timeout
-    if (timeoutCleanup) timeoutCleanup()
+    if (timeoutCleanup) {timeoutCleanup()}
 
     if (error instanceof Error && error.message.includes('timeout')) {
-      logger.warn(`Allowance check timeout for ${tokenAddress} on chain ${chainId}`)
+      getLogger().warn(`Allowance check timeout for ${tokenAddress} on chain ${chainId}`)
     } else {
-      logger.error(`Error checking allowance for ${tokenAddress}:`, {
+      getLogger().error(`Error checking allowance for ${tokenAddress}:`, {
         tokenAddress,
         ownerAddress,
         spenderAddress,
@@ -182,7 +136,7 @@ export async function getTokenDecimals(
   try {
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
-      logger.debug(
+      getLogger().debug(
         `getTokenDecimals: RPC provider not available for chainId ${chainId}`
       )
       return null
@@ -192,7 +146,7 @@ export async function getTokenDecimals(
     const decimals = await tokenContract.decimals()
     return decimals
   } catch (error) {
-    logger.error(`Error fetching decimals for ${tokenAddress}:`, {
+    getLogger().error(`Error fetching decimals for ${tokenAddress}:`, {
       tokenAddress,
       chainId,
       error: error instanceof Error ? error.message : String(error),
@@ -330,238 +284,13 @@ async function estimateGasForTransaction(
       gasFee: estimatedGas.mul(gasPrice).toHexString(),
     }
   } catch (error) {
-    logger.warn('Failed to estimate gas for transaction:', {
+    getLogger().warn('Failed to estimate gas for transaction:', {
       transaction,
       fromAddress,
       chainId,
       error: error instanceof Error ? error.message : String(error),
     })
     return null
-  }
-}
-
-/**
- * Check if chain supports EIP-1559
- *
- * @param chainId - Chain ID
- * @returns True if chain supports EIP-1559, false otherwise
- */
-async function chainSupportsEip1559(chainId: number): Promise<boolean> {
-  try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      return false
-    }
-
-    // Try to get fee data - if it has maxFeePerGas, chain supports EIP-1559
-    const feeData = await provider.getFeeData()
-    return feeData.maxFeePerGas !== null && feeData.maxFeePerGas !== undefined
-  } catch (error) {
-    logger.debug('Failed to check EIP-1559 support:', {
-      chainId,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    // Default to legacy if check fails
-    return false
-  }
-}
-
-/**
- * Generate legacy gas estimate
- *
- * @param provider - Ethers provider
- * @param gasStrategy - Gas strategy
- * @param inflatedGasLimit - Inflated gas limit
- * @returns Legacy gas estimate
- */
-async function generateLegacyGasEstimate(
-  provider: any,
-  gasStrategy: GasStrategy,
-  inflatedGasLimit: BigNumber
-): Promise<GasEstimateLegacy> {
-  const gasPrice = await provider.getGasPrice()
-
-  // Apply price inflation factor
-  const inflatedGasPrice = gasPrice
-    .mul(Math.floor(gasStrategy.priceInflationFactor * 100))
-    .div(100)
-
-  const gasFee = inflatedGasLimit.mul(inflatedGasPrice)
-
-  return {
-    gasPrice: inflatedGasPrice.toHexString(),
-    gasLimit: inflatedGasLimit.toHexString(),
-    type: FeeType.LEGACY,
-    strategy: gasStrategy,
-    gasFee: gasFee.toHexString(),
-  }
-}
-
-/**
- * Generate gas estimate for a single gas strategy
- *
- * @param transaction - Transaction request
- * @param fromAddress - From address
- * @param chainId - Chain ID
- * @param gasStrategy - Gas strategy to apply
- * @param baseGasLimit - Base gas limit (before inflation)
- * @param supportsEip1559 - Whether chain supports EIP-1559
- * @returns Gas estimate for the strategy, or null if estimation failed
- */
-async function generateGasEstimateForStrategy(
-  transaction: TransactionRequest,
-  fromAddress: string,
-  chainId: number,
-  gasStrategy: GasStrategy,
-  baseGasLimit: BigNumber,
-  supportsEip1559: boolean
-): Promise<GasEstimate | null> {
-  try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      return null
-    }
-
-    // Apply limit inflation factor
-    const inflatedGasLimit = baseGasLimit
-      .mul(Math.floor(gasStrategy.limitInflationFactor * 100))
-      .div(100)
-
-    if (supportsEip1559) {
-      // Generate EIP-1559 gas estimate
-      const feeData = await provider.getFeeData()
-
-      if (!feeData.maxFeePerGas || !feeData.maxPriorityFeePerGas) {
-        // Fallback to legacy if fee data is incomplete
-        return generateLegacyGasEstimate(provider, gasStrategy, inflatedGasLimit)
-      }
-
-      // Apply price inflation factor to base fee
-      const baseFeePerGas = feeData.maxFeePerGas.sub(feeData.maxPriorityFeePerGas)
-      const inflatedBaseFee = baseFeePerGas
-        .mul(Math.floor(gasStrategy.priceInflationFactor * 100))
-        .div(100)
-
-      // Calculate priority fee with constraints
-      let priorityFee = feeData.maxPriorityFeePerGas
-
-      // Apply min/max priority fee constraints if specified
-      if (gasStrategy.minPriorityFeeGwei !== null && gasStrategy.minPriorityFeeGwei !== undefined) {
-        const minPriorityFeeWei = parseUnits(gasStrategy.minPriorityFeeGwei.toString(), 'gwei')
-        if (priorityFee.lt(minPriorityFeeWei)) {
-          priorityFee = minPriorityFeeWei
-        }
-      }
-
-      if (gasStrategy.maxPriorityFeeGwei !== null && gasStrategy.maxPriorityFeeGwei !== undefined) {
-        const maxPriorityFeeWei = parseUnits(gasStrategy.maxPriorityFeeGwei.toString(), 'gwei')
-        if (priorityFee.gt(maxPriorityFeeWei)) {
-          priorityFee = maxPriorityFeeWei
-        }
-      }
-
-      // Apply min priority fee ratio of base fee if specified
-      if (
-        gasStrategy.minPriorityFeeRatioOfBaseFee !== null &&
-        gasStrategy.minPriorityFeeRatioOfBaseFee !== undefined
-      ) {
-        const minPriorityFromBaseFee = inflatedBaseFee
-          .mul(Math.floor(gasStrategy.minPriorityFeeRatioOfBaseFee * 100))
-          .div(100)
-        if (priorityFee.lt(minPriorityFromBaseFee)) {
-          priorityFee = minPriorityFromBaseFee
-        }
-      }
-
-      const maxFeePerGas = inflatedBaseFee.add(priorityFee)
-      const gasFee = inflatedGasLimit.mul(maxFeePerGas)
-
-      const estimate: GasEstimateEip1559 = {
-        maxFeePerGas: maxFeePerGas.toHexString(),
-        maxPriorityFeePerGas: priorityFee.toHexString(),
-        gasLimit: inflatedGasLimit.toHexString(),
-        type: FeeType.EIP1559,
-        strategy: gasStrategy,
-        gasFee: gasFee.toHexString(),
-      }
-
-      return estimate
-    } else {
-      // Generate legacy gas estimate
-      return generateLegacyGasEstimate(provider, gasStrategy, inflatedGasLimit)
-    }
-  } catch (error) {
-    logger.warn('Failed to generate gas estimate for strategy:', {
-      chainId,
-      strategy: gasStrategy,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return null
-  }
-}
-
-/**
- * Generate gas estimates for multiple gas strategies
- *
- * @param transaction - Transaction request
- * @param fromAddress - From address
- * @param chainId - Chain ID
- * @param gasStrategies - Array of gas strategies
- * @returns Array of gas estimates, one for each strategy
- */
-async function generateGasEstimates(
-  transaction: TransactionRequest,
-  fromAddress: string,
-  chainId: number,
-  gasStrategies: GasStrategy[]
-): Promise<GasEstimate[]> {
-  if (!gasStrategies || gasStrategies.length === 0) {
-    return []
-  }
-
-  try {
-    // Get base gas limit
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      logger.warn('No provider available for gas estimation', { chainId })
-      return []
-    }
-
-    const baseGasEstimate = await provider.estimateGas({
-      to: transaction.to,
-      data: transaction.data,
-      from: fromAddress,
-    })
-
-    const baseGasLimit = BigNumber.from(baseGasEstimate)
-
-    // Check if chain supports EIP-1559
-    const supportsEip1559 = await chainSupportsEip1559(chainId)
-
-    // Generate estimates for each strategy
-    const estimates = await Promise.all(
-      gasStrategies.map((strategy) =>
-        generateGasEstimateForStrategy(
-          transaction,
-          fromAddress,
-          chainId,
-          strategy,
-          baseGasLimit,
-          supportsEip1559
-        )
-      )
-    )
-
-    // Filter out null estimates
-    return estimates.filter((estimate): estimate is GasEstimate => estimate !== null)
-  } catch (error) {
-    logger.warn('Failed to generate gas estimates:', {
-      transaction,
-      fromAddress,
-      chainId,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return []
   }
 }
 
@@ -634,7 +363,7 @@ export async function checkApprovalService(
     // ✅ 原生代币不需要审批，返回空交易
     // Native tokens don't require approval, return empty transaction
     const requestId = `req_${getCurrentTimestamp()}_${Math.random().toString(36).slice(2, 11)}`
-    logger.debug('Native token approval check: skipping approval (native tokens don\'t require approval)', {
+    getLogger().debug('Native token approval check: skipping approval (native tokens don\'t require approval)', {
       token: request.token,
       normalizedToken,
       chainId,
@@ -695,7 +424,7 @@ export async function checkApprovalService(
   const formattedRequestedAmount = formatUnits(requestedAmount, decimals)
   const formattedMaxApproval = formatUnits(BigNumber.from(finalConfig.maxApprovalAmount), decimals)
 
-  logger.debug('Approval check result', {
+  getLogger().debug('Approval check result', {
     token: request.token,
     walletAddress: request.walletAddress,
     chainId,
@@ -728,7 +457,7 @@ export async function checkApprovalService(
 
     // ✅ Use formatUnits for logging reset approval decision
     if (needsReset) {
-      logger.debug('Reset approval required', {
+      getLogger().debug('Reset approval required', {
         token: request.token,
         currentAllowance: formattedCurrentAllowance,
         requestedAmount: formattedRequestedAmount,
@@ -817,7 +546,7 @@ export async function checkApprovalService(
             }
           }
         } catch (gasError) {
-          logger.warn('Failed to estimate gas for approval transactions:', {
+          getLogger().warn('Failed to estimate gas for approval transactions:', {
             error: gasError instanceof Error ? gasError.message : String(gasError),
           })
           // Don't throw error, just don't include gas info
@@ -839,7 +568,8 @@ export async function checkApprovalService(
           approval,
           request.walletAddress,
           chainId,
-          effectiveGasStrategies
+          effectiveGasStrategies,
+          'approval'
         )
 
         // If cancel is needed, generate estimates for cancel transaction too
@@ -850,7 +580,8 @@ export async function checkApprovalService(
             cancel,
             request.walletAddress,
             chainId,
-            effectiveGasStrategies
+            effectiveGasStrategies,
+            'approval'
           )
 
           // Combine estimates (prefer cancel estimates if available, otherwise use approval estimates)
@@ -867,7 +598,7 @@ export async function checkApprovalService(
           }
         }
       } catch (error) {
-        logger.warn('Failed to generate gas estimates:', {
+        getLogger().warn('Failed to generate gas estimates:', {
           error: error instanceof Error ? error.message : String(error),
           chainId,
           hasStrategies: !!request.gasStrategies && request.gasStrategies.length > 0,
@@ -894,7 +625,7 @@ export async function checkApprovalService(
   }
 
   // ✅ Use formatUnits for final logging summary
-  logger.info('Approval service completed', {
+  getLogger().info('Approval service completed', {
     requestId,
     token: request.token,
     walletAddress: request.walletAddress,

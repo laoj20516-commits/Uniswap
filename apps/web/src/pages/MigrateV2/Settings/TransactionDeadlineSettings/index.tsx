@@ -1,6 +1,5 @@
 import Expand from 'components/Expand'
 import QuestionHelper from 'components/QuestionHelper'
-import Row from 'components/deprecated/Row'
 import { DEFAULT_DEADLINE_FROM_NOW } from 'constants/misc'
 import ms from 'ms'
 import { Input, InputContainer } from 'pages/MigrateV2/Settings/Input'
@@ -8,6 +7,7 @@ import { useState } from 'react'
 import { Trans } from 'react-i18next'
 import { useUserTransactionTTL } from 'state/user/hooks'
 import { ThemedText } from 'theme/components'
+import { Flex } from 'ui/src'
 
 enum DeadlineError {
   InvalidInput = 'InvalidInput',
@@ -65,17 +65,17 @@ export default function TransactionDeadlineSettings() {
       padding="6px 0px"
       testId="transaction-deadline-settings"
       header={
-        <Row width="auto">
+        <Flex row width="auto" alignItems="center">
           <ThemedText.BodyPrimary>
             <Trans i18nKey="swap.transaction.deadline" />
           </ThemedText.BodyPrimary>
           <QuestionHelper text={<Trans i18nKey="swap.transaction.revertAfter" />} />
-        </Row>
+        </Flex>
       }
       button={<Trans i18nKey="common.time.minute.amt" values={{ time: deadline }} />}
     >
-      <Row>
-        <InputContainer gap="md" error={!!deadlineError}>
+      <Flex row alignItems="center">
+        <InputContainer error={!!deadlineError}>
           <Input
             data-testid="deadline-input"
             placeholder={DEFAULT_DEADLINE_FROM_NOW.toString()}
@@ -91,7 +91,7 @@ export default function TransactionDeadlineSettings() {
             <Trans i18nKey="common.time.minutes" />
           </ThemedText.BodyPrimary>
         </InputContainer>
-      </Row>
+      </Flex>
     </Expand>
   )
 }

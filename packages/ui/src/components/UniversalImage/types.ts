@@ -35,6 +35,8 @@ export type UniversalImageSize = SharedImageSizeProps & {
 
 export interface UniversalImageProps {
   uri?: string | ImageRequireSource
+  /** 已解析为可加载的 URL（与 uri 同规则）；主图失败时按顺序再试，见 PlainImage.web  */
+  fallbackSrcs?: string[]
   size: UniversalImageSize
   fallback?: JSX.Element
   style?: UniversalImageStyleProps
@@ -47,6 +49,8 @@ export interface UniversalImageProps {
 
 export interface PlainImageProps {
   uri: string
+  /** 与 uri 同形态（相对 /web/ 或绝对 URL）；主 src 加载失败时依次尝试 */
+  fallbackSrcs?: string[]
   size: SharedImageSizeProps
   fallback?: JSX.Element
   style?: UniversalImageStyle

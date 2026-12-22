@@ -5,20 +5,20 @@ import { ReactNavigationPerformanceView } from '@shopify/react-native-performanc
 import { forwardRef, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, RefreshControl } from 'react-native'
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { navigate } from 'src/app/navigation/rootNavigation'
 import { useAppStackNavigation } from 'src/app/navigation/types'
 import { TokenBalanceItemContextMenu } from 'src/components/TokenBalanceList/TokenBalanceItemContextMenu'
 import { useAdaptiveFooter } from 'src/components/home/hooks'
 import { TAB_BAR_HEIGHT, TAB_VIEW_SCROLL_THROTTLE, TabProps } from 'src/components/layout/TabHelpers'
 import { Flex, Loader, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { zIndexes } from 'ui/src/theme'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
+import { Address } from 'viem'
 import { DDRumManualTiming } from 'utilities/src/logger/datadog/datadogEvents'
 import { usePerformanceLogger } from 'utilities/src/logger/usePerformanceLogger'
 import { isAndroid } from 'utilities/src/platform'
@@ -43,12 +43,17 @@ const ESTIMATED_TOKEN_ITEM_HEIGHT = 64
 
 export const TokenBalanceList = forwardRef<FlatList<TokenBalanceListRow>, TokenBalanceListProps>(
   function _TokenBalanceList({ owner, onPressToken, isExternalProfile = false, ...rest }, ref): JSX.Element {
+    const ownerAddress = owner as Address
     return (
-      <TokenBalanceListContextProvider isExternalProfile={isExternalProfile} owner={owner} onPressToken={onPressToken}>
+      <TokenBalanceListContextProvider
+        isExternalProfile={isExternalProfile}
+        owner={ownerAddress}
+        onPressToken={onPressToken}
+      >
         <TokenBalanceListInner
           ref={ref}
           isExternalProfile={isExternalProfile}
-          owner={owner}
+          owner={ownerAddress}
           onPressToken={onPressToken}
           {...rest}
         />
@@ -107,7 +112,7 @@ const TokenBalanceListInner = forwardRef<FlatList<TokenBalanceListRow>, TokenBal
         <RefreshControl
           progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3.get()}
+          tintColor={colors.neutral3!.get()}
           onRefresh={onRefresh}
         />
       )
@@ -192,9 +197,9 @@ const HeaderComponent = memo(function _HeaderComponent(): JSX.Element | null {
   const hasErrorWithCachedValues = !!balancesById && networkStatus === NetworkStatus.error
 
   return hasErrorWithCachedValues ? (
-    <AnimatedFlex entering={FadeInDown} exiting={FadeOut} px="$spacing24" py="$spacing8">
+    <Flex animation="fast" animateEnterExit="fadeInDownFadeOut" px="$spacing24" py="$spacing8">
       <BaseCard.InlineErrorState title={t('home.tokens.error.fetch')} onRetry={refetch} />
-    </AnimatedFlex>
+    </Flex>
   ) : null
 })
 

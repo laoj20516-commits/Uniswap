@@ -19,7 +19,7 @@ import {
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_MINUTE_MS, ONE_SECOND_MS } from 'utilities/src/time/time'
 
 type Maybe<T> = T | null | undefined
@@ -112,7 +112,7 @@ export function useTokenApprovalInfo(params: TokenApprovalInfoParams): ApprovalT
 
   const tokenApprovalInfo: TokenApprovalInfo = useMemo(() => {
     if (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'useTokenApprovalInfo', function: 'useTokenApprovalInfo' },
         extra: {
           approvalRequestArgs,

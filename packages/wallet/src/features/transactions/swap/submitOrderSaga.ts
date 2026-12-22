@@ -21,7 +21,7 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { getSignerManager } from 'wallet/src/features/wallet/context'
 
@@ -81,7 +81,7 @@ export function* submitUniswapXOrder(params: SubmitUniswapXOrderParams) {
   } satisfies UniswapXOrderDetails
 
   yield* put(transactionActions.addTransaction(order))
-  logger.debug('submitOrder', 'addOrder', 'order added:', { chainId, orderHash, ...typeInfo })
+  getLogger().debug('submitOrder', 'addOrder', 'order added:', { chainId, orderHash, ...typeInfo })
 
   const waitStartTime = Date.now()
 

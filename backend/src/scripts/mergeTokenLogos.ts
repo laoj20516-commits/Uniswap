@@ -31,7 +31,7 @@ function mergeTokenLogos(): void {
   let skipped = 0
 
   for (const ent of files) {
-    if (!ent.isFile()) continue
+    if (!ent.isFile()) {continue}
     const srcPath = path.join(SRC_DIR, ent.name)
     const dstPath = path.join(DST_DIR, ent.name)
 

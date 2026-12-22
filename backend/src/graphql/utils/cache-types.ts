@@ -316,7 +316,7 @@ export interface TypeValidationResult {
 /**
  * 类型验证函数接口
  */
-export type TypeValidator<T> = (data: unknown) => TypeValidationResult
+export type TypeValidator<_T> = (data: unknown) => TypeValidationResult
 
 /**
  * ✅ 验证 Token 数据是否符合类型定义

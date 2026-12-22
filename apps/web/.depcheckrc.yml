@@ -1,0 +1,125 @@
+# depcheck maps `ignores` to ignoreMatches: suppresses both “unused in package.json”
+# and “imported but not declared” when the name matches (supports globs).
+
+ignores:
+  # GraphQL / Apollo (transitive or tooling)
+  - '@apollo/client'
+  - '@graphql-codegen/*'
+  - apollo3-cache-persist
+  - graphql-tag
+  - graphql-ws
+
+  # ethers v5 subpackages (resolved via ethers / hoisting)
+  - '@ethersproject/*'
+
+  # Build / webpack / craco / react-scripts
+  - '@babel/preset-env'
+  - case-sensitive-paths-webpack-plugin
+  - cross-env
+  - esbuild
+  - esbuild-loader
+  - esbuild-register
+  - eslint-plugin-import
+  - http-proxy-middleware
+  - mini-css-extract-plugin
+  - postcss
+  - react-refresh
+  - resize-observer-polyfill
+  - swc-loader
+  - terser-webpack-plugin
+  - ts-loader
+  - typechain
+  - workbox-expiration
+  - workbox-strategies
+
+  # Jest / SWC
+  - '@swc/core'
+  - '@swc/jest'
+  - '@swc/plugin-styled-components'
+
+  # Storybook
+  - '@chromatic-com/storybook'
+  - '@storybook/addon-essentials'
+  - '@storybook/addon-interactions'
+  - '@storybook/addon-onboarding'
+  - '@storybook/blocks'
+  - '@storybook/preset-create-react-app'
+  - '@svgr/webpack'
+  - eslint-plugin-storybook
+  - prop-types
+  - storybook-addon-pseudo-states
+  - wait-on
+  - detect-package-manager
+
+  # Typechain / codegen
+  - '@typechain/ethers-v5'
+
+  # Declared but only used from config / CI / scripts depcheck does not scan
+  - '@tamagui/polyfill-dev'
+  - '@types/compression'
+  - '@types/cors'
+  - '@types/express'
+  - '@types/lodash'
+  - '@types/testing-library__cypress'
+  - '@uniswap/analytics-events'
+  - dotenv-cli
+  - madge
+  - postinstall-postinstall
+  - process
+  - react-native-web
+  - start-server-and-test
+  - tamagui-loader
+  - wrangler
+
+  # Web3 / wallet
+  - '@walletconnect/ethereum-provider'
+  - '@web3-react/eip1193'
+  - '@web3-react/empty'
+
+  # i18n
+  - '@crowdin/cli'
+
+  # Testing libs
+  - '@testing-library/dom'
+
+  # Polyfills / shims
+  - buffer
+
+  # apps/web src/ path roots (baseUrl) — not npm package names
+  - analytics
+  - assets
+  - components
+  - config
+  - connection
+  - constants
+  - contexts
+  - dev
+  - featureFlags
+  - global.css
+  - hooks
+  - i18n
+  - lib
+  - locales
+  - nft
+  - pages
+  - polyfills
+  - rpc
+  - setupEnv
+  - setupRive
+  - shared-cloud
+  - sideEffects
+  - state
+  - stories
+  - tamagui.config
+  - test-utils
+  - theme
+  - tracing
+  - types
+  - utils
+
+  # Workspace packages
+  - ui
+  - utilities
+
+  # Used in code but provided transitively / not listed as direct deps
+  - axios

@@ -1,3 +1,4 @@
+import { getChartFixturePriceData, isChartPriceFixtureEnabled } from 'components/Charts/chartPriceFixture'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { StackedLineData } from 'components/Charts/StackedLineChart'
 import { SingleHistogramData } from 'components/Charts/VolumeChart/renderer'
@@ -44,28 +45,56 @@ function toPriceChartData(ohlc: CandlestickOhlcFragment): PriceChartData {
 const currentTimeSeconds = () => (Date.now() / 1000) as UTCTimestamp
 
 const CANDLESTICK_FALLBACK_THRESHOLD = 0.1
+
+/**
+ * Token 详情价图：`duration` 来自 `TimePeriod` / `toHistoryDuration`（`graphql/data/util.tsx`），官方不含 `FIVE_MINUTE`。
+ * `REACT_APP_CHART_PRICE_FIXTURE` 时价史键与 `components/Charts/chartPriceFixture.durations.json` 一致（另含 `MAX`）。
+ */
 export function useTDPPriceChartData(
   variables: TDPChartQueryVariables,
   skip: boolean,
   priceChartType: PriceChartType,
 ): ChartQueryResult<PriceChartData, ChartType.PRICE> & { disableCandlestickUI: boolean } {
   const [fallback, enablePriceHistoryFallback] = useReducer(() => true, false)
-  const { data, loading } = useTokenPriceQuery({ variables: { ...variables, fallback }, skip })
+  const usePriceFixture = !skip && isChartPriceFixtureEnabled()
+  const { data, loading } = useTokenPriceQuery({
+    variables: { ...variables, fallback },
+    skip: skip || usePriceFixture,
+  })
 
   return useMemo(() => {
+    if (usePriceFixture) {
+      const entries = getChartFixturePriceData(variables.duration)
+      const dataQuality = checkDataQuality(entries, ChartType.PRICE, variables.duration)
+      return {
+        chartType: ChartType.PRICE,
+        entries,
+        loading: false,
+        dataQuality,
+        // Fixture rows are flat OHLC; match price-history fallback UX (no candlestick toggle).
+        disableCandlestickUI: true,
+      }
+    }
+
     const { ohlc, priceHistory, price } = data?.token?.market ?? {}
+
+    // TokenPrice query uses @skip(ohlc) / @include(priceHistory) when fallback is true. Apollo cache can
+    // still merge the previous response and leave `ohlc` populated; if we keep preferring ohlc, the
+    // zero-OHLC branch re-fires forever and the chart stays on "Missing chart data".
+    const useOhlcPath = !fallback && Array.isArray(ohlc) && ohlc.length > 0
+
     let entries =
-      (ohlc
-        ? ohlc?.filter((v): v is CandlestickOhlcFragment => v !== undefined).map(toPriceChartData)
+      (useOhlcPath
+        ? ohlc!.filter((v): v is CandlestickOhlcFragment => v !== undefined).map(toPriceChartData)
         : priceHistory
             ?.filter((v): v is PriceHistoryFallbackFragment => v !== undefined)
             .map(fallbackToPriceChartData)) ?? []
     const currentPrice = price?.value
 
-    if (ohlc) {
+    if (useOhlcPath) {
       // Special case: backend returns invalid OHLC data on some chains. If we detect long series of 0's, return an empty array to trigger fallback.
       const zeroCount = entries.filter((x) => x.value === 0).length
-      if (!ohlc.length || zeroCount / entries.length > CANDLESTICK_FALLBACK_THRESHOLD) {
+      if (zeroCount / entries.length > CANDLESTICK_FALLBACK_THRESHOLD) {
         enablePriceHistoryFallback() // triggers a re-fetch that uses priceHistory instead of OHLC
         return {
           chartType: ChartType.PRICE,
@@ -157,7 +186,14 @@ export function useTDPPriceChartData(
       dataQuality,
       disableCandlestickUI: fallback,
     }
-  }, [data?.token?.market, fallback, loading, priceChartType, variables.duration])
+  }, [
+    data?.token?.market,
+    fallback,
+    loading,
+    priceChartType,
+    usePriceFixture,
+    variables.duration,
+  ])
 }
 
 export function useTDPVolumeChartData(

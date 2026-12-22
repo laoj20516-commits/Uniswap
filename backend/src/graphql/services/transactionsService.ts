@@ -8,7 +8,7 @@
 
 import type { ApolloClient, NormalizedCacheObject } from '@apollo/client/core'
 import { loadTransactionsConfig } from '../../services/config/transactionsConfig.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { createChainApolloClient } from '../client.js'
 import {
   GET_TOKEN_V2_PAIRS_TOKEN0_QUERY,
@@ -628,7 +628,7 @@ async function fetchV2TokenTransactions(
       // Only log if it's not a network/subgraph issue (which is expected in some cases)
       if (!isNetworkError(result.reason)) {
         hasNonNetworkErrors = true
-        logger.debug('TransactionsService.fetchV2TokenTransactions: Failed to fetch pairs', {
+        getLogger().debug('TransactionsService.fetchV2TokenTransactions: Failed to fetch pairs', {
           tokenAddress,
           chain,
           queryType: index === 0 ? 'token0' : 'token1',
@@ -649,7 +649,7 @@ async function fetchV2TokenTransactions(
   if (pairs.length === 0) {
     // Only log if we had non-network errors (network errors are expected fallback scenarios)
     if (hasNonNetworkErrors) {
-      logger.debug('TransactionsService.fetchV2TokenTransactions: No pairs found (subgraph query failed)', {
+      getLogger().debug('TransactionsService.fetchV2TokenTransactions: No pairs found (subgraph query failed)', {
         tokenAddress,
         chain,
       })
@@ -717,7 +717,7 @@ async function fetchV2TokenTransactions(
     if (result.status === 'rejected') {
       // Only log non-network errors, as network errors are expected fallback scenarios
       if (!isNetworkError(result.reason)) {
-        logger.debug('TransactionsService.fetchV2TokenTransactions: Failed to fetch transactions', {
+        getLogger().debug('TransactionsService.fetchV2TokenTransactions: Failed to fetch transactions', {
           tokenAddress,
           chain,
           transactionType: index === 0 ? 'swaps' : index === 1 ? 'mints' : 'burns',
@@ -834,7 +834,7 @@ async function fetchV3TokenTransactions(
       const queryTypes = ['swapsToken0', 'swapsToken1', 'mintsToken0', 'mintsToken1', 'burnsToken0', 'burnsToken1']
       // Only log non-network errors, as network errors are expected fallback scenarios
       if (!isNetworkError(result.reason)) {
-        logger.debug('TransactionsService.fetchV3TokenTransactions: Failed to fetch transactions', {
+        getLogger().debug('TransactionsService.fetchV3TokenTransactions: Failed to fetch transactions', {
           tokenAddress,
           chain,
           queryType: queryTypes[index],
@@ -930,7 +930,7 @@ async function fetchV4TokenTransactions(
       const queryTypes = ['swapsToken0', 'swapsToken1', 'modifyLiquidityToken0', 'modifyLiquidityToken1']
       // Only log non-network errors, as network errors are expected fallback scenarios
       if (!isNetworkError(result.reason)) {
-        logger.debug('TransactionsService.fetchV4TokenTransactions: Failed to fetch transactions', {
+        getLogger().debug('TransactionsService.fetchV4TokenTransactions: Failed to fetch transactions', {
           tokenAddress,
           chain,
           queryType: queryTypes[index],
@@ -1071,7 +1071,7 @@ async function fetchTransactionsFromLocalData(
       }
     })
 
-    logger.debug('TransactionsService: Fetched transactions from local data source', {
+    getLogger().debug('TransactionsService: Fetched transactions from local data source', {
       chain,
       tokenAddress: lowerAddress,
       protocolVersion,
@@ -1081,7 +1081,7 @@ async function fetchTransactionsFromLocalData(
 
     return transformedTransactions
   } catch (error) {
-    logger.debug('TransactionsService: Error fetching transactions from local data source', {
+    getLogger().debug('TransactionsService: Error fetching transactions from local data source', {
       error: error instanceof Error ? error.message : String(error),
       chain,
       tokenAddress,
@@ -1096,7 +1096,7 @@ export async function getTokenTransactions(
   tokenAddress: string,
   protocolVersion: ProtocolVersion,
   options: TransactionOptions,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   const lowerAddress = tokenAddress.toLowerCase()
   const config = loadTransactionsConfig()
@@ -1135,14 +1135,14 @@ export async function getTokenTransactions(
             transactions = await fetchV4TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
             break
           default:
-            logger.warn('TransactionsService.getTokenTransactions: Unsupported protocol version', {
+            getLogger().warn('TransactionsService.getTokenTransactions: Unsupported protocol version', {
               protocolVersion,
             })
             return []
         }
 
         if (transactions.length > 0) {
-          logger.debug('TransactionsService.getTokenTransactions: Fetched from subgraph (fallback)', {
+          getLogger().debug('TransactionsService.getTokenTransactions: Fetched from subgraph (fallback)', {
             chain,
             tokenAddress: lowerAddress,
             protocolVersion,
@@ -1162,21 +1162,21 @@ export async function getTokenTransactions(
         const isGraphQlError = errorMessage.includes('GraphQL error') || errorMessage.includes('GraphQLError')
 
         if (isNetworkError) {
-          logger.debug('TransactionsService.getTokenTransactions: Subgraph network error', {
+          getLogger().debug('TransactionsService.getTokenTransactions: Subgraph network error', {
             chain,
             tokenAddress: lowerAddress,
             protocolVersion,
             error: errorMessage,
           })
         } else if (isGraphQlError) {
-          logger.debug('TransactionsService.getTokenTransactions: Subgraph schema/query error', {
+          getLogger().debug('TransactionsService.getTokenTransactions: Subgraph schema/query error', {
             chain,
             tokenAddress: lowerAddress,
             protocolVersion,
             error: errorMessage,
           })
         } else {
-          logger.warn('TransactionsService.getTokenTransactions: Subgraph error (returning empty)', {
+          getLogger().warn('TransactionsService.getTokenTransactions: Subgraph error (returning empty)', {
             chain,
             tokenAddress: lowerAddress,
             protocolVersion,
@@ -1189,7 +1189,7 @@ export async function getTokenTransactions(
 
     return []
   } catch (error) {
-    logger.error('TransactionsService.getTokenTransactions: Error fetching transactions', {
+    getLogger().error('TransactionsService.getTokenTransactions: Error fetching transactions', {
       chain,
       tokenAddress,
       protocolVersion,

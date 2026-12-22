@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Flex } from 'ui/src'
-import { Sparkle } from 'ui/src/components/icons/Sparkle'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { SmartWalletModalBrandIcon } from 'wallet/src/components/smartWallet/modals/SmartWalletModalBrandIcon'
 import { SmartWalletModal } from 'wallet/src/features/smartWallet/modals/SmartWalletModal'
 
 interface PostSwapSmartWalletNudgeProps {
@@ -20,20 +19,7 @@ export function PostSwapSmartWalletNudge({
   return (
     <SmartWalletModal
       isOpen={isOpen}
-      icon={
-        // TODO: remove this placeholder once design has settled on the icon
-        <Flex
-          backgroundColor="$accent2"
-          borderRadius="$rounded12"
-          height="$spacing48"
-          width="$spacing48"
-          alignItems="center"
-          justifyContent="center"
-          mb="$spacing4"
-        >
-          <Sparkle color="$accent1" size="$icon.24" />
-        </Flex>
-      }
+      icon={<SmartWalletModalBrandIcon />}
       title={t('smartWallets.postSwapNudge.title')}
       subtext={t('smartWallets.postSwapNudge.description')}
       primaryButtonText={t('smartWallets.postSwapNudge.enable')}

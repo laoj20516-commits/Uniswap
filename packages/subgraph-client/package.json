@@ -1,0 +1,30 @@
+{
+  "name": "@laotl5342/subgraph-client",
+  "version": "0.0.1",
+  "description": "Subgraph GraphQL documents + generated operation types; schemas from uniswap-v2/v3/v4-subgraph + query-root (pools, positions, V3/V4 protocol queries)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "codegen": "graphql-codegen --config codegen.ts",
+    "fetch-introspection": "node scripts/fetchSubgraphIntrospection.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "graphql": "16.11.0",
+    "graphql-tag": "2.12.6"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "5.0.7",
+    "@graphql-codegen/typescript": "4.1.6",
+    "@graphql-codegen/typescript-operations": "4.6.1",
+    "typescript": "5.9.3"
+  },
+  "license": "GPL-3.0-or-later"
+}

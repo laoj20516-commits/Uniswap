@@ -1,4 +1,3 @@
-import Row from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
 import { getMarketplaceIcon } from 'nft/components/card/utils'
 import { CollectionSelectedAssetIcon } from 'nft/components/iconExports'
@@ -22,7 +21,10 @@ const StyledMarketplaceContainer = styled.div<{ isText?: boolean }>`
   z-index: 2;
 `
 
-const ListPriceRowContainer = styled(Row)`
+const ListPriceRowContainer = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 6px;
   color: ${({ theme }) => theme.deprecated_accentTextLightPrimary};
   font-size: 14px;

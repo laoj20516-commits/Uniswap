@@ -2,7 +2,6 @@ import { AnalyticsToggle } from 'components/AccountDrawer/AnalyticsToggle'
 import { SlideOutMenu } from 'components/AccountDrawer/SlideOutMenu'
 import { TestnetsToggle } from 'components/AccountDrawer/TestnetsToggle'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import { useModalState } from 'hooks/useModalState'
 import styled from 'lib/styled-components'
@@ -11,7 +10,7 @@ import { ChevronRight } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import ThemeToggle from 'theme/components/ThemeToggle'
-import { Flex, Text } from 'ui/src'
+import { Flex, styled as tamaguiStyled, Text } from 'ui/src'
 import { LockedDocument } from 'ui/src/components/icons/LockedDocument'
 import { Passkey } from 'ui/src/components/icons/Passkey'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
@@ -27,9 +26,14 @@ const StyledChevron = styled(ChevronRight)`
   color: ${({ theme }) => theme.neutral2};
 `
 
-const LanguageLabel = styled(Row)`
-  white-space: nowrap;
-`
+const LanguageLabel = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  width: 'min-content',
+  '$platform-web': {
+    whiteSpace: 'nowrap',
+  },
+})
 
 const SettingsButton = ({
   title,
@@ -48,7 +52,7 @@ const SettingsButton = ({
     <Text variant="body3" color="$neutral1">
       {title}
     </Text>
-    <LanguageLabel gap="xs" align="center" width="min-content">
+    <LanguageLabel gap="$gap4" alignItems="center" width="min-content">
       {currentState && (
         <ThemedText.LabelSmall color="neutral2">{currentState}</ThemedText.LabelSmall>
       )}

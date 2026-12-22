@@ -1,0 +1,34 @@
+name: Jest config globals
+
+# No path filters: run on every push / PR so Jest globals invariants are always checked.
+on:
+  - push
+  - pull_request
+  - workflow_dispatch
+
+concurrency:
+  group: jest-config-globals-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
+      - name: Verify Jest configs merge monorepo globals
+        run: yarn verify:jest-config-globals

@@ -4,7 +4,7 @@ import Sinon, { SinonSandbox } from 'sinon'
 import chai, { assert, expect } from 'chai'
 import chaiAsPromised from 'chai-as-promised'
 import { SingleJsonRpcProviderConfig } from '../../../../lib/rpc/config'
-import { default as bunyan } from 'bunyan'
+import { createRpcMochaBunyanLogger } from '../../rpcBunyanTestLogger'
 import { ProviderHealthStateDynamoDbRepository } from '../../../../lib/rpc/ProviderHealthStateDynamoDbRepository'
 import { ProviderHealthiness } from '../../../../lib/rpc/ProviderHealthState'
 
@@ -24,11 +24,7 @@ const config: SingleJsonRpcProviderConfig = {
   LATENCY_STAT_HISTORY_WINDOW_LENGTH_IN_S: 300,
 }
 
-const log = bunyan.createLogger({
-  name: 'SingleJsonRpcProviderTest',
-  serializers: bunyan.stdSerializers,
-  level: bunyan.ERROR,
-})
+const log = createRpcMochaBunyanLogger('SingleJsonRpcProviderTest')
 
 describe('SingleJsonRpcProvider', () => {
   let provider: SingleJsonRpcProvider

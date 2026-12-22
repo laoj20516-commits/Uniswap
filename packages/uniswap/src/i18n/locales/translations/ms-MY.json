@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Nama tidak ditemui",
   "tdp.noInfoAvailable": "Tiada maklumat token tersedia",
   "tdp.noTestnetSupportDescription": "Sesetengah testnet tidak menyokong pertukaran, penghantaran atau pembelian token.",
-  "tdp.stats.unsupportedChainDescription": "Statistik dan carta token untuk {{chain}} tersedia di {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Statistik dan carta token untuk {{chain}} tersedia di <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Simbol tidak ditemui",
   "testnet.modal.swapDeepLink.description.toProdMode": "Tindakan ini memerlukan mod testnet untuk dilumpuhkan. Mod Testnet boleh didayakan semula pada bila-bila masa dalam tetapan.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Tindakan ini memerlukan mod testnet didayakan. Token pada testnets tidak mempunyai sebarang nilai sebenar. Mod Testnet boleh dilumpuhkan pada bila-bila masa dalam tetapan.",

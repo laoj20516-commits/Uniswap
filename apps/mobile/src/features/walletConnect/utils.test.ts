@@ -12,13 +12,14 @@ import {
 } from 'src/features/walletConnect/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
+import { Address } from 'viem'
 
 const EIP155_MAINNET = 'eip155:1'
 const EIP155_POLYGON = 'eip155:137'
 const EIP155_OPTIMISM = 'eip155:10'
 const EIP155_LINEA_UNSUPPORTED = 'eip155:59144'
 
-const TEST_ADDRESS = '0xdFb84E543C39ACa3c6a39ea4e3B6c40eE7d2EBdA'
+const TEST_ADDRESS = '0xdFb84E543C39ACa3c6a39ea4e3B6c40eE7d2EBdA' as Address
 
 describe(getAccountAddressFromEIP155String, () => {
   it('handles valid eip155 mainnet address', () => {
@@ -303,13 +304,14 @@ describe(parseSendCallsRequest, () => {
       calls: [
         {
           to: '0x1234567890123456789012345678901234567890',
-          data: '0xabcdef',
+          data: '0xabcdef12',
           value: '0x0',
         },
       ],
       chainId: '0x01',
-      id: 'test-batch-id',
+      id: '0x0000000000000000000000000000000000000000000000000000000000000001',
       version: '2.0.0',
+      atomicRequired: true,
       capabilities: {
         eip155: {
           methods: ['eth_sendTransaction'],
@@ -323,7 +325,7 @@ describe(parseSendCallsRequest, () => {
       mockChainId,
       mockDapp,
       [sendCallsParams],
-      'fallback-address',
+      TEST_ADDRESS,
     )
 
     expect(result).toEqual({
@@ -336,6 +338,7 @@ describe(parseSendCallsRequest, () => {
       capabilities: sendCallsParams.capabilities,
       id: sendCallsParams.id,
       version: sendCallsParams.version,
+      atomicRequired: true,
       dapp: {
         name: mockDapp.name,
         url: mockDapp.url,
@@ -351,14 +354,15 @@ describe(parseSendCallsRequest, () => {
       calls: [
         {
           to: '0x1234567890123456789012345678901234567890',
-          data: '0xabcdef',
+          data: '0xabcdef12',
           value: '0x0',
         },
       ],
       version: '2.0.0',
+      atomicRequired: true,
     }
 
-    const fallbackAddress = '0xfallbackaddress'
+    const fallbackAddress = '0x000000000000000000000000000000000000dEaD' as Address
     const result = parseSendCallsRequest(
       mockTopic,
       mockInternalId,
@@ -385,7 +389,7 @@ describe(parseGetCallsStatusRequest, () => {
   }
 
   it('parses wallet_getCallsStatus request correctly', () => {
-    const requestId = 'test-batch-id'
+    const requestId = '0x0000000000000000000000000000000000000000000000000000000000000001'
     const account = TEST_ADDRESS
 
     const result = parseGetCallsStatusRequest(mockTopic, mockInternalId, mockChainId, mockDapp, [requestId], account)

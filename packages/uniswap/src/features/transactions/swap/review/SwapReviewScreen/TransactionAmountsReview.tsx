@@ -20,7 +20,7 @@ import { useNetworkColors } from 'uniswap/src/utils/colors'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { buildCurrencyId, currencyAddress } from 'uniswap/src/utils/currencyId'
 import { NumberType } from 'utilities/src/format/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const SHORT_GAP: FlexProps['$short'] = { gap: '$spacing8' }
 
@@ -100,7 +100,7 @@ export function TransactionAmountsReview({
     // which only started happening on mobile 1.43 and we don't know why.
     // As a temporary fix, we've added a Skeleton UI to this component,
     // but ideally this should not be necessary.
-    logger.warn(
+    getLogger().warn(
       'TransactionAmountsReview.tsx',
       'TransactionAmountsReview',
       'Missing required `currencyInInfo` or `currencyOutInfo` when rendering `TransactionAmountsReview`',

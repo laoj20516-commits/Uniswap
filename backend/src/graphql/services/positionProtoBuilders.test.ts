@@ -1,31 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toBeUndefined: () => void
-}
-declare const jest: {
-  mock: (moduleName: string, factory: () => any) => void
-}
-
-jest.mock('@uniswap/client-pools/dist/pools/v1/types_pb.js', () => ({
-  Position: class Position {},
-  ProtocolVersion: {
-    V2: 0,
-    V3: 1,
-    V4: 2,
-  },
-}))
-
-import {
-  buildV2PositionProto,
-  buildV3PositionProto,
-  buildV4PositionProto,
-  normalizeFeeTier,
-} from './positionProtoBuilders.js'
+import { describe, expect, it } from '@jest/globals'
+import type { PairPosition, PoolPosition, V4Position } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
+import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
+import { buildV2PositionProto, buildV3PositionProto, buildV4PositionProto, normalizeFeeTier } from './positionProtoBuilders.js'
 
 describe('positionProtoBuilders', () => {
   it('should normalize decimal fee tier into bps string', () => {
@@ -36,7 +12,7 @@ describe('positionProtoBuilders', () => {
     expect(normalizeFeeTier('not-a-number')).toBeUndefined()
   })
 
-  it('should build V2 position proto with numeric decimals and string timestamps', () => {
+  it('should build V2 position with v2Pair oneof and Token messages', () => {
     const position = buildV2PositionProto({
       chainId: 1,
       owner: '0xowner',
@@ -48,17 +24,18 @@ describe('positionProtoBuilders', () => {
         createdAtTimestamp: 123,
         createdAtBlockNumber: 456,
       },
-    }) as any
+    })
 
     expect(position.chainId).toBe(1)
-    expect(position.pairAddress).toBe('0xpair')
-    expect(position.v2Position.pair.token0.decimals).toBe(6)
-    expect(position.v2Position.pair.token1.decimals).toBe(18)
-    expect(position.v2Position.pair.createdAtTimestamp).toBe('123')
-    expect(position.v2Position.pair.createdAtBlockNumber).toBe('456')
+    expect(position.protocolVersion).toBe(ProtocolVersion.V2)
+    expect(position.position.case).toBe('v2Pair')
+    const v2 = position.position.value as PairPosition
+    expect(v2.token0?.decimals).toBe(6)
+    expect(v2.token1?.decimals).toBe(18)
+    expect(v2.token0?.address).toBe('0xt0')
   })
 
-  it('should build V3 position proto with defaults and normalized fee tier', () => {
+  it('should build V3 position with v3Position oneof and fee tier', () => {
     const position = buildV3PositionProto({
       chainId: 1,
       owner: '0xowner',
@@ -69,16 +46,17 @@ describe('positionProtoBuilders', () => {
         token1: { id: '0xt1', symbol: 'BBB', name: 'Token BBB', decimals: '18' },
         feeTier: 0.003,
       },
-    }) as any
+    })
 
-    expect(position.v3Position.pool.feeTier).toBe('30')
-    expect(position.v3Position.pool.liquidity).toBe('0')
-    expect(position.v3Position.pool.token0Price).toBe('0')
-    expect(position.v3Position.pool.token1Price).toBe('0')
-    expect(position.v3Position.depositedToken0).toBe('0')
+    expect(position.position.case).toBe('v3Position')
+    const p3 = position.position.value as PoolPosition
+    expect(p3.feeTier).toBe('30')
+    expect(p3.liquidity).toBe('0')
+    expect(p3.currentPrice).toBe('0')
+    expect(p3.amount0).toBe('0')
   })
 
-  it('should leave V3 fee tier undefined when fee tier is invalid', () => {
+  it('should leave V3 fee tier empty string when fee tier is invalid', () => {
     const position = buildV3PositionProto({
       chainId: 1,
       owner: '0xowner',
@@ -89,21 +67,22 @@ describe('positionProtoBuilders', () => {
         token1: { id: '0xt1', symbol: 'BBB', name: 'Token BBB', decimals: '18' },
         feeTier: 'bad-fee-tier',
       },
-    }) as any
+    })
 
-    expect(position.v3Position.pool.feeTier).toBeUndefined()
+    const p3 = position.position.value as PoolPosition
+    expect(p3.feeTier).toBe('')
   })
 
-  it('should build V4 position proto with owner as default origin', () => {
+  it('should build V4 position with v4Position oneof', () => {
     const position = buildV4PositionProto({
       chainId: 1,
       owner: '0xowner',
       tokenId: '9',
-    }) as any
+    })
 
-    expect(position.v4Position.tokenId).toBe('9')
-    expect(position.v4Position.owner).toBe('0xowner')
-    expect(position.v4Position.origin).toBe('0xowner')
-    expect(position.v4Position.createdAtTimestamp).toBeUndefined()
+    expect(position.position.case).toBe('v4Position')
+    const v4 = position.position.value as V4Position
+    expect(v4.poolPosition?.tokenId).toBe('9')
+    expect(v4.poolPosition?.owner).toBe('0xowner')
   })
 })

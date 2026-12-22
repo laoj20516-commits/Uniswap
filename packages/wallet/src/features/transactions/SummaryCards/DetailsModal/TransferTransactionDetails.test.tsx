@@ -87,6 +87,7 @@ jest.mock('uniswap/src/features/tokens/useCurrencyInfo', () => ({
   },
 }))
 
+// Loader.Box (from `ui/src/loading/Loader`) wraps content in `ui/src/loading/Skeleton` (`ui/src/loading/Skeleton.tsx`).
 jest.mock('ui/src/loading/Skeleton', () => ({
   Skeleton: (): JSX.Element => <></>,
 }))

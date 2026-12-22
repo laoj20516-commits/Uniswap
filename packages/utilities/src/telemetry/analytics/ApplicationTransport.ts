@@ -80,7 +80,7 @@ export class ApplicationTransport extends BaseTransport implements Transport {
       }
 
       return this.buildResponse(responseJSON)
-    } catch (error) {
+    } catch {
       // Silently fail for network errors (CORS, fetch failures, etc.)
       // Analytics errors should not break the application
       return null

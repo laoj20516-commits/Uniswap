@@ -64,6 +64,8 @@ export function meldSupportedCurrencyToCurrencyInfo(
     return buildPartialCurrencyInfo(USDC_OPTIMISM)
   }
 
+  // After `FORSupportedToken.chainId` / `address` (and native `!address`) checks above miss `commonBases` / Optimism bridged USDC:
+  // build `Currency` + `currencyId` via `fiatOnRampToCurrency(forCurrency)` (uses `cryptoCurrencyCode`, `displayName`, `symbol`, `cryptoCurrencyChain`; wrong `chainId` + mainnet USDC bytecode is normalized there).
   const currency = fiatOnRampToCurrency(forCurrency)
   if (!currency) {
     return undefined

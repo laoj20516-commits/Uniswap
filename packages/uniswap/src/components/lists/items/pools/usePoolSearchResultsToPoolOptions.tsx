@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { OnchainItemListOptionType, PoolOption } from 'uniswap/src/components/lists/items/types'
-import { PoolSearchResult } from 'uniswap/src/features/search/SearchResult'
+import { PoolSearchResultHydrated, PoolSearchResultStored } from 'uniswap/src/features/search/SearchResult'
 import { useCurrencyInfos } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { CurrencyId } from 'uniswap/src/types/currency'
 
-export function usePoolSearchResultsToPoolOptions(searchResults: PoolSearchResult[]): PoolOption[] {
+export function usePoolSearchResultsToPoolOptions(
+  searchResults: Array<PoolSearchResultStored | PoolSearchResultHydrated>,
+): PoolOption[] {
   // combine all pool search results' tokens' currencyIds in an array of de-duped currencyIds
   // & then fetch currencyInfos for all
   const currencyIds: CurrencyId[] = useMemo(
@@ -38,8 +40,15 @@ export function usePoolSearchResultsToPoolOptions(searchResults: PoolSearchResul
           protocolVersion,
           hookAddress,
           feeTier,
+          token0Symbol: 'token0Symbol' in searchResult ? searchResult.token0Symbol : undefined,
+          token1Symbol: 'token1Symbol' in searchResult ? searchResult.token1Symbol : undefined,
           token0CurrencyInfo,
           token1CurrencyInfo,
+          tvlUSD: 'tvlUSD' in searchResult ? searchResult.tvlUSD : undefined,
+          volume24hUSD: 'volume24hUSD' in searchResult ? searchResult.volume24hUSD : undefined,
+          liquidityChange24hPercent:
+            'liquidityChange24hPercent' in searchResult ? searchResult.liquidityChange24hPercent : undefined,
+          apr24hPercent: 'apr24hPercent' in searchResult ? searchResult.apr24hPercent : undefined,
         }
       })
       .filter((option): option is PoolOption => option !== undefined)

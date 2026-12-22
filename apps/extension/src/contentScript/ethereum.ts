@@ -6,7 +6,7 @@ import {
   isValidContentScriptToProxyEmission,
   isValidWindowEthereumConfigResponse,
 } from 'src/contentScript/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { v4 as uuid } from 'uuid'
 
 // TODO(xtine): Get this working by importing the svg file directly. The svg text comes from packages/ui/src/assets/icons/uniswap-logo.svg
@@ -57,7 +57,7 @@ function assignWindowEthereum(provider: unknown): void {
   } catch (error) {
     if (__DEV__) {
       // Only log in dev env for debugging purposes to avoid spamming DD with these errors.
-      logger.error(error, { tags: { file: 'ethereum.ts', function: 'assignWindowEthereum' } })
+      getLogger().error(error, { tags: { file: 'ethereum.ts', function: 'assignWindowEthereum' } })
     }
   }
 }
@@ -68,7 +68,7 @@ const uniswapProvider = new WindowEthereumProxy()
 assignWindowEthereum(uniswapProvider)
 
 addWindowMessageListener(isValidContentScriptToProxyEmission, (message) => {
-  logger.debug('ethereum.ts', `Emitting ${message.emitKey} via WindowEthereumProxy`, message.emitValue)
+  getLogger().debug('ethereum.ts', `Emitting ${message.emitKey} via WindowEthereumProxy`, message.emitValue)
   uniswapProvider.emit(message.emitKey, message.emitValue)
 })
 

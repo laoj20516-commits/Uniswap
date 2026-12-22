@@ -1,13 +1,14 @@
 import { LiquidityModalHeader } from 'components/Liquidity/LiquidityModalHeader'
 import { WebUniswapProvider } from 'components/Web3Provider/WebUniswapContext'
-import { act, fireEvent, render } from 'test-utils/render'
+import { act, fireEvent } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { TransactionSettingsContextProvider } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
 
 describe('LiquidityModalHeader', () => {
-  it('should render with given title and call close callback', () => {
+  it('should render with given title and call close callback', async () => {
     const onClose = jest.fn()
-    const { getByText, getByTestId } = render(
+    const { getByText, getByTestId } = await renderAndFlush(
       <WebUniswapProvider>
         <TransactionSettingsContextProvider settingKey={TransactionSettingKey.Swap}>
           <LiquidityModalHeader title="Test Title" closeModal={onClose} />

@@ -1,0 +1,43 @@
+# V3：按 token0/token1 筛选 swap/mint/burn；Query 上补充 tokens、tokenDayDatas、feeData（与 `operations/v3/tokens.ts` 一致）
+
+extend input Swap_filter {
+  token0: ID
+  token1: ID
+}
+
+extend input Mint_filter {
+  token0: ID
+  token1: ID
+}
+
+extend input Burn_filter {
+  token0: ID
+  token1: ID
+}
+
+input Token_filter {
+  totalValueLockedUSD_gt: String
+  volumeUSD_gt: String
+}
+
+input TokenDayData_filter {
+  token: ID
+}
+
+extend type Query {
+  tokens(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Token_filter
+  ): [Token!]!
+  tokenDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: TokenDayData_filter
+  ): [TokenDayData!]!
+  feeData(id: ID!): FeeData
+}

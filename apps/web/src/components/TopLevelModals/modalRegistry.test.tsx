@@ -1,8 +1,8 @@
-import { act, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { ModalRenderer, modalRegistry } from 'components/TopLevelModals/modalRegistry'
 import { useAppSelector } from 'state/hooks'
 import { mocked } from 'test-utils/mocked'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 jest.mock('components/claim/AddressClaimModal', () => ({
@@ -44,8 +44,8 @@ jest.mock('state/hooks', () => ({
 
 describe('ModalRegistry', () => {
   describe('ModalRenderer', () => {
-    it('renders nothing when modal name is not in registry', () => {
-      const { container } = render(
+    it('renders nothing when modal name is not in registry', async () => {
+      const { container } = await renderAndFlush(
         <ModalRenderer modalName={'INVALID_MODAL' as (typeof ModalName)[keyof typeof ModalName]} />,
       )
       expect(container.innerHTML).toBe(
@@ -57,9 +57,7 @@ describe('ModalRegistry', () => {
       mocked(useAppSelector).mockReturnValue({
         application: { openModal: { name: ModalName.AddressClaim } },
       })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.AddressClaim} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.AddressClaim} />)
       expect(screen.getByTestId('mock-address-claim-modal')).toBeInTheDocument()
     })
 
@@ -67,25 +65,19 @@ describe('ModalRegistry', () => {
       mocked(useAppSelector).mockReturnValue({
         application: { openModal: { name: ModalName.BlockedAccount } },
       })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.BlockedAccount} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.BlockedAccount} />)
       expect(screen.getByTestId('mock-connected-account-blocked')).toBeInTheDocument()
     })
 
     it('does not render modal when shouldMount returns false', async () => {
       mocked(useAppSelector).mockReturnValue({ application: { openModal: null } })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.AddressClaim} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.AddressClaim} />)
       expect(screen.queryByTestId('mock-address-claim-modal')).not.toBeInTheDocument()
     })
 
     it('renders always mounted modals regardless of state', async () => {
       mocked(useAppSelector).mockReturnValue({ application: { openModal: null } })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.Banners} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.Banners} />)
       expect(screen.getByTestId('mock-banners')).toBeInTheDocument()
     })
 
@@ -93,9 +85,7 @@ describe('ModalRegistry', () => {
       mocked(useAppSelector).mockReturnValue({
         application: { openModal: { name: ModalName.UniWalletConnect } },
       })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.UniWalletConnect} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.UniWalletConnect} />)
       expect(screen.getByTestId('mock-uniwallet-modal')).toBeInTheDocument()
     })
 
@@ -103,17 +93,13 @@ describe('ModalRegistry', () => {
       mocked(useAppSelector).mockReturnValue({
         application: { openModal: { name: ModalName.OffchainActivity } },
       })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.OffchainActivity} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.OffchainActivity} />)
       expect(screen.getByTestId('mock-offchain-activity-modal')).toBeInTheDocument()
     })
 
     it('renders UK Disclaimer modal when always mounted', async () => {
       mocked(useAppSelector).mockReturnValue({ application: { openModal: null } })
-      await act(async () => {
-        render(<ModalRenderer modalName={ModalName.UkDisclaimer} />)
-      })
+      await renderAndFlush(<ModalRenderer modalName={ModalName.UkDisclaimer} />)
       expect(screen.getByTestId('mock-uk-disclaimer-modal')).toBeInTheDocument()
     })
   })

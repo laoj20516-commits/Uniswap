@@ -1,0 +1,3 @@
+# 本地分叉高度覆盖（优先于 pinned-blocks.json）；勿提交秘密
+pinned-blocks.local.json
+*.local.json

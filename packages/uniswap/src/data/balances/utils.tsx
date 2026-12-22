@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PortfolioBalancesQueryResult } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Computes the total balances in USD per chain asynchronously to avoid blocking the main thread.
@@ -38,7 +38,7 @@ export function useTotalBalancesUsdPerChain(
       setTotalBalancesUsdPerChain(totalBalances)
     }
 
-    calculateBalancesPerChain().catch((error) => logger.error('useTotalBalancesUsdPerChain', error))
+    calculateBalancesPerChain().catch((error) => getLogger().error('useTotalBalancesUsdPerChain', error))
   }, [portfolioBalances.data?.portfolios, gqlChains])
 
   return totalBalancesUsdPerChain

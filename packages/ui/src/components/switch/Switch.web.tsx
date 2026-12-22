@@ -5,6 +5,7 @@ import { Flex, FlexProps } from 'ui/src/components/layout'
 import { SWITCH_THUMB_HEIGHT, SWITCH_TRACK_HEIGHT, SWITCH_TRACK_WIDTH } from 'ui/src/components/switch/shared'
 import { SwitchProps } from 'ui/src/components/switch/types'
 import { useSporeColors } from 'ui/src/hooks/useSporeColors'
+import { coalesceTestIdProps, getHostTestId } from 'ui/src/utils/coalesceTestIdProps'
 
 const animationProp = {
   animation: [
@@ -73,6 +74,9 @@ export function Switch({
     return isBranded ? (colors.accent1?.val ?? '') : (colors.neutral1?.val ?? '')
   })()
 
+  const coalescedRest = coalesceTestIdProps(rest)
+  const hostTestId = getHostTestId(coalescedRest as Record<string, unknown>)
+
   // Switch is a bit performance sensitive on native, memo to help here
   const frameActiveStyle = {
     x: checked ? -2 : 0,
@@ -89,7 +93,7 @@ export function Switch({
   return (
     <TamaguiSwitch
       alignItems="center"
-      {...animationProp}
+      {...(hostTestId ? {} : animationProp)}
       aria-disabled={disabled}
       aria-selected={checked}
       backgroundColor={frameBackgroundColor}
@@ -117,7 +121,7 @@ export function Switch({
         ...disabledStyle,
       }}
       onCheckedChange={disabled ? undefined : onCheckedChange}
-      {...rest}
+      {...coalescedRest}
     >
       <TamaguiSwitch.Thumb
         alignItems="center"

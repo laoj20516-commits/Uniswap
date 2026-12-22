@@ -28,7 +28,7 @@
  * - 内部：池结构为 token0/token1；方向相关逻辑用 tokenIn/tokenOut；从池取某代币价格时通过 getTokenPriceUSDFromV3Pool(pool, tokenAddress) 做映射。
  */
 
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits } from '@ethersproject/units'
 import { getCurrentTimestamp, formatInterval } from './time-helpers/index.js'
@@ -36,26 +36,30 @@ import { generateRequestId } from './hash-helpers.js'
 import { safeToNumber } from './math-helpers/index.js'
 import { getPoolsFromLocalData } from '../graphql/services/poolService.js'
 import { fetchPoolsFromSubgraph } from '../graphql/services/poolService.subgraph.js'
+import { isLocalDataOnlyMode } from '../config/localDataPreference.js'
 import { getPriceInUsdFromChainAndAddress } from '../graphql/services/currencyService.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../graphql/utils/validation.js'
 import { resolveCurrencyForPoolLookup, mapPoolIdsToRequestCurrencies } from './currencyForPools.js'
+import { filterPoolsPreferOptimismCanonicalUsdc } from './quoteService.poolStablecoinPreference.js'
 import { refreshPoolsStateFromChain } from './quoteService.livePoolState.js'
 import { computeClassicPortionFields } from './quoteService.portion.js'
+import { parseServiceEnvBool } from './config/parseServiceEnvBool.js'
 
 /**
- * 获取报价用池子数据：可选优先使用子图（生产环境实时价格），否则使用本地静态数据。
- * 当 QUOTE_USE_SUBGRAPH_FIRST=true 时先请求子图，有结果则用；失败或为空则回退到本地。
+ * 获取报价用池子数据。
+ * - USE_LOCAL_ONLY=true：仅用本地 unified 池数据（与 index 启动说明一致，忽略 QUOTE_USE_SUBGRAPH_FIRST）。
+ * - 否则：QUOTE_USE_SUBGRAPH_FIRST=true 时先子图，失败或为空再本地。
  */
 async function getPoolsForQuote(
   chainId: number,
   tokenIn: string,
   tokenOut: string
 ): Promise<Awaited<ReturnType<typeof getPoolsFromLocalData>>> {
-  if (process.env.QUOTE_USE_SUBGRAPH_FIRST === 'true') {
+  if (!isLocalDataOnlyMode() && process.env.QUOTE_USE_SUBGRAPH_FIRST === 'true') {
     try {
       const result = await fetchPoolsFromSubgraph(chainId, tokenIn, tokenOut)
       if (result.v3Pools.length > 0 || result.v2Pools.length > 0) {
-        logger.debug('quoteService', 'getPoolsForQuote', 'Using subgraph (live) pools for quote', {
+        getLogger().debug('quoteService', 'getPoolsForQuote', 'Using subgraph (live) pools for quote', {
           chainId,
           tokenIn: tokenIn.toLowerCase(),
           tokenOut: tokenOut.toLowerCase(),
@@ -65,13 +69,33 @@ async function getPoolsForQuote(
         return result
       }
     } catch (err) {
-      logger.debug('quoteService', 'getPoolsForQuote', 'Subgraph failed or empty, falling back to local pools', {
+      getLogger().debug('quoteService', 'getPoolsForQuote', 'Subgraph failed or empty, falling back to local pools', {
         chainId,
         error: err instanceof Error ? err.message : String(err),
       })
     }
   }
   return getPoolsFromLocalData(chainId, tokenIn, tokenOut)
+}
+
+function shouldSkipGasProbeForLocalQuote(): boolean {
+  if (!isLocalDataOnlyMode()) {
+    return false
+  }
+  // 本地优先默认跳过链上 gas probe，必要时可显式 QUOTE_LOCAL_SKIP_GAS_PROBE=false 打开。
+  return parseServiceEnvBool('QUOTE_LOCAL_SKIP_GAS_PROBE', true)
+}
+
+function shouldSkipOnChainRefreshForLocalQuote(): boolean {
+  if (!isLocalDataOnlyMode()) {
+    return false
+  }
+  // 本地优先默认跳过池子链上 refresh（保留本地池+缓存）。
+  return parseServiceEnvBool('QUOTE_LOCAL_SKIP_ONCHAIN_REFRESH', true)
+}
+
+function shouldLogLocalQuotePerfDecisions(): boolean {
+  return parseServiceEnvBool('QUOTE_REQUEST_LOCAL_PERF_LOG', false)
 }
 
 /**
@@ -84,8 +108,8 @@ function getTokenPriceUSDFromV3Pool(
   tokenAddress: string
 ): string | undefined {
   const lower = tokenAddress.toLowerCase()
-  if (pool.token1.id.toLowerCase() === lower) return pool.token1.priceUSD
-  if (pool.token0.id.toLowerCase() === lower) return pool.token0.priceUSD
+  if (pool.token1.id.toLowerCase() === lower) {return pool.token1.priceUSD}
+  if (pool.token0.id.toLowerCase() === lower) {return pool.token0.priceUSD}
   return undefined
 }
 
@@ -103,6 +127,7 @@ import {
   getGasPrice,
   getTokenInfo,
   getTokenPriceUSDForQuote,
+  fallbackBlockNumberStringForChain,
 } from './quoteService.blockchain.js'
 
 // 导入链地址配置
@@ -144,10 +169,15 @@ import type {
   V3PoolInRoute,
   V2PoolInRoute,
   V4PoolInRoute,
+  V4PoolInfo,
   RoutingType,
   UniswapXv3Config,
 } from './quoteService.types.js'
+import { TickMath } from '@laotl5342/v3-sdk'
+import JSBI from 'jsbi'
+import { computeV4PoolIdFromPoolKey } from './v4PoolKeyUtils.js'
 import {
+  DEFAULT_NATIVE_ADDRESS,
   getChainFromChainId,
   getStablecoinSymbolByChain,
   NATIVE_ADDRESS_FOR_TRADING_API,
@@ -158,8 +188,14 @@ import {
   STABLECOIN_DECIMALS_BY_KEY,
 } from '../constants/tokenKeys.js'
 import { encodeUniversalRouterFromClassicQuote } from './universalRouterEncodeService.js'
-import { encodeSwapRouter02FromClassicQuote } from './swapRouterEncodeService.js'
+import {
+  encodeSwapRouter02FromClassicQuote,
+  ensureClassicQuoteMethodParametersTo,
+} from './swapRouterEncodeService.js'
 import { getSwapRouteFromClassicQuote, mapSwapRouteToClassicQuoteFields } from './alphaRouterQuoteService.js'
+import { classicProtocolFlagsFromConfigProtocols } from './classicRoutingProtocols.js'
+import { routeTokenMatchesV4PoolCurrency } from './v4RouteCurrencyMatch.js'
+import { currencyFromChainIdAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
 // ============================================================================
 // 常量定义
 // ============================================================================
@@ -181,25 +217,87 @@ const SUPPORTED_ROUTING_TYPES: readonly RoutingType[] = [
 ] as const
 
 const NATIVE_PLACEHOLDER_LOWER = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
+const DEFAULT_NATIVE_LOWER = DEFAULT_NATIVE_ADDRESS.toLowerCase()
+
+/** Q64.96 sqrt ratio at tick 0; used when V4 pool config omits `sqrtPriceX96`. */
+const SQRT_RATIO_X96_AT_TICK_0 = '79228162514264337593543950336'
+
+function resolveV4FlatPoolState(v4Pool: V4PoolInfo): { sqrtRatioX96: string; liquidity: string; tickCurrent: string } {
+  const sqrt = v4Pool.sqrtPriceX96?.trim()
+  const liq = v4Pool.liquidity?.trim()
+  const tickRaw = v4Pool.tickCurrent?.trim()
+  if (sqrt && sqrt !== '0') {
+    let tick = tickRaw
+    if (!tick || tick === '0') {
+      try {
+        tick = String(TickMath.getTickAtSqrtRatio(JSBI.BigInt(sqrt)))
+      } catch {
+        tick = '0'
+      }
+    }
+    return { sqrtRatioX96: sqrt, liquidity: liq ?? '0', tickCurrent: tick ?? '0' }
+  }
+  return {
+    sqrtRatioX96: SQRT_RATIO_X96_AT_TICK_0,
+    liquidity: liq && liq !== '0' ? liq : '1',
+    tickCurrent: '0',
+  }
+}
+
+function v4PoolAddressFromInfo(v4Pool: V4PoolInfo): string {
+  const raw = v4Pool.poolId?.trim()
+  if (raw && /^0x[a-f0-9]{62,64}$/i.test(raw)) {
+    return raw.toLowerCase()
+  }
+  return computeV4PoolIdFromPoolKey({
+    currency0: v4Pool.currency0,
+    currency1: v4Pool.currency1,
+    fee: v4Pool.fee,
+    tickSpacing: v4Pool.tickSpacing,
+    hooks: v4Pool.hooks,
+  })
+}
+
+function normalizeRouteTokenDecimalsRaw(raw: unknown): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return raw
+  }
+  const n = Number.parseInt(String(raw ?? ''), 10)
+  return Number.isFinite(n) ? n : 0
+}
 
 /**
  * 修正 route 中无效的 token decimals（ERC20 的 decimals 为 0 或稳定币 decimals 错误会导致前端显示「1 ETH = 306591000 USDC」等错误）。
  * - decimals===0：用 getStablecoinSymbolByChain + STABLECOIN_DECIMALS_BY_KEY 或 DEFAULT_ERC20_DECIMALS 替换。
  * - 已知稳定币但 decimals 与预期不符（如 USDC 返回 18）：强制改为 STABLECOIN_DECIMALS_BY_KEY 中的值。
  */
-function sanitizeRouteTokenDecimals(
+export function sanitizeRouteTokenDecimals(
   route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>,
 ): Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]> {
   const fix = (token: { address: string; symbol: string; decimals: number; chainId: number }): number => {
     const addr = (token.address ?? '').toLowerCase()
-    if (addr === NATIVE_PLACEHOLDER_LOWER || addr === '') return token.decimals
-    const chain = getChainFromChainId(token.chainId)
-    const stablecoinKey = chain ? getStablecoinSymbolByChain(chain, token.address) : undefined
+    const currentDec = normalizeRouteTokenDecimalsRaw(token.decimals)
+    const cidRaw = token.chainId as unknown
+    const cid = typeof cidRaw === 'number' && Number.isFinite(cidRaw) ? cidRaw : Number(cidRaw)
+    const chain = Number.isFinite(cid) ? getChainFromChainId(cid) : null
+
+    // 原生占位：若子图/缓存写成 0，前端会当成 0 decimals，限价市价 executionPrice 会炸；统一至少 18（EVM 原生）。
+    if (addr === NATIVE_PLACEHOLDER_LOWER || addr === DEFAULT_NATIVE_LOWER || addr === '') {
+      return currentDec > 0 ? currentDec : 18
+    }
+
+    const stablecoinKey =
+      chain && token.address ? getStablecoinSymbolByChain(chain, token.address) : undefined
     if (stablecoinKey && stablecoinKey in STABLECOIN_DECIMALS_BY_KEY) {
       const expected = STABLECOIN_DECIMALS_BY_KEY[stablecoinKey]
-      if (token.decimals === 0 || token.decimals !== expected) return expected
+      if (currentDec === 0 || currentDec !== expected) {
+        return expected
+      }
+      return currentDec
     }
-    if (token.decimals > 0) return token.decimals
+    if (currentDec > 0) {
+      return currentDec
+    }
     return DEFAULT_ERC20_DECIMALS
   }
   return route.map((hop) =>
@@ -243,7 +341,7 @@ function sanitizeRouteTokenDecimals(
  * 与 buildClassicQuoteData / BRIDGE 内嵌 Classic 一致：每 1 个 base（10^baseDecimals）对应的 quote 代币 raw 数量。
  * pricePerBaseUnitRaw = (10^tokenInDecimals * quote) / amount（整数除法）。
  */
-function computeClassicMarketPrice(params: {
+export function computeClassicMarketPrice(params: {
   amount: string
   quote: string
   tokenInChainId: number
@@ -263,7 +361,7 @@ function computeClassicMarketPrice(params: {
     tokenInDecimals,
     tokenOutDecimals,
   } = params
-  if (BigInt(amount) <= 0n) return undefined
+  if (BigInt(amount) <= 0n) {return undefined}
   const oneBaseRaw = 10n ** BigInt(tokenInDecimals)
   return {
     baseToken: {
@@ -278,6 +376,42 @@ function computeClassicMarketPrice(params: {
     },
     pricePerBaseUnitRaw: ((oneBaseRaw * BigInt(quote)) / BigInt(amount)).toString(),
   }
+}
+
+function isQuoteLimitMarketPriceForceLimitOrderEnabled(): boolean {
+  const v = process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER
+  return v === 'true' || v === '1'
+}
+
+function parsePoolTokenDecimals(raw: number | string | undefined): number | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined
+  }
+  const n = typeof raw === 'number' ? raw : parseInt(String(raw), 10)
+  if (!Number.isFinite(n) || n < 0 || n > 255) {
+    return undefined
+  }
+  return n
+}
+
+/**
+ * `buildRouteAndQuote` 返回的 `quote` 字符串对应的精度：EXACT_INPUT 为末跳输出代币；EXACT_OUTPUT 为首跳输入代币。
+ * 当 getTokenInfo/稳定币映射与池子 tokenOut 不一致时，以池子为准，避免 classic.quoteDecimals=18 而 quote 实为 USDC(6) 导致 limitPrice=0。
+ */
+function quoteDecimalsFromRouteHops(
+  route: Array<Array<V3PoolInRoute | V2PoolInRoute | V4PoolInRoute>>,
+  isExactInput: boolean,
+): number | undefined {
+  const seg = route[0]
+  if (!seg?.length) {
+    return undefined
+  }
+  if (isExactInput) {
+    const last = seg[seg.length - 1]
+    return parsePoolTokenDecimals(last.tokenOut.decimals)
+  }
+  const first = seg[0]
+  return parsePoolTokenDecimals(first.tokenIn.decimals)
 }
 
 /**
@@ -302,6 +436,7 @@ export async function generateQuote(
       amount,
       type,
       configs,
+      intent,
     } = request
 
     // 输入验证
@@ -326,13 +461,12 @@ export async function generateQuote(
 
     // 记录路由配置信息（用于调试和未来扩展）
     if (configs && configs.length > 0) {
-      logger.debug('quoteService', 'generateQuote', 'Routing configs received', {
+      getLogger().debug('quoteService', 'generateQuote', 'Routing configs received', {
         configsCount: configs.length,
         routingTypes: configs.map((c) => c.routingType),
         protocols: configs
           .map((c) => ('protocols' in c && c.protocols) || [])
           .flat(),
-        enableUniversalRouter: configs.some((c) => 'enableUniversalRouter' in c && c.enableUniversalRouter),
         enableFeeOnTransferFeeFetching: configs.some(
           (c) => 'enableFeeOnTransferFeeFetching' in c && c.enableFeeOnTransferFeeFetching
         ),
@@ -342,11 +476,63 @@ export async function generateQuote(
     // 验证路由类型，如果不支持则回退到 CLASSIC
     let finalRoutingType: RoutingType = routingType
     if (!SUPPORTED_ROUTING_TYPES.includes(routingType)) {
-      logger.warn('quoteService', 'generateQuote', 'Unsupported routing type, falling back to CLASSIC', {
+      getLogger().warn('quoteService', 'generateQuote', 'Unsupported routing type, falling back to CLASSIC', {
         requestedType: routingType,
         supportedTypes: SUPPORTED_ROUTING_TYPES,
       })
       finalRoutingType = 'CLASSIC'
+    }
+
+    const isLimitMarketPriceIntent = intent === 'limit_market_price'
+
+    if (isLimitMarketPriceIntent) {
+      getLogger().info('quoteService', 'generateQuote', 'limit_market_price intent: reference quote for limits UI', {
+        requestId,
+        intent,
+        tokenIn,
+        tokenOut,
+        tokenInChainId,
+        tokenOutChainId,
+        amount,
+        type,
+        routingTypeFromFirstConfig: routingType,
+        finalRoutingTypeBeforeAlign: finalRoutingType,
+        configRoutingTypes: configs?.map((c) => (c as { routingType?: string }).routingType),
+      })
+    }
+
+    // limit_market_price + same-chain: optional env forces LIMIT_ORDER (pairs with web REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER).
+    // Otherwise align to LIMIT_ORDER only when configs include LIMIT_ORDER (URA multi-config).
+    if (isLimitMarketPriceIntent) {
+      const sameChain = tokenInChainId === tokenOutChainId
+      const hasLimitOrderConfig =
+        !!configs?.some((c) => (c as { routingType?: string }).routingType === 'LIMIT_ORDER')
+      const forceLimitOrder = sameChain && isQuoteLimitMarketPriceForceLimitOrderEnabled()
+
+      if (forceLimitOrder) {
+        if (finalRoutingType !== 'LIMIT_ORDER') {
+          getLogger().info('quoteService', 'generateQuote', 'limit_market_price intent: forcing LIMIT_ORDER (QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER)', {
+            requestId,
+            previousFinalRoutingType: finalRoutingType,
+          })
+        }
+        finalRoutingType = 'LIMIT_ORDER'
+      } else if (sameChain && hasLimitOrderConfig) {
+        if (finalRoutingType !== 'LIMIT_ORDER') {
+          getLogger().info('quoteService', 'generateQuote', 'limit_market_price intent: aligning to LIMIT_ORDER branch (config contains LIMIT_ORDER)', {
+            requestId,
+            previousFinalRoutingType: finalRoutingType,
+          })
+        }
+        finalRoutingType = 'LIMIT_ORDER'
+      } else {
+        getLogger().debug('quoteService', 'generateQuote', 'limit_market_price intent: staying on spot routing (no LIMIT_ORDER config entry, or cross-chain)', {
+          requestId,
+          finalRoutingType,
+          sameChain,
+          hasLimitOrderConfig,
+        })
+      }
     }
 
     // DUTCH_LIMIT is the routing type used by frontend (URAQuoteType.DUTCH_V1 = 'DUTCH_LIMIT')
@@ -356,7 +542,7 @@ export async function generateQuote(
 
     // 验证链 ID 是否相同（BRIDGE 路由允许跨链，其他路由类型需要同链）
     if (tokenInChainId !== tokenOutChainId && finalRoutingType !== 'BRIDGE') {
-      logger.warn('quoteService', 'generateQuote', 'Cross-chain swaps are only supported for BRIDGE routing', {
+      getLogger().warn('quoteService', 'generateQuote', 'Cross-chain swaps are only supported for BRIDGE routing', {
         tokenInChainId,
         tokenOutChainId,
         routingType,
@@ -382,8 +568,8 @@ export async function generateQuote(
       const isPlaceholder = (addr: string) =>
         lower(addr) === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase() ||
         lower(addr) === UNCONNECTED_ADDRESS.toLowerCase()
-      if (swapper && !isPlaceholder(swapper)) return swapper
-      if (recipient && !isPlaceholder(recipient)) return recipient
+      if (swapper && !isPlaceholder(swapper)) {return swapper}
+      if (recipient && !isPlaceholder(recipient)) {return recipient}
       return undefined
     }
 
@@ -391,9 +577,40 @@ export async function generateQuote(
     // Currency → Token for pool lookup (native/DEFAULT_NATIVE_ADDRESS/0x0000 → WETH per chain); see currencyForPools.ts
     const { tokenInForPools, tokenOutForPools } = resolveCurrencyForPoolLookup(tokenInChainId, tokenIn, tokenOut)
 
+    const classicProto = classicProtocolFlagsFromConfigProtocols(
+      finalRoutingType === 'CLASSIC' &&
+        configs?.[0] &&
+        'protocols' in configs[0] &&
+        (configs[0] as { routingType?: string }).routingType === 'CLASSIC'
+        ? (configs[0] as { protocols?: string[] }).protocols
+        : undefined,
+    )
+
     // ✅ 优化：并行获取所有需要的数据（tokenInfo、gasPrice、blockNumber、pools）
     // 这样可以减少总等待时间，提高性能
     const tParallelStart = getCurrentTimestamp()
+    const skipGasProbe = shouldSkipGasProbeForLocalQuote()
+    const skipOnChainRefresh = shouldSkipOnChainRefreshForLocalQuote()
+    if (shouldLogLocalQuotePerfDecisions()) {
+      getLogger().info('quoteService', 'generateQuote', 'local-first quote flags', {
+        requestId,
+        useLocalOnly: isLocalDataOnlyMode(),
+        skipGasProbe,
+        skipOnChainRefresh,
+        tokenInChainId,
+        tokenOutChainId,
+      })
+    }
+
+    const localFirstShortcutsMeta = {
+      skippedGasProbe: skipGasProbe,
+      skippedOnChainRefresh: skipOnChainRefresh,
+    }
+    const withLocalFirstShortcuts = (r: URAQuoteResponse): URAQuoteResponse => ({
+      ...r,
+      localFirstShortcuts: localFirstShortcutsMeta,
+    })
+
     const [
       tokenInInfo,
       tokenOutInfo,
@@ -404,16 +621,16 @@ export async function generateQuote(
     ] = await Promise.allSettled([
       getTokenInfo(tokenIn, tokenInChainId),
       getTokenInfo(tokenOut, tokenOutChainId),
-      getGasPrice(tokenInChainId),
+      skipGasProbe ? Promise.resolve(null) : getGasPrice(tokenInChainId),
       getCurrentBlockNumber(tokenInChainId),
-      // 只有非 BRIDGE 路由才需要 pools；优先子图（QUOTE_USE_SUBGRAPH_FIRST=true 时用生产环境实时价格），否则本地数据
+      // 只有非 BRIDGE 路由才需要 pools；USE_LOCAL_ONLY 时仅本地池，否则可由 QUOTE_USE_SUBGRAPH_FIRST 先子图
       routingType !== 'BRIDGE'
         ? getPoolsForQuote(tokenInChainId, tokenInForPools, tokenOutForPools)
         : Promise.resolve({ v3Pools: [], v2Pools: [] }),
-      routingType !== 'BRIDGE'
+      routingType !== 'BRIDGE' && finalRoutingType === 'CLASSIC' && classicProto.allowsV4
         ? (async () => {
             const { getV4ChainConfig } = await import('./quoteService.addresses.js')
-            if (!getV4ChainConfig(tokenInChainId)) return []
+            if (!getV4ChainConfig(tokenInChainId)) {return []}
             const { getV4PoolsForQuote } = await import('./v4PoolService.js')
             return getV4PoolsForQuote(tokenInChainId, tokenInForPools, tokenOutForPools)
           })()
@@ -426,17 +643,22 @@ export async function generateQuote(
       throw new Error('Failed to fetch token information')
     }
     if (gasPriceWeiSettled.status === 'rejected') {
-      logger.warn('quoteService', 'generateQuote', 'Failed to fetch gas price, using fallback', {
+      getLogger().warn('quoteService', 'generateQuote', 'Failed to fetch gas price, using fallback', {
         error: gasPriceWeiSettled.reason instanceof Error ? gasPriceWeiSettled.reason.message : String(gasPriceWeiSettled.reason),
+      })
+    } else if (skipGasProbe && shouldLogLocalQuotePerfDecisions()) {
+      getLogger().debug('quoteService', 'generateQuote', 'skip gas probe for local-first quote', {
+        requestId,
+        tokenInChainId,
       })
     }
     if (blockNumber.status === 'rejected') {
-      logger.warn('quoteService', 'generateQuote', 'Failed to fetch block number, using fallback', {
+      getLogger().warn('quoteService', 'generateQuote', 'Failed to fetch block number, using fallback', {
         error: blockNumber.reason instanceof Error ? blockNumber.reason.message : String(blockNumber.reason),
       })
     }
     if (poolsData.status === 'rejected' && routingType !== 'BRIDGE') {
-      logger.warn('quoteService', 'generateQuote', 'Failed to fetch pools, using empty pools', {
+      getLogger().warn('quoteService', 'generateQuote', 'Failed to fetch pools, using empty pools', {
         error: poolsData.reason instanceof Error ? poolsData.reason.message : String(poolsData.reason),
       })
     }
@@ -450,95 +672,159 @@ export async function generateQuote(
     const stableKeyOut = chainOut ? getStablecoinSymbolByChain(chainOut, tokenOut) : undefined
     if (stableKeyIn && stableKeyIn in STABLECOIN_DECIMALS_BY_KEY) {
       const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyIn]
-      if (tokenInInfoResult.decimals !== expected) tokenInInfoResult = { ...tokenInInfoResult, decimals: expected }
+      if (tokenInInfoResult.decimals !== expected) {tokenInInfoResult = { ...tokenInInfoResult, decimals: expected }}
     }
     if (stableKeyOut && stableKeyOut in STABLECOIN_DECIMALS_BY_KEY) {
       const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyOut]
-      if (tokenOutInfoResult.decimals !== expected) tokenOutInfoResult = { ...tokenOutInfoResult, decimals: expected }
+      if (tokenOutInfoResult.decimals !== expected) {tokenOutInfoResult = { ...tokenOutInfoResult, decimals: expected }}
     }
-    const gasPriceWei = gasPriceWeiSettled.status === 'fulfilled' ? gasPriceWeiSettled.value : BigNumber.from('20000000000') // 20 gwei fallback
-    const blockNumberResult = blockNumber.status === 'fulfilled' ? blockNumber.value : '0'
+    let gasPriceWei =
+      gasPriceWeiSettled.status === 'fulfilled' && gasPriceWeiSettled.value != null
+        ? gasPriceWeiSettled.value
+        : BigNumber.from('20000000000') // 20 gwei fallback
+    const gasPriceOverride =
+      typeof request.gasPriceWei === 'string' ? request.gasPriceWei.trim() : ''
+    if (gasPriceOverride !== '') {
+      try {
+        const parsed = BigNumber.from(gasPriceOverride)
+        if (parsed.gt(0)) {
+          gasPriceWei = parsed
+        }
+      } catch {
+        /* 非法覆盖则保留链上 / 回退价 */
+      }
+    }
+    const blockNumberResult =
+      blockNumber.status === 'fulfilled'
+        ? blockNumber.value
+        : fallbackBlockNumberStringForChain(tokenInChainId)
     const poolsRaw = poolsData.status === 'fulfilled' ? poolsData.value : { v3Pools: [], v2Pools: [] }
-    // ✅ 无论池子来自子图还是本地，都从链上刷新当前池状态（sqrtPrice、liquidity/reserves），保证报价为真实价格
+    const poolsAfterStablePreference = filterPoolsPreferOptimismCanonicalUsdc(
+      tokenInChainId,
+      tokenOutChainId,
+      tokenIn,
+      tokenOut,
+      poolsRaw
+    )
+    const poolsForRefresh = poolsAfterStablePreference.pools
+    // 默认仍可链上刷新；但本地优先模式可配置跳过（保留本地池+缓存）以降低卡顿。
     let refreshPoolsMs = 0
-    if (routingType !== 'BRIDGE' && (poolsRaw.v3Pools.length > 0 || poolsRaw.v2Pools.length > 0)) {
+    if (
+      !skipOnChainRefresh &&
+      routingType !== 'BRIDGE' &&
+      (poolsForRefresh.v3Pools.length > 0 || poolsForRefresh.v2Pools.length > 0)
+    ) {
       const tRefreshStart = getCurrentTimestamp()
-      await refreshPoolsStateFromChain(tokenInChainId, poolsRaw)
+      await refreshPoolsStateFromChain(tokenInChainId, poolsForRefresh)
       refreshPoolsMs = getCurrentTimestamp() - tRefreshStart
+    } else if (skipOnChainRefresh && shouldLogLocalQuotePerfDecisions()) {
+      getLogger().debug('quoteService', 'generateQuote', 'skip on-chain pool refresh for local-first quote', {
+        requestId,
+        tokenInChainId,
+        v3Pools: poolsForRefresh.v3Pools.length,
+        v2Pools: poolsForRefresh.v2Pools.length,
+      })
     }
-    const pools = mapPoolIdsToRequestCurrencies(poolsRaw, tokenIn, tokenOut, tokenInForPools, tokenOutForPools)
+    const pools = mapPoolIdsToRequestCurrencies(poolsForRefresh, tokenIn, tokenOut, tokenInForPools, tokenOutForPools)
 
     const v4Pools = v4PoolsData?.status === 'fulfilled' ? v4PoolsData.value : []
     let v4RouteResult: { route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>; quote: string; quoteDecimals: string } | null = null
-    if (routingType !== 'BRIDGE' && v4Pools.length > 0) {
-      const { getV4RouterWithNativeAddress } = await import('./quoteService.addresses.js')
-      const { quoteV4ExactInputSingle } = await import('./quoteService.blockchain.js')
-      if (getV4RouterWithNativeAddress(tokenInChainId)) {
-        const v4Pool = v4Pools[0]
-        const currency0 = v4Pool.currency0.toLowerCase()
-        const currency1 = v4Pool.currency1.toLowerCase()
-        const tokenInAddr = tokenInForPools.toLowerCase()
-        const tokenOutAddr = tokenOutForPools.toLowerCase()
-        const zeroForOne = (tokenInAddr === currency0 && tokenOutAddr === currency1)
-        const v4Quote = await quoteV4ExactInputSingle(
-          tokenInChainId,
-          {
+    if (finalRoutingType === 'CLASSIC' && classicProto.allowsV4 && routingType !== 'BRIDGE' && v4Pools.length > 0) {
+      const { getV4ChainConfig } = await import('./quoteService.addresses.js')
+      const { quoteV4ExactInputSingle, quoteV4ExactOutputSingle } = await import('./quoteService.blockchain.js')
+      if (getV4ChainConfig(tokenInChainId)) {
+        const currInResolved = currencyFromChainIdAndAddress(tokenInChainId, tokenIn)
+        const currOutResolved = currencyFromChainIdAndAddress(tokenInChainId, tokenOut)
+        const tokenInDisplay =
+          currInResolved != null && isNativeCurrency(currInResolved) ? NATIVE_ADDRESS_FOR_TRADING_API : tokenInForPools
+        const tokenOutDisplay =
+          currOutResolved != null && isNativeCurrency(currOutResolved) ? NATIVE_ADDRESS_FOR_TRADING_API : tokenOutForPools
+
+        for (const v4Pool of v4Pools) {
+          const inputIsC0 = routeTokenMatchesV4PoolCurrency(tokenInChainId, tokenInForPools, v4Pool.currency0)
+          const outputIsC1 = routeTokenMatchesV4PoolCurrency(tokenInChainId, tokenOutForPools, v4Pool.currency1)
+          let zeroForOne: boolean | null = null
+          if (inputIsC0 && outputIsC1) {
+            zeroForOne = true
+          } else if (
+            routeTokenMatchesV4PoolCurrency(tokenInChainId, tokenInForPools, v4Pool.currency1) &&
+            routeTokenMatchesV4PoolCurrency(tokenInChainId, tokenOutForPools, v4Pool.currency0)
+          ) {
+            zeroForOne = false
+          }
+          if (zeroForOne === null) {continue}
+
+          const poolKey = {
             currency0: v4Pool.currency0,
             currency1: v4Pool.currency1,
             fee: v4Pool.fee,
             tickSpacing: v4Pool.tickSpacing,
             hooks: v4Pool.hooks,
-          },
-          zeroForOne,
-          amount
-        )
-        if (v4Quote) {
+          }
+
+          let quoteSideRaw: string
+          let amtInStr: string
+          let amtOutStr: string
+          if (isExactInput) {
+            const v4Quote = await quoteV4ExactInputSingle(tokenInChainId, poolKey, zeroForOne, amount)
+            if (!v4Quote) {continue}
+            quoteSideRaw = v4Quote.amountOut
+            amtInStr = amount
+            amtOutStr = v4Quote.amountOut
+          } else {
+            const v4Quote = await quoteV4ExactOutputSingle(tokenInChainId, poolKey, zeroForOne, amount)
+            if (!v4Quote) {continue}
+            quoteSideRaw = v4Quote.amountIn
+            amtInStr = v4Quote.amountIn
+            amtOutStr = amount
+          }
+
+          const poolState = resolveV4FlatPoolState(v4Pool)
           const v4PoolInRoute: V4PoolInRoute = {
             type: 'v4-pool',
+            address: v4PoolAddressFromInfo(v4Pool),
             tokenIn: {
-              address: tokenIn,
+              address: tokenInDisplay,
               chainId: tokenInChainId,
               symbol: tokenInInfoResult.symbol,
               decimals: tokenInInfoResult.decimals,
             },
             tokenOut: {
-              address: tokenOut,
+              address: tokenOutDisplay,
               chainId: tokenOutChainId,
               symbol: tokenOutInfoResult.symbol,
               decimals: tokenOutInfoResult.decimals,
             },
-            poolKey: {
-              currency0: v4Pool.currency0,
-              currency1: v4Pool.currency1,
-              fee: v4Pool.fee,
-              tickSpacing: v4Pool.tickSpacing,
-              hooks: v4Pool.hooks,
-            },
-            zeroForOne,
+            sqrtRatioX96: poolState.sqrtRatioX96,
+            liquidity: poolState.liquidity,
+            tickCurrent: poolState.tickCurrent,
             fee: String(v4Pool.fee),
-            tickSpacing: v4Pool.tickSpacing,
-            amountIn: amount,
-            amountOut: v4Quote.amountOut,
+            tickSpacing: String(v4Pool.tickSpacing),
+            hooks: v4Pool.hooks,
+            amountIn: amtInStr,
+            amountOut: amtOutStr,
           }
           v4RouteResult = {
             route: [[v4PoolInRoute]],
-            quote: v4Quote.amountOut,
-            quoteDecimals: tokenOutInfoResult.decimals.toString(),
+            quote: quoteSideRaw,
+            quoteDecimals: isExactInput ? tokenOutInfoResult.decimals.toString() : tokenInInfoResult.decimals.toString(),
           }
+          break
         }
       }
     }
 
-    const tokenInDecimals = tokenInInfoResult.decimals
+    let tokenInDecimals = tokenInInfoResult.decimals
     const tokenInSymbol = tokenInInfoResult.symbol
-    const tokenOutDecimals = tokenOutInfoResult.decimals
+    let tokenOutDecimals = tokenOutInfoResult.decimals
     const tokenOutSymbol = tokenOutInfoResult.symbol
 
     // ✅ 从子图获取池子信息（BRIDGE 路由不需要池子，跳过此步骤）
     // 注意：pools 已经在上面并行获取了
+    let buildRouteMs = 0
     if (routingType !== 'BRIDGE') {
       if (pools.v3Pools.length === 0 && pools.v2Pools.length === 0 && !v4RouteResult) {
-        logger.warn('quoteService', 'generateQuote', 'No pools found for token pair', {
+        getLogger().info('quoteService', 'generateQuote', 'No direct pools in local data for token pair; continuing with multi-hop', {
           tokenIn,
           tokenOut,
           tokenInForPools,
@@ -546,14 +832,14 @@ export async function generateQuote(
           tokenInChainId,
           routingType,
           ...(tokenInChainId === 137
-            ? { hint: 'Polygon (137): add WMATIC/USDC (or native 0x1010) pools to server unifiedDataSource.json pools array for quotes' }
+            ? { hint: 'Polygon (137): add WMATIC/USDC (or native 0x1010) pools to localPools.json (default source for quote pools); consolidate embeds pools in unifiedDataSource.json by default (exclude: UNIFIED_DATA_SOURCE_EXCLUDE_POOLS=1)' }
             : tokenInChainId === 8453
-              ? { hint: 'Base (8453): unifiedDataSource.json has Base tokens but no Base pools; add WETH-USDC etc. to pools array for quotes' }
+              ? { hint: 'Base (8453): ensure localPools.json includes Base pools (for example WETH-USDC); consolidate embeds pools in unifiedDataSource.json by default (exclude: UNIFIED_DATA_SOURCE_EXCLUDE_POOLS=1)' }
               : tokenInChainId === 196
-                ? { hint: 'X Layer (196 / XLAYER): ensure unifiedDataSource/localPools has pools for this token pair; token addresses must match (native/wrapped variants are tried)' }
+                ? { hint: 'X Layer (196 / XLAYER): ensure localPools.json has pools for this token pair; token addresses must match (native/wrapped variants are tried)' }
                 : {}),
         })
-        logger.info('quoteService', 'generateQuote', 'Continuing to multi-hop route search without direct pools', {
+        getLogger().info('quoteService', 'generateQuote', 'Continuing to multi-hop route search without direct pools', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -572,30 +858,41 @@ export async function generateQuote(
     if (routingType !== 'BRIDGE') {
       // ✅ 性能监控：追踪路由构建耗时
       const routeStartTime = getCurrentTimestamp()
-      const routeResult = v4RouteResult ?? (await buildRouteAndQuote(
-        pools,
-        tokenIn,
-        tokenInChainId,
-        tokenInDecimals,
-        tokenInSymbol,
-        tokenOut,
-        tokenOutChainId,
-        tokenOutDecimals,
-        tokenOutSymbol,
-        amount,
-        isExactInput,
-        true
-      ))
-      const buildRouteMs = getCurrentTimestamp() - routeStartTime
+      const emptyClassicRoute = {
+        route: [] as Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>,
+        quote: '0',
+        quoteDecimals: tokenOutDecimals.toString(),
+      }
+      const routeResult =
+        finalRoutingType === 'CLASSIC' && classicProto.v4Only
+          ? (v4RouteResult ?? emptyClassicRoute)
+          : (v4RouteResult ??
+            (await buildRouteAndQuote(
+              pools,
+              tokenIn,
+              tokenInChainId,
+              tokenInDecimals,
+              tokenInSymbol,
+              tokenOut,
+              tokenOutChainId,
+              tokenOutDecimals,
+              tokenOutSymbol,
+              amount,
+              isExactInput,
+              true,
+              tokenInForPools,
+              tokenOutForPools,
+            )))
+      buildRouteMs = getCurrentTimestamp() - routeStartTime
       if (buildRouteMs > 500) {
-        logger.warn('quoteService', 'generateQuote', 'Slow route building detected', {
+        getLogger().warn('quoteService', 'generateQuote', 'Slow route building detected', {
           routeDuration: buildRouteMs,
           tokenIn,
           tokenOut,
           tokenInChainId,
         })
       }
-      logger.info('quoteService', 'generateQuote', 'Timing (subgraph/RPC/route)', {
+      getLogger().info('quoteService', 'generateQuote', 'Timing (subgraph/RPC/route)', {
         parallelFetchMs,
         refreshPoolsMs,
         buildRouteMs,
@@ -607,9 +904,18 @@ export async function generateQuote(
       if (routeResult.route.length > 0 && routeResult.quote !== '0') {
         route = routeResult.route
         quote = routeResult.quote
-        quoteDecimals = routeResult.quoteDecimals
+        const hopDec = quoteDecimalsFromRouteHops(route, isExactInput)
+        if (hopDec != null) {
+          if (isExactInput) {
+            tokenOutDecimals = hopDec
+          } else {
+            tokenInDecimals = hopDec
+          }
+        }
+        // `quote` 始终是「对侧」raw：EXACT_INPUT → 输出代币精度；EXACT_OUTPUT → 输入代币精度。
+        quoteDecimals = isExactInput ? tokenOutDecimals.toString() : tokenInDecimals.toString()
 
-        logger.debug('quoteService', 'generateQuote', 'Route found', {
+        getLogger().debug('quoteService', 'generateQuote', 'Route found', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -621,9 +927,19 @@ export async function generateQuote(
         // 没有找到任何路径或报价为 0（预期情况：该交易对在本地数据中无池或无多跳路径时）
         route = routeResult.route
         quote = routeResult.quote
-        quoteDecimals = routeResult.quoteDecimals
+        if (route.length > 0) {
+          const hopDecZero = quoteDecimalsFromRouteHops(route, isExactInput)
+          if (hopDecZero != null) {
+            if (isExactInput) {
+              tokenOutDecimals = hopDecZero
+            } else {
+              tokenInDecimals = hopDecZero
+            }
+          }
+        }
+        quoteDecimals = isExactInput ? tokenOutDecimals.toString() : tokenInDecimals.toString()
 
-        logger.warn('quoteService', 'generateQuote', 'No route found or quote is zero (expected when pair has no pool or multi-hop path in local data)', {
+        getLogger().warn('quoteService', 'generateQuote', 'No route found or quote is zero (expected when pair has no pool or multi-hop path in local data)', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -672,7 +988,7 @@ export async function generateQuote(
       priceDecimals >= 0
         ? formatUnits(midPrice, priceDecimals)
         : midPrice.toString()
-    logger.debug('quoteService', 'generateQuote', 'Mid price calculated', {
+    getLogger().debug('quoteService', 'generateQuote', 'Mid price calculated', {
       midPrice: midPrice.toString(),
       priceFormatted,
       tokenInSymbol,
@@ -688,7 +1004,7 @@ export async function generateQuote(
     let tokenOutPriceUSD: string | undefined =
       pools.v3Pools.length > 0 ? getTokenPriceUSDFromV3Pool(pools.v3Pools[0], tokenOut) : undefined
     if (tokenOutPriceUSD === undefined && pools.v2Pools.length > 0) {
-      logger.debug('quoteService', 'generateQuote', 'V2 pool found but priceUSD not available, will try derivedETH fallback', {
+      getLogger().debug('quoteService', 'generateQuote', 'V2 pool found but priceUSD not available, will try derivedETH fallback', {
         tokenOut,
         poolId: pools.v2Pools[0].id,
       })
@@ -698,9 +1014,23 @@ export async function generateQuote(
       const priceFromBlockchain = await getTokenPriceUSDForQuote(tokenOutChainId, tokenOut)
       if (priceFromBlockchain != null) {
         tokenOutPriceUSD = String(priceFromBlockchain)
-        logger.debug('quoteService', 'generateQuote', 'Using derivedETH-anchored price for tokenOut (quoteService.blockchain)', {
+        getLogger().debug('quoteService', 'generateQuote', 'Using derivedETH-anchored price for tokenOut (quoteService.blockchain)', {
           tokenOut,
           tokenOutChainId,
+        })
+      }
+    }
+
+    // EXACT_OUTPUT 时 `quote` 为输入侧 raw；gas 须与 smart-order-router 一致按「报价币种」计价（输入代币），见 route-with-valid-quote.ts
+    let tokenInPriceUSD: string | undefined =
+      pools.v3Pools.length > 0 ? getTokenPriceUSDFromV3Pool(pools.v3Pools[0], tokenIn) : undefined
+    if (tokenInPriceUSD === undefined) {
+      const pIn = await getTokenPriceUSDForQuote(tokenInChainId, tokenIn)
+      if (pIn != null) {
+        tokenInPriceUSD = String(pIn)
+        getLogger().debug('quoteService', 'generateQuote', 'Using derivedETH-anchored price for tokenIn (quoteService.blockchain)', {
+          tokenIn,
+          tokenInChainId,
         })
       }
     }
@@ -708,40 +1038,42 @@ export async function generateQuote(
     // 原生币价由实际计算得到，不注入默认值
     const tokenOutChain = getChainFromChainId(tokenOutChainId)
     const nativeTokenPriceUSDPerETH = tokenOutChain != null ? await getPriceInUsdFromChainAndAddress(tokenOutChain) : undefined
-    // 计算 gas 成本（以输出代币计价和 USD）
+    const gasDenomDecimals = isExactInput ? tokenOutDecimals : tokenInDecimals
+    const gasDenomPriceUSD = isExactInput ? tokenOutPriceUSD : tokenInPriceUSD
     const { gasUseEstimateQuote, gasUseEstimateUSD } = calculateGasCostInOutputToken(
       gasUseEstimate,
       gasPriceWei,
-      tokenOutDecimals,
-      tokenOutPriceUSD,
+      gasDenomDecimals,
+      gasDenomPriceUSD,
       nativeTokenPriceUSDPerETH ?? undefined
     )
 
-    // 计算 quoteGasAdjusted = quote - gasUseEstimateQuote
-    // 注意：quoteBN 已经在前面声明过了，这里直接使用
-    const quoteGasAdjustedBN = quoteBN.sub(gasUseEstimateQuote)
-    // 确保 quoteGasAdjusted 不为负数
+    // EXACT_INPUT：quoteGasAdjusted = quote − gas（输出变少）；EXACT_OUTPUT：quote + gas（需更多输入覆盖 gas），与 @uniswap/smart-order-router 一致
+    const quoteGasAdjustedBN = isExactInput
+      ? quoteBN.sub(gasUseEstimateQuote)
+      : quoteBN.add(gasUseEstimateQuote)
     const quoteGasAdjusted = quoteGasAdjustedBN.gt(0) ? quoteGasAdjustedBN.toString() : '0'
 
     const duration = getCurrentTimestamp() - startTime
 
-    // 使用 formatUnits 格式化金额用于日志（人类可读格式）
+    // 使用 formatUnits 格式化金额用于日志（人类可读格式）；`quote` 的对侧精度随 trade type 变化
+    const quoteHumanDecimals = isExactInput ? tokenOutDecimals : tokenInDecimals
     const amountFormatted = formatUnits(amountBN, tokenInDecimals)
-    const quoteFormatted = formatUnits(BigNumber.from(quote), tokenOutDecimals)
-    const quoteGasAdjustedFormatted = formatUnits(BigNumber.from(quoteGasAdjusted), tokenOutDecimals)
-    const gasCostFormatted = formatUnits(gasUseEstimateQuote, tokenOutDecimals)
+    const quoteFormatted = formatUnits(BigNumber.from(quote), quoteHumanDecimals)
+    const quoteGasAdjustedFormatted = formatUnits(BigNumber.from(quoteGasAdjusted), quoteHumanDecimals)
+    const gasCostFormatted = formatUnits(gasUseEstimateQuote, quoteHumanDecimals)
 
     // ✅ 性能优化：使用已导入的 generateQuoteId，避免动态导入
     // Performance optimization: Use already imported generateQuoteId, avoid dynamic import
     const quoteId = generateQuoteId(requestId)
 
-    logger.info('quoteService', 'generateQuote', 'Quote generated', {
+    getLogger().info('quoteService', 'generateQuote', 'Quote generated', {
       requestId,
       quoteId,
       duration,
       durationFormatted: formatInterval(duration), // 格式化持续时间（例如 "1秒"、"500毫秒"）
       routeLength: route.length,
-      quote: quote, // 原始格式（wei）
+      quote, // 原始格式（wei）
       quoteFormatted, // 人类可读格式（用于日志）
       quoteGasAdjusted, // 原始格式（wei）
       quoteGasAdjustedFormatted, // 人类可读格式（用于日志）
@@ -799,7 +1131,9 @@ export async function generateQuote(
         quoteId,
         blockNumber,
         amount,
-        amountDecimals: tokenInDecimals.toString(),
+        // ClassicQuoteData：amountDecimals / quoteDecimals 存「对应 raw 字段的代币精度位数」（与 AlphaRouter 路径一致）
+        // EXACT_INPUT：amount 为输入侧 raw；EXACT_OUTPUT：amount 为输出侧 raw
+        amountDecimals: (type === 'EXACT_INPUT' ? tokenInDecimals : tokenOutDecimals).toString(),
         quote,
         quoteDecimals,
         quoteGasAdjusted,
@@ -808,7 +1142,7 @@ export async function generateQuote(
         gasUseEstimateUSD: formatUnits(gasUseEstimateUSD, 2),
         gasPriceWei: gasPriceStr,
         gasUseEstimateQuote: gasUseEstimateQuote.toString(),
-        gasUseEstimateQuoteDecimals: tokenOutDecimals.toString(),
+        gasUseEstimateQuoteDecimals: gasDenomDecimals.toString(),
         route: sanitizeRouteTokenDecimals(route),
         routeString,
         ...(midPriceFormatted != null ? { midPriceFormatted } : {}),
@@ -848,7 +1182,7 @@ export async function generateQuote(
       // 生成 DUTCH_LIMIT 订单报价
       const dutchQuote = await generateDutchV1Quote(request, classicQuoteData, swapper, recipient)
 
-      logger.info('quoteService', 'generateQuote', 'DUTCH_LIMIT quote generated', {
+      getLogger().info('quoteService', 'generateQuote', 'DUTCH_LIMIT quote generated', {
         requestId,
         quoteId: dutchQuote.quoteId,
         duration,
@@ -862,17 +1196,19 @@ export async function generateQuote(
         tokenOutSymbol,
       })
 
-      return {
+      return withLocalFirstShortcuts({
         routing: 'DUTCH_LIMIT', // 前端期望 DUTCH_LIMIT (URAQuoteType.DUTCH_V1 = 'DUTCH_LIMIT')
         quote: dutchQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
-      }
+      })
     }
 
     // 根据路由类型生成不同的响应
@@ -890,7 +1226,7 @@ export async function generateQuote(
       // 生成 DUTCH_V2 订单报价
       const dutchV2Quote = await generateDutchV2Quote(request, classicQuoteData, swapper, recipient)
 
-      logger.info('quoteService', 'generateQuote', 'DUTCH_V2 quote generated', {
+      getLogger().info('quoteService', 'generateQuote', 'DUTCH_V2 quote generated', {
         requestId,
         quoteId: dutchV2Quote.quoteId,
         duration,
@@ -905,17 +1241,19 @@ export async function generateQuote(
         tokenOutSymbol,
       })
 
-      return {
+      return withLocalFirstShortcuts({
         routing: 'DUTCH_V2',
         quote: dutchV2Quote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
-      }
+      })
     }
 
     // 根据路由类型生成不同的响应
@@ -924,7 +1262,7 @@ export async function generateQuote(
       // 如果请求了 DUTCH_V3，则认为已启用（由前端控制）
       const isV3Enabled = isDutchV3Enabled(tokenInChainId, true)
       if (!isV3Enabled) {
-        logger.warn('quoteService', 'generateQuote', 'DUTCH_V3 not enabled for this chain, falling back to CLASSIC', {
+        getLogger().warn('quoteService', 'generateQuote', 'DUTCH_V3 not enabled for this chain, falling back to CLASSIC', {
           chainId: tokenInChainId,
         })
         // 回退到 CLASSIC，继续执行下面的代码
@@ -947,7 +1285,7 @@ export async function generateQuote(
           gasPriceWei
         )
 
-        logger.info('quoteService', 'generateQuote', 'DUTCH_V3 quote generated', {
+        getLogger().info('quoteService', 'generateQuote', 'DUTCH_V3 quote generated', {
           requestId,
           quoteId: dutchV3Quote.quoteId,
           duration,
@@ -962,17 +1300,19 @@ export async function generateQuote(
           tokenOutSymbol,
         })
 
-        return {
+        return withLocalFirstShortcuts({
           routing: 'DUTCH_V3',
           quote: dutchV3Quote,
+          classicRouteEndpointsUseWrappedNative: true,
           allQuotes: [
             {
               routing: 'CLASSIC',
               quote: classicQuoteData,
+              classicRouteEndpointsUseWrappedNative: true,
               allQuotes: [],
             },
           ],
-        }
+        })
       }
     }
 
@@ -1001,7 +1341,7 @@ export async function generateQuote(
         currentBlockNumber
       )
 
-      logger.info('quoteService', 'generateQuote', 'PRIORITY quote generated', {
+      getLogger().info('quoteService', 'generateQuote', 'PRIORITY quote generated', {
         requestId,
         quoteId: priorityQuote.quoteId,
         duration,
@@ -1019,17 +1359,19 @@ export async function generateQuote(
         tokenOutSymbol,
       })
 
-      return {
+      return withLocalFirstShortcuts({
         routing: 'PRIORITY',
         quote: priorityQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
-      }
+      })
     }
 
     // Handle BRIDGE routing (cross-chain)
@@ -1044,7 +1386,7 @@ export async function generateQuote(
       // Performance optimization: Use already fetched tokenInfo, avoid duplicate queries
       // 注意：如果 tokenInChainId === tokenOutChainId，则使用之前获取的结果
       // Note: If tokenInChainId === tokenOutChainId, use previously fetched results
-      let tokenInInfoBridge = tokenInInfoResult
+      const tokenInInfoBridge = tokenInInfoResult
       let tokenOutInfoBridge = tokenOutInfoResult
 
       // 只有在跨链情况下才需要重新获取（因为之前可能只获取了 tokenInChainId 的 tokenInfo）
@@ -1056,7 +1398,7 @@ export async function generateQuote(
           try {
             tokenOutInfoBridge = await getTokenInfo(tokenOut, tokenOutChainId)
           } catch (error) {
-            logger.warn('quoteService', 'generateQuote', 'Failed to fetch tokenOut info for bridge, using cached result', {
+            getLogger().warn('quoteService', 'generateQuote', 'Failed to fetch tokenOut info for bridge, using cached result', {
               error: error instanceof Error ? error.message : String(error),
               tokenOut,
               tokenOutChainId,
@@ -1075,7 +1417,7 @@ export async function generateQuote(
 
       // ✅ 记录桥接报价来源（用于调试和监控）
       // Log bridge quote source (for debugging and monitoring)
-      logger.debug('quoteService', 'generateQuote', 'Bridge quote response received', {
+      getLogger().debug('quoteService', 'generateQuote', 'Bridge quote response received', {
         requestId,
         quoteId: bridgeQuoteId,
         provider: bridgeQuoteResponse.provider,
@@ -1097,7 +1439,7 @@ export async function generateQuote(
       try {
         if (tokenOutChain) {
           const priceFromBlockchain = await getTokenPriceUSDForQuote(tokenOutChainId, tokenOut)
-          if (priceFromBlockchain != null) tokenOutPriceUSDForBridge = String(priceFromBlockchain)
+          if (priceFromBlockchain != null) {tokenOutPriceUSDForBridge = String(priceFromBlockchain)}
         }
       } catch (_) {
         // 忽略
@@ -1129,7 +1471,7 @@ export async function generateQuote(
 
         // 边界检查：确保 bridgeFee 不超过 inputAmount
         if (bridgeFeeBN.gt(inputAmountBN)) {
-          logger.warn('quoteService', 'generateQuote', 'Bridge fee exceeds input amount', {
+          getLogger().warn('quoteService', 'generateQuote', 'Bridge fee exceeds input amount', {
             requestId,
             quoteId: bridgeQuoteId,
             inputAmount: amount,
@@ -1139,7 +1481,7 @@ export async function generateQuote(
           quoteGasAdjustedAmount = quoteAmount
         } else if (inputAmountBN.isZero()) {
           // 边界检查：避免除以零
-          logger.warn('quoteService', 'generateQuote', 'Input amount is zero, cannot calculate exchange rate', {
+          getLogger().warn('quoteService', 'generateQuote', 'Input amount is zero, cannot calculate exchange rate', {
             requestId,
             quoteId: bridgeQuoteId,
           })
@@ -1160,7 +1502,7 @@ export async function generateQuote(
           const quoteGasAdjustedBN = outputAmountBN.sub(bridgeFeeInOutputToken)
           quoteGasAdjustedAmount = quoteGasAdjustedBN.gt(0) ? quoteGasAdjustedBN.toString() : '0'
 
-          logger.debug('quoteService', 'generateQuote', 'Bridge fee converted from input to output token', {
+          getLogger().debug('quoteService', 'generateQuote', 'Bridge fee converted from input to output token', {
             requestId,
             quoteId: bridgeQuoteId,
             inputAmount: amount,
@@ -1172,7 +1514,7 @@ export async function generateQuote(
           })
         }
       } else {
-        logger.debug('quoteService', 'generateQuote', 'No bridge fee provided, using full output amount', {
+        getLogger().debug('quoteService', 'generateQuote', 'No bridge fee provided, using full output amount', {
           requestId,
           quoteId: bridgeQuoteId,
           outputAmount: quoteAmount,
@@ -1237,7 +1579,7 @@ export async function generateQuote(
         bridgeQuoteResponse.estimatedFillTimeMs
       )
 
-      logger.info('quoteService', 'generateQuote', 'BRIDGE quote generated', {
+      getLogger().info('quoteService', 'generateQuote', 'BRIDGE quote generated', {
         requestId,
         quoteId: bridgeQuote.quoteId,
         tokenInChainId,
@@ -1252,15 +1594,17 @@ export async function generateQuote(
       const response: URAQuoteResponse = {
         routing: 'BRIDGE',
         quote: bridgeQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
       }
-      return response
+      return withLocalFirstShortcuts(response)
     }
 
     // Handle WRAP/UNWRAP routing
@@ -1286,7 +1630,7 @@ export async function generateQuote(
         isTokenOutNative
 
       if (!isValidWrap && !isValidUnwrap) {
-        logger.warn('quoteService', 'generateQuote', 'Invalid WRAP/UNWRAP operation, falling back to CLASSIC', {
+        getLogger().warn('quoteService', 'generateQuote', 'Invalid WRAP/UNWRAP operation, falling back to CLASSIC', {
           routingType,
           tokenIn,
           tokenOut,
@@ -1300,7 +1644,7 @@ export async function generateQuote(
         const classicQuoteData = buildClassicQuoteData()
         const wrapUnwrapQuote: WrapUnwrapQuoteData = await generateWrapUnwrapQuote(request, classicQuoteData, swapper, isWrap)
 
-        logger.info('quoteService', 'generateQuote', `${routingType} quote generated`, {
+        getLogger().info('quoteService', 'generateQuote', `${routingType} quote generated`, {
           requestId,
           quoteId: wrapUnwrapQuote.quoteId,
           isWrap,
@@ -1314,49 +1658,97 @@ export async function generateQuote(
           quote: wrapUnwrapQuote,
           allQuotes: [],
         }
-        return response
+        return withLocalFirstShortcuts(response)
       }
     }
 
     // Handle LIMIT_ORDER routing
     if (finalRoutingType === 'LIMIT_ORDER') {
-      const { swapper } = getSwapperAndRecipient()
-      const classicQuoteData = await buildClassicQuoteData()
-
-      // Calculate limit price from classic quote (output/input ratio)
-      const amountBN = BigNumber.from(amount)
-      const quoteBN = BigNumber.from(classicQuoteData.quote)
-      // limitPrice = quote / amount (adjusted for decimals)
-      const decimalsDiff = tokenOutDecimals - tokenInDecimals
-      let limitPrice: BigNumber
-      if (decimalsDiff >= 0) {
-        limitPrice = quoteBN.mul(BigNumber.from(10).pow(decimalsDiff)).div(amountBN)
+      if (isLimitMarketPriceIntent) {
+        getLogger().info('quoteService', 'generateQuote', 'LIMIT_ORDER branch: limit_market_price intent bound — anchor limit quote from classic route', {
+          requestId,
+          tokenIn,
+          tokenOut,
+        })
       } else {
-        limitPrice = quoteBN.div(amountBN.mul(BigNumber.from(10).pow(-decimalsDiff)))
+        getLogger().debug('quoteService', 'generateQuote', 'LIMIT_ORDER branch: intent is not limit_market_price (execution / generic LIMIT_ORDER)', {
+          requestId,
+          intent: intent ?? 'quote',
+        })
       }
 
-      const limitOrderQuote: LimitOrderQuoteData = await generateLimitOrderQuote(request, classicQuoteData, swapper, limitPrice.toString())
+      const { swapper } = getSwapperAndRecipient()
+      const classicQuoteData = buildClassicQuoteData()
 
-      logger.info('quoteService', 'generateQuote', 'LIMIT_ORDER quote generated', {
+      const parseLimitDecimals = (raw: string | undefined, fallback: number): number => {
+        if (raw === undefined || raw === '') {
+          return fallback
+        }
+        const n = parseInt(String(raw), 10)
+        if (!Number.isFinite(n) || n < 0 || n > 255) {
+          return fallback
+        }
+        return n
+      }
+
+      // limitPrice：与 generateLimitOrderQuote / priceFromLimitOrderQuote 使用同一套 decimals（classic 响应里的 amountDecimals / quoteDecimals），
+      // 避免 route 层 quoteDecimals 与 tokenOutDecimals 临时变量不一致时出现天文数字。
+      const amountBN = BigNumber.from(amount)
+      const quoteBN = BigNumber.from(classicQuoteData.quote)
+      const dIn = parseLimitDecimals(classicQuoteData.amountDecimals, tokenInDecimals)
+      const dOut = parseLimitDecimals(classicQuoteData.quoteDecimals, tokenOutDecimals)
+      let limitPrice: BigNumber
+      if (type === 'EXACT_INPUT') {
+        const den = amountBN.mul(BigNumber.from(10).pow(dOut))
+        limitPrice = den.isZero() ? BigNumber.from(0) : quoteBN.mul(BigNumber.from(10).pow(dIn)).div(den)
+      } else {
+        // EXACT_OUTPUT：amount 为 output raw，classicQuoteData.quote 为 input raw；同上式但分子分母对调 raw 角色
+        const den = quoteBN.mul(BigNumber.from(10).pow(dOut))
+        limitPrice = den.isZero() ? BigNumber.from(0) : amountBN.mul(BigNumber.from(10).pow(dIn)).div(den)
+      }
+
+      const tLimitOrderEncode = getCurrentTimestamp()
+      const limitOrderQuote: LimitOrderQuoteData = await generateLimitOrderQuote(
+        request,
+        classicQuoteData,
+        swapper,
+        limitPrice.toString(),
+        isLimitMarketPriceIntent ? { syncAmountsWithClassic: true } : undefined,
+      )
+      const limitOrderEncodeMs = getCurrentTimestamp() - tLimitOrderEncode
+
+      getLogger().info('quoteService', 'generateQuote', 'LIMIT_ORDER quote generated', {
         requestId,
         quoteId: limitOrderQuote.quoteId,
         limitPrice: limitPrice.toString(),
         tokenInChainId,
         tokenOutChainId,
       })
+      getLogger().info('quoteService', 'generateQuote', 'Phase timing summary (rpc/route/encode)', {
+        requestId,
+        tokenInChainId,
+        routingType: finalRoutingType,
+        parallelFetchMs,
+        refreshPoolsMs,
+        buildRouteMs,
+        limitOrderEncodeMs,
+        totalMs: getCurrentTimestamp() - startTime,
+      })
 
       const response: URAQuoteResponse = {
         routing: 'LIMIT_ORDER',
         quote: limitOrderQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
       }
-      return response
+      return withLocalFirstShortcuts(response)
     }
 
     // ✅ 构建 CLASSIC 响应
@@ -1365,10 +1757,15 @@ export async function generateQuote(
     // Performance optimization: buildClassicQuoteData is synchronous, no need for await
     const quoteData = buildClassicQuoteData()
 
-    // 当 configs 中 enableUniversalRouter 为 true 时，编码 Universal Router 的 commands/inputs
+    let universalEncodeMs = 0
+    let v4EncodeMs = 0
+    let swapRouterEncodeMs = 0
+
+    // 默认编码 Universal Router 的 commands/inputs
     const config0 = request.configs?.[0]
-    if (config0 && 'enableUniversalRouter' in config0 && config0.enableUniversalRouter && quoteData.route.length > 0 && quoteData.quote !== '0') {
+    if (quoteData.route.length > 0 && quoteData.quote !== '0') {
       try {
+        const tUR = getCurrentTimestamp()
         const universalEncoded = await encodeUniversalRouterFromClassicQuote(quoteData, {
           recipient: quoteData.output?.recipient ?? quoteData.swapper,
           slippageTolerance: quoteData.slippage,
@@ -1378,8 +1775,9 @@ export async function generateQuote(
         if (universalEncoded) {
           quoteData.universalRouter = universalEncoded
         }
+        universalEncodeMs = getCurrentTimestamp() - tUR
       } catch (err) {
-        logger.warn('quoteService', 'generateQuote', 'Universal Router encode failed (non-blocking)', {
+        getLogger().warn('quoteService', 'generateQuote', 'Universal Router encode failed (non-blocking)', {
           error: err instanceof Error ? err.message : String(err),
         })
       }
@@ -1388,6 +1786,7 @@ export async function generateQuote(
     const firstHop = quoteData.route[0]?.[0]
     if (firstHop && 'type' in firstHop && firstHop.type === 'v4-pool' && quoteData.route.length > 0 && quoteData.quote !== '0') {
       try {
+        const tV4 = getCurrentTimestamp()
         const { encodeV4RouterUnlockFromQuote } = await import('./v4RouterEncodeService.js')
         const config0 = request.configs?.[0]
         const v4Encoded = await encodeV4RouterUnlockFromQuote(quoteData, {
@@ -1398,10 +1797,15 @@ export async function generateQuote(
         if (v4Encoded) {
           quoteData.quoteSource = 'v4'
           quoteData.v4Router = { calldata: v4Encoded.calldata, value: v4Encoded.value, routerAddress: v4Encoded.routerAddress }
-          quoteData.methodParameters = { calldata: v4Encoded.calldata, value: v4Encoded.value }
+          quoteData.methodParameters = {
+            calldata: v4Encoded.calldata,
+            value: v4Encoded.value,
+            to: v4Encoded.routerAddress,
+          }
         }
+        v4EncodeMs = getCurrentTimestamp() - tV4
       } catch (err) {
-        logger.warn('quoteService', 'generateQuote', 'V4 Router encode failed (non-blocking)', {
+        getLogger().warn('quoteService', 'generateQuote', 'V4 Router encode failed (non-blocking)', {
           error: err instanceof Error ? err.message : String(err),
         })
       }
@@ -1415,11 +1819,15 @@ export async function generateQuote(
         slippageTolerance: quoteData.slippage,
         deadline: typeof config0 === 'object' && config0 != null && 'deadline' in config0 && typeof (config0 as { deadline?: number }).deadline === 'number' ? (config0 as { deadline?: number }).deadline : undefined,
       }
+      const tSwapEncode = getCurrentTimestamp()
       try {
         const swapRoute = await getSwapRouteFromClassicQuote(quoteData, swapOptions)
         if (swapRoute?.methodParameters) {
           const mapped = mapSwapRouteToClassicQuoteFields(swapRoute)
-          quoteData.blockNumber = mapped.blockNumber
+          const mappedBlock = Number.parseInt(mapped.blockNumber, 10)
+          if (Number.isFinite(mappedBlock) && mappedBlock > 0) {
+            quoteData.blockNumber = mapped.blockNumber
+          }
           quoteData.gasPriceWei = mapped.gasPriceWei
           quoteData.gasUseEstimate = mapped.gasUseEstimate
           quoteData.quoteGasAdjusted = mapped.quoteGasAdjusted
@@ -1433,7 +1841,7 @@ export async function generateQuote(
           }
         }
       } catch (err) {
-        logger.warn('quoteService', 'generateQuote', 'SwapRouter02/AlphaRouter failed (fallback to encode only)', {
+        getLogger().warn('quoteService', 'generateQuote', 'SwapRouter02/AlphaRouter failed (fallback to encode only)', {
           error: err instanceof Error ? err.message : String(err),
         })
         try {
@@ -1442,19 +1850,22 @@ export async function generateQuote(
             quoteData.methodParameters = methodParams
           }
         } catch (encodeErr) {
-          logger.warn('quoteService', 'generateQuote', 'SwapRouter02 encode failed (non-blocking)', {
+          getLogger().warn('quoteService', 'generateQuote', 'SwapRouter02 encode failed (non-blocking)', {
             error: encodeErr instanceof Error ? encodeErr.message : String(encodeErr),
           })
         }
       }
+      swapRouterEncodeMs = getCurrentTimestamp() - tSwapEncode
     }
+
+    ensureClassicQuoteMethodParametersTo(quoteData)
 
     // ✅ 验证报价是否有效
     // Validate if quote is valid
     const hasValidQuote = quoteData.quote !== '0' && quoteData.route.length > 0
 
     if (!hasValidQuote) {
-      logger.warn('quoteService', 'generateQuote', 'No valid route found or quote is zero; frontend will show NOT_FOUND', {
+      getLogger().warn('quoteService', 'generateQuote', 'No valid route found or quote is zero; frontend will show NOT_FOUND', {
         requestId,
         quoteId: quoteData.quoteId,
         tokenIn,
@@ -1468,7 +1879,7 @@ export async function generateQuote(
       // ✅ 仍然返回响应；前端会检查 quote === '0' 且 route.length === 0 并显示 QuoteState.NOT_FOUND
     }
 
-    logger.info('quoteService', 'generateQuote', 'CLASSIC quote generated', {
+    getLogger().info('quoteService', 'generateQuote', 'CLASSIC quote generated', {
       requestId,
       quoteId: quoteData.quoteId,
       routeLength: quoteData.route.length,
@@ -1478,15 +1889,28 @@ export async function generateQuote(
       hasQuote: quoteData.quote !== '0',
       isValid: hasValidQuote,
     })
+    getLogger().info('quoteService', 'generateQuote', 'Phase timing summary (rpc/route/encode)', {
+      requestId,
+      tokenInChainId,
+      routingType: finalRoutingType,
+      parallelFetchMs,
+      refreshPoolsMs,
+      buildRouteMs,
+      universalEncodeMs,
+      v4EncodeMs,
+      swapRouterEncodeMs,
+      totalMs: getCurrentTimestamp() - startTime,
+    })
 
-    return {
+    return withLocalFirstShortcuts({
       routing: 'CLASSIC',
       quote: quoteData,
+      classicRouteEndpointsUseWrappedNative: true,
       allQuotes: [],
-    }
+    })
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime
-    logger.error('quoteService', 'generateQuote', 'Failed to generate quote', {
+    getLogger().error('quoteService', 'generateQuote', 'Failed to generate quote', {
       error: error instanceof Error ? error.message : String(error),
       duration,
       durationFormatted: formatInterval(duration), // 格式化持续时间（例如 "1秒"、"500毫秒"）

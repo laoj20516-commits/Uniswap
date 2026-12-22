@@ -6,7 +6,7 @@ import { spacing } from 'ui/src/theme'
 import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 
@@ -106,7 +106,7 @@ export function SeedPhraseDisplay({ mnemonicId }: { mnemonicId: string }): JSX.E
         await setClipboard(recoveryPhraseString)
       }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'SeedPhraseDisplay', function: 'onCopyPress' },
       })
     }
@@ -118,7 +118,7 @@ export function SeedPhraseDisplay({ mnemonicId }: { mnemonicId: string }): JSX.E
     // Clear clipboard when the component unmounts
     return () => {
       navigator.clipboard.writeText('').catch((error) => {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: { file: 'SeedPhraseDisplay.tsx', function: 'navigator.clipboard.writeText' },
         })
       })

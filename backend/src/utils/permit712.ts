@@ -1,44 +1,47 @@
-import { Address } from 'viem';
-import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js';
+import {
+  AllowanceTransfer,
+  PERMIT2_ADDRESS,
+  permit2Domain,
+  type PermitSingle,
+} from '@laotl5342/permit2-sdk'
+import type { Address } from 'viem'
+import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
+import { getPermit2Address } from './permit2address.js'
 
-export const PERMIT2_DOMAIN_NAME = 'Permit2';
-export const PERMIT2_VERSION     = '1';
-
+/**
+ * EIP-712 domain：与 SDK `permit2Domain` / 钱包签 `PermitSingle` 时一致。
+ * （链上 Permit2 的 DOMAIN_SEPARATOR 不含 `version` 字段，与 `allowanceTransfer.ts` 一致。）
+ */
 export function domain(chainId: number) {
-  return {
-    name              : PERMIT2_DOMAIN_NAME,
-    version           : PERMIT2_VERSION,
-    chainId,
-    verifyingContract : '0x000000000022D473030F116dDEE9F6B43aC78BA3' as Address,
-  } as const;
+  return permit2Domain(getPermit2Address(chainId), chainId)
 }
 
-export const types = {
-  PermitDetails: [
-    { name: 'token',      type: 'address' },
-    { name: 'amount',     type: 'uint160' },
-    { name: 'expiration', type: 'uint48'  },
-    { name: 'nonce',      type: 'uint48'  },
-  ],
-  PermitSingle: [
-    { name: 'details',    type: 'PermitDetails' },
-    { name: 'spender',    type: 'address'       },
-    { name: 'sigDeadline',type: 'uint256'       },
-  ],
-} as const;
+/** 与 `AllowanceTransfer.getPermitData` 内 `PERMIT_TYPES` 相同（与链上 Permit2 类型定义一致） */
+const STUB_FOR_EIP712_TYPES: PermitSingle = {
+  details: {
+    token: '0x0000000000000000000000000000000000000000',
+    amount: 1,
+    expiration: 1,
+    nonce: 0,
+  },
+  spender: '0x0000000000000000000000000000000000000000',
+  sigDeadline: 1,
+}
 
-/** 构造与前端完全一致的 message，支持自定义 spender */
+export const types = AllowanceTransfer.getPermitData(STUB_FOR_EIP712_TYPES, PERMIT2_ADDRESS, 1).types
+
+/** 构造与前端 / SDK `PermitSingle` 一致的消息体 */
 export function buildMessage(
-  token      : Address,
-  amount     : bigint,
-  expiration : bigint,
-  nonce      : bigint,
-  spender    : Address,
-  sigDeadline: bigint = BigInt(getCurrentUnixTimestamp() + 86400 * 7), // +7d
-) {
+  token: Address,
+  amount: bigint,
+  expiration: bigint,
+  nonce: bigint,
+  spender: Address,
+  sigDeadline: bigint = BigInt(getCurrentUnixTimestamp() + 86400 * 7),
+): PermitSingle {
   return {
     details: { token, amount, expiration, nonce },
     spender,
     sigDeadline,
-  } as const;
+  }
 }

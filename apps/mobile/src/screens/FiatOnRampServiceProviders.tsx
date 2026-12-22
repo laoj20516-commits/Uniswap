@@ -4,14 +4,12 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListRenderItemInfo, SectionListData } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { FiatOnRampStackParamList } from 'src/app/navigation/types'
 import { BackButton } from 'src/components/buttons/BackButton'
 import { Screen } from 'src/components/layout/Screen'
 import { useFiatOnRampContext } from 'src/features/fiatOnRamp/FiatOnRampContext'
 import { ColorTokens, Flex, GeneratedIcon, Inset, Separator, Text } from 'ui/src'
 import { TimePast } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { HandleBar } from 'uniswap/src/components/modals/HandleBar'
 import { FORQuoteItem } from 'uniswap/src/features/fiatOnRamp/FORQuoteItem'
 import { FORQuote, InitialQuoteSelection } from 'uniswap/src/features/fiatOnRamp/types'
@@ -103,7 +101,7 @@ export function FiatOnRampServiceProvidersScreen({ navigation }: Props): JSX.Ele
           <Flex width="$spacing24" />
         </Flex>
         <Flex grow gap="$spacing16" px="$spacing16">
-          <AnimatedFlex grow entering={FadeIn} exiting={FadeOut} pb="$spacing24" pt="$spacing4">
+          <Flex animation="fast" animateEnterExit="fadeInOut" grow pb="$spacing24" pt="$spacing4">
             <BottomSheetSectionList
               bounces
               ListEmptyComponent={<Flex />}
@@ -119,7 +117,7 @@ export function FiatOnRampServiceProvidersScreen({ navigation }: Props): JSX.Ele
               stickySectionHeadersEnabled={false}
               windowSize={5}
             />
-          </AnimatedFlex>
+          </Flex>
         </Flex>
         <Footer />
       </Flex>

@@ -17,6 +17,7 @@ import { ProviderManager } from 'wallet/src/features/providers/ProviderManager'
 import { getTokenSendRequest } from 'wallet/src/features/transactions/send/hooks/useSendTransactionRequest'
 import { SendCurrencyParams } from 'wallet/src/features/transactions/send/types'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
+import { Address } from 'viem'
 
 const UWULINK_MAX_TXN_VALUE = '0.001'
 
@@ -63,7 +64,7 @@ function findAllowedTokenRecipientForUwuLink(
 
   const { chainId, recipient } = request
   return allowlist.tokenRecipients.find(
-    (item) => item.chainId === chainId && areAddressesEqual(item.address, recipient),
+    (item) => item.chainId === chainId && areAddressesEqual(item.address as Address, recipient as Address),
   )
 }
 /**
@@ -91,7 +92,8 @@ export function isAllowedUwuLinkRequest(request: UwULinkRequest, allowlist: UwUL
   // generic transactions
   const { to, value } = request.value
   const belowMaximumValue = !value || parseFloat(value) <= parseEther(UWULINK_MAX_TXN_VALUE).toNumber()
-  const isAllowedContractAddress = to && allowlist.contracts.some((item) => areAddressesEqual(item.address, to))
+  const isAllowedContractAddress =
+    to && allowlist.contracts.some((item) => areAddressesEqual(item.address as Address, to as Address))
 
   if (!belowMaximumValue || !isAllowedContractAddress) {
     return false
@@ -114,7 +116,7 @@ export async function getFormattedUwuLinkTxnRequest({
   allowList,
   providerManager,
   contractManager,
-}: HandleUwuLinkRequestParams): Promise<{ request: WalletConnectSigningRequest; account: string }> {
+}: HandleUwuLinkRequestParams): Promise<{ request: WalletConnectSigningRequest; account: Address }> {
   const newRequest = {
     sessionId: UWULINK_PREFIX, // session/internalId is WalletConnect specific, but not needed here
     internalId: UWULINK_PREFIX,
@@ -190,10 +192,10 @@ async function toTokenTransferRequest(
     type: AssetType.Currency,
     account,
     chainId: request.chainId,
-    toAddress: request.recipient,
-    tokenAddress: request.tokenAddress,
+    toAddress: request.recipient as Address,
+    tokenAddress: request.tokenAddress as Address,
     amountInWei: request.amount.toString(),
   }
-  const transaction = await getTokenSendRequest(params, provider, contractManager)
+  const transaction = await getTokenSendRequest(params, provider, contractManager as any)
   return transaction as EthTransaction
 }

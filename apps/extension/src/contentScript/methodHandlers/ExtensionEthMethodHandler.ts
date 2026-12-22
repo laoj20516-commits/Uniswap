@@ -44,6 +44,7 @@ import { chainIdToHexadecimalString } from 'uniswap/src/features/chains/utils'
 import { DappRequestType, DappResponseType, EthMethod } from 'uniswap/src/features/dappRequests/types'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { extractBaseUrl } from 'utilities/src/format/urls'
+import type { Address } from 'viem'
 
 export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumRequest> {
   private readonly requestIdToSourceMap: Map<string, PendingResponseInfo> = new Map()
@@ -261,7 +262,7 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     return Boolean(this.getConnectedAddresses()?.length && this.getChainId() && this.getProvider())
   }
 
-  private handleDappUpdate(connectedAddresses: string[], chainId: string, providerUrl: string): void {
+  private handleDappUpdate(connectedAddresses: Address[], chainId: string, providerUrl: string): void {
     this.setConnectedAddressesAndMaybeEmit(connectedAddresses)
     this.setChainIdAndMaybeEmit(chainId)
     this.setProvider(new JsonRpcProvider(providerUrl))
@@ -545,7 +546,7 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     })
   }
 
-  private isValidRequestAddress(address: string): boolean {
+  private isValidRequestAddress(address: Address): boolean {
     return (this.getConnectedAddresses() ?? []).some((connectedAddress) => areAddressesEqual(connectedAddress, address))
   }
 

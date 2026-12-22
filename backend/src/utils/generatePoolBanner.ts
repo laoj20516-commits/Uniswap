@@ -1,5 +1,6 @@
 import { createCanvas, loadImage } from 'canvas';
 import path from 'path';
+import { getLogger } from './logger.js';
 import { getFontFamily } from './fontUtils.js';
 import { getPoolFromSubgraph } from './getPoolFromSubgraph.js';
 import { getTokenInfo } from './getTokenInfo.js';
@@ -38,7 +39,7 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
 
   try {
     // 1. 从 The Graph 获取池子基础信息
-    console.log(`[BANNER] Fetching pool data for ${poolAddress}...`);
+    getLogger().info(`[BANNER] Fetching pool data for ${poolAddress}...`);
     const poolData = await getPoolFromSubgraph(poolAddress);
 
     if (!poolData) {
@@ -84,7 +85,9 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
         ctx.drawImage(token0Image, token0X, iconY, iconSize, iconSize);
         ctx.restore();
       } catch (error) {
-        console.warn('Failed to load token0 logo:', error);
+        getLogger().warn('Failed to load token0 logo', {
+          error: error instanceof Error ? error.message : String(error),
+        })
       }
     }
 
@@ -101,7 +104,9 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
         ctx.drawImage(token1Image, token1X, iconY, iconSize, iconSize);
         ctx.restore();
       } catch (error) {
-        console.warn('Failed to load token1 logo:', error);
+        getLogger().warn('Failed to load token1 logo', {
+          error: error instanceof Error ? error.message : String(error),
+        })
       }
     }
 
@@ -147,7 +152,9 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
 
       ctx.drawImage(watermark, watermarkX, watermarkY, watermarkWidth, watermarkHeight);
     } catch (error) {
-      console.warn('Failed to load watermark:', error);
+      getLogger().warn('Failed to load watermark', {
+        error: error instanceof Error ? error.message : String(error),
+      })
       // 如果水印加载失败，绘制文字水印
       ctx.font = getFontFamily('24px');
       ctx.fillStyle = '#6b7280';
@@ -155,11 +162,14 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
       ctx.fillText('Uniswap', width - 40, height - 40);
     }
 
-    console.log(`[BANNER] ✅ Successfully generated banner for ${poolName}`);
+    getLogger().info(`[BANNER] ✅ Successfully generated banner for ${poolName}`);
     return canvas.toBuffer('image/png');
 
   } catch (error) {
-    console.error(`[BANNER] Error generating banner for ${poolAddress}:`, error);
+    getLogger().error(`[BANNER] Error generating banner for ${poolAddress}`, {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
 
     // 生成错误 banner
     ctx.font = getFontFamily('48px', 'bold');

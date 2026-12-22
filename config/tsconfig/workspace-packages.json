@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Workspace package path aliases (baseUrl = repository root). Prefer dist/*.d.ts for built packages (e.g. @laotl5342/v3-sdk, @laotl5342/snapshot-gas-cost) so consumers typecheck declarations only. @laotl5342/v3-sdk has no reverse package.json edge from v3-periphery (Turbo cycle). Runtime resolves via node_modules + package exports.",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["backend/src/*"],
+      "@laotl5342/axios": ["packages/axios/src/index.browser.ts"],
+      "@laotl5342/default-token-list": ["packages/default-token-list/build/uniswap-default.tokenlist.json"],
+      "@laotl5342/ethers-lib-utils": ["packages/ethers-lib-utils/src/index.ts"],
+      "@laotl5342/permit2-sdk": ["packages/permit2-sdk/src/index.ts"],
+      "@laotl5342/router-sdk": ["packages/router-sdk/dist/index.d.ts"],
+      "@laotl5342/snapshot-gas-cost": ["packages/snapshot-gas-cost/dist/index.d.ts"],
+      "@uniswap/router-sdk": ["packages/router-sdk/dist/index.d.ts"],
+      "@laotl5342/sdk-core": ["packages/sdk-core/dist/index.d.ts"],
+      "@laotl5342/subgraph-client": ["packages/subgraph-client/src/index.ts"],
+      "@laotl5342/subgraph-math": ["packages/subgraph-math/src/index.ts"],
+      "@laotl5342/token-list-bridge-utils": ["packages/token-list-bridge-utils/dist/index.d.ts"],
+      "@laotl5342/token-lists": ["packages/token-lists/dist/index.d.ts"],
+      "@laotl5342/uniswap-data-api-meta-queries": ["packages/uniswap-data-api-meta-queries/src/index.ts"],
+      "@laotl5342/uniswapx-sdk": ["packages/uniswapx-sdk/src/index.ts"],
+      "@laotl5342/universal-router": ["packages/universal-router/src/constants.ts"],
+      "@laotl5342/universal-router/constants": ["packages/universal-router/src/constants.ts"],
+      "@laotl5342/universal-router/planner": ["packages/universal-router/src/planner.ts"],
+      "@laotl5342/v2-sdk": ["packages/v2-sdk/dist/index.d.ts"],
+      "@laotl5342/v3-sdk": ["packages/v3-sdk/dist/index.d.ts"],
+      "@uniswap/sdk-core": ["packages/sdk-core/dist/index.d.ts"],
+      "@uniswap/smart-order-router": ["packages/smart-order-router/src/index.ts"],
+      "@uniswap/trading-api-route-types": ["packages/trading-api-route-types/dist/index.d.ts"],
+      "routing-api-hooks-allowlist": ["packages/routing-api/lib/util/hooksAddressesAllowlist.ts"],
+      "ui": ["packages/ui/src/index.ts"],
+      "ui/*": ["packages/ui/*"],
+      "uniswap": ["packages/uniswap"],
+      "uniswap/*": ["packages/uniswap/*"],
+      "utilities": ["packages/utilities"],
+      "utilities/*": ["packages/utilities/*"],
+      "wallet": ["packages/wallet"],
+      "wallet/*": ["packages/wallet/*"]
+    }
+  }
+}

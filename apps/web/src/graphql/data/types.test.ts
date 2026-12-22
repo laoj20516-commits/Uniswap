@@ -1,10 +1,8 @@
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
-import { DAI, USDC_MAINNET, nativeOnChain } from 'uniswap/src/constants/tokens'
+import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
+import { getNativeAddress } from 'uniswap/src/constants/addresses'
 
-jest.mock('uniswap/src/utils/getProxiedImageUrl', () => ({
-  getProxiedImageUrl: (url: string | null | undefined) => url ?? null,
-}))
 import {
   Chain,
   ProtectionResult,
@@ -13,6 +11,7 @@ import {
   TokenStandard,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { buildCurrency } from 'uniswap/src/features/dataApi/utils'
 import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { removeSafetyInfo } from 'uniswap/src/test/fixtures'
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
@@ -43,7 +42,13 @@ const MAINNET_NATIVE_GQL_TOKEN = {
 } as Token
 
 const MAINNET_NATIVE_CURRENCY_INFO = {
-  currency: nativeOnChain(UniverseChainId.Mainnet),
+  currency: buildCurrency({
+    chainId: UniverseChainId.Mainnet,
+    address: getNativeAddress(UniverseChainId.Mainnet),
+    decimals: 18,
+    symbol: 'ETH',
+    name: 'Ethereum',
+  })!,
   currencyId: buildNativeCurrencyId(UniverseChainId.Mainnet),
   isSpam: false,
   logoUrl: 'eth_url',
@@ -73,7 +78,12 @@ describe('gqlTokenToCurrencyInfo', () => {
     })
     expect(result).toEqual({
       ...MAINNET_NATIVE_CURRENCY_INFO,
-      logoUrl: undefined,
+      currency: buildCurrency({
+        chainId: UniverseChainId.Mainnet,
+        address: getNativeAddress(UniverseChainId.Mainnet),
+        decimals: 18,
+      })!,
+      logoUrl: null,
       safetyInfo: {
         protectionResult: ProtectionResult.Unknown,
         tokenList: TokenList.NonDefault,
@@ -113,19 +123,19 @@ describe('gqlTokenToCurrencyInfo', () => {
       __typename: 'Token',
       chain: Chain.Ethereum,
       decimals: 18,
-      id: '0x',
-      address: '0x',
+      id: DAI.address,
+      address: DAI.address,
       name: 'test token',
       standard: 'invalid_standard' as TokenStandard,
       symbol: 'TKN',
       project: {
         __typename: 'TokenProject',
-        id: '0x',
+        id: DAI.address,
         tokens: [],
         isSpam: false,
         safetyLevel: SafetyLevel.Verified,
         logo: {
-          id: '0x',
+          id: DAI.address,
           url: 'dai_url',
         },
       },
@@ -179,7 +189,7 @@ describe('gqlTokenToCurrencyInfo', () => {
       },
       currencyId: buildCurrencyId(UniverseChainId.Mainnet, USDC_MAINNET.address),
       isSpam: false,
-      logoUrl: undefined,
+      logoUrl: null,
     })
   })
 })

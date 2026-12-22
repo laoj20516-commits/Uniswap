@@ -1,3 +1,7 @@
+/**
+ * Native SVG path: fetch markup with `useSvgData` (see `utils.ts`) then render in a `WebView`.
+ * The default `SvgImage.tsx` (web / non-native resolution) uses `PlainImage` instead — tests must target the right platform file.
+ */
 import WebView from 'react-native-webview'
 import { SvgImageProps } from 'ui/src/components/UniversalImage/types'
 import { useSvgData } from 'ui/src/components/UniversalImage/utils'

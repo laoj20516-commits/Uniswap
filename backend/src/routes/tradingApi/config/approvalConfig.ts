@@ -1,3 +1,8 @@
+import {
+  parseServiceEnvBool,
+  parseServiceEnvBoolFromRaw,
+} from '../../../services/config/parseServiceEnvBool.js'
+
 /**
  * Approval Service Configuration
  *
@@ -34,7 +39,7 @@ export const DEFAULT_APPROVAL_CONFIG: ApprovalConfig = {
  * 兼容旧 env：未设置 APPROVAL_INCLUDE_GAS_ESTIMATION 时回退到 APPROVAL_ENABLE_GAS_ESTIMATION。
  */
 export function loadApprovalConfig(): ApprovalConfig {
-  const includeGasEnv =
+  const includeGasRaw =
     process.env.APPROVAL_INCLUDE_GAS_ESTIMATION ??
     process.env.APPROVAL_ENABLE_GAS_ESTIMATION
   return {
@@ -42,9 +47,14 @@ export function loadApprovalConfig(): ApprovalConfig {
       process.env.APPROVAL_ALLOWANCE_CHECK_TIMEOUT || '3000',
       10
     ),
-    includeGasInfoGasEstimation: includeGasEnv !== 'false',
-    enableResetApprovalDetection:
-      process.env.APPROVAL_ENABLE_RESET_DETECTION !== 'false',
+    includeGasInfoGasEstimation: parseServiceEnvBoolFromRaw(
+      includeGasRaw,
+      DEFAULT_APPROVAL_CONFIG.includeGasInfoGasEstimation
+    ),
+    enableResetApprovalDetection: parseServiceEnvBool(
+      'APPROVAL_ENABLE_RESET_DETECTION',
+      DEFAULT_APPROVAL_CONFIG.enableResetApprovalDetection
+    ),
     maxApprovalAmount:
       process.env.APPROVAL_MAX_AMOUNT ||
       DEFAULT_APPROVAL_CONFIG.maxApprovalAmount,

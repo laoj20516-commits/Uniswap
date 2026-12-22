@@ -17,7 +17,6 @@ exports[`BreadcrumbNav does not display address hover for native tokens 1`] = `
       >
         ETH
       </h1>
-       
     </div>
     <div
       style="display: contents;"
@@ -43,12 +42,16 @@ exports[`BreadcrumbNav renders hover components correctly 1`] = `
       >
         WBTC
       </h1>
-       
       <div
         class="_color-_platformweb_neutral2 _whiteSpace-_platformweb_nowrap _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-10px _cursor-pointer"
         data-testid="breadcrumb-token-address"
       >
-        0x2260...C599
+        <span
+          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-14px _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-500"
+          data-disable-theme="true"
+        >
+          0x2260...C599
+        </span>
       </div>
     </div>
     <div

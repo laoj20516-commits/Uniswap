@@ -42,7 +42,7 @@ import {
   PriorityQuote,
 } from '../types/tradingApi.js'
 import { getChainInfoFromChainId } from '../services/chainInfoService.js'
-import { logger } from './logger.js'
+import { getLogger } from './logger.js'
 
 /** ChainId 或 number 转为 number，仅用于本文件内部 */
 function toChainIdNumber(chainId: ChainId | number): number {
@@ -171,7 +171,7 @@ export function getTokenAddressFromChainForTradingApi(address: string, chainId: 
     const chainIdNumber = toChainIdNumber(chainId)
     const chainInfo = getChainInfoFromChainId(chainIdNumber)
     if (!chainInfo) {
-      logger.debug('Chain info not found for chainId, returning address as-is', { chainId, address })
+      getLogger().debug('Chain info not found for chainId, returning address as-is', { chainId, address })
       return address
     }
 
@@ -184,7 +184,7 @@ export function getTokenAddressFromChainForTradingApi(address: string, chainId: 
 
     return address
   } catch (error) {
-    logger.debug('Error converting address for Trading API, returning as-is', {
+    getLogger().debug('Error converting address for Trading API, returning as-is', {
       chainId,
       address,
       error: error instanceof Error ? error.message : String(error),
@@ -441,12 +441,12 @@ export function getBridgeQuoteFromResponse(quoteResponse?: QuoteResponse): Bridg
  * @param chainId - Optional chain ID; when provided, also returns true for getNativeAddress(chain)
  */
 export function isNativeAddressForTradingApi(address: Maybe<string>, chainId?: number): boolean {
-  if (!address) return false
+  if (!address) {return false}
   const lower = address.toLowerCase()
-  if (lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) return true
+  if (lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) {return true}
   if (chainId != null) {
     const chain = getChainFromChainId(chainId)
-    if (chain && lower === getNativeAddress(chain).toLowerCase()) return true
+    if (chain && lower === getNativeAddress(chain).toLowerCase()) {return true}
   }
   return false
 }
@@ -471,7 +471,7 @@ export function isNativeTokenAddressForChain(address: string, chainId: ChainId |
     const nativeAddress = chainInfo.nativeCurrency.address
     return address.toLowerCase() === nativeAddress.toLowerCase()
   } catch (error) {
-    logger.debug('Error checking native token address for chain', {
+    getLogger().debug('Error checking native token address for chain', {
       chainId,
       address,
       error: error instanceof Error ? error.message : String(error),

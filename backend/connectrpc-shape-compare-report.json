@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-04-30T07:58:46.904Z",
+  "config": {
+    "officialBase": "https://interface.gateway.uniswap.org",
+    "officialBaseMode": "official",
+    "localBase": "http://127.0.0.1:4000",
+    "includePools": false,
+    "includeAll": false,
+    "gateMode": "strict",
+    "forceStrictLocal": false,
+    "officialAuthBearerSet": false,
+    "endpointAllowlistIds": [
+      "exploreStats.chain1",
+      "protocolStats.chain1",
+      "tokenRankings.chain1"
+    ],
+    "endpointDenylistIds": [],
+    "gateAllowlistIds": [],
+    "gateDenylistIds": []
+  },
+  "totals": {
+    "compared": 3,
+    "failures": 0,
+    "gateFailures": 0
+  },
+  "results": [
+    {
+      "id": "exploreStats.chain1",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "protocolStats.chain1",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "tokenRankings.chain1",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    }
+  ]
+}

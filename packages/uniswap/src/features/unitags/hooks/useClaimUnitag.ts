@@ -8,10 +8,10 @@ import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { UnitagEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isLocalFileUri, uploadAndUpdateAvatarAfterClaim } from 'uniswap/src/features/unitags/avatars.native'
-import { UnitagClaim, UnitagClaimContext } from 'uniswap/src/features/unitags/types'
+import { type ClaimUnitagResult, UnitagClaim, UnitagClaimContext } from 'uniswap/src/features/unitags/types'
 import { parseUnitagErrorCode } from 'uniswap/src/features/unitags/utils'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * A custom async hook that handles the process of claiming a Unitag
@@ -22,7 +22,7 @@ export const useClaimUnitag = (): ((
   context: UnitagClaimContext,
   address?: string,
   signMessage?: SignMessageFunc,
-) => Promise<{ claimError?: string }>) => {
+) => Promise<ClaimUnitagResult>) => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const resetUnitagsQueries = useResetUnitagsQueries()
@@ -31,7 +31,7 @@ export const useClaimUnitag = (): ((
     const deviceId = await getUniqueId()
 
     if (!claim.address || !deviceId || !signMessage || !address) {
-      return { claimError: t('unitags.claim.error.default') }
+      return { claimError: t('unitags.claim.error.default'), retryable: false }
     }
 
     try {
@@ -48,7 +48,15 @@ export const useClaimUnitag = (): ((
       })
 
       if (claimResponse.errorCode) {
-        return { claimError: parseUnitagErrorCode(t, claim.username, claimResponse.errorCode) }
+        return {
+          claimError: parseUnitagErrorCode(t, claim.username, claimResponse.errorCode),
+          errorCode: claimResponse.errorCode,
+          retryable: false,
+        }
+      }
+
+      if (!claimResponse.success) {
+        return { claimError: t('unitags.claim.error.default'), retryable: true }
       }
 
       resetUnitagsQueries()
@@ -79,10 +87,10 @@ export const useClaimUnitag = (): ((
       }
 
       // Return success (no error)
-      return { claimError: undefined }
+      return { claimError: undefined, retryable: false }
     } catch (e) {
-      logger.error(e, { tags: { file: 'useClaimUnitag', function: 'claimUnitag' } })
-      return { claimError: t('unitags.claim.error.default') }
+      getLogger().error(e, { tags: { file: 'useClaimUnitag', function: 'claimUnitag' } })
+      return { claimError: t('unitags.claim.error.default'), retryable: true }
     }
   }
 }

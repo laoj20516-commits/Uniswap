@@ -54,48 +54,48 @@ function loadJsonAt(filename: string): LogoUriMap {
 
 function loadChainLogoUris(cache: LogoResolverCacheBag | null): LogoUriMap {
   if (cache) {
-    if (cache.chain !== null) return cache.chain
+    if (cache.chain !== null) {return cache.chain}
     const loaded = loadJsonAt(LOGO_URIS_FILENAMES.CHAIN)
     cache.chain = loaded
     return loaded
   }
-  if (cachedChainLogoUris !== null) return cachedChainLogoUris
+  if (cachedChainLogoUris !== null) {return cachedChainLogoUris}
   cachedChainLogoUris = loadJsonAt(LOGO_URIS_FILENAMES.CHAIN)
   return cachedChainLogoUris
 }
 
 function loadLogoUris(cache: LogoResolverCacheBag | null): LogoUriMap {
   if (cache) {
-    if (cache.logo !== null) return cache.logo
+    if (cache.logo !== null) {return cache.logo}
     const loaded = loadJsonAt(LOGO_URIS_FILENAMES.LOGO)
     for (const addr of Object.keys(loaded)) {
-      ;(loaded as LogoUriMap)[addr.toLowerCase()] = (loaded as LogoUriMap)[addr]
+      (loaded as LogoUriMap)[addr.toLowerCase()] = (loaded as LogoUriMap)[addr]
     }
     cache.logo = loaded
     return loaded
   }
-  if (cachedLogoUris !== null) return cachedLogoUris
+  if (cachedLogoUris !== null) {return cachedLogoUris}
   cachedLogoUris = loadJsonAt(LOGO_URIS_FILENAMES.LOGO)
   for (const addr of Object.keys(cachedLogoUris)) {
-    ;(cachedLogoUris as LogoUriMap)[addr.toLowerCase()] = (cachedLogoUris as LogoUriMap)[addr]
+    (cachedLogoUris as LogoUriMap)[addr.toLowerCase()] = (cachedLogoUris as LogoUriMap)[addr]
   }
   return cachedLogoUris
 }
 
 function loadCoingeckoUris(cache: LogoResolverCacheBag | null): LogoUriMap {
   if (cache) {
-    if (cache.coingecko !== null) return cache.coingecko
+    if (cache.coingecko !== null) {return cache.coingecko}
     const loaded = loadJsonAt(LOGO_URIS_FILENAMES.COINGECKO)
     for (const addr of Object.keys(loaded)) {
-      ;(loaded as LogoUriMap)[addr.toLowerCase()] = (loaded as LogoUriMap)[addr]
+      (loaded as LogoUriMap)[addr.toLowerCase()] = (loaded as LogoUriMap)[addr]
     }
     cache.coingecko = loaded
     return loaded
   }
-  if (cachedCoingeckoUris !== null) return cachedCoingeckoUris
+  if (cachedCoingeckoUris !== null) {return cachedCoingeckoUris}
   cachedCoingeckoUris = loadJsonAt(LOGO_URIS_FILENAMES.COINGECKO)
   for (const addr of Object.keys(cachedCoingeckoUris)) {
-    ;(cachedCoingeckoUris as LogoUriMap)[addr.toLowerCase()] = (cachedCoingeckoUris as LogoUriMap)[addr]
+    (cachedCoingeckoUris as LogoUriMap)[addr.toLowerCase()] = (cachedCoingeckoUris as LogoUriMap)[addr]
   }
   return cachedCoingeckoUris
 }
@@ -114,23 +114,23 @@ export function resolveLogoUrlFromJson(
   address: string,
   cache?: LogoResolverCacheBag | null
 ): string | null {
-  if (!address || typeof address !== 'string') return null
+  if (!address || typeof address !== 'string') {return null}
   const addr = address.startsWith('0x') ? address.toLowerCase() : address
   const keyChain = `${chainId}_${addr}`
   const cacheRef = cache ?? null
 
   const chainUris = loadChainLogoUris(cacheRef)
   const urlChain = chainUris[keyChain]
-  if (isValidUrl(urlChain)) return urlChain
+  if (isValidUrl(urlChain)) {return urlChain}
 
   if (addr.startsWith('0x') && /^0x[a-f0-9]{40}$/i.test(addr)) {
     const logoUris = loadLogoUris(cacheRef)
     const url1 = logoUris[addr]
-    if (isValidUrl(url1)) return url1
+    if (isValidUrl(url1)) {return url1}
 
     const coingeckoUris = loadCoingeckoUris(cacheRef)
     const url2 = coingeckoUris[addr]
-    if (isValidUrl(url2)) return url2
+    if (isValidUrl(url2)) {return url2}
   }
 
   return null

@@ -21,6 +21,7 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { ManualPageViewScreen, MobileScreens, OnboardingScreens } from 'uniswap/src/types/screens/mobile'
+import { Address } from 'viem'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { BackupType } from 'wallet/src/features/wallet/accounts/types'
@@ -182,7 +183,7 @@ export function ManualBackupScreen({ navigation, route: { params } }: Props): JS
           <Flex grow justifyContent="space-between">
             <Flex grow pointerEvents={confirmContinueButtonEnabled ? 'none' : 'auto'} pt="$spacing12">
               <MnemonicConfirmation
-                mnemonicId={mnemonicId}
+                mnemonicId={mnemonicId as Address}
                 onConfirmComplete={(): void => setConfirmContinueButtonEnabled(true)}
               />
             </Flex>
@@ -220,7 +221,7 @@ const SeedWarningModal = ({ onPress }: { onPress: () => void }): JSX.Element => 
   const { t } = useTranslation()
   return (
     <Modal
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1!.val}
       hideHandlebar={true}
       isDismissible={false}
       name={ModalName.SeedPhraseWarningModal}

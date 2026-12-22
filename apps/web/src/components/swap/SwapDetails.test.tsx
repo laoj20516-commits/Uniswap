@@ -7,13 +7,14 @@ import {
   TEST_ALLOWED_SLIPPAGE,
   TEST_TRADE_EXACT_INPUT,
 } from 'test-utils/constants'
-import { render, renderHook, screen, within } from 'test-utils/render'
+import { screen, within } from 'test-utils/render'
+import { renderAndFlush, renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 describe('SwapDetails.tsx', () => {
-  it('matches base snapshot, test trade exact input', () => {
-    const { formatCurrencyAmount } = renderHook(() => useFormatter()).result.current
-    const { asFragment } = render(
+  it('matches base snapshot, test trade exact input', async () => {
+    const { formatCurrencyAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
+    const { asFragment } = await renderAndFlush(
       <SwapDetails
         isLoading={false}
         trade={TEST_TRADE_EXACT_INPUT}
@@ -58,9 +59,9 @@ describe('SwapDetails.tsx', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows accept changes section when available', () => {
+  it('shows accept changes section when available', async () => {
     const mockAcceptChanges = jest.fn()
-    render(
+    await renderAndFlush(
       <SwapDetails
         isLoading={false}
         trade={TEST_TRADE_EXACT_INPUT}
@@ -87,8 +88,8 @@ describe('SwapDetails.tsx', () => {
     expect(within(showAcceptChanges).getByText('Accept')).toBeVisible()
   })
 
-  it('renders a preview trade while disabling submission', () => {
-    const { asFragment } = render(
+  it('renders a preview trade while disabling submission', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapDetails
         isLoading
         trade={PREVIEW_EXACT_IN_TRADE}
@@ -113,8 +114,8 @@ describe('SwapDetails.tsx', () => {
     expect(screen.getByText('Finalizing quote...')).toBeInTheDocument()
   })
 
-  it('renders a limit trade', () => {
-    render(
+  it('renders a limit trade', async () => {
+    await renderAndFlush(
       <SwapDetails
         isLoading
         trade={LIMIT_ORDER_TRADE}
@@ -146,8 +147,8 @@ describe('SwapDetails.tsx', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders slippage tooltip', () => {
-    const { asFragment } = render(<SlippageTooltipContent />)
+  it('renders slippage tooltip', async () => {
+    const { asFragment } = await renderAndFlush(<SlippageTooltipContent />)
     expect(asFragment()).toMatchSnapshot()
     expect(
       screen.getByText('The maximum price movement before your transaction will revert.'),

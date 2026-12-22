@@ -2,13 +2,17 @@ import { fireEvent } from '@testing-library/react-native'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { ON_PRESS_EVENT_PAYLOAD } from 'uniswap/src/test/fixtures'
 import { renderWithProviders } from 'uniswap/src/test/render'
-import { openUri } from 'uniswap/src/utils/linking'
-
-jest.mock('uniswap/src/utils/linking', () => ({
-  openUri: jest.fn(),
-}))
+import * as linking from 'uniswap/src/utils/linking'
 
 describe(LearnMoreLink, () => {
+  beforeEach(() => {
+    jest.spyOn(linking, 'openUri').mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('renders without error', () => {
     const tree = renderWithProviders(<LearnMoreLink url="https://example.com" />)
 
@@ -29,7 +33,7 @@ describe(LearnMoreLink, () => {
     const learnMoreLink = getByText('Learn more')
     fireEvent.press(learnMoreLink, ON_PRESS_EVENT_PAYLOAD)
 
-    expect(openUri).toHaveBeenCalledTimes(1)
-    expect(openUri).toHaveBeenCalledWith('https://example.com')
+    expect(linking.openUri).toHaveBeenCalledTimes(1)
+    expect(linking.openUri).toHaveBeenCalledWith('https://example.com')
   })
 })

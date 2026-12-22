@@ -8,12 +8,13 @@ import { UniversalImageProps, UniversalImageSize } from 'ui/src/components/Unive
 import { Flex } from 'ui/src/components/layout/Flex'
 import { Loader } from 'ui/src/loading/Loader'
 import { isSVGUri, uriToHttpUrls } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const LOADING_FALLBACK = <Loader.Image />
 
 export function UniversalImage({
   uri,
+  fallbackSrcs,
   size,
   style,
   fallback,
@@ -35,6 +36,8 @@ export function UniversalImage({
   const sizeKnown = hasWidthAndHeight || hasHeightAndRatio
 
   const isRequireSource = typeof uri === 'number'
+  const isInvalidRemoteUriCandidate =
+    typeof uri === 'string' && uri.length > 0 && !uri.startsWith('/') && !uri.includes(':')
 
   // Propagate prop updates to state
   useEffect(() => {
@@ -46,6 +49,10 @@ export function UniversalImage({
   useEffect(() => {
     // If we know dimension or this isn't a fast image, skip calculating width/height
     if (!uri || sizeKnown || !fastImage || isRequireSource) {
+      return
+    }
+
+    if (typeof uri !== 'string') {
       return
     }
 
@@ -81,18 +88,18 @@ export function UniversalImage({
   // Get the sanitized url
   // For relative paths (starting with /), use them directly if allowLocalUri is true
   let imageHttpUrl: string | undefined
-  if (uri && uri.startsWith('/') && allowLocalUri) {
+  if (typeof uri === 'string' && uri.startsWith('/') && allowLocalUri) {
     // Relative paths should be used directly
     imageHttpUrl = uri
-  } else {
+  } else if (typeof uri === 'string') {
     // For absolute URLs, use uriToHttpUrls
     const httpUrls = uriToHttpUrls(uri, { allowLocalUri })
     imageHttpUrl = httpUrls[0]
   }
 
   // Debug logging for relative paths
-  if (process.env.NODE_ENV === 'development' && uri && uri.startsWith('/')) {
-    logger.debug('UniversalImage', 'UniversalImage', 'Processing relative path', {
+  if (process.env.NODE_ENV === 'development' && typeof uri === 'string' && uri.startsWith('/')) {
+    getLogger().debug('UniversalImage', 'UniversalImage', 'Processing relative path', {
       uri,
       allowLocalUri,
       imageHttpUrl,
@@ -104,11 +111,12 @@ export function UniversalImage({
     const errMsg = errored
       ? 'could not compute sizing information for uri'
       : 'Could not retrieve and format remote image for uri'
-    logger.warn('UniversalImage', 'UniversalImage', errMsg, {
-      data: uri,
-      allowLocalUri,
-      imageHttpUrl,
-    })
+    const logPayload = { data: uri, allowLocalUri, imageHttpUrl }
+    if (!errored && isInvalidRemoteUriCandidate) {
+      getLogger().debug('UniversalImage', 'UniversalImage', errMsg, logPayload)
+    } else {
+      getLogger().warn('UniversalImage', 'UniversalImage', errMsg, logPayload)
+    }
 
     // Return fallback or null
     return fallback ?? null
@@ -128,14 +136,15 @@ export function UniversalImage({
 
   // Handle any svg separate from plain images
   if (isSVGUri(imageHttpUrl)) {
+    const verticalAlign = style?.image?.verticalAlign
     return (
       <Flex
         alignItems="center"
         backgroundColor={style?.image?.backgroundColor as ColorTokens}
         borderRadius={style?.image?.borderRadius}
-        verticalAlign={style?.image?.verticalAlign}
         height={size.height}
         overflow="hidden"
+        style={verticalAlign !== undefined ? { verticalAlign } : undefined}
         testID={testID ? `svg-${testID}` : undefined}
         width={size.width}
       >
@@ -144,10 +153,22 @@ export function UniversalImage({
     )
   }
 
+  const resolveToHttp = (u: string): string | undefined => {
+    if (u.startsWith('/') && allowLocalUri) {
+      return u
+    }
+    return uriToHttpUrls(u, { allowLocalUri })[0]
+  }
+
+  const resolvedFallbacks = (fallbackSrcs ?? [])
+    .map((u) => resolveToHttp(u))
+    .filter((u): u is string => Boolean(u))
+
   // Handle a plain image
   return (
     <PlainImage
       fallback={fallback}
+      fallbackSrcs={resolvedFallbacks}
       resizeMode={size.resizeMode}
       size={computedSize}
       style={style?.image}

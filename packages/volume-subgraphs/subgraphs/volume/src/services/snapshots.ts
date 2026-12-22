@@ -271,11 +271,6 @@ function getPoolLpTokenTotalSupply(pool: Pool): BigDecimal {
   return supplyResult.reverted ? BIG_DECIMAL_ZERO : supplyResult.value.toBigDecimal().div(BIG_DECIMAL_1E18)
 }
 
-function getLatestDailyVolumeValue(pool: Pool, timestamp: BigInt): BigDecimal {
-  const snapshot = getSwapSnapshot(pool, timestamp.minus(DAY), DAY)
-  return snapshot ? snapshot.volumeUSD : BIG_DECIMAL_ZERO
-}
-
 function getPreviousDayTvl(pool: Pool, timestamp: BigInt): BigDecimal {
   const previousDaySnapshot = getPreviousDaySnapshot(pool, timestamp)
   if (!previousDaySnapshot) {

@@ -3,8 +3,8 @@
  * Tests request validation and error responses without loading the full Apollo server
  * (which pulls in prefetch and other modules that use import.meta in Jest).
  *
- * Full schema execution is covered by running the backend (e.g. yarn dev) and
- * POSTing to /v1/graphql; see backend src/index.ts mounting.
+ * 全量 Apollo 执行路径见 `server.integration.test.ts`（真实 `getApolloMiddleware()`）；
+ * 手工可运行后端 POST /v1/graphql（见 `src/index.ts` 挂载）。
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -33,22 +33,20 @@ function minimalGraphQLValidationMiddleware(
   req: express.Request,
   res: express.Response,
   next: express.NextFunction
-): void {
-  if (req.method !== 'POST') return next()
+): void | express.Response {
+  if (req.method !== 'POST') {return next()}
   const body = req.body || {}
   if (!body || typeof body !== 'object') {
-    res.status(400).json({
+    return res.status(400).json({
       errors: [{ message: 'Invalid request body. Expected JSON object with query field.', extensions: { code: 'BAD_REQUEST' } }],
     })
-    return
   }
   if (!body.query && !body.operationName) {
-    res.status(400).json({
+    return res.status(400).json({
       errors: [{ message: 'Missing required field: query or operationName', extensions: { code: 'BAD_REQUEST' } }],
     })
-    return
   }
-  next()
+  return next()
 }
 
 function createGraphQLTestApp(): Express {

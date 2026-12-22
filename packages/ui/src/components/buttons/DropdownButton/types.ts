@@ -1,10 +1,10 @@
-import { GetProps } from 'tamagui'
 import { ButtonProps, ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
-import { DropdownButtonFrame } from 'ui/src/components/buttons/DropdownButton/DropdownButtonFrame'
 
 export type DropdownButtonVariantProps = ButtonVariantProps & {
   isExpanded: boolean
 }
+
+export type DropdownButtonElementPositioning = 'equal' | 'grouped'
 
 export type DropdownButtonProps = Omit<
   ButtonProps,
@@ -12,4 +12,5 @@ export type DropdownButtonProps = Omit<
 > & {
   size?: Extract<ButtonProps['size'], 'small' | 'medium' | 'large'>
   isExpanded: DropdownButtonVariantProps['isExpanded']
-} & Pick<GetProps<typeof DropdownButtonFrame>, 'elementPositioning'>
+  elementPositioning?: DropdownButtonElementPositioning
+}

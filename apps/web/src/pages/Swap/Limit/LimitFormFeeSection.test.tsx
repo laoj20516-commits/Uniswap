@@ -1,7 +1,8 @@
 import { Percent } from '@uniswap/sdk-core'
 import { LimitFormFeeSection } from 'pages/Swap/Limit/LimitFormFeeSection'
 import { LimitContext } from 'state/limit/LimitContext'
-import { render, screen, within } from 'test-utils/render'
+import { screen, within } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
@@ -27,7 +28,7 @@ const baseSwapContext = {
   setCurrentTab: jest.fn(),
 }
 
-function renderWithLimitContext(derivedLimitInfo: {
+async function renderWithLimitContext(derivedLimitInfo: {
   currencyBalances: Record<string, unknown>
   parsedAmounts: Record<string, unknown>
   fee?: {
@@ -36,7 +37,7 @@ function renderWithLimitContext(derivedLimitInfo: {
     recipient: string
   }
 }) {
-  return render(
+  return renderAndFlush(
     <LimitContext.Provider
       value={{
         limitState: {
@@ -71,8 +72,8 @@ describe('LimitFormFeeSection', () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it('should not render fee section when derivedLimitInfo.fee is undefined', () => {
-    renderWithLimitContext({
+  it('should not render fee section when derivedLimitInfo.fee is undefined', async () => {
+    await renderWithLimitContext({
       currencyBalances: {},
       parsedAmounts: {},
       fee: undefined,
@@ -80,8 +81,8 @@ describe('LimitFormFeeSection', () => {
     expect(screen.queryByTestId('limit-form-fee-section')).not.toBeInTheDocument()
   })
 
-  it('should render fee row when derivedLimitInfo.fee and outputCurrency are set', () => {
-    renderWithLimitContext({
+  it('should render fee row when derivedLimitInfo.fee and outputCurrency are set', async () => {
+    await renderWithLimitContext({
       currencyBalances: {},
       parsedAmounts: {},
       fee: {
@@ -96,13 +97,13 @@ describe('LimitFormFeeSection', () => {
     expect(within(section).getByText('Fee', { exact: false })).toBeInTheDocument()
   })
 
-  it('should not render when fee is set but outputCurrency is missing', () => {
+  it('should not render when fee is set but outputCurrency is missing', async () => {
     mockUseSwapAndLimitContext.mockReturnValue({
       ...baseSwapContext,
       currencyState: { inputCurrency: DAI, outputCurrency: undefined },
     } as unknown as ReturnType<typeof useSwapAndLimitContext>)
 
-    renderWithLimitContext({
+    await renderWithLimitContext({
       currencyBalances: {},
       parsedAmounts: {},
       fee: {

@@ -6,7 +6,7 @@ import ERC20_ABI from 'uniswap/src/abis/erc20.json'
 import { Erc20 } from 'uniswap/src/abis/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getContract } from 'utilities/src/contracts/getContract'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 
 interface TransferInfo {
@@ -84,7 +84,7 @@ async function getTokenTransferRequest(
 
     return { ...populatedTransaction, chainId }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'transfer',
         function: 'getTokenTransferRequest',

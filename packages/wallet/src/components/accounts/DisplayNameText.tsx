@@ -10,7 +10,9 @@ type DisplayNameProps = {
   unitagIconSize?: IconSizeTokens | number
   textProps?: TextProps
   includeUnitagSuffix?: boolean
+  /** Web-only: fixed row width from `AddressDisplay` layout; ignored when `disableForcedWidth` is true. */
   forcedWidth?: number
+  /** Skips fixed width so the name row sizes with flex parents (modals, split rows, lists). */
   disableForcedWidth?: boolean
 } & FlexProps
 
@@ -28,8 +30,10 @@ export function DisplayNameText({
   const isUnitag = displayName?.type === DisplayNameType.Unitag
   const name = isUnitag ? displayName?.name.replaceAll(UNITAG_SUFFIX, '') : displayName?.name
 
+  const width = disableForcedWidth ? undefined : forcedWidth
+
   return (
-    <Flex row alignItems="center" {...rest} width={disableForcedWidth ? undefined : forcedWidth}>
+    <Flex row alignItems="center" {...rest} width={width}>
       <Text
         {...textProps}
         color={textProps?.color ?? '$neutral1'}

@@ -1,0 +1,16 @@
+# Volume / Curve mainnet subgraph（packages/volume-subgraphs）：Graph Node 生成的 Query 根，repo 实体 SDL 不含此项，供 codegen 与 operations 对齐。
+
+type Query {
+  pools(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Pool!]!
+  dailyPoolSnapshots(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [DailyPoolSnapshot!]!
+}

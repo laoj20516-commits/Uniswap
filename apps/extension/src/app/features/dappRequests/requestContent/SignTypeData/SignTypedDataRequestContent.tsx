@@ -14,7 +14,7 @@ import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ErrorBoundary } from 'wallet/src/components/ErrorBoundary/ErrorBoundary'
 
 interface SignTypedDataRequestProps {
@@ -27,7 +27,7 @@ export function SignTypedDataRequestContent({ dappRequest }: SignTypedDataReques
       fallback={<NonStandardTypedDataRequestContent dappRequest={dappRequest} />}
       onError={(error) => {
         if (error) {
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'SignTypedDataRequestContent', function: 'ErrorBoundary' },
             extra: {
               typedData: dappRequest.typedData,

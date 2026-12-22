@@ -4,8 +4,10 @@ import { navigate } from 'src/app/navigation/state'
 import { onboardingMessageChannel } from 'src/background/messagePassing/messageChannels'
 import { OnboardingMessageType } from 'src/background/messagePassing/types/ExtensionMessages'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
+import type { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { getPoolDetailsURL } from 'uniswap/src/utils/linking'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { escapeRegExp } from 'utilities/src/primitives/string'
 import { getTokenUrl } from 'wallet/src/utils/linking'
 
@@ -160,7 +162,7 @@ export async function focusOrCreateTokensExploreTab({ currencyId }: { currencyId
   const url = getTokenUrl(currencyId)
 
   if (!url) {
-    logger.error(new Error('Failed to get token URL'), {
+    getLogger().error(new Error('Failed to get token URL'), {
       tags: { file: 'navigation/utils.ts', function: 'focusOrCreateTokensExploreTab' },
       extra: { currencyId },
     })
@@ -172,6 +174,24 @@ export async function focusOrCreateTokensExploreTab({ currencyId }: { currencyId
     // We want to reuse the active tab only if it's already in any other TDP.
     // eslint-disable-next-line security/detect-non-literal-regexp
     reuseActiveTabIfItMatches: new RegExp(`^${escapeRegExp(uniswapUrls.webInterfaceTokensUrl)}`),
+  })
+}
+
+export async function focusOrCreatePoolsExploreTab({
+  chainId,
+  poolId,
+}: {
+  chainId: UniverseChainId
+  poolId: string
+}): Promise<void> {
+  const url = `${uniswapUrls.requestOriginUrl}${getPoolDetailsURL(poolId.toLowerCase(), chainId)}`
+  const poolsExplorePrefix = `${uniswapUrls.requestOriginUrl}/explore/pools`
+
+  return focusOrCreateUniswapInterfaceTab({
+    url,
+    // Reuse the active tab when already on any pool explore page (same pattern as tokens).
+    // eslint-disable-next-line security/detect-non-literal-regexp
+    reuseActiveTabIfItMatches: new RegExp(`^${escapeRegExp(poolsExplorePrefix)}`),
   })
 }
 
@@ -193,7 +213,7 @@ export async function closeCurrentTab(): Promise<void> {
       throw new Error('chrome.tabs.getCurrent did not return a tab with an id')
     }
   } catch (e) {
-    logger.error(e, {
+    getLogger().error(e, {
       tags: {
         file: 'utils.ts',
         function: 'closeCurrentTab',
@@ -257,7 +277,7 @@ export function closeWindow(window: chrome.windows.Window | undefined): void {
   }
 
   chrome.windows.remove(window.id).catch((error) => {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'navigation/utils.ts',
         function: 'closeWindow',

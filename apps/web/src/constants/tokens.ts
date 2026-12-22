@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address, getAddress, isAddress } from 'viem'
 
 /**
@@ -462,7 +462,7 @@ export function getTokenByAddress(address: string, chainId: number): TokenInfo |
       return tokenAddress && getAddress(tokenAddress) === normalizedAddress
     })
   } catch (error) {
-    logger.debug('tokens', 'getTokenByAddress', '获取代币信息失败:', error)
+    getLogger().debug('tokens', 'getTokenByAddress', '获取代币信息失败:', error)
     return undefined
   }
 }
@@ -636,7 +636,7 @@ export function getLogoURI(token: TokenInfo): string {
 // tokens.forEach(token => {
 //   const expected = `/token-logos/${token.symbol.toLowerCase()}-logo.png`;
 //   if (!fs.existsSync(`./public${expected}`)) {
-//     logger.debug(`${expected} 缺失, 手动补充该 logo！`);
+//     getLogger().debug(`${expected} 缺失, 手动补充该 logo！`);
 //   }
 // });
 

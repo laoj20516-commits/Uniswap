@@ -1,6 +1,7 @@
 import { isAndroid, isExtension, isIOS } from 'utilities/src/platform'
 
-export const ROUTING_API_PATH = '/v2/quote'
+/** 与 `apps/web/state/routing/slice.ts` 一致：报价路径 = `getUniswapGatewayDnsUrl() + ROUTING_API_PATH`（即 base + `/quote`）。 */
+export const ROUTING_API_PATH = '/quote'
 
 export const REQUEST_SOURCE = getRequestSource()
 

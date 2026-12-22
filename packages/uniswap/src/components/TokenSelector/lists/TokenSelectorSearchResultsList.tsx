@@ -6,6 +6,7 @@ import { useTokenSectionsForSearchResults } from 'uniswap/src/components/TokenSe
 import { OnSelectCurrency } from 'uniswap/src/components/TokenSelector/types'
 import { NoResultsFound } from 'uniswap/src/components/lists/NoResultsFound'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
+import { getSwappableTokensErrorText } from 'uniswap/src/features/bridging/utils/swappableTokensError'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 function _TokenSelectorSearchResultsList({
@@ -50,6 +51,7 @@ function _TokenSelectorSearchResultsList({
   }
 
   const userIsTyping = Boolean(searchFilter && debouncedSearchFilter !== searchFilter)
+  const bridgingErrorText = getSwappableTokensErrorText(error, t)
 
   const emptyElement = useMemo(
     () => (debouncedSearchFilter ? <NoResultsFound searchFilter={debouncedSearchFilter} /> : undefined),
@@ -60,7 +62,7 @@ function _TokenSelectorSearchResultsList({
       showTokenAddress
       chainFilter={chainFilter}
       emptyElement={emptyElement}
-      errorText={t('token.selector.search.error')}
+      errorText={bridgingErrorText ?? t('token.selector.search.error')}
       hasError={Boolean(error)}
       loading={userIsTyping || loading}
       refetch={refetch}

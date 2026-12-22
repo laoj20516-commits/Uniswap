@@ -1980,7 +1980,7 @@
   "tdp.nameNotFound": "Jméno nenalezeno",
   "tdp.noInfoAvailable": "Nejsou k dispozici žádné informace o tokenu",
   "tdp.noTestnetSupportDescription": "Některé testovací sítě nepodporují výměnu, odesílání nebo nákup tokenů.",
-  "tdp.stats.unsupportedChainDescription": "Statistiky tokenů a grafy pro {{chain}} jsou k dispozici na {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Statistiky tokenů a grafy pro {{chain}} jsou k dispozici na <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Symbol nenalezen",
   "testnet.modal.swapDeepLink.description.toProdMode": "Tato akce vyžaduje deaktivaci režimu testovací sítě. Režim Testnet lze kdykoli znovu povolit v rámci nastavení.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Tato akce vyžaduje, aby byl povolen režim testovací sítě. Tokeny na testovacích sítích nemají žádnou skutečnou hodnotu. Režim Testnet lze kdykoli vypnout v rámci nastavení.",

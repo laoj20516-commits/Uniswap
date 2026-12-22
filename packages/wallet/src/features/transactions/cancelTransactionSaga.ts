@@ -14,7 +14,7 @@ import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
 import { isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { TransactionDetails, UniswapXOrderDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
 import { getOrders } from 'wallet/src/features/transactions/orderWatcherSaga'
 import { attemptReplaceTransaction } from 'wallet/src/features/transactions/replaceTransactionSaga'
@@ -107,7 +107,7 @@ function* cancelOrder(order: UniswapXOrderDetails, cancelRequest: providers.Tran
 
     // Activity history UI will pick the above transaction up as a generic "Permit2" tx.
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'cancelTransactionSaga', function: 'cancelOrder' },
       extra: { orderHash },
     })

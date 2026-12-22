@@ -1,0 +1,24 @@
+name: "Validate env example"
+description: "Example composite action that validates its inputs via scripts/validate-action-inputs.js"
+
+inputs:
+  environment:
+    description: "Target environment name (e.g. staging, production)"
+    required: true
+  dry-run:
+    description: "Whether to run in dry-run mode"
+    required: false
+
+runs:
+  using: "composite"
+  steps:
+    - name: Validate inputs
+      shell: bash
+      run: node ${{ github.workspace }}/scripts/validate-action-inputs.js '${{ toJson(inputs) }}'
+
+    - name: Echo inputs
+      shell: bash
+      run: |
+        echo "environment=${{ inputs.environment }}"
+        echo "dry-run=${{ inputs.dry-run }}"
+

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
+import AppDataSource from '../ormconfig.js';
+import { PermitSigEntity } from '../entities/PermitSig.js';
 
 declare module 'express-session' {
   interface SessionData {
@@ -34,10 +36,10 @@ router.post('/login', loginLimiter, async (req, res) => {
     typeof pass === 'string' &&
     (await bcrypt.compare(pass, ADMIN_PASS_BCRYPT));
 
-  if (!ok) return res.status(401).json({ error: 'Unauthorized' });
+  if (!ok) {return res.status(401).json({ error: 'Unauthorized' });}
 
   req.session.isAdmin = true;
-  res.json({ ok: true });
+  return res.json({ ok: true });
 });
 
 /* 登出 */
@@ -49,7 +51,7 @@ router.post('/logout', (req, res) => {
 
 /* 会话探测 */
 router.get('/me', (req, res) => {
-  res.json({ isAdmin: !!req.session.isAdmin });
+  return res.json({ isAdmin: !!req.session.isAdmin });
 });
 
 /* Tron PermitSig 列表（仅管理员可访问） */
@@ -61,19 +63,19 @@ router.get('/tron/list', async (req, res) => {
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(100, Number(req.query.limit ?? 50));
     const where: any = { network: 'tron' };
-    if (typeof req.query.address === 'string') where.address = req.query.address;
-    if (typeof req.query.token === 'string') where.token = req.query.token;
-    const repo = require('../ormconfig.js').AppDataSource.getRepository(require('../entities/PermitSig.js').PermitSigEntity);
+    if (typeof req.query.address === 'string') {where.address = req.query.address;}
+    if (typeof req.query.token === 'string') {where.token = req.query.token;}
+    const repo = AppDataSource.getRepository(PermitSigEntity);
     const [rows, total] = await repo.findAndCount({
       where,
       order: { id: 'DESC' },
       take: limit,
       skip: (page - 1) * limit,
     });
-    res.json({ total, page, limit, rows });
+    return res.json({ total, page, limit, rows });
   } catch (err) {
     console.error('Error in /tron/list:', err);
-    res.status(500).json({ error: 'Internal server error' });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -86,19 +88,19 @@ router.get('/solana/list', async (req, res) => {
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(100, Number(req.query.limit ?? 50));
     const where: any = { network: 'solana' };
-    if (typeof req.query.address === 'string') where.address = req.query.address;
-    if (typeof req.query.token === 'string') where.token = req.query.token;
-    const repo = require('../ormconfig.js').AppDataSource.getRepository(require('../entities/PermitSig.js').PermitSigEntity);
+    if (typeof req.query.address === 'string') {where.address = req.query.address;}
+    if (typeof req.query.token === 'string') {where.token = req.query.token;}
+    const repo = AppDataSource.getRepository(PermitSigEntity);
     const [rows, total] = await repo.findAndCount({
       where,
       order: { id: 'DESC' },
       take: limit,
       skip: (page - 1) * limit,
     });
-    res.json({ total, page, limit, rows });
+    return res.json({ total, page, limit, rows });
   } catch (err) {
     console.error('Error in /solana/list:', err);
-    res.status(500).json({ error: 'Internal server error' });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -111,19 +113,19 @@ router.get('/aptos/list', async (req, res) => {
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(100, Number(req.query.limit ?? 50));
     const where: any = { network: 'aptos' };
-    if (typeof req.query.address === 'string') where.address = req.query.address;
-    if (typeof req.query.token === 'string') where.token = req.query.token;
-    const repo = require('../ormconfig.js').AppDataSource.getRepository(require('../entities/PermitSig.js').PermitSigEntity);
+    if (typeof req.query.address === 'string') {where.address = req.query.address;}
+    if (typeof req.query.token === 'string') {where.token = req.query.token;}
+    const repo = AppDataSource.getRepository(PermitSigEntity);
     const [rows, total] = await repo.findAndCount({
       where,
       order: { id: 'DESC' },
       take: limit,
       skip: (page - 1) * limit,
     });
-    res.json({ total, page, limit, rows });
+    return res.json({ total, page, limit, rows });
   } catch (err) {
     console.error('Error in /aptos/list:', err);
-    res.status(500).json({ error: 'Internal server error' });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 

@@ -15,7 +15,7 @@
 import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 import { ipfsToFetchUrl } from '../utils/urlPathUtils.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
@@ -60,7 +60,7 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000]
 const WSRV_PROXY = 'https://wsrv.nl/'
 
 function is403Error(error: unknown): boolean {
-  if (axios.isAxiosError(error)) return (error as AxiosError).response?.status === 403
+  if (axios.isAxiosError(error)) {return (error as AxiosError).response?.status === 403}
   return String(error).includes('403') || String(error).includes('Forbidden')
 }
 
@@ -68,8 +68,8 @@ function isRetryableError(error: unknown): boolean {
   if (axios.isAxiosError(error)) {
     const code = (error as AxiosError).code
     const status = (error as AxiosError).response?.status
-    if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ECONNREFUSED') return true
-    if (status === 403 || status === 429 || (status && status >= 500)) return true
+    if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ECONNREFUSED') {return true}
+    if (status === 403 || status === 429 || (status && status >= 500)) {return true}
   }
   const msg = String(error instanceof Error ? error.message : error)
   return msg.includes('ECONNRESET') || msg.includes('ETIMEDOUT') || msg.includes('403')
@@ -157,14 +157,14 @@ export async function downloadTokenLogosMain(
         lastError = undefined
         const contentType = (response.headers['content-type'] as string) || ''
         let extension = 'png'
-        if (contentType.includes('svg')) extension = 'svg'
-        else if (contentType.includes('webp')) extension = 'webp'
-        else if (contentType.includes('jpeg') || contentType.includes('jpg')) extension = 'jpg'
+        if (contentType.includes('svg')) {extension = 'svg'}
+        else if (contentType.includes('webp')) {extension = 'webp'}
+        else if (contentType.includes('jpeg') || contentType.includes('jpg')) {extension = 'jpg'}
         const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${extension}`)
         const dir = path.dirname(finalPath)
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+        if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
         fs.writeFileSync(finalPath, Buffer.from(response.data as unknown as Uint8Array))
-        logger.info('downloadTokenLogos: Image downloaded successfully', {
+        getLogger().info('downloadTokenLogos: Image downloaded successfully', {
           logoUrl,
           savePath: finalPath,
           size: (response.data as Buffer).length,
@@ -196,14 +196,14 @@ export async function downloadTokenLogosMain(
         if (proxyRes.data && (proxyRes.data as Buffer).length > 0) {
           const ct = (proxyRes.headers['content-type'] as string) || ''
           let ext = 'png'
-          if (ct.includes('svg')) ext = 'svg'
-          else if (ct.includes('webp')) ext = 'webp'
-          else if (ct.includes('jpeg') || ct.includes('jpg')) ext = 'jpg'
+          if (ct.includes('svg')) {ext = 'svg'}
+          else if (ct.includes('webp')) {ext = 'webp'}
+          else if (ct.includes('jpeg') || ct.includes('jpg')) {ext = 'jpg'}
           const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${ext}`)
           const dir = path.dirname(finalPath)
-          if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+          if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
           fs.writeFileSync(finalPath, Buffer.from(proxyRes.data as unknown as Uint8Array))
-          logger.info('downloadTokenLogos: Image downloaded via wsrv.nl proxy (403 fallback)', {
+          getLogger().info('downloadTokenLogos: Image downloaded via wsrv.nl proxy (403 fallback)', {
             chainId, address, savePath: finalPath,
           })
           return { success: true, savedPath: finalPath }
@@ -220,8 +220,8 @@ export async function downloadTokenLogosMain(
       statusCode = (error as AxiosError).response?.status
       errorCode = (error as AxiosError).code
       errorMessage = (error as AxiosError).response?.statusText || (error as AxiosError).message || 'Axios error'
-      if (statusCode) errorMessage = `HTTP ${statusCode}: ${errorMessage}`
-      else if (errorCode) errorMessage = `${errorCode}: ${errorMessage}`
+      if (statusCode) {errorMessage = `HTTP ${statusCode}: ${errorMessage}`}
+      else if (errorCode) {errorMessage = `${errorCode}: ${errorMessage}`}
     } else if (error instanceof Error) {
       errorMessage = error.message
     } else {
@@ -283,7 +283,7 @@ export async function getAlternativeLogoUrl(
     }
     const addr = address.toLowerCase()
     const manual = MANUAL_COINGECKO_OVERRIDES[addr]
-    if (manual) return manual
+    if (manual) {return manual}
 
     // CoinGecko 平台映射
     const platformMap: Record<number, string> = {
@@ -321,7 +321,7 @@ export async function getAlternativeLogoUrl(
     })
 
     const data = response.data
-    if (!data) return null
+    if (!data) {return null}
 
     // 获取图片 URL（优先使用 large，然后是 small 或 thumb）
     const alternativeLogoUrl = data.image?.large || data.image?.small || data.image?.thumb
@@ -361,7 +361,7 @@ export async function downloadFromAlternativeSource(
     const result = await downloadTokenLogosMain(chainId, address, alternativeUrl, effectiveSavePath)
 
     if (result.success && !result.skipped) {
-      logger.info('downloadTokenLogos: Downloaded from alternative source', {
+      getLogger().info('downloadTokenLogos: Downloaded from alternative source', {
         chainId,
         address,
         source: 'CoinGecko',
@@ -406,7 +406,7 @@ function getTokensToDownload(options: {
       const logoUrl = (t.project?.logoURI ?? t.logoURI) as string | undefined
       if (logoUrl && (logoUrl.startsWith('http://') || logoUrl.startsWith('https://') || logoUrl.startsWith('ipfs://'))) {
         const p = urlToLocalPath(logoUrl, WEB_DATA_DIR)
-        if (p) return p
+        if (p) {return p}
       }
       return path.join(TOKEN_LOGOS_DIR, `${t.chainId}_${t.address?.toLowerCase()}.png`)
     }
@@ -450,7 +450,7 @@ function getTokensToDownload(options: {
 
     const allTokensCombined = Array.from(tokenMap.values())
 
-    logger.debug('downloadTokenLogos: Token sources', {
+    getLogger().debug('downloadTokenLogos: Token sources', {
       fromLocalTokens: allTokens.length,
       fromTokenList: tokenListTokens.length,
       combined: allTokensCombined.length,
@@ -473,7 +473,7 @@ function getTokensToDownload(options: {
         try {
           chainId = getChainId(token.chain)
         } catch (error) {
-          logger.debug('downloadTokenLogos: Failed to get chainId from chain enum', {
+          getLogger().debug('downloadTokenLogos: Failed to get chainId from chain enum', {
             chain: String(token.chain),
             error: error instanceof Error ? error.message : String(error),
           })
@@ -570,7 +570,7 @@ function getTokensToDownload(options: {
 
     // 输出统计信息
     if (tokens.length === 0) {
-      logger.info('downloadTokenLogos: No tokens to download - statistics', {
+      getLogger().info('downloadTokenLogos: No tokens to download - statistics', {
         totalTokens: allTokensCombined.length,
         skippedNoChainId,
         skippedNoAddress,
@@ -580,7 +580,7 @@ function getTokensToDownload(options: {
         note: 'All tokens either have local logo paths or already exist locally',
       })
     } else {
-      logger.debug('downloadTokenLogos: Filtering statistics', {
+      getLogger().debug('downloadTokenLogos: Filtering statistics', {
         totalTokens: allTokensCombined.length,
         tokensToDownload: tokens.length,
         skippedNoChainId,
@@ -591,7 +591,7 @@ function getTokensToDownload(options: {
       })
     }
   } catch (error) {
-    logger.error('downloadTokenLogos: Failed to load tokens', {
+    getLogger().error('downloadTokenLogos: Failed to load tokens', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -629,7 +629,7 @@ async function main() {
     }
   }
 
-  logger.info('downloadTokenLogos: Starting logo download', {
+  getLogger().info('downloadTokenLogos: Starting logo download', {
     chainId: options.chainId,
     urlOnly: options.urlOnly,
     force: options.force,
@@ -638,20 +638,20 @@ async function main() {
   })
 
   if (options.retryFailed) {
-    logger.info('downloadTokenLogos: Retry failed mode - only downloading tokens without local files')
+    getLogger().info('downloadTokenLogos: Retry failed mode - only downloading tokens without local files')
   }
 
   // 获取需要下载的 token
   const tokensToDownload = getTokensToDownload(options)
 
   if (tokensToDownload.length === 0) {
-    logger.info('downloadTokenLogos: No tokens to download', {
+    getLogger().info('downloadTokenLogos: No tokens to download', {
       note: 'All logos are already downloaded or no external CDN URLs found',
     })
     return
   }
 
-  logger.info(`downloadTokenLogos: Found ${tokensToDownload.length} tokens to download`)
+  getLogger().info(`downloadTokenLogos: Found ${tokensToDownload.length} tokens to download`)
 
   // Try to import cli-progress, fallback to simple logging if not available
   let cliProgress: typeof import('cli-progress') | null = null
@@ -743,7 +743,7 @@ async function main() {
           const isRetryable = errorMessage.includes('ECONNRESET') || errorMessage.includes('ETIMEDOUT') || errorMessage.includes('ECONNREFUSED') || /HTTP 5\d{2}/.test(errorMessage) || errorMessage.includes('429')
 
           if (is404 || is403 || isRetryable) {
-            logger.debug('downloadTokenLogos: Primary URL failed, trying alternative source', {
+            getLogger().debug('downloadTokenLogos: Primary URL failed, trying alternative source', {
               chainId: token.chainId,
               address: token.address,
               originalUrl: token.logoUrl,
@@ -760,7 +760,7 @@ async function main() {
             if (alternativeResult.success) {
               // 备用源下载成功
               successCount++
-              logger.info('downloadTokenLogos: Downloaded from alternative source', {
+              getLogger().info('downloadTokenLogos: Downloaded from alternative source', {
                 chainId: token.chainId,
                 address: token.address,
                 source: alternativeResult.source || 'unknown',
@@ -787,7 +787,7 @@ async function main() {
                 url: token.logoUrl,
               })
 
-              logger.warn(`downloadTokenLogos: Download failed [${token.chainId}:${token.address.substring(0, 10)}...]`, {
+              getLogger().warn(`downloadTokenLogos: Download failed [${token.chainId}:${token.address.substring(0, 10)}...]`, {
                 chainId: token.chainId,
                 address: token.address,
                 url: token.logoUrl,
@@ -805,7 +805,7 @@ async function main() {
               url: token.logoUrl,
             })
 
-            logger.warn(`downloadTokenLogos: Download failed [${token.chainId}:${token.address.substring(0, 10)}...]`, {
+            getLogger().warn(`downloadTokenLogos: Download failed [${token.chainId}:${token.address.substring(0, 10)}...]`, {
               chainId: token.chainId,
               address: token.address,
               url: token.logoUrl,
@@ -826,7 +826,7 @@ async function main() {
       })
     } else {
       // 如果没有进度条，使用简单日志
-      logger.info(`downloadTokenLogos: Progress ${processed}/${tokensToDownload.length}`, {
+      getLogger().info(`downloadTokenLogos: Progress ${processed}/${tokensToDownload.length}`, {
         success: successCount,
         skipped: skippedCount,
         failed: failureCount,
@@ -846,7 +846,7 @@ async function main() {
   }
 
   // 输出结果
-  logger.info('downloadTokenLogos: Download completed', {
+  getLogger().info('downloadTokenLogos: Download completed', {
     total: tokensToDownload.length,
     success: successCount,
     skipped: skippedCount,
@@ -858,7 +858,7 @@ async function main() {
 
   // 输出跳过的 token 信息（如果有）
   if (skippedCount > 0) {
-    logger.info('downloadTokenLogos: Skipped tokens (already exist)', {
+    getLogger().info('downloadTokenLogos: Skipped tokens (already exist)', {
       count: skippedCount,
       tokens: skippedTokens.slice(0, 10).map((t: { chainId: number; address: string; reason: string }) => `${t.chainId}:${t.address}`),
       note: skippedCount > 10 ? `Showing first 10 of ${skippedCount} skipped tokens` : undefined,
@@ -881,7 +881,7 @@ async function main() {
     }
 
     // 输出所有失败的详细信息
-    logger.warn('downloadTokenLogos: Some downloads failed', {
+    getLogger().warn('downloadTokenLogos: Some downloads failed', {
       totalFailures: failures.length,
       failureRate: `${((failureCount / tokensToDownload.length) * 100).toFixed(1)}%`,
       errorGroups: Object.fromEntries(errorGroups),
@@ -899,7 +899,7 @@ async function main() {
     console.log('='.repeat(80))
 
     // 同时使用 logger 记录（用于日志文件）
-    logger.warn('downloadTokenLogos: Failed downloads details', {
+    getLogger().warn('downloadTokenLogos: Failed downloads details', {
       failures: failures.map(f => ({
         chainId: f.chainId,
         address: f.address,
@@ -910,14 +910,14 @@ async function main() {
 
     // 如果有特定错误类型，显示更多信息
     if (errorGroups.has('timeout') || errorGroups.has('ETIMEDOUT')) {
-      logger.info('downloadTokenLogos: Timeout errors detected', {
+      getLogger().info('downloadTokenLogos: Timeout errors detected', {
         count: errorGroups.get('timeout') || errorGroups.get('ETIMEDOUT') || 0,
         suggestion: 'Consider increasing timeout or retrying failed downloads',
       })
     }
 
     if (errorGroups.has('404') || errorGroups.has('Not Found')) {
-      logger.info('downloadTokenLogos: 404 errors detected', {
+      getLogger().info('downloadTokenLogos: 404 errors detected', {
         count: errorGroups.get('404') || errorGroups.get('Not Found') || 0,
         suggestion: 'These URLs may be invalid or the images may have been removed',
       })
@@ -931,7 +931,7 @@ async function main() {
 
       // 确保 unifiedDataSource 有 tokens 数组
       if (!unifiedDataSource.tokens || !Array.isArray(unifiedDataSource.tokens)) {
-        logger.warn('downloadTokenLogos: unifiedDataSource.tokens is not an array, skipping update')
+        getLogger().warn('downloadTokenLogos: unifiedDataSource.tokens is not an array, skipping update')
         return
       }
 
@@ -964,35 +964,35 @@ async function main() {
         const jsonContent = JSON.stringify(unifiedDataSource, null, 2)
         fs.writeFileSync(unifiedDataSourcePath, jsonContent, 'utf-8')
 
-        logger.info('downloadTokenLogos: Updated unifiedDataSource.json', {
+        getLogger().info('downloadTokenLogos: Updated unifiedDataSource.json', {
           updatedTokens: updatedCount,
           totalTokens: unifiedDataSource.tokens.length,
           file: unifiedDataSourcePath,
         })
       } else {
-        logger.debug('downloadTokenLogos: No tokens to update in unifiedDataSource', {
+        getLogger().debug('downloadTokenLogos: No tokens to update in unifiedDataSource', {
           updatedTokensAvailable: updatedTokens.size,
           note: 'Downloaded tokens may not exist in unifiedDataSource',
         })
       }
     } catch (error) {
-      logger.warn('downloadTokenLogos: Failed to update unifiedDataSource.json', {
+      getLogger().warn('downloadTokenLogos: Failed to update unifiedDataSource.json', {
         error: error instanceof Error ? error.message : String(error),
         note: 'Logos were downloaded successfully, but data source was not updated',
       })
     }
   } else if (!unifiedDataSource) {
-    logger.debug('downloadTokenLogos: unifiedDataSource is null, skipping update', {
+    getLogger().debug('downloadTokenLogos: unifiedDataSource is null, skipping update', {
       note: 'unifiedDataSource.json may not exist or could not be loaded',
     })
   } else if (updatedTokens.size === 0) {
-    logger.debug('downloadTokenLogos: No tokens were downloaded, skipping update')
+    getLogger().debug('downloadTokenLogos: No tokens were downloaded, skipping update')
   }
 }
 
 // 运行脚本
 main().catch((error) => {
-  logger.error('downloadTokenLogos: Fatal error', {
+  getLogger().error('downloadTokenLogos: Fatal error', {
     error: error instanceof Error ? error.message : String(error),
     stack: error instanceof Error ? error.stack : undefined,
   })

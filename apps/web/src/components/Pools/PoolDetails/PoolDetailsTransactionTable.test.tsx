@@ -8,10 +8,19 @@ import {
 import Router from 'react-router-dom'
 import { mocked } from 'test-utils/mocked'
 import { usdcWethPoolAddress, validParams } from 'test-utils/pools/fixtures'
-import { render, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { screen } from 'test-utils/render'
 
-jest.mock('graphql/data/pools/usePoolTransactions')
-jest.mock('components/Table/utils')
+jest.mock('graphql/data/pools/usePoolTransactions', () => ({
+  ...jest.requireActual<typeof import('graphql/data/pools/usePoolTransactions')>(
+    'graphql/data/pools/usePoolTransactions',
+  ),
+  usePoolTransactions: jest.fn(),
+}))
+jest.mock('components/Table/utils', () => ({
+  useAbbreviatedTimeString: jest.fn(),
+  getCommonPinningStyles: jest.fn(),
+}))
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: jest.fn(),
@@ -22,7 +31,7 @@ describe('PoolDetailsTransactionsTable', () => {
     jest.spyOn(Router, 'useParams').mockReturnValue(validParams)
   })
 
-  it('renders loading state', () => {
+  it('renders loading state', async () => {
     mocked(usePoolTransactions).mockReturnValue({
       loading: true,
       error: undefined,
@@ -30,14 +39,14 @@ describe('PoolDetailsTransactionsTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
     expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders error state', () => {
+  it('renders error state', async () => {
     mocked(usePoolTransactions).mockReturnValue({
       loading: false,
       error: new ApolloError({ errorMessage: 'error fetching data' }),
@@ -45,14 +54,14 @@ describe('PoolDetailsTransactionsTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
     expect(screen.getByTestId('table-error-modal')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders data filled state', () => {
+  it('renders data filled state', async () => {
     const mockData = [
       {
         timestamp: 1000000,
@@ -82,7 +91,7 @@ describe('PoolDetailsTransactionsTable', () => {
     })
     mocked(useAbbreviatedTimeString).mockReturnValue('1mo ago')
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
     expect(screen.getByTestId('pool-details-transactions-table')).not.toBeNull()

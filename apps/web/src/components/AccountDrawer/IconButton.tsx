@@ -1,8 +1,8 @@
-import Row from 'components/deprecated/Row'
 import styled, { DefaultTheme, css } from 'lib/styled-components'
-import React, { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
+import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from 'react-feather'
 import { TRANSITION_DURATIONS } from 'theme/styles'
+import { Flex } from 'ui/src'
 import useResizeObserver from 'use-resize-observer'
 
 const IconHoverText = styled.span`
@@ -115,14 +115,32 @@ const TextWrapper = styled.div`
   overflow: hidden;
   min-width: min-content;
   font-weight: 485;
+  white-space: nowrap;
 `
 
 const TextHide = styled.div`
   overflow: hidden;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: width ${({ theme }) => theme.transition.timing.inOut}
       ${({ theme }) => theme.transition.duration.fast},
     max-width ${({ theme }) => theme.transition.timing.inOut}
       ${({ theme }) => theme.transition.duration.fast};
+`
+
+/**
+ * Measures label width outside the clipped TextHide (width 0). ResizeObserver on text inside a
+ * zero-width parent reports the *laid-out* box (CJK can wrap one glyph per line), not intrinsic width.
+ */
+const OffscreenLabelMeasure = styled.span`
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+  font: inherit;
+  font-weight: 485;
 `
 
 /**
@@ -143,7 +161,8 @@ export const IconWithConfirmTextButton = ({
   const [showText, setShowTextWithoutCallback] = useState(false)
   const [frame, setFrame] = useState<HTMLElement | null>()
   const frameObserver = useResizeObserver<HTMLElement>()
-  const hiddenObserver = useResizeObserver<HTMLElement>()
+  const measureRef = useRef<HTMLSpanElement | null>(null)
+  const [labelWidthPx, setLabelWidthPx] = useState(0)
 
   const setShowText = useCallback(
     (val: boolean) => {
@@ -153,16 +172,23 @@ export const IconWithConfirmTextButton = ({
     [onShowConfirm],
   )
 
+  useLayoutEffect(() => {
+    const el = measureRef.current
+    if (!el) {
+      return
+    }
+    const w = el.getBoundingClientRect().width
+    setLabelWidthPx(Number.isFinite(w) ? Math.ceil(w) : 0)
+  }, [text, showText])
+
   const dimensionsRef = useRef({
     frame: 0,
-    innerText: 0,
   })
   const dimensions = (() => {
-    // once opened, we avoid updating it to prevent constant resize loop
+    // once opened, we avoid updating frame to prevent constant resize loop with the expanding button
     if (!showText) {
       dimensionsRef.current = {
         frame: frameObserver.width || 0,
-        innerText: hiddenObserver.width || 0,
       }
     }
     return dimensionsRef.current
@@ -207,7 +233,7 @@ export const IconWithConfirmTextButton = ({
   }, [frame, setShowText, showText])
 
   const xPad = showText ? 8 : 0
-  const width = showText ? dimensions.frame + dimensions.innerText + xPad * 2 : 32
+  const width = showText ? dimensions.frame + labelWidthPx + xPad * 2 : 32
   const mouseLeaveTimeout = useRef<NodeJS.Timeout>()
 
   return (
@@ -244,25 +270,28 @@ export const IconWithConfirmTextButton = ({
         },
       })}
     >
-      <Row height="100%" align="center">
+      <OffscreenLabelMeasure ref={measureRef} aria-hidden>
+        {text}
+      </OffscreenLabelMeasure>
+      <Flex row height="100%" alignItems="center" flexWrap="nowrap" width="100%">
         <IconWrapper>
           <Icon width={24} height={24} />
         </IconWrapper>
 
-        {/* this outer div is so we can cut it off but keep the inner text width full-width so we can measure it */}
+        {/* Clip reveal: width uses off-screen intrinsic measure (see OffscreenLabelMeasure), not ResizeObserver inside width:0. */}
         <TextHide
           style={{
-            maxWidth: showText ? dimensions.innerText : 0,
-            width: showText ? dimensions.innerText : 0,
+            maxWidth: showText ? labelWidthPx : 0,
+            width: showText ? labelWidthPx : 0,
             margin: showText ? 'auto' : 0,
             // this negative transform offsets for the shift it does due to being 0 width
             transform: showText ? undefined : `translateX(-8px)`,
-            minWidth: showText ? dimensions.innerText : 0,
+            minWidth: showText ? labelWidthPx : 0,
           }}
         >
-          <TextWrapper ref={hiddenObserver.ref}>{text}</TextWrapper>
+          <TextWrapper>{text}</TextWrapper>
         </TextHide>
-      </Row>
+      </Flex>
     </IconBlock>
   )
 }

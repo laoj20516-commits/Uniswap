@@ -10,7 +10,7 @@ import type { ClaimLPRewardsRequest, ClaimLPRewardsResponse, TransactionRequest 
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import { LPNotImplementedError } from './lpService.js'
 import { getMerklApiBase, getMerklDistributorAddress } from '../config/merklConfig.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 /** Merkl Distributor ABI - claim(address[],address[],uint256[],bytes32[][]) */
 const DISTRIBUTOR_CLAIM_ABI = [
@@ -38,7 +38,7 @@ async function fetchMerklRewards(
   const url = `${base}/v4/users/${walletAddress}/rewards?chainId=${chainId}`
   const headers: Record<string, string> = {}
   const apiKey = process.env.MERKL_API_KEY
-  if (apiKey) headers['X-API-Key'] = apiKey
+  if (apiKey) {headers['X-API-Key'] = apiKey}
 
   const res = await fetch(url, { headers })
   if (!res.ok) {
@@ -56,13 +56,13 @@ async function fetchMerklRewards(
 
   const allRewards: MerklRewardItem[] = []
   for (const item of data as MerklChainRewards[]) {
-    if (item.chain?.id !== chainId) continue
+    if (item.chain?.id !== chainId) {continue}
     const rewards = item.rewards ?? []
     for (const r of rewards) {
-      if (!r?.token?.address || !r.amount || !Array.isArray(r.proofs)) continue
+      if (!r?.token?.address || !r.amount || !Array.isArray(r.proofs)) {continue}
       if (tokenFilter && tokenFilter.length > 0) {
         const addr = r.token.address.toLowerCase()
-        if (!tokenFilter.some((t) => t.toLowerCase() === addr)) continue
+        if (!tokenFilter.some((t) => t.toLowerCase() === addr)) {continue}
       }
       allRewards.push(r)
     }
@@ -141,7 +141,7 @@ export async function claimLPRewardsMerkl(
     chainId,
   }
 
-  logger.info('claimLPRewardsMerkl encoded', { walletAddress, chainId, rewardCount: rewards.length })
+  getLogger().info('claimLPRewardsMerkl encoded', { walletAddress, chainId, rewardCount: rewards.length })
 
   return {
     requestId: generateRequestId(),
