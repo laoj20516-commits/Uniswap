@@ -12,5 +12,10 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
     exit $LASTEXITCODE
 }
 
+if (Get-Command python3 -ErrorAction SilentlyContinue) {
+    & python3 $Script @args
+    exit $LASTEXITCODE
+}
+
 Write-Error "Python 3 was not found. Install Python 3 and run this script again."
 exit 1
