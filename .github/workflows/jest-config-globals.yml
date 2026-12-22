@@ -16,19 +16,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22.13.1'
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Yarn install
-        run: yarn install --immutable
-
       - name: Check delegation naming whitelist
-        run: yarn g:check:naming-whitelist
+        run: node packages/uniswap/scripts/check-delegation-naming-whitelist.cjs
 
       - name: Verify Jest configs merge monorepo globals
-        run: yarn verify:jest-config-globals
+        run: node scripts/verify-jest-config-globals.cjs
