@@ -21,7 +21,9 @@ import platform
 import shutil
 import subprocess
 import sys
+import threading
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,12 +59,14 @@ class Logger:
     def __init__(self, repo: Path) -> None:
         self.path = repo / LOG_DIR_NAME / LOG_FILE_NAME
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
 
     def write(self, level: str, message: str) -> None:
         line = f"{now_stamp()} [{level}] {message}"
-        print(line)
-        with self.path.open("a", encoding="utf-8") as handle:
-            handle.write(line + "\n")
+        with self._lock:
+            print(line)
+            with self.path.open("a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
 
     def info(self, message: str) -> None:
         self.write("INFO", message)
@@ -198,7 +202,11 @@ def commit_local_changes(repo: Path, message: str, log: Logger) -> bool:
 
     log.info("Local changes: " + ", ".join(files))
     run_git(repo, ["add", "-A"])
-    run_git(repo, ["reset", "-q", "--", "logs", "backups"], check=False)
+    run_git(
+        repo,
+        ["reset", "-q", "--", "logs", "backups", ":(glob)**/__pycache__/**"],
+        check=False,
+    )
     staged = run_git(repo, ["diff", "--cached", "--name-only"]).stdout.strip()
     if not staged:
         log.info("Nothing staged after applying ignore rules")
@@ -216,22 +224,30 @@ def do_backup(repo: Path, keep: int, log: Logger) -> Path:
 
     try:
         entries = collect_backup_entries(repo, log)
-        workers = min(32, max(4, os.cpu_count() or 4))
+        workers = backup_worker_count()
         log.info(f"Compressing {len(entries)} files with {workers} workers")
         with zipfile.ZipFile(
             archive,
             "w",
             compression=zipfile.ZIP_DEFLATED,
-            compresslevel=1,
+            compresslevel=BACKUP_COMPRESS_LEVEL,
         ) as bundle:
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                for arcname, payload, mtime in pool.map(read_backup_file, entries):
-                    if payload is None:
-                        log.warn(f"Skipped unreadable path {arcname}")
-                        continue
-                    info = zipfile.ZipInfo(arcname, date_time=mtime)
-                    info.compress_type = zipfile.ZIP_DEFLATED
-                    bundle.writestr(info, payload, compresslevel=1)
+                for start in range(0, len(entries), BACKUP_BATCH_SIZE):
+                    batch = entries[start : start + BACKUP_BATCH_SIZE]
+                    for item in pool.map(compress_backup_file, batch):
+                        arcname, compressed, crc, file_size, mtime, mode, skip = item
+                        if skip == "large":
+                            log.warn(
+                                f"Skipped file larger than 50MB: {arcname} ({file_size} bytes)"
+                            )
+                            continue
+                        if skip or compressed is None:
+                            log.warn(f"Skipped unreadable path {arcname}")
+                            continue
+                        write_deflated_member(
+                            bundle, arcname, compressed, crc, file_size, mtime, mode
+                        )
     except Exception:
         if archive.exists():
             archive.unlink()
@@ -263,6 +279,8 @@ BACKUP_EXCLUDE_NAMES = {
     "vendor",
 }
 BACKUP_MAX_FILE_BYTES = 50 * 1024 * 1024
+BACKUP_COMPRESS_LEVEL = 1
+BACKUP_BATCH_SIZE = 256
 
 
 def excluded_from_backup(rel: Path) -> bool:
@@ -275,49 +293,131 @@ def excluded_from_backup(rel: Path) -> bool:
     return posix == ".yarn/cache" or posix.startswith(".yarn/cache/") or "/.yarn/cache/" in f"/{posix}/"
 
 
+def backup_worker_count() -> int:
+    return min(32, max(4, os.cpu_count() or 4))
+
+
 def collect_backup_entries(repo: Path, log: Logger) -> list[tuple[Path, str]]:
     entries: list[tuple[Path, str]] = []
-    for root, dirs, files in os.walk(repo, followlinks=False):
+    subtrees: list[Path] = []
+    try:
+        root_names = sorted(os.listdir(repo))
+    except OSError as error:
+        raise SyncError(f"Cannot list repository for backup: {error}") from error
+
+    for name in root_names:
+        path = repo / name
+        rel = Path(name)
+        if excluded_from_backup(rel):
+            continue
+        if path.is_symlink() and not symlink_is_readable(path, log):
+            continue
+        if path.is_dir():
+            subtrees.append(rel)
+            continue
+        maybe_add_backup_file(path, rel, log, entries)
+
+    workers = backup_worker_count()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for subtree_entries in pool.map(
+            lambda rel: walk_backup_subtree(repo, rel, log),
+            subtrees,
+        ):
+            entries.extend(subtree_entries)
+    entries.sort(key=lambda item: item[1])
+    return entries
+
+
+def walk_backup_subtree(repo: Path, rel_dir: Path, log: Logger) -> list[tuple[Path, str]]:
+    entries: list[tuple[Path, str]] = []
+    start = repo / rel_dir
+    for root, dirs, files in os.walk(start, followlinks=False):
         root_path = Path(root)
         rel_root = root_path.relative_to(repo)
         kept_dirs = []
         for name in dirs:
-            rel_dir = rel_root / name
-            dir_path = root_path / name
-            if excluded_from_backup(rel_dir):
+            child_rel = rel_root / name
+            child_path = root_path / name
+            if excluded_from_backup(child_rel):
                 continue
-            if dir_path.is_symlink() and not symlink_is_readable(dir_path, log):
+            if child_path.is_symlink() and not symlink_is_readable(child_path, log):
                 continue
             kept_dirs.append(name)
         dirs[:] = kept_dirs
         for name in files:
             path = root_path / name
             rel = path.relative_to(repo)
-            if excluded_from_backup(rel):
-                continue
-            if path.is_symlink() and not symlink_is_readable(path, log):
-                continue
-            try:
-                size = path.stat().st_size
-            except OSError as error:
-                log.warn(f"Skipped unreadable path {rel.as_posix()}: {error}")
-                continue
-            if size > BACKUP_MAX_FILE_BYTES:
-                log.warn(f"Skipped file larger than 50MB: {rel.as_posix()} ({size} bytes)")
-                continue
-            entries.append((path, rel.as_posix()))
+            maybe_add_backup_file(path, rel, log, entries)
     return entries
 
 
-def read_backup_file(entry: tuple[Path, str]) -> tuple[str, bytes | None, tuple[int, int, int, int, int, int]]:
+def maybe_add_backup_file(
+    path: Path,
+    rel: Path,
+    log: Logger,
+    entries: list[tuple[Path, str]],
+) -> None:
+    if excluded_from_backup(rel):
+        return
+    if path.is_symlink() and not symlink_is_readable(path, log):
+        return
+    try:
+        size = path.stat().st_size
+    except OSError as error:
+        log.warn(f"Skipped unreadable path {rel.as_posix()}: {error}")
+        return
+    if size > BACKUP_MAX_FILE_BYTES:
+        log.warn(f"Skipped file larger than 50MB: {rel.as_posix()} ({size} bytes)")
+        return
+    entries.append((path, rel.as_posix()))
+
+
+def compress_backup_file(
+    entry: tuple[Path, str],
+) -> tuple[str, bytes | None, int, int, tuple[int, int, int, int, int, int], int, str]:
     path, arcname = entry
+    empty_time = (1980, 1, 1, 0, 0, 0)
     try:
         stat = path.stat()
+        if stat.st_size > BACKUP_MAX_FILE_BYTES:
+            return arcname, None, 0, stat.st_size, empty_time, 0, "large"
         payload = path.read_bytes()
-        mtime = dt.datetime.fromtimestamp(stat.st_mtime).timetuple()[:6]
-        return arcname, payload, mtime
     except OSError:
-        return arcname, None, (1980, 1, 1, 0, 0, 0)
+        return arcname, None, 0, 0, empty_time, 0, "unreadable"
+    if len(payload) > BACKUP_MAX_FILE_BYTES:
+        return arcname, None, 0, len(payload), empty_time, 0, "large"
+    compressor = zlib.compressobj(BACKUP_COMPRESS_LEVEL, zlib.DEFLATED, -15)
+    compressed = compressor.compress(payload) + compressor.flush()
+    crc = zlib.crc32(payload) & 0xFFFFFFFF
+    mtime = dt.datetime.fromtimestamp(stat.st_mtime).timetuple()[:6]
+    return arcname, compressed, crc, len(payload), mtime, stat.st_mode, ""
+
+
+def write_deflated_member(
+    bundle: zipfile.ZipFile,
+    arcname: str,
+    compressed: bytes,
+    crc: int,
+    file_size: int,
+    mtime: tuple[int, int, int, int, int, int],
+    mode: int,
+) -> None:
+    info = zipfile.ZipInfo(arcname, date_time=mtime)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.CRC = crc
+    info.compress_size = len(compressed)
+    info.file_size = file_size
+    info.external_attr = (mode & 0xFFFF) << 16
+    if bundle.fp is None:
+        raise SyncError("Backup archive was closed before it was written")
+    bundle.fp.seek(bundle.start_dir)
+    info.header_offset = bundle.fp.tell()
+    bundle.fp.write(info.FileHeader(False))
+    bundle.fp.write(compressed)
+    bundle.start_dir = bundle.fp.tell()
+    bundle.filelist.append(info)
+    bundle.NameToInfo[arcname] = info
+    bundle._didModify = True
 
 
 def symlink_is_readable(path: Path, log: Logger) -> bool:

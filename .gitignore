@@ -146,3 +146,5 @@ cleanup-*.ps1
 
 # repo sync output
 backups/repo-sync/
+__pycache__/
+*.py[cod]
