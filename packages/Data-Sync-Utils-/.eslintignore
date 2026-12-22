@@ -1,0 +1,6 @@
+scripts/obfuscate.js
+scripts/obfuscate.cjs
+scripts/secure-run.cjs
+scripts/validate-dist.cjs
+**/*.sol
+*.sol

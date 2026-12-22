@@ -1,0 +1,45 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "declaration": false,
+    "sourceMap": false
+  },
+  "files": [
+    "./hardhat.config.ts",
+    "./scripts/deploy.ts",
+    "./scripts/createNode.ts",
+    "./scripts/upgrade.ts",
+    "./scripts/processSync.ts",
+    "./scripts/set-batch-size.ts",
+    "./scripts/verify-nodes.ts",
+    "./scripts/deployMockToken.ts",
+    "./scripts/dist-smoke.ts",
+    "./scripts/production-security-check.ts",
+    "./scripts/governance/deploy-timelock-sepolia.ts",
+    "./scripts/governance/execute-handoff.ts",
+    "./scripts/governance/handoff-plan.ts",
+    "./scripts/governance/payload.ts",
+    "./scripts/governance/safe-builder.ts",
+    "./scripts/governance/simulate.ts",
+    "./scripts/governance/validate.ts",
+    "./scripts/operations/check-readiness.ts",
+    "./scripts/operations/checkpoints.ts",
+    "./scripts/operations/emergency-plan.ts",
+    "./scripts/release/generate-audit-package.ts",
+    "./scripts/release/validate-deployment-evidence.ts",
+    "./types/solidity-coverage.d.ts",
+    "./types/generated/hardhat.d.ts"
+  ],
+  "include": [],
+  "exclude": [
+    "./dist",
+    "./node_modules",
+    "./scripts/legacy",
+    "./scripts/dev",
+    "./scripts/simulate-upgrade.ts",
+    "./scripts/smoke-test.ts",
+    "./scripts/test-owner-sync.ts",
+    "./scripts/testUpgrade.ts"
+  ]
+}

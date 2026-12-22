@@ -1,0 +1,8 @@
+{
+  "exclude_dependencies": true,
+  "filter_paths": "node_modules|lib|contracts/mocks|contracts/utils/Permit2|test",
+  "fail_on": "medium",
+  "legacy_ast": false,
+  "solc_disable_warnings": false,
+  "detectors_to_exclude": "arbitrary-send-erc20,incorrect-equality,reentrancy-no-eth,unused-return,naming-convention,assembly,low-level-calls,missing-inheritance,unused-state"
+}

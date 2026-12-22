@@ -1,0 +1,13 @@
+# Halmos symbolic proofs (test/halmos/*.t.sol). Read by `yarn security:halmos`,
+# scripts/security/run-static-security.* and CI. Bounds are pinned explicitly so a
+# Halmos upgrade cannot silently change what the proofs cover.
+[global]
+match-contract = "Halmos$"
+# Loops (batch / maintain / factory upgrade pages) are unrolled up to 2 iterations.
+loop = 2
+# Symbolic calldata: dynamic arrays of 0..2 entries; bytes of 0, 65 (signature) and
+# 1024 (covers a 96-byte `batch` payload) bytes.
+default-array-lengths = "0,1,2"
+default-bytes-lengths = "0,65,1024"
+# A solver timeout reports [TIMEOUT] and fails the run; it never counts as a pass.
+solver-timeout-assertion = "60s"

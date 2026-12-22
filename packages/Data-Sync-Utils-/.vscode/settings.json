@@ -1,0 +1,17 @@
+{
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  "terminal.integrated.env.windows": {
+    "PATH": "D:\\tools\\node-v22.13.1-win-x64;${env:PATH}",
+    "YARN_IGNORE_PATH": "1",
+    "DATA_SYNC_UTILS_NODE_HOME": "D:\\tools\\node-v22.13.1-win-x64",
+    "YARN_CACHE_FOLDER": "D:\\my-uniswap-interface-main\\packages\\Data-Sync-Utils-\\.yarn-cache"
+  },
+  "terminal.integrated.env.linux": {
+    "YARN_IGNORE_PATH": "1"
+  },
+  "terminal.integrated.env.osx": {
+    "YARN_IGNORE_PATH": "1"
+  },
+  "npm.packageManager": "npm"
+}

@@ -1,0 +1,160 @@
+name: Quality Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hardhat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # Node from engines.node; Yarn classic pinned below (packageManager is npm for IDE)
+          node-version-file: package.json
+          cache: yarn
+      - run: corepack enable
+      - run: corepack prepare yarn@1.22.19 --activate
+      - name: Yarn classic install
+        run: yarn install --frozen-lockfile
+        env:
+          YARN_IGNORE_PATH: '1'
+      - name: Audit production dependencies
+        run: yarn audit:prod
+        env:
+          DEPENDENCY_AUDIT_REPORT: security-reports/dependency-audit.json
+      - run: yarn security:secrets
+      - run: yarn lint --max-warnings=0
+      - run: yarn typecheck
+      - run: yarn solhint
+      - run: yarn build
+      # Before coverage, which recompiles with instrumented settings.
+      - run: yarn compiler:check
+      - run: yarn dist:validate
+      - run: yarn test
+      - run: yarn coverage
+      - run: yarn coverage:check
+      - run: yarn storage:check
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: hardhat-reports
+          path: |
+            coverage/
+            artifacts/build-info/
+            security-reports/dependency-audit.json
+          retention-days: 14
+
+  foundry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: package.json
+          cache: yarn
+      - name: Install Foundry (resilient)
+        env:
+          FOUNDRY_VERSION: v1.3.6
+        run: bash scripts/ci/install-foundry.sh
+      - run: corepack enable
+      - run: corepack prepare yarn@1.22.19 --activate
+      - name: Yarn classic install
+        run: yarn install --frozen-lockfile
+        env:
+          YARN_IGNORE_PATH: '1'
+      - run: yarn forge:lint
+      - run: forge build --sizes
+      - run: forge test -vvv
+      - run: forge coverage --report summary
+
+  static-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: package.json
+          cache: yarn
+      - name: Install Foundry (resilient)
+        env:
+          FOUNDRY_VERSION: v1.3.6
+        run: bash scripts/ci/install-foundry.sh
+      - run: corepack enable
+      - run: corepack prepare yarn@1.22.19 --activate
+      - name: Yarn classic install
+        run: yarn install --frozen-lockfile
+        env:
+          YARN_IGNORE_PATH: '1'
+      - name: Install pinned Python scanners
+        run: |
+          pipx install slither-analyzer==0.11.3
+          pipx install semgrep==1.99.0
+          # Semgrep 1.99 pulls a setuptools build that dropped pkg_resources on Py3.12.
+          pipx inject semgrep 'setuptools==70.3.0' --force
+      - name: Install pinned Aderyn + Halmos
+        # Versions and release checksums: scripts/security/audit-tool-versions.cjs
+        run: node scripts/security/install-audit-tools.cjs
+      - name: Install pinned Gitleaks CLI
+        env:
+          GITLEAKS_VERSION: 8.24.2
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl --fail --location --silent --show-error --retry 3 \
+            --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --retry 3 \
+            --output gitleaks-checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep "  ${archive}$" gitleaks-checksums.txt | sha256sum --check -
+          tar -xzf "$archive" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+      - name: Ensure security-reports directory
+        if: always()
+        run: |
+          mkdir -p security-reports
+          if [ ! -f security-reports/static-security-status.json ]; then
+            printf '%s\n' '{"note":"placeholder before scanners"}' \
+              > security-reports/static-security-status.json
+          fi
+      - name: Run static security scanners
+        id: static_security
+        continue-on-error: true
+        run: bash scripts/security/run-static-security.sh
+      - name: Upload static security reports
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: static-security-reports
+          path: security-reports/
+          # Do not fail the job solely because install/scanners never produced files;
+          # scanner outcome is enforced by the next step.
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Restore static security failure status
+        if: always()
+        env:
+          STATIC_SECURITY_OUTCOME: ${{ steps.static_security.outcome }}
+        run: |
+          if [ "$STATIC_SECURITY_OUTCOME" != "success" ]; then
+            echo "One or more static security scanners failed. Review the uploaded reports."
+            exit 1
+          fi

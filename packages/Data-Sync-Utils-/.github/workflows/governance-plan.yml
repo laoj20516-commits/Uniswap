@@ -1,0 +1,62 @@
+name: Governance Plan
+
+on:
+  workflow_dispatch:
+    inputs:
+      config_path:
+        description: Reviewed governance config JSON path
+        required: true
+        default: governance/config.json
+      operation_path:
+        description: Reviewed governance operation JSON path
+        required: true
+        default: governance/operation.json
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify-payload:
+    runs-on: ubuntu-latest
+    environment: governance-plan
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: package.json
+          cache: yarn
+      - run: corepack enable
+      - run: corepack prepare yarn@1.22.19 --activate
+      - name: Yarn classic install
+        run: yarn install --frozen-lockfile
+        env:
+          YARN_IGNORE_PATH: '1'
+
+      - run: yarn build
+      - name: Validate governance topology
+        run: >-
+          yarn ts-node scripts/governance/validate.ts
+          --config "${{ inputs.config_path }}"
+          --out governance-artifacts/validation.json
+        env:
+          GOVERNANCE_RPC_URL: ${{ secrets.GOVERNANCE_RPC_URL }}
+      - name: Generate Timelock payload
+        run: >-
+          yarn ts-node scripts/governance/payload.ts
+          --config "${{ inputs.config_path }}"
+          --operation "${{ inputs.operation_path }}"
+          --out governance-artifacts/timelock.json
+      - name: Generate Safe Transaction Builder JSON
+        run: >-
+          yarn ts-node scripts/governance/safe-builder.ts
+          --config "${{ inputs.config_path }}"
+          --operation "${{ inputs.operation_path }}"
+          --out governance-artifacts/safe-transaction.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: governance-plan-${{ github.sha }}
+          path: governance-artifacts/
+          retention-days: 30
+
+      # This workflow intentionally has no private key, RPC write, deploy,
+      # schedule, execute, or verification transaction step.

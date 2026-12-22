@@ -1,0 +1,11 @@
+{
+  "name": "globby",
+  "version": "10.0.1-tinyglobby-shim",
+  "private": true,
+  "description": "Replaces globby inside solidity-coverage (resolutions: solidity-coverage/globby). Its only call is globby.sync([files]) for `hardhat coverage --testfiles`; real globby pulls fast-glob -> micromatch -> braces (GHSA-vfj7-8cjw-p6xm, no patched release).",
+  "main": "index.js",
+  "license": "MIT",
+  "dependencies": {
+    "tinyglobby": "0.2.17"
+  }
+}

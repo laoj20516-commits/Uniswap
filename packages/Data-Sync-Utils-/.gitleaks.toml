@@ -1,0 +1,40 @@
+title = "data-sync-utils Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated and vendored dependency trees"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)lib/''',
+  '''(^|/)artifacts/''',
+  '''(^|/)cache/''',
+  '''(^|/)coverage/''',
+  '''(^|/)out/''',
+  '''(^|/)typechain(-types)?/''',
+  '''(^|/)types/generated/''',
+  '''(^|/)security-reports/'''
+]
+
+# Rule-scoped allowlists are required when extending the default ruleset;
+# global path allowlists alone did not suppress these generic-api-key hits.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Placeholder env example and documented public Mainnet constants"
+paths = [
+  '''\.env\.example''',
+  '''scripts/upgradeToV2\.ts''',
+  '''test/emergency-plan\.test\.ts'''
+]
+
+[[rules.allowlists]]
+description = "Canonical public Mainnet addresses used in scripts/tests"
+regexTarget = "secret"
+regexes = [
+  '''(?i)0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48''',
+  '''(?i)0x000000000022D473030F116dDEE9F6B43aC78BA3''',
+  '''(?i)0xdAC17F958D2ee523a2206206994597C13D831ec7'''
+]

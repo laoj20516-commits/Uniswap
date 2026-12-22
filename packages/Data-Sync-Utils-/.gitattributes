@@ -1,0 +1,16 @@
+# 本包是独立 git 仓库，根仓库的 .gitattributes 管不到这里；规则与根仓库保持一致。
+# 合约源码的换行符会进入 solc metadata hash，必须在所有机器上统一为 LF，
+# 否则 core.autocrlf=true 的 Windows 检出会编译出与 CI / git 不同的字节码。
+
+# shell 脚本一律 LF，保证容器 shebang 可执行
+*.sh text eol=lf
+
+# 其它文件：自动，仓库 LF
+* text=auto eol=lf
+
+# Windows 批处理 / cmd 脚本保留 CRLF（须写在 `*` 之后，否则会被 eol=lf 覆盖）
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Vendored 工具原样保留，不做换行符转换
+scripts/dev/vendor/** -text

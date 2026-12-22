@@ -1,0 +1,15 @@
+{
+  "kind": "canary-set",
+  "target": "0x7c2b3100CF7443D2AaFC6A1C798Cbe5FEBE99fC7",
+  "value": "0",
+  "data": "0xcfef4a000000000000000000000000002f2a702c6cfffb20262ce82f6cbb6deee95cfa38000000000000000000000000c64c28e475b1f93bfa0da02e48fd8183b72441a3",
+  "predecessor": "0x46c68dfc4133ee81cb482502abca99771c3fdb7ffde08a9e8d06bf59abe53a41",
+  "salt": "0xe85d7ceffda83c479230217b0951e7b2794fc9222f1f5d4d89792ea43c1674a6",
+  "delay": "600",
+  "operationId": "0x5ef00c5921791042eccd735f10079ee8ffddd5d0de51ef2eaf47fec3bbacf9b2",
+  "notes": [
+    "Post-handoff Factory ADMIN/UPGRADER should live on Timelock only.",
+    "Schedule via Safe (PROPOSER), wait minDelay, execute via allowlisted Executor.",
+    "yarn update / yarn canary:* / node:create with deployer EOA are bootstrap-only."
+  ]
+}

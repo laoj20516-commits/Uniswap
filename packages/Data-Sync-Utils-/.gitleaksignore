@@ -1,0 +1,5 @@
+# Reviewed false positives only. Format:
+# <commit>:<path>:<rule-id>:<line>
+cda4121c4a02702586d59b1fddb57baa6855e3be:.env.example:generic-api-key:12
+cda4121c4a02702586d59b1fddb57baa6855e3be:scripts/upgradeToV2.ts:generic-api-key:14
+7cad2713ba6cca9cc6f069e052e69c0c579e8ab9:test/emergency-plan.test.ts:generic-api-key:16

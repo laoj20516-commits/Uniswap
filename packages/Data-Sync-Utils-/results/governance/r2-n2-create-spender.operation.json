@@ -1,0 +1,23 @@
+{
+  "kind": "create-spender",
+  "target": "0x7c2b3100CF7443D2AaFC6A1C798Cbe5FEBE99fC7",
+  "value": "0",
+  "data": "0xc4ff8a710000000000000000000000005307e3fcc3e76f7ddce48fbb1fbc0f099236b064",
+  "predecessor": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "salt": "0xe6ab660c06734b434b2ae8ecbcc33e9c11ac1fffe316e1e45003d4209c648f51",
+  "delay": "600",
+  "operationId": "0xe4f2b29953d495ff33b747db4aaf4a5438314d06a6f7b0ac4427c37377c9486d",
+  "expectedSpender": {
+    "owner": "0x5307e3FCc3E76F7DDcE48fBb1Fbc0f099236b064",
+    "address": "0x2f2a702c6CfFFB20262CE82f6cBB6deEE95cFA38",
+    "ownerNonce": "1",
+    "template": "0x9Af3329F49Cf28852fa577b121D6aE03BFeDeeE2"
+  },
+  "notes": [
+    "Post-handoff Factory ADMIN/UPGRADER should live on Timelock only.",
+    "Schedule via Safe (PROPOSER), wait minDelay, execute via allowlisted Executor.",
+    "yarn update / yarn canary:* / node:create with deployer EOA are bootstrap-only.",
+    "The node is deployed with CREATE2: its address depends on the owner, spenderNonces(owner) and implementationTemplate, so safe:prepare records it as expectedSpender before scheduling.",
+    "governance:execute re-predicts before sending and refuses if the address moved (template changed or another node for this owner was created first); after execution it checks SpenderCreated against expectedSpender."
+  ]
+}

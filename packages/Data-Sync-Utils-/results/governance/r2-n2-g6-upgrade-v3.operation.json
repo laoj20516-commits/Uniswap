@@ -1,0 +1,17 @@
+{
+  "kind": "canary-upgrade",
+  "target": "0x7c2b3100CF7443D2AaFC6A1C798Cbe5FEBE99fC7",
+  "value": "0",
+  "data": "0xbaa55fdc0000000000000000000000002f2a702c6cfffb20262ce82f6cbb6deee95cfa380000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000438e454b100000000000000000000000000000000000000000000000000000000",
+  "predecessor": "0x5ef00c5921791042eccd735f10079ee8ffddd5d0de51ef2eaf47fec3bbacf9b2",
+  "salt": "0xe5ff1a69b89e40abcbee4cf6972a2b5c56ed7ff3c06f9dcc6711c7f1a28505fc",
+  "delay": "600",
+  "operationId": "0x21518f3ba6a7ebd2b295012a123d9abbb21b0332d3919ba2956c4e914fdf1c1b",
+  "notes": [
+    "Post-handoff Factory ADMIN/UPGRADER should live on Timelock only.",
+    "Schedule via Safe (PROPOSER), wait minDelay, execute via allowlisted Executor.",
+    "yarn update / yarn canary:* / node:create with deployer EOA are bootstrap-only.",
+    "The Factory does not reject downgrades. Before scheduling, run governance:execute:<network> as a probe: it compares registry versions and refuses a downgrade unless ALLOW_DOWNGRADE=<network>.",
+    "The probe also plans initializeV2/initializeV3 per node from its Initializable version and refuses calldata that would skip a pending reinitializer or rerun one; batch-upgrade-all carries no data, use upgrade-page --initializer instead."
+  ]
+}

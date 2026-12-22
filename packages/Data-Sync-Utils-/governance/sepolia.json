@@ -1,0 +1,21 @@
+{
+  "chainId": 11155111,
+  "safe": "0x5307e3FCc3E76F7DDcE48fBb1Fbc0f099236b064",
+  "timelock": "0xEF50189401069F3CD79cf68BE7E9378D20a19492",
+  "factory": "0x1447978Ea4352B07dfeA295AF874442bb4c20469",
+  "deployer": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+  "timelockAdmin": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+  "minDelay": 600,
+  "executors": [
+    "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7"
+  ],
+  "allowOpenExecutor": false,
+  "safeOwners": [
+    "0xcFAb08489279A044819d8b83CAD1325114723c59",
+    "0x0d53b92d4d67ecF27c1D8bEB2c677048044953F9",
+    "0x265d5A564d5F69C61ceAB46a9573B744B2B49efB"
+  ],
+  "safeThreshold": 2,
+  "safeCodeHash": "0x4e381985ca68b3e5d27b4425fa581c19cf33146d3f887a3cfca96f55528ea46f",
+  "treasury": "0x428Fe41249298851dA9af51F9A54DD863Fd4731b"
+}

@@ -1,0 +1,15 @@
+# Dependencies and generated output
+node_modules/
+lib/
+artifacts/
+cache/
+coverage/
+dist/
+typechain/
+typechain-types/
+
+# Non-production fixtures and generated reports
+contracts/mocks/
+test/
+test-results/
+security-reports/

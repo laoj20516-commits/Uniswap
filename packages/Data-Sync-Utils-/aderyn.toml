@@ -1,0 +1,31 @@
+# Aderyn static analysis. Read by scripts/security/run-static-security.* and CI.
+# DO NOT CHANGE version: aderyn only supports 1.
+version = 1
+
+src = "contracts"
+
+# Path *fragments* (substring match on the compiler's relative path). Prefer slash-free
+# fragments so the same config works on Windows (`contracts\mocks\…`) and Linux
+# (`contracts/mocks/…`). Same production scope as Slither's filter_paths.
+exclude = ["mocks", "Permit2Deployer.sol", "Permit2Forwarder.sol"]
+
+# Style / by-design detectors. Mirrors the project's Slither detectors_to_exclude
+# posture: leave security-relevant detectors on, and silence reviewed false positives
+# at the source line with `// aderyn-ignore-next-line(<detector>)`.
+[detectors]
+exclude = [
+  "centralization-risk",
+  "push-zero-opcode",
+  "unspecific-solidity-pragma",
+  "literal-instead-of-constant",
+  "internal-function-used-once",
+  "unused-public-function",
+  "unused-state-variable",
+  "unused-error",
+  "empty-block",
+  "costly-loop",
+  "require-revert-in-loop",
+  "state-change-without-event",
+  "state-no-address-check",
+  "unchecked-return",
+]

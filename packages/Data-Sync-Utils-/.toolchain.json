@@ -1,0 +1,10 @@
+{
+  "nodeVersion": "22.13.1",
+  "yarnVersion": "1.22.19",
+  "windowsNodeCandidates": [
+    "D:\\tools\\node-v22.13.1-win-x64",
+    "%LOCALAPPDATA%\\nvm\\v22.13.1",
+    "%ProgramFiles%\\nodejs"
+  ],
+  "notes": "Machine-specific override: copy .toolchain.local.json.example → .toolchain.local.json"
+}
