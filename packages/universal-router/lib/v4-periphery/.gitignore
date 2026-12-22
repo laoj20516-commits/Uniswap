@@ -1,0 +1,11 @@
+# if you add a file here, add it to `.npmignore` too
+.env
+.forge-build.log
+.forge-build-full.txt
+.forge-build*.txt
+.forge-test.log
+cache/
+foundry-out/
+.vscode/
+broadcast/*/*/dry-run/*.json
+broadcast/*/*/run-[0-9]*.json

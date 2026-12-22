@@ -1,0 +1,15 @@
+{
+  "Quoter_exactInputSingle_oneForZero_multiplePositions": "123653",
+  "Quoter_exactInputSingle_zeroForOne_multiplePositions": "129856",
+  "Quoter_exactOutputSingle_oneForZero": "56996",
+  "Quoter_exactOutputSingle_zeroForOne": "62229",
+  "Quoter_quoteExactInput_oneHop_1TickLoaded": "100165",
+  "Quoter_quoteExactInput_oneHop_initializedAfter": "124800",
+  "Quoter_quoteExactInput_oneHop_startingInitialized": "47587",
+  "Quoter_quoteExactInput_twoHops": "181394",
+  "Quoter_quoteExactOutput_oneHop_1TickLoaded": "99661",
+  "Quoter_quoteExactOutput_oneHop_2TicksLoaded": "130316",
+  "Quoter_quoteExactOutput_oneHop_initializedAfter": "99688",
+  "Quoter_quoteExactOutput_oneHop_startingInitialized": "54694",
+  "Quoter_quoteExactOutput_twoHops": "181122"
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@uniswap/v4-periphery",
+  "description": "🦄 Peripheral smart contracts for interacting with Uniswap v4",
+  "version": "1.0.3",
+  "bugs": "https://uniswap.org/bug-bounty",
+  "homepage": "https://github.com/Uniswap/v4-periphery#readme",
+  "keywords": [
+    "periphery",
+    "uniswap",
+    "v4"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": "Uniswap/v4-periphery.git",
+  "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0"
+  },
+  "scripts": {
+    "build": "node scripts/forge-build.js",
+    "test": "node scripts/forge-test.js",
+    "lint": "eslint scripts --ext .js",
+    "lint:fix": "eslint scripts --ext .js --fix"
+  }
+}

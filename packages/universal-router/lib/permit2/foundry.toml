@@ -1,0 +1,26 @@
+[profile.default]
+solc = "0.8.17"
+bytecode_hash = "none"
+optimizer = true
+via_ir = true
+optimizer_runs = 1000000
+no_match_path = "*/integration/*"
+fuzz_runs = 10000
+ffi = true
+# Nested forge-std under forge-gas-snapshot duplicates lib/forge-std (synced copies).
+# Compiling both → "Identifier already declared" on StdCheats.
+skip = ["lib/forge-gas-snapshot/lib/**"]
+fs_permissions = [
+  { access = "read-write", path = ".forge-snapshots/" },
+  { access = "read-write", path = "./" },
+]
+
+[profile.integration]
+no_match_path = ""
+match_path = "*/integration/*"
+
+[lint]
+# `1 << bitPos` in SignatureTransfer is intentional bit-mask setup; Foundry lint false-positives it.
+exclude_lints = ["incorrect-shift"]
+# Upstream Permit2 / EIP-712 surface names (DOMAIN_SEPARATOR, rescueERC*, tokenURI, …).
+mixed_case_exceptions = ["ERC", "URI", "DOMAIN"]
