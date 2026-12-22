@@ -1,5 +1,6 @@
 # One-click Windows setup and backup sync for this repository.
-# Right-click this file and choose "Run with PowerShell".
+# Double-click run-setup-and-sync.cmd, or right-click this file and choose "Run with PowerShell".
+# The first run clones the repository. That step needs network access.
 $ErrorActionPreference = "Stop"
 
 $RepoUrl = "https://github.com/laoj20516-commits/my-uniswap-interface-main.git"
@@ -36,12 +37,13 @@ function Test-Python3 {
 
 function Get-SetupRepoPath {
     $scriptDir = $PSScriptRoot
-    if (-not $scriptDir) { return $DefaultRepo }
-    $candidate = Split-Path -Parent $scriptDir
-    $gitDir = Join-Path $candidate ".git"
-    $syncScript = Join-Path (Join-Path $candidate "scripts") "repo-sync.ps1"
-    if ((Test-Path -LiteralPath $gitDir) -and (Test-Path -LiteralPath $syncScript)) {
-        return (Resolve-Path -LiteralPath $candidate).Path
+    if ($scriptDir) {
+        $candidate = Split-Path -Parent $scriptDir
+        $gitDir = Join-Path $candidate ".git"
+        $syncScript = Join-Path (Join-Path $candidate "scripts") "repo-sync.ps1"
+        if ((Test-Path -LiteralPath $gitDir) -and (Test-Path -LiteralPath $syncScript)) {
+            return (Resolve-Path -LiteralPath $candidate).Path
+        }
     }
     return $DefaultRepo
 }
