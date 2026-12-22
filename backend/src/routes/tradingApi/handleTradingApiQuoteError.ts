@@ -1,6 +1,6 @@
 /**
- * Shared quote / indicative_quote error mapping — official Trading API parity.
- * POST /v1/quote and POST /v1/indicative_quote must both surface BridgeQuoteUnavailable
+ * Shared quote error mapping — official Trading API parity.
+ * POST /v1/quote must surface BridgeQuoteUnavailable (and siblings) consistently.
  * when cross-chain bridge providers fail with placeholder fallback disabled.
  */
 import type { Response } from 'express'

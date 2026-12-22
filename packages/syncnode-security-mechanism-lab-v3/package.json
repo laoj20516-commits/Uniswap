@@ -1,0 +1,15 @@
+{
+  "name": "syncnode-security-mechanism-lab-v3",
+  "version": "3.0.0-alpha.1",
+  "private": true,
+  "description": "SyncNode 多层安全机制验证平台 — design baseline FROZEN; MS01 COMPLETE; Vue PWA dashboard",
+  "type": "module",
+  "scripts": {
+    "smv:status": "node --input-type=module -e \"import fs from 'node:fs'; console.log(fs.readFileSync('STATUS.json','utf8'))\"",
+    "smv:ms01": "node --input-type=module -e \"import fs from 'node:fs'; console.log(fs.readFileSync('gates/MS01-GATES.json','utf8'))\"",
+    "smv:ms01:preflight": "node tools/ms01-upstream-preflight.mjs",
+    "smv:dashboard:dev": "npm --prefix dashboard run dev",
+    "smv:dashboard:build": "npm --prefix dashboard run build",
+    "smv:docs": "node -e \"console.log('BASELINE: BASELINE.zh.md\\nDashboard Vue PWA: dashboard/README.zh.md\\nSTATUS: STATUS.json\\nMS01: docs/MS01-STATUS-BASELINE.zh.md\\nG01-G24: acceptance/G01-G24/G01-G24-ACCEPTANCE.json')\""
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "FIX02-SECURITY-REGRESSION",
+  "generatedAt": "2026-12-15T23:20:00.000Z",
+  "FIX02_SOURCE_IMPLEMENTED": true,
+  "FIX02_REPORTED_TESTS": "48/48 PASS (device-binding-ui.test.mjs incl. F02-01..10)",
+  "FIX02_SECURITY_ACCEPTANCE": "PENDING",
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION",
+  "securityPrinciple": "Public key presence ≠ valid Relay pairing credential; must not authorize Deposit/bind/DeviceApproval",
+  "predicateSplit": {
+    "isRelayCredentialRecorded": "display/hygiene only (pairedOnRelay OR hasPublicKey)",
+    "isRelayPairingAuthoritative / evaluateRelayPairingAuth": "authorization — requires pairedOnRelay===true; rejects revoked/expired/conflict/other-owner/pubkey-mismatch; pubkey-only → PUBLIC_KEY_NOT_PAIRING_CREDENTIAL"
+  },
+  "correctedPriorWeakness": {
+    "was": "isRelayPairedCredential = pairedOnRelay || hasPublicKey (auth downgrade risk)",
+    "now": "auth uses authoritative pair only; G4/G5/P02 share evaluateRelayPairingAuth"
+  },
+  "F02_matrix": {
+    "F02-01": "REPORTED_PASS — valid pair + pubkey",
+    "F02-02": "REPORTED_PASS — revoked → PAIRING_REVOKED",
+    "F02-03": "REPORTED_PASS — expired → PAIRING_EXPIRED",
+    "F02-04": "REPORTED_PASS — inventory/relay conflict → INVENTORY_RELAY_PAIR_CONFLICT",
+    "F02-05": "REPORTED_PASS — pubkey mismatch → PUBLIC_KEY_MISMATCH",
+    "F02-06": "REPORTED_PASS — other account → DEVICE_BOUND_OTHER_ACCOUNT",
+    "F02-07": "REPORTED_PASS — historical candidate grants no auth",
+    "F02-08": "REPORTED_PASS — G4/G5/P02 same-snapshot pubkey-only not authoritative",
+    "F02-09": "REPORTED_PASS — refresh-safe agree path",
+    "F02-10": "REPORTED_PASS — invalid/unpaired/pubkey-only rejected"
+  },
+  "notClaimed": [
+    "Formal device trust acceptance",
+    "Independent field re-run after harden",
+    "FIX05 runtime KeyVault",
+    "DeviceApproval issued"
+  ],
+  "next": [
+    "FIX01 status consistency retest with hardened predicate",
+    "FIX03 ledger verification",
+    "FIX05/06 lab experimental KeyVault only (no real V3)"
+  ]
+}

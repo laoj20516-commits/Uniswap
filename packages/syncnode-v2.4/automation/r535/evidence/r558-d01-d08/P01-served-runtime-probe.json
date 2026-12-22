@@ -1,0 +1,68 @@
+{
+  "title": "R558_P01_SERVED_RUNTIME_PROBE",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "origin": "https://127.0.0.1:8443",
+  "RUNTIME_BUILD_DRIFT": "REPORTED_FIXED",
+  "HTTP_SERVED_REV_OK": true,
+  "RUNTIME_VERSION_VERIFIED_HTTP": true,
+  "RUNTIME_VERSION_VERIFIED_IN_BROWSER": false,
+  "SERVICE_WORKER_ACTIVE_IN_BROWSER": "NOT_PROBED",
+  "FIELD_VERIFICATION": "HTTP_OK_BROWSER_SW_PENDING",
+  "FIELD_SECURITY_PASS": "0/5",
+  "P01_FORMALLY_RESOLVED": false,
+  "note": "HTTP probe of Relay static tree only. Phone/Safari SW and sessionStorage not probed. No F01–F05. No formal PASS.",
+  "results": {
+    "/pwa/r548-executor-boot.js?rev=r558-p01-discard-only": {
+      "status": 200,
+      "bytes": 2950,
+      "sha256": "83aa2ac5cf82fed0c5ed9f336ef71a51aed7546fb840111bb8f99d75f00ed5b6",
+      "matchesDiskSha": true,
+      "diskSha": "83aa2ac5cf82fed0c5ed9f336ef71a51aed7546fb840111bb8f99d75f00ed5b6",
+      "bootRev": "r558-p01-discard-only",
+      "bootRevOk": true
+    },
+    "/pwa/tronlink-migration-ready.html?rev=r558-p01-discard-only": {
+      "status": 200,
+      "bytes": 9340,
+      "sha256": "5a10e4f63041b01ae84c75753055b18b3e9a556f3ef8faae74643d041e3c68b6",
+      "matchesDiskSha": true,
+      "diskSha": "5a10e4f63041b01ae84c75753055b18b3e9a556f3ef8faae74643d041e3c68b6",
+      "hasDiscardOnly": true,
+      "hasP03": false
+    },
+    "/pwa/device-binding-ui.js?rev=r558-p01-discard-only": {
+      "status": 200,
+      "bytes": 46593,
+      "sha256": "ffc92765324d69d456c68965ce8caf013473b835742996447bef4cfcab29ea07",
+      "matchesDiskSha": true,
+      "diskSha": "ffc92765324d69d456c68965ce8caf013473b835742996447bef4cfcab29ea07",
+      "hasDiscardHelper": true
+    },
+    "/pwa/r548-executor-page.js?rev=r558-p01-discard-only": {
+      "status": 200,
+      "bytes": 49424,
+      "sha256": "cbecf177115ec2a15943d99993441531eeae42cbd4a0d7059a7c608f02e829c6",
+      "matchesDiskSha": true,
+      "diskSha": "cbecf177115ec2a15943d99993441531eeae42cbd4a0d7059a7c608f02e829c6"
+    },
+    "/pwa/service-worker.js": {
+      "status": 200,
+      "bytes": 21163,
+      "sha256": "e43bcd7b800516dd8071c13221091e9fa07c9ef55d0e0dbf113c5bf596662c4e",
+      "matchesDiskSha": true,
+      "diskSha": "e43bcd7b800516dd8071c13221091e9fa07c9ef55d0e0dbf113c5bf596662c4e",
+      "hasDiscardOnlyInPrecacheHint": true,
+      "workboxBootRevision": "25336235b079f5b0eb4303771df0bc8a",
+      "workboxBootMatchesDisk": true
+    },
+    "/pwa/index.html": {
+      "status": 200,
+      "bytes": 10023,
+      "sha256": "827d495d2cc5916e90b599cf7d2f49635fb8331ec4e44139a54b7d7dab0be4dd",
+      "matchesDiskSha": true,
+      "diskSha": "827d495d2cc5916e90b599cf7d2f49635fb8331ec4e44139a54b7d7dab0be4dd",
+      "indexEntryRev": "r558-p01-discard-only"
+    }
+  },
+  "updatedAt": "2026-12-13T20:44:30.021Z"
+}

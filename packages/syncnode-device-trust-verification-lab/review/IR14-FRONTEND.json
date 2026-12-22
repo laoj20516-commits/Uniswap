@@ -1,0 +1,18 @@
+{
+  "id": "IR14",
+  "name": "Frontend Vue3/PWA/WebKit + L08 evidence panel",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "status": "PARTIAL_VUE3_CONSOLE",
+  "VUE3_LAB_CONSOLE": true,
+  "VUE3_INTEGRATED": false,
+  "PWA_INTEGRATED": false,
+  "WEBKIT_VERIFIED": false,
+  "L08_WEBCRYPTO_PANEL": true,
+  "L08_BROWSER_VERIFIED": false,
+  "L08_LAB_WC": "REPORTED_PASS_12/12",
+  "PRODUCTION_AUTHORIZATION_WRITEBACK": false,
+  "consolePath": "web/console/",
+  "serve": "npm run console:serve",
+  "formalPass": false,
+  "note": "L08 panel displays crypto evidence only — does not authorize Deposit/DeviceApproval"
+}

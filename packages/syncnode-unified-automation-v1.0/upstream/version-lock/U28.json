@@ -1,0 +1,31 @@
+{
+  "id": "U28",
+  "name": "Apple Platform Security",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "STANDARD_DOC",
+  "releaseVersion": "Apple Platform Security Guide (web)",
+  "tag": null,
+  "commit": null,
+  "archivePath": "upstream/standards/U28.html",
+  "sha256": "cef48627f9e599f2885e447c4108d6a7eef5e6d9f5c67f81749d22eabc1b001b",
+  "sha256Recomputed": "cef48627f9e599f2885e447c4108d6a7eef5e6d9f5c67f81749d22eabc1b001b",
+  "licensePath": null,
+  "licenseSpdx": null,
+  "licenseSha256": null,
+  "lockfilePath": null,
+  "downloadUrl": "https://support.apple.com/guide/security/welcome/web",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U28.json",
+    "upstream/source-cache/U28.acquisition.json",
+    "upstream/standards/U28.html"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.448Z"
+}

@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectPinnedOwnerCustodyKey",
+      "Effect": "Allow",
+      "Action": "kms:DescribeKey",
+      "Resource": "${KMS_KEY_ARN}"
+    },
+    {
+      "Sid": "ProtectBoundOwnerCustodyCapabilities",
+      "Effect": "Allow",
+      "Action": ["kms:Encrypt", "kms:Decrypt"],
+      "Resource": "${KMS_KEY_ARN}",
+      "Condition": {
+        "StringEquals": {"kms:EncryptionContext:application": "SyncNode.OwnerCustody.R537"},
+        "Null": {"kms:EncryptionContext:bindingHash": "false"},
+        "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["application", "bindingHash"]}
+      }
+    }
+  ]
+}

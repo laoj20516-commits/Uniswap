@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SyncNode L3 v1 清理（自付，Sepolia）</title>
+    <style>
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f6f4ef; color: #1a1a1a; }
+      main { max-width: 56rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+      h1 { font-size: 1.4rem; color: #0b3d2e; margin: 0 0 0.5rem; }
+      h2 { font-size: 1.05rem; color: #0b3d2e; margin: 1.25rem 0 0.5rem; }
+      .banner { border: 1px solid #d4cfc4; background: #fff8e8; padding: 0.75rem 1rem; margin: 0.75rem 0; line-height: 1.6; }
+      .warn { border-color: #c0392b; background: #fdecea; }
+      button { background: #0b3d2e; color: #fff; border: 0; padding: 0.55rem 0.9rem; font-size: 0.95rem; cursor: pointer; margin: 0 0.5rem 0.5rem 0; }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+      td { border-bottom: 1px solid #e3ddd0; padding: 0.35rem 0.5rem; vertical-align: top; word-break: break-all; }
+      td:first-child { width: 12rem; color: #555; word-break: normal; }
+      .ok { color: #11733f; font-weight: 600; }
+      .bad { color: #b3261e; font-weight: 600; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #111; color: #e8e8e8; padding: 0.75rem; border-radius: 4px; font-size: 0.78rem; min-height: 4rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>v1 清理：撤销 Policy 并清零 Permit2→v1（测试 EOA 自付）</h1>
+      <div class="banner">
+        本页只调用一次 <code>wallet_sendCalls</code>（Sepolia、<code>atomicRequired: true</code>），<strong>不带 <code>paymasterService</code></strong>，
+        由测试 EOA 用自身余额付费。批次只含下方两笔调用；不涉及 v2，也不改动 snUSD→Permit2 的共用授权。本页不读取或保存任何密钥。
+      </div>
+      <div class="banner warn">
+        在 Ambire 中确认前请核对：
+        <strong>① 账户为 0xFe06…a640、网络为 Sepolia；② 只有这两笔调用，目标与数据与下表一致；③ 付费方式为账户自付，费用不超过余额 0.001 ETH。</strong>
+        若显示由他人赞助、费用超过余额、调用内容不一致或要求新的 7702 授权，请点 <strong>Reject</strong> 并停止，不要重试或修改参数。
+      </div>
+
+      <h2>1. 钱包</h2>
+      <p id="wallets">正在发现钱包…</p>
+      <table><tbody>
+        <tr><td>当前账户</td><td id="account">未连接</td></tr>
+        <tr><td>当前链</td><td id="chain">—</td></tr>
+        <tr><td>检查</td><td id="check">—</td></tr>
+      </tbody></table>
+
+      <h2>2. 将发送的调用（固定）</h2>
+      <table><tbody id="calls"></tbody></table>
+
+      <h2>3. 发送与状态</h2>
+      <p>
+        <button id="sendBtn" disabled>发送清理批次（wallet_sendCalls）</button>
+        <button id="statusBtn" disabled>查询批次状态（wallet_getCallsStatus）</button>
+        <button id="copyBtn" disabled>复制记录 JSON</button>
+      </p>
+      <pre id="out">—</pre>
+    </main>
+    <script type="module">
+      const SEPOLIA_HEX = "0xaa36a7";
+      const OWNER = "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640";
+      const V1 = "0x8a73F9097727B3501DBA26D632CaF178c5dAB662";
+      const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
+      const SNUSD = "0x801a52e09193e533770075fe4e1F15065EA39016";
+      const word = (hex) => hex.replace(/^0x/, "").toLowerCase().padStart(64, "0");
+      const CALLS = [
+        { label: "1. 永久撤销 v1 Policy：v1.revoke()", to: V1, value: "0x0", data: "0xb6549f75" },
+        {
+          label: "2. 清零 Permit2→v1：Permit2.lockdown([(snUSD, v1)])",
+          to: PERMIT2,
+          value: "0x0",
+          data: "0xcc53287f" + word("20") + word("1") + word(SNUSD) + word(V1),
+        },
+      ];
+      const EXPECTED_LOCKDOWN =
+        "0xcc53287f00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000801a52e09193e533770075fe4e1f15065ea390160000000000000000000000008a73f9097727b3501dba26d632caf178c5dab662";
+      const STORAGE_KEY = "syncnode-l3-eoa7702-v1-cleanup";
+
+      const $ = (id) => document.getElementById(id);
+      const same = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+      const providers = new Map();
+      let provider = null;
+      let account = null;
+      let chainId = null;
+      let record = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+
+      const describeError = (error) =>
+        error && typeof error === "object"
+          ? { code: "code" in error ? error.code : null, message: "message" in error ? String(error.message) : String(error) }
+          : { code: null, message: String(error) };
+      const save = (next) => {
+        record = next;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+        $("out").textContent = JSON.stringify(record, null, 2);
+        $("copyBtn").disabled = false;
+      };
+
+      function renderCalls() {
+        $("calls").innerHTML = CALLS.map(
+          (call) => `<tr><td>${call.label}</td><td>to ${call.to}<br />value 0<br />data ${call.data}</td></tr>`,
+        ).join("");
+      }
+
+      function render() {
+        $("account").textContent = account ?? "未连接";
+        $("chain").textContent = chainId ?? "—";
+        const encodingOk = same(CALLS[1].data, EXPECTED_LOCKDOWN);
+        const ownerOk = same(account, OWNER);
+        const chainOk = chainId === SEPOLIA_HEX;
+        const problems = [];
+        if (!encodingOk) problems.push("lockdown 编码与预览不一致");
+        if (account && !ownerOk) problems.push("当前账户不是测试 EOA 0xFe06…a640");
+        if (chainId && !chainOk) problems.push("钱包不在 Sepolia");
+        if (record?.stage === "sending") problems.push("上次发送结果不明：先查链，不重复发送");
+        if (record?.batchId) problems.push("已有发送记录：只查询状态，不重复发送");
+        $("check").innerHTML = !account
+          ? "未连接"
+          : problems.length === 0
+            ? '<span class="ok">账户、网络与调用编码一致，可以发送</span>'
+            : `<span class="bad">${problems.join("；")}</span>`;
+        $("sendBtn").disabled = !(provider && ownerOk && chainOk && encodingOk && !record);
+        $("statusBtn").disabled = !(provider && record?.batchId);
+        if (record) {
+          $("out").textContent = JSON.stringify(record, null, 2);
+          $("copyBtn").disabled = false;
+        }
+      }
+
+      async function connect(entry) {
+        provider = entry.provider;
+        try {
+          const accounts = await provider.request({ method: "eth_requestAccounts" });
+          account = accounts[0] ?? null;
+          chainId = await provider.request({ method: "eth_chainId" });
+          if (chainId !== SEPOLIA_HEX) {
+            await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: SEPOLIA_HEX }] }).catch(() => null);
+            chainId = await provider.request({ method: "eth_chainId" });
+          }
+          provider.on?.("accountsChanged", (next) => { account = next[0] ?? null; render(); });
+          provider.on?.("chainChanged", (next) => { chainId = next; render(); });
+        } catch (error) {
+          $("out").textContent = JSON.stringify({ connectError: describeError(error) }, null, 2);
+        }
+        render();
+      }
+
+      $("sendBtn").addEventListener("click", async () => {
+        if (record) return;
+        const request = {
+          version: "2.0.0",
+          chainId: SEPOLIA_HEX,
+          from: OWNER,
+          atomicRequired: true,
+          calls: CALLS.map(({ to, value, data }) => ({ to, value, data })),
+        };
+        save({ stage: "sending", startedAt: new Date().toISOString(), wallet: entryName, request });
+        $("sendBtn").disabled = true;
+        try {
+          const result = await provider.request({ method: "wallet_sendCalls", params: [request] });
+          const batchId = typeof result === "string" ? result : result?.id ?? null;
+          save({ ...record, stage: batchId ? "submitted" : "returned", batchId, result, returnedAt: new Date().toISOString() });
+        } catch (error) {
+          const rejected = error && typeof error === "object" && error.code === 4001;
+          if (rejected) {
+            localStorage.removeItem(STORAGE_KEY);
+            record = null;
+            $("out").textContent = JSON.stringify({ stage: "rejected", at: new Date().toISOString(), error: describeError(error) }, null, 2);
+          } else {
+            save({ ...record, stage: "sending", error: describeError(error), note: "结果不明：先查链，不重复发送" });
+          }
+        }
+        render();
+      });
+
+      $("statusBtn").addEventListener("click", async () => {
+        try {
+          const status = await provider.request({ method: "wallet_getCallsStatus", params: [record.batchId] });
+          save({ ...record, lastStatus: status, statusAt: new Date().toISOString() });
+        } catch (error) {
+          save({ ...record, lastStatusError: describeError(error), statusAt: new Date().toISOString() });
+        }
+        render();
+      });
+
+      $("copyBtn").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(JSON.stringify(record, null, 2));
+        $("copyBtn").textContent = "已复制";
+        setTimeout(() => ($("copyBtn").textContent = "复制记录 JSON"), 1200);
+      });
+
+      let entryName = null;
+      function renderWallets() {
+        const el = $("wallets");
+        el.textContent = "";
+        if (providers.size === 0) {
+          el.textContent = "未发现支持 EIP-6963 的钱包。请确认 Ambire 已启用并刷新页面。";
+          return;
+        }
+        for (const entry of providers.values()) {
+          const button = document.createElement("button");
+          button.textContent = `连接 ${entry.info.name}（${entry.info.rdns}）`;
+          button.addEventListener("click", () => { entryName = `${entry.info.name} (${entry.info.rdns})`; void connect(entry); });
+          el.appendChild(button);
+        }
+      }
+      window.addEventListener("eip6963:announceProvider", (event) => {
+        const { info, provider: announced } = event.detail ?? {};
+        if (!info?.uuid || !announced) return;
+        providers.set(info.uuid, { info, provider: announced });
+        renderWallets();
+      });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      setTimeout(renderWallets, 1500);
+      renderCalls();
+      render();
+    </script>
+  </body>
+</html>

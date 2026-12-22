@@ -1,0 +1,40 @@
+{
+  "id": "B07-POST-FREEZE-POINTER-DRIFT",
+  "status": "DOCUMENTED_PENDING_REVIEW",
+  "independentAcceptance": "PENDING",
+  "newErrataBatch": "NOT_STARTED",
+  "step01FreezeListRewritten": false,
+  "historicalHashManifestsModified": false,
+  "instruction": "Independent reviewer must confirm all 4 drifts are traceable, match this registration, and did not alter historical test conclusions or K03/K04. Do NOT rewrite historical hashes. Do NOT treat known drift as integrity PASS. Do NOT start a new errata batch.",
+  "files": [
+    {
+      "rel": "batch07/STATUS.json",
+      "frozenSha256": "9ab1db8510aa401384d16f9720db04cbbaa0e1431ce746bcddf46fd8a8a0bb45",
+      "currentSha256": "5f038d049a317e81eaa05f074e62fa1272949ad47c7b2cca45b3fe053f6a58bc",
+      "matchesStep01Freeze": false,
+      "reason": "ER07 errata pointer / formal phase status amendment after STEP01 freeze snapshot"
+    },
+    {
+      "rel": "batch07/05-INDEPENDENT-REVIEW/HANDOFF-TO-INDEPENDENT-REVIEWER.zh.md",
+      "frozenSha256": "5b3482b993b156bcb2b13fb152e3c92c9d6b8d35f93399bf9fe1e790aa550e69",
+      "currentSha256": "1227593a788740b18be0718e86c44cbaa3bcf043641b3a512b9197ae53fb69c8",
+      "matchesStep01Freeze": false,
+      "reason": "ER07 errata pointer / formal phase status amendment after STEP01 freeze snapshot"
+    },
+    {
+      "rel": "batch07/07-RELEASE-GATES/B07-GATES.json",
+      "frozenSha256": "9f0102e191c7a4498e0a2fe367fa2dedbb2c11fe3c4b0c67e609f2a1b06dda33",
+      "currentSha256": "2f079b8f541f07031195244b110f2cb29d4f54f5d591f7bf93280d82be505434",
+      "matchesStep01Freeze": false,
+      "reason": "ER07 errata pointer / formal phase status amendment after STEP01 freeze snapshot"
+    },
+    {
+      "rel": "batch07/P5-BATCH07-REPORT.zh.md",
+      "frozenSha256": "87581cdef190ef57ba9d90864d2fbe9581f5c3416ced53d786bdfbf7c335ad82",
+      "currentSha256": "4e6b812102cef45ffd690213097db266b905d63a8779f9e21c4119551ae798dd",
+      "matchesStep01Freeze": false,
+      "reason": "ER07 errata pointer / formal phase status amendment after STEP01 freeze snapshot"
+    }
+  ],
+  "driftedCount": 4
+}

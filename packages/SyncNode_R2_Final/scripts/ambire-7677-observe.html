@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ERC-7677 请求观察（项目代付一律拒绝）</title>
+    <style>
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f6f4ef; color: #1a1a1a; }
+      main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+      h1 { font-size: 1.4rem; color: #0b3d2e; margin: 0 0 0.5rem; }
+      .banner { border: 1px solid #d4cfc4; background: #fff8e8; padding: 0.85rem 1rem; margin: 1rem 0; line-height: 1.5; }
+      .warn { border-color: #d9a441; background: #fff1d6; }
+      button { background: #0b3d2e; color: #fff; border: 0; padding: 0.55rem 0.9rem; font-size: 0.95rem; cursor: pointer; margin: 0 0.5rem 0.5rem 0; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #111; color: #e8e8e8; padding: 1rem; border-radius: 4px; min-height: 12rem; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>ERC-7677 请求观察</h1>
+      <div class="banner">
+        目的：观察钱包对项目代付端点（<code>http://127.0.0.1:8766/</code>）实际发出的
+        <code>pm_getPaymasterStubData</code>／<code>pm_getPaymasterData</code> 请求——EntryPoint、sender、callData 编码、
+        首次使用是否携带 7702 授权。端点在 stub 模式下只返回<strong>格式正确但签名无效</strong>的存根（<code>isFinal: false</code>），
+        最终请求<strong>一律拒绝</strong>，不接任何真实签名密钥。
+      </div>
+      <div class="banner warn">
+        本页会调用一次 <code>wallet_sendCalls</code>（Sepolia、<code>atomicRequired: true</code>）。
+        <strong>钱包弹出任何确认（升级、签名、授权、发送、付费方式）时，请先截图，再一律点拒绝／取消。</strong>
+        最终拒绝只能阻止使用项目这份代付，<strong>不能保证钱包不会转为自付或其他代付</strong>，所以不能依赖账户余额为零。
+        调用参数均为无害占位值（授权额度 1 个最小单位、目标 <code>0x…dEaD</code>，不是真实 PolicySpender）。
+      </div>
+      <p id="wallets">正在发现钱包…</p>
+      <p><button id="copy" type="button" disabled>复制 JSON</button></p>
+      <pre id="out">选择上方的钱包开始</pre>
+    </main>
+    <script type="module">
+      const SEPOLIA_HEX = "0xaa36a7";
+      const PAYMASTER_URL = "http://127.0.0.1:8766/";
+      const USDC = "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238";
+      const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
+      const DEAD = "0x000000000000000000000000000000000000dEaD";
+      const providers = new Map();
+      const walletsEl = document.getElementById("wallets");
+      const out = document.getElementById("out");
+      const copyBtn = document.getElementById("copy");
+      let lastJson = "";
+
+      const word = (hexNoPrefix) => hexNoPrefix.toLowerCase().padStart(64, "0");
+      const addr = (a) => word(a.slice(2));
+      const uint = (n) => word(BigInt(n).toString(16));
+
+      function observationCalls() {
+        const expiration = Math.floor(Date.now() / 1000) + 3600;
+        return [
+          { to: USDC, value: "0x0", data: "0x095ea7b3" + addr(PERMIT2) + uint(1) },
+          { to: PERMIT2, value: "0x0", data: "0x87517c45" + addr(USDC) + addr(DEAD) + uint(1) + uint(expiration) },
+          { to: DEAD, value: "0x0", data: "0x5d75ffe0" + word("") },
+        ];
+      }
+
+      function describeError(error) {
+        if (error && typeof error === "object") {
+          return {
+            code: "code" in error ? error.code : null,
+            message: "message" in error ? String(error.message) : String(error),
+            data: "data" in error ? error.data : null,
+          };
+        }
+        return { code: null, message: String(error) };
+      }
+
+      async function observe(entry) {
+        const { provider, info } = entry;
+        out.textContent = "准备中…";
+        const report = {
+          at: new Date().toISOString(),
+          test: "erc7677-observe",
+          wallet: { name: info.name, rdns: info.rdns },
+          paymasterUrl: PAYMASTER_URL,
+        };
+        try {
+          report.walletVersion = await provider.request({ method: "web3_clientVersion" }).catch(() => null);
+          const accounts = await provider.request({ method: "eth_requestAccounts" });
+          report.account = accounts[0] ?? null;
+          report.chainIdBefore = await provider.request({ method: "eth_chainId" });
+          if (report.chainIdBefore !== SEPOLIA_HEX) {
+            out.textContent = "钱包不在 Sepolia，正在请求切换（请在钱包中确认切换网络）…";
+            try {
+              await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: SEPOLIA_HEX }] });
+              report.switchChain = { status: "ok" };
+            } catch (error) {
+              report.switchChain = { status: "failed", error: describeError(error) };
+            }
+          }
+          report.chainIdHex = await provider.request({ method: "eth_chainId" });
+          if (report.chainIdHex !== SEPOLIA_HEX) {
+            report.result = { status: "not_sent", reason: "wallet is not on Sepolia; switch the network in the wallet and retry" };
+          } else if (!report.account) {
+            report.result = { status: "not_sent", reason: "no account" };
+          } else {
+            const request = {
+              version: "2.0.0",
+              chainId: SEPOLIA_HEX,
+              from: report.account,
+              atomicRequired: true,
+              calls: observationCalls(),
+              capabilities: { paymasterService: { url: PAYMASTER_URL, optional: false, context: { observeOnly: true } } },
+            };
+            report.request = request;
+            out.textContent = "已发送 wallet_sendCalls，请在钱包中查看并拒绝…";
+            const startedAt = performance.now();
+            try {
+              report.result = { status: "returned", value: await provider.request({ method: "wallet_sendCalls", params: [request] }) };
+            } catch (error) {
+              report.result = { status: "rejected_or_failed", error: describeError(error) };
+            }
+            report.result.elapsedMs = Math.round(performance.now() - startedAt);
+          }
+        } catch (error) {
+          report.result = { status: "error", error: describeError(error) };
+        }
+        lastJson = JSON.stringify(report, null, 2);
+        out.textContent = lastJson;
+        copyBtn.disabled = false;
+      }
+
+      function render() {
+        walletsEl.textContent = "";
+        if (providers.size === 0) {
+          walletsEl.textContent = "未发现支持 EIP-6963 的钱包。请确认扩展已启用，并刷新页面。";
+          return;
+        }
+        for (const entry of providers.values()) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = `${entry.info.name}（${entry.info.rdns}）`;
+          button.addEventListener("click", () => observe(entry));
+          walletsEl.appendChild(button);
+        }
+      }
+
+      window.addEventListener("eip6963:announceProvider", (event) => {
+        const { info, provider } = event.detail ?? {};
+        if (!info || !provider || !info.uuid) return;
+        providers.set(info.uuid, { info: { name: info.name, rdns: info.rdns, uuid: info.uuid }, provider });
+        render();
+      });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      setTimeout(render, 1500);
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastJson) return;
+        await navigator.clipboard.writeText(lastJson);
+        copyBtn.textContent = "已复制";
+        setTimeout(() => (copyBtn.textContent = "复制 JSON"), 1200);
+      });
+    </script>
+  </body>
+</html>

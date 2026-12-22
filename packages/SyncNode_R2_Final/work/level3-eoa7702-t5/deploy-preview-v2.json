@@ -1,0 +1,46 @@
+﻿{
+  "readOnly": true,
+  "fixedDeploymentFile": "config\\level3.eoa7702.sepolia.spender-fe0694cc-v2.json",
+  "previewBlock": {
+    "number": "11962962",
+    "timestamp": "1792592328",
+    "timestampIso": "2026-10-21T14:18:48.000Z"
+  },
+  "expiration": {
+    "rule": "ceil((blockTimestamp + policyTtlSeconds) / 86400) * 86400",
+    "policyTtlSeconds": 2592000,
+    "blockPlusTtlIso": "2026-11-20T14:18:48.000Z",
+    "expiration": 1795219200,
+    "expirationIso": "2026-11-21T00:00:00.000Z"
+  },
+  "deployBy": {
+    "timestamp": "1792678728",
+    "iso": "2026-10-22T14:18:48.000Z"
+  },
+  "owner": {
+    "address": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+    "delegation": "AMBIRE_DELEGATED",
+    "eoaNonce": 1,
+    "entryPointNonce": "1"
+  },
+  "policyHash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+  "salt": "0x4b4a3ddec7a76f340cec708728387cee046ad7dd19ad304e47c980557d641a34",
+  "spender": {
+    "predicted": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+    "alreadyDeployed": false
+  },
+  "fees": {
+    "gasEstimate": "13459736",
+    "gasLimit": "16777216",
+    "gasLimitOverEstimatePercent": 124.64,
+    "gasCap": "16777216",
+    "maxFeePerGasGwei": "2",
+    "maxPriorityFeePerGasGwei": "1",
+    "maxCostEth": "0.033554432",
+    "approvedCeilingEth": "0.033554432",
+    "currentBaseFeeGwei": "0.000000016",
+    "refusalsNow": []
+  },
+  "deployerBalanceEth": "0.111475331979320068",
+  "paymasterDepositEth": "0.025018564704643925"
+}

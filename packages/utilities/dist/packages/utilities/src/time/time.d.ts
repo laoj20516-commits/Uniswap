@@ -12,6 +12,12 @@ export declare const MAX_REACT_QUERY_CACHE_TIME_MS = 2073600000;
  * (`packages/uniswap/jest-setup-after-env.js`, `SharedQueryClient` default `gcTime`).
  */
 export declare const REACT_QUERY_GC_TIME_MS: number;
+/**
+ * "Never GC" client caches (ConnectREST fixtures / explore). Production: `Infinity`.
+ * Under Jest: `0` so inactive queries do not retain cache forever across suite teardown
+ * (same lifecycle contract as {@link REACT_QUERY_GC_TIME_MS} / {@link reactQueryGcTimeMs}).
+ */
+export declare const REACT_QUERY_GC_TIME_FOREVER_MS: number;
 /** Production `durationMs`; `0` under Jest — same lifecycle contract as {@link REACT_QUERY_GC_TIME_MS}. */
 export declare function reactQueryGcTimeMs(durationMs: number): number;
 /** ConnectRPC client + webpack-dev-server proxy long timeout (ExploreStats, /api/v2). Values: `connect-rpc-timeout-constants.ts` + `connect-rpc-long-timeout-ms.json` (setupProxy `require()`). */

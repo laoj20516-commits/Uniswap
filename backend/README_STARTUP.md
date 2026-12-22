@@ -3,7 +3,7 @@
 ## 📚 文档索引
 
 | 文档 | 说明 |
-|------|------|
+| ------ | ------ |
 | [docs/LOCAL_DATA_TIERS.md](docs/LOCAL_DATA_TIERS.md) | 本地数据分档 `LOCAL_DATA_TIER` 与档 B 数据源 |
 | [docs/EXPLORE_STATS_OPERATIONS.md](docs/EXPLORE_STATS_OPERATIONS.md) | Explore Stats 运维：单链 vs `ALL_NETWORKS`、缓存分桶、TTL、性能收窄与 `.env.defaults` 对照 |
 | [docs/EXPLORE_LOCAL_DATA_PARITY.md](docs/EXPLORE_LOCAL_DATA_PARITY.md) | Explore 本地数据与图表预期 |
@@ -12,11 +12,13 @@
 ## 🚀 启动命令
 
 ### 开发环境
+
 ```bash
 yarn start
 ```
 
 ### 生产环境
+
 ```bash
 yarn start:prod
 ```
@@ -33,7 +35,7 @@ yarn prestart
 yarn sync:subgraph && yarn sync:graphql && yarn config:validate
 ```
 
-#### 步骤详解：
+#### 步骤详解
 
 1. **同步子图配置** (`yarn sync:subgraph`)
    - 同步 `.subgraph-env` 到 `.env` 文件
@@ -62,6 +64,7 @@ tsx src/index.ts
 ### 环境变量同步
 
 #### 开发环境 (`.env`)
+
 ```env
 # GraphQL 子图配置
 # 使用自部署的 Graph Node 子图，不使用官方子图
@@ -70,6 +73,7 @@ THEGRAPH_API_KEY=
 ```
 
 #### 生产环境 (`.env.production`)
+
 ```env
 # GraphQL 子图配置
 # 生产环境：使用服务器自部署子图
@@ -81,9 +85,10 @@ THEGRAPH_API_KEY=
 ### 域名配置
 
 根据 `scripts/sync-domain-env.js` 配置：
-- **域名**: https://careervie.net
+
+- **域名**: <https://careervie.net>
 - **API 基础路径**: /api
-- **前端 URL**: https://careervie.net
+- **前端 URL**: <https://careervie.net>
 
 ## 📊 启动日志示例
 
@@ -141,6 +146,7 @@ THEGRAPH_API_KEY=
 ## 🔍 验证启动
 
 ### 1. 检查端口
+
 ```bash
 # Windows
 netstat -ano | findstr :4000
@@ -150,6 +156,7 @@ netstat -tlnp | grep :4000
 ```
 
 ### 2. 测试 API
+
 ```bash
 # 测试健康检查
 Invoke-WebRequest -Uri http://localhost:4000/api/health
@@ -159,6 +166,7 @@ Invoke-WebRequest -Uri http://localhost:4000/api/stats/overview
 ```
 
 ### 3. 检查日志
+
 ```bash
 # 查看服务器日志
 # 日志会显示在控制台中
@@ -167,6 +175,7 @@ Invoke-WebRequest -Uri http://localhost:4000/api/stats/overview
 ## 🛠️ 故障排除
 
 ### 1. 端口被占用
+
 ```bash
 # 查找占用端口的进程
 netstat -ano | findstr :4000
@@ -176,6 +185,7 @@ taskkill /PID <进程ID> /F
 ```
 
 ### 2. 配置同步失败
+
 ```bash
 # 手动同步配置
 yarn sync:graphql
@@ -185,6 +195,7 @@ yarn config:validate
 ```
 
 ### 3. GraphQL 连接失败
+
 ```bash
 # 检查 Graph Node 是否运行
 docker-compose ps
@@ -214,4 +225,4 @@ curl -X POST http://localhost:8000/graphql \
 3. **自部署子图** - 使用本地 Graph Node，不依赖官方服务
 4. **域名集成** - 与 careervie.net 完美集成
 
-**现在每次启动服务器都会自动确保配置是最新的！** 🚀 
+**现在每次启动服务器都会自动确保配置是最新的！** 🚀

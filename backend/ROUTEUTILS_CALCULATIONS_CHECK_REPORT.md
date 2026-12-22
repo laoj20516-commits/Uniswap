@@ -9,11 +9,13 @@
 ### 1. 类型安全检查
 
 #### `quoteService.routeUtils.ts`
+
 - ✅ **无 `any` 类型使用**
 - ✅ **所有类型定义完整**
 - ✅ **类型导入正确**
 
 #### `quoteService.calculations.ts`
+
 - ✅ **无 `any` 类型使用**
 - ✅ **所有类型定义完整**
 - ✅ **类型导入正确**
@@ -25,6 +27,7 @@
 #### V3PoolInRoute 和 V2PoolInRoute
 
 **前端定义** (`apps/web/src/state/routing/types.ts`):
+
 ```typescript
 export type TokenInRoute = Pick<Token, 'address' | 'chainId' | 'symbol' | 'decimals'> & {
   buyFeeBps?: string
@@ -57,6 +60,7 @@ export type V2PoolInRoute = {
 ```
 
 **后端定义** (`server/src/services/quoteService.types.ts`):
+
 ```typescript
 export interface V3PoolInRoute {
   type: 'v3-pool'
@@ -140,12 +144,14 @@ export interface V2PoolInRoute {
 #### `quoteService.routeUtils.ts`
 
 **优点**:
+
 - ✅ 错误处理完善（使用 `error instanceof Error` 检查）
 - ✅ 输入验证完整
 - ✅ 日志记录详细
 - ✅ 支持多跳路由回退
 
 **可以优化的地方**:
+
 1. **错误处理可以提取公共函数**
    - 当前有 3 处相同的错误处理模式：`error instanceof Error ? error.message : String(error)`
    - 可以提取为公共函数
@@ -156,12 +162,14 @@ export interface V2PoolInRoute {
 #### `quoteService.calculations.ts`
 
 **优点**:
+
 - ✅ 错误处理完善（使用 `error instanceof Error` 检查）
 - ✅ 输入验证完整
 - ✅ 常量定义清晰
 - ✅ 辅助函数组织良好
 
 **可以优化的地方**:
+
 1. **错误处理可以提取公共函数**
    - 当前有 3 处相同的错误处理模式：`error instanceof Error ? error.message : String(error)`
    - 可以提取为公共函数
@@ -300,20 +308,22 @@ function buildV2PoolInRoute(
 ## ✅ 总结
 
 ### 检查结果
+
 1. ✅ **类型安全**: 无 `any` 类型使用
 2. ✅ **类型匹配**: 与前端类型定义完全匹配
 3. ✅ **错误处理**: 完善，但可以提取公共函数
 4. ✅ **代码质量**: 良好，但可以进一步优化
 
 ### 优化优先级
+
 1. **高优先级**: 提取公共错误处理函数（减少代码重复）
 2. **中优先级**: 提取路由构建辅助函数（提高可读性）
 3. **低优先级**: 统一 BigNumber 验证（已基本统一）
 
 ### 当前状态
+
 - ✅ **类型安全**: 100% 完成
 - ✅ **类型匹配**: 100% 完成
 - ⚠️ **代码优化**: 可以进一步优化（非必需）
 
 **状态**: 🎉 **检查完成，代码质量良好**
-

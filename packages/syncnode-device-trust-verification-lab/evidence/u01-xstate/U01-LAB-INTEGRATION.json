@@ -1,0 +1,36 @@
+{
+  "id": "U01",
+  "name": "XState",
+  "version": "5.33.5",
+  "tag": "v5.33.5",
+  "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+  "officialSource": "https://github.com/statelyai/xstate",
+  "SOURCE_ARCHIVED": true,
+  "labRuntimeDependency": "xstate@5.33.5 (exact)",
+  "integration": {
+    "module": "src/p01/trust-status-machine.mjs",
+    "api": "createMachine + createActor + resolveState (XState v5)",
+    "usesRealXState": true,
+    "formalGate": "DEVICE_TRUST_VERIFIED stays false unless formalVerified===true"
+  },
+  "labContractTests": {
+    "command": "npm test",
+    "result": "REPORTED_PASS_9/9",
+    "machineCases": [
+      "illegal UNPAIRED → TRUST_VERIFIED refused",
+      "BOUND → TRUST_VERIFIED without formalVerified keeps DEVICE_TRUST_VERIFIED false",
+      "BOUND → TRUST_VERIFIED with formalVerified sets formal flag",
+      "TRUST_VERIFIED → INCONSISTENT allowed (degrade)"
+    ]
+  },
+  "upstreamNativeTest": {
+    "result": "NOT_RUN",
+    "detail": "Monorepo native suite deferred; Lab pin + createActor integration locked first"
+  },
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "formalPassAdded": false,
+  "note": "U01 SOURCE_ARCHIVED + Lab machine wired to official xstate. Do not claim UPSTREAM_VERIFIED.",
+  "updatedAt": "2026-12-15T06:55:00.000Z"
+}

@@ -24,21 +24,18 @@ export function getOfficialTradingApiBaseUrl(): string {
 }
 
 export function getOfficialTradingApiQuotePath(
-  operation: 'quote' | 'indicative_quote',
-): '/v1/quote' | '/v1/indicative_quote' {
-  return operation === 'indicative_quote' ? '/v1/indicative_quote' : '/v1/quote'
+  operation: 'quote' = 'quote',
+): '/v1/quote' {
+  void operation
+  return '/v1/quote'
 }
 
 export function getOfficialTradingApiQuoteUrl(
-  operation: 'quote' | 'indicative_quote' = 'quote',
+  operation: 'quote' = 'quote',
 ): string {
   const override = process.env.UNIFIED_ROUTING_OFFICIAL_TRADING_QUOTE_URL?.trim()
   if (override && operation === 'quote') {
     return override
-  }
-  const indicativeOverride = process.env.UNIFIED_ROUTING_OFFICIAL_INDICATIVE_QUOTE_URL?.trim()
-  if (indicativeOverride && operation === 'indicative_quote') {
-    return indicativeOverride
   }
   return `${getOfficialTradingApiBaseUrl()}${getOfficialTradingApiQuotePath(operation)}`
 }

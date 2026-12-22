@@ -418,6 +418,27 @@ export function getEnvOverrideRpcUrl(
   return getTrimmedSorStyleJsonRpcProviderUrl(chainIdEnum)
 }
 
+/**
+ * `RPC_FALLBACK_URLS_<chainId>`: comma-separated http(s) URLs tried right after
+ * {@link getEnvOverrideRpcUrl}, ahead of QuickNode and the public lists. Other entries are dropped.
+ */
+export function getEnvFallbackRpcUrls(chainId: ChainId | number): string[] {
+  const key = `RPC_FALLBACK_URLS_${Number(chainId)}`
+  const urls: string[] = []
+  for (const entry of trimEnv(key).split(',')) {
+    const url = entry.trim()
+    if (url === '') {
+      continue
+    }
+    if (!/^https?:\/\//i.test(url)) {
+      getLogger().warn(`[rpc] ${key}: ignoring an entry that is not an http(s) URL`)
+      continue
+    }
+    urls.push(url)
+  }
+  return urls
+}
+
 function isLoopbackHttpRpcUrl(url: string): boolean {
   try {
     const { hostname } = new URL(url)
@@ -431,7 +452,7 @@ function isLoopbackHttpRpcUrl(url: string): boolean {
  * 按前端 orderedTransportUrls 顺序返回 RPC URL 列表：interface → default → public → fallback，去重。
  * 顺序（默认）：
  *   getLocalAnvilForkRpcUrl（REACT_APP_LOCAL_ANVIL_FORK=true 时）→
- *   [preferLocal 时] RPC_LOCAL_NODE_URL → getEnvOverrideRpcUrl → QuickNode → Default → Extra →
+ *   [preferLocal 时] RPC_LOCAL_NODE_URL → getEnvOverrideRpcUrl → RPC_FALLBACK_URLS_<chainId> → QuickNode → Default → Extra →
  *   [非 preferLocal 且设了 RPC_LOCAL_NODE_URL 时] 本地节点作末尾回退。
  * RPC_LOCAL_NODE_EXCLUSIVE=true 时：本地 Anvil / RPC_LOCAL_NODE_URL 优先；仅当尚无本地 URL 时才接受
  * 非 loopback 的 MAINNET_RPC_URL / RPC_URL_*（避免 `.env` Alchemy 成为第二跳）。
@@ -479,6 +500,7 @@ export function getOrderedRpcUrls(chainId: ChainId | number): string[] {
         // Returning only this URL starved failover (Playwright: Base eth_getBalance hung 5s+ on
         // a single mainnet.base.org endpoint under mainnet-only exclusive Anvil).
         add(envOverride);
+        getEnvFallbackRpcUrls(chainIdEnum).forEach(add);
       }
     }
     // Exclusive "local-only" applies when this chain has a loopback pin. Chains without a local
@@ -498,6 +520,7 @@ export function getOrderedRpcUrls(chainId: ChainId | number): string[] {
     }
 
     add(getEnvOverrideRpcUrl(chainIdEnum));
+    getEnvFallbackRpcUrls(chainIdEnum).forEach(add);
   }
 
   try {
@@ -535,6 +558,7 @@ export function getOrderedRemoteRpcUrls(chainId: ChainId | number): string[] {
   }
   const anvilUrl = getLocalAnvilForkRpcUrl(chainIdEnum)
   add(getEnvOverrideRpcUrl(chainIdEnum))
+  getEnvFallbackRpcUrls(chainIdEnum).forEach(add)
   try {
     add(getQuicknodeEndpointUrl(chainId))
   } catch {

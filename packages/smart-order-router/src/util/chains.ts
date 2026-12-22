@@ -605,7 +605,13 @@ export const WRAPPED_NATIVE_CURRENCY: { [chainId in ChainId]: Token } = {
   [ChainId.XLAYER]: new Token(ChainId.XLAYER, '0xe538905cf8410324e03A5A23C1c177a474D59b2b', 18, 'WOKB', 'Wrapped OKB'),
   [ChainId.LINEA]: new Token(ChainId.LINEA, '0xe5D7c2a44fFddf6B295A15c148655DaA0B8b5dd8', 18, 'WETH', 'Wrapped Ether'),
   [ChainId.TEMPO]: new Token(ChainId.TEMPO, '0x4200000000000000000000000000000000000006', 18, 'WETH', 'Wrapped Ether'),
-  [ChainId.MEGAETH]: new Token(ChainId.MEGAETH, '0x4200000000000000000000000000000000000006', 18, 'WETH', 'Wrapped Ether'),
+  [ChainId.MEGAETH]: new Token(
+    ChainId.MEGAETH,
+    '0x4200000000000000000000000000000000000006',
+    18,
+    'WETH',
+    'Wrapped Ether'
+  ),
   [ChainId.SOLANA]: new Token(ChainId.SOLANA, '0x0000000000000000000000000000000000000000', 9, 'WSOL', 'Wrapped SOL'),
 }
 

@@ -1,0 +1,144 @@
+turbo 2.5.4
+
+• Packages in scope: @laotl5342/across-contracts, @laotl5342/axios, @laotl5342/default-token-list, @laotl5342/ethers-lib-utils, @laotl5342/ethers-rs-mobile, @laotl5342/ethers-v6-lib-utils, @laotl5342/lib, @laotl5342/merkle-distributor, @laotl5342/permit2, @laotl5342/permit2-sdk, @laotl5342/router-sdk, @laotl5342/sdk-core, @laotl5342/snapshot-gas-cost, @laotl5342/subgraph-client, @laotl5342/subgraph-math, @laotl5342/swap-router-contracts, @laotl5342/token-list-bridge-utils, @laotl5342/token-lists, @laotl5342/uniswap-data-api-meta-queries, @laotl5342/uniswapx-sdk, @laotl5342/universal-router, @laotl5342/universal-router-sdk, @laotl5342/v2-core, @laotl5342/v2-sdk, @laotl5342/v3-core, @laotl5342/v3-periphery, @laotl5342/v3-sdk, @laotl5342/v3-staker, @laotl5342/v4-sdk, @uniswap/eslint-config, @uniswap/extension, @uniswap/interface, @uniswap/mobile, @uniswap/permit2-spender, @uniswap/routing-api, @uniswap/smart-order-router, @uniswap/trading-api-route-types, @uniswap/v3-hardhat-network, @uniswap/v4-periphery, backend, config-toolchain, data-sync-utils, jest-presets, tsconfig, ui, uniswap, uniswap-v2-subgraph, uniswap-v3-subgraph, uniswap-v4-subgraph, uniswapx-integration, utilities, volume-subgraphs, wallet
+• Running build in 53 packages
+• Remote caching disabled
+volume-subgraphs:build: cache miss, executing 8001610e54ee2b66
+@laotl5342/permit2-sdk:build: cache miss, executing 416b73114be17664
+@laotl5342/token-lists:build: cache miss, executing 9cf55cfecb1a2a83
+@laotl5342/ethers-lib-utils:build: cache hit, replaying logs e16dcc681f18af7e
+@laotl5342/snapshot-gas-cost:build: cache hit, replaying logs aea38e3599d0031b
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Using tsconfig: tsconfig.build.json
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\ethers-lib-utils\tsup.config.ts
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Target: es2020
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Cleaning output folder
+@laotl5342/ethers-lib-utils:build: [34mCJS[39m Build start
+@laotl5342/ethers-lib-utils:build: [34mESM[39m Build start
+@laotl5342/ethers-lib-utils:build: [32mCJS[39m [1mdist\index.cjs     [22m[32m5.54 KB[39m
+@laotl5342/ethers-lib-utils:build: [32mCJS[39m [1mdist\index.cjs.map [22m[32m90.00 B[39m
+@laotl5342/ethers-lib-utils:build: [32mCJS[39m ⚡️ Build success in 319ms
+@laotl5342/ethers-lib-utils:build: [32mESM[39m [1mdist\index.js     [22m[32m1.12 KB[39m
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Using tsconfig: tsconfig.json
+@laotl5342/ethers-lib-utils:build: [32mESM[39m [1mdist\index.js.map [22m[32m89.00 B[39m
+@laotl5342/ethers-lib-utils:build: [32mESM[39m ⚡️ Build success in 319ms
+@laotl5342/ethers-lib-utils:build: [34mDTS[39m Build start
+@laotl5342/ethers-lib-utils:build: [32mDTS[39m ⚡️ Build success in 18913ms
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\snapshot-gas-cost\tsup.config.ts
+@laotl5342/ethers-lib-utils:build: [32mDTS[39m [1mdist\index.d.cts [22m[32m1.06 KB[39m
+@laotl5342/ethers-lib-utils:build: [32mDTS[39m [1mdist\index.d.ts  [22m[32m1.06 KB[39m
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Target: es2020
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Cleaning output folder
+@laotl5342/snapshot-gas-cost:build: [34mCJS[39m Build start
+@laotl5342/snapshot-gas-cost:build: [34mESM[39m Build start
+@laotl5342/snapshot-gas-cost:build: [32mCJS[39m [1mdist\index.cjs     [22m[32m2.26 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mCJS[39m [1mdist\index.cjs.map [22m[32m6.47 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mCJS[39m ⚡️ Build success in 1311ms
+@laotl5342/snapshot-gas-cost:build: [32mESM[39m [1mdist\index.mjs     [22m[32m2.24 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mESM[39m [1mdist\index.mjs.map [22m[32m6.47 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mESM[39m ⚡️ Build success in 1298ms
+@laotl5342/snapshot-gas-cost:build: [34mDTS[39m Build start
+@laotl5342/snapshot-gas-cost:build: [32mDTS[39m ⚡️ Build success in 7492ms
+@laotl5342/snapshot-gas-cost:build: [32mDTS[39m [1mdist\index.d.ts  [22m[32m1.43 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mDTS[39m [1mdist\index.d.mts [22m[32m1.43 KB[39m
+@uniswap/trading-api-route-types:build: cache hit, replaying logs 98633e67a943fd7a
+data-sync-utils:build: cache miss, executing be4340edaee64238
+@laotl5342/sdk-core:build: cache hit, replaying logs c1a8324fe6a2ad51
+@laotl5342/sdk-core:build: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/sdk-core:build: [34mCLI[39m Using tsconfig: tsconfig.build.json
+@laotl5342/sdk-core:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/sdk-core:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\sdk-core\tsup.config.ts
+@laotl5342/sdk-core:build: [34mCLI[39m Target: es2020
+@laotl5342/sdk-core:build: [34mCLI[39m Cleaning output folder
+@laotl5342/sdk-core:build: [34mCJS[39m Build start
+@laotl5342/sdk-core:build: [34mESM[39m Build start
+@laotl5342/sdk-core:build: [34mDTS[39m Build start
+@laotl5342/sdk-core:build: [32mCJS[39m [1mdist\index.cjs     [22m[32m159.39 KB[39m
+@laotl5342/sdk-core:build: [32mCJS[39m [1mdist\index.cjs.map [22m[32m359.12 KB[39m
+@laotl5342/sdk-core:build: [32mCJS[39m ⚡️ Build success in 5520ms
+@laotl5342/sdk-core:build: [32mESM[39m [1mdist\index.js     [22m[32m156.32 KB[39m
+@laotl5342/sdk-core:build: [32mESM[39m [1mdist\index.js.map [22m[32m358.90 KB[39m
+@laotl5342/sdk-core:build: [32mESM[39m ⚡️ Build success in 5519ms
+@laotl5342/sdk-core:build: [32mDTS[39m ⚡️ Build success in 24890ms
+@laotl5342/sdk-core:build: [32mDTS[39m [1mdist\index.d.cts [22m[32m21.34 KB[39m
+@laotl5342/sdk-core:build: [32mDTS[39m [1mdist\index.d.ts  [22m[32m21.34 KB[39m
+@laotl5342/sdk-core:build: ✅ sdk-core dist: CJS + ESM loadable, ChainId present
+uniswap-v4-subgraph:build: cache miss, executing 586f136ae0eb96a8
+@laotl5342/v2-core:build: cache hit, replaying logs d235298309bc3eff
+@laotl5342/v2-core:build: [v2-core] full-compile-build: yarn compile（Hardhat + sync-artifacts，含 precompile clean）…
+@laotl5342/v2-core:build: Nothing to compile
+@laotl5342/v2-core:build: [v2-core] wrote build/ ERC20.json
+@laotl5342/v2-core:build: [v2-core] wrote build/ UniswapV2Factory.json
+@laotl5342/v2-core:build: [v2-core] wrote build/ UniswapV2Pair.json
+@laotl5342/v2-core:build: [v2-core] wrote build/ IUniswapV2Pair.json
+@laotl5342/v2-core:build: [v2-core] build 目录 JSON 文件数: 4
+@laotl5342/v2-core:build: [v2-core] 已同步 abis/IUniswapV2Pair.json（abi 条目数: 33 ）
+@laotl5342/v2-core:build: [v2-core] full-compile-build 完成。
+@laotl5342/v2-core:build: [34mCLI[39m Building entry: test/UniswapV2ERC20.spec.ts, test/UniswapV2Factory.spec.ts, test/UniswapV2Pair.spec.ts, test/shared/fixtures.ts, test/shared/utilities.ts
+@laotl5342/v2-core:build: [34mCLI[39m Using tsconfig: tsconfig.json
+@laotl5342/v2-core:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/v2-core:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\v2-core\tsup.config.ts
+@laotl5342/v2-core:build: [34mCLI[39m Target: es2020
+@laotl5342/v2-core:build: [34mCLI[39m Cleaning output folder
+@laotl5342/v2-core:build: [34mCJS[39m Build start
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\UniswapV2Pair.spec.js    [22m[32m56.40 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\UniswapV2Factory.spec.js [22m[32m161.18 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\shared\fixtures.js       [22m[32m43.55 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\UniswapV2ERC20.spec.js   [22m[32m196.72 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\shared\utilities.js      [22m[32m199.00 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m ⚡️ Build success in 1741ms
+uniswap-v3-subgraph:build: cache miss, executing 03adfdf63294e887
+@laotl5342/v2-core:compile: cache hit, replaying logs 4ab19ce27f35f576
+@laotl5342/v2-core:compile: Nothing to compile
+@laotl5342/v2-core:compile: [v2-core] wrote build/ ERC20.json
+@laotl5342/v2-core:compile: [v2-core] wrote build/ UniswapV2Factory.json
+@laotl5342/v2-core:compile: [v2-core] wrote build/ UniswapV2Pair.json
+@laotl5342/v2-core:compile: [v2-core] wrote build/ IUniswapV2Pair.json
+@laotl5342/permit2:build: cache hit, replaying logs 2e6ecc831e710fb7
+@laotl5342/permit2:build: permit2: forge build finished (see .forge-build.log)
+@laotl5342/permit2:build: permit2: forge build complete
+@laotl5342/lib:compile: cache hit, replaying logs 71056e62a062d6f8
+@laotl5342/ethers-rs-mobile:build: cache miss, executing 3b6514d52cd225bc
+uniswap-v2-subgraph:build: cache hit, replaying logs 1b013898529f706c
+uniswap-v2-subgraph:build: Building subgraph for ethereum
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build:  Copying constants & templates for ethereum 
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build: preparing config for ethereum v2 subgraph
+uniswap-v2-subgraph:build: chain constants path: D:\my-uniswap-interface-main\packages\uniswap-v2-subgraph\config\ethereum\chain.ts  to: D:\my-uniswap-interface-main\packages\uniswap-v2-subgraph\src\common\chain.ts
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build:  Generating manifest for ethereum v2 subgraph 
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build:  Building WASM for v2 subgraph 
+uniswap-v2-subgraph:build: 
+@laotl5342/across-contracts:build: cache miss, executing e41ef16a87b729bc
+@laotl5342/v3-staker:compile: cache hit, replaying logs 277927bf40d07951
+@laotl5342/v3-staker:compile: Nothing to compile
+@laotl5342/v3-staker:compile: No need to generate any newer typings.
+@laotl5342/v3-core:build: cache miss, executing b10bf60e84686671
+utilities:build: cache miss, executing cd8ed96d7e78af12
+@laotl5342/v2-sdk:build: cache miss, executing 75dabf61cd25fe11
+@laotl5342/lib:build: cache miss, executing 2e57577a4b61057d
+@laotl5342/v3-core:compile: cache hit, replaying logs 25697e895c9c1333
+@laotl5342/v3-core:compile: Nothing to compile
+@laotl5342/v3-core:compile: No need to generate any newer typings.
+@laotl5342/v3-periphery:compile: cache miss, executing f5dd4ae45b03312c
+@uniswap/v4-periphery:build: cache hit, replaying logs 2f4fdb200714511f
+@uniswap/v4-periphery:build: [copy-permit2-artifact] Permit2.sol:Permit2 from lib/permit2 → foundry-out/
+@uniswap/v4-periphery:build: v4-periphery: forge build complete
+@laotl5342/ethers-rs-mobile:build: 'wasm-pack' is not recognized as an internal or external command,
+@laotl5342/ethers-rs-mobile:build: operable program or batch file.
+@laotl5342/ethers-rs-mobile:build: command not found: wasm-pack
+@laotl5342/ethers-rs-mobile:build: ERROR: command finished with error: command (D:\my-uniswap-interface-main\packages\ethers-rs-mobile) C:\Users\ADMINI~1\AppData\Local\Temp\xfs-b9c36a69\yarn.cmd run build exited (127)
+
+@laotl5342/ethers-rs-mobile#build: command (D:\my-uniswap-interface-main\packages\ethers-rs-mobile) C:\Users\ADMINI~1\AppData\Local\Temp\xfs-b9c36a69\yarn.cmd run build exited (127)
+ Tasks:    12 successful, 25 total
+Cached:    12 cached, 25 total
+  Time:    1m52.394s 
+Failed:    @laotl5342/ethers-rs-mobile#build
+
+ ERROR  run failed: command  exited (127)

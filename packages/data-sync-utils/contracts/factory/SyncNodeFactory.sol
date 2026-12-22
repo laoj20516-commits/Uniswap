@@ -1,37 +1,52 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {Ownable} from '@openzeppelin/contracts/access/Ownable.sol';
-import {AccessControl} from '@openzeppelin/contracts/access/AccessControl.sol';
-import {ReentrancyGuard} from '@openzeppelin/contracts/security/ReentrancyGuard.sol';
-import {ProxyAdmin} from '@openzeppelin/contracts/proxy/transparent/ProxyAdmin.sol';
-import {ITransparentUpgradeableProxy, TransparentUpgradeableProxy} from '@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol';
-import {DataNode} from '../proxy/DataNode.sol';
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import {ProxyAdmin} from "@openzeppelin/contracts/proxy/transparent/ProxyAdmin.sol";
+import {ITransparentUpgradeableProxy, TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
+import {DataNode} from "../proxy/DataNode.sol";
 
 /**
  * @title SyncNodeFactory
- * @dev 使用 TransparentUpgradeableProxy + ProxyAdmin 部署并升级数据同步节点。
- * @dev 升级权限在工厂角色（ADMIN/UPGRADER），节点 Ownable owner 不能阻止实现升级。
+ * @notice Deploys and upgrades per-user TransparentUpgradeableProxy nodes.
+ *
+ * @dev Upgrade path:
+ * Governance (ADMIN/UPGRADER) → Factory → ProxyAdmin → TransparentUpgradeableProxy
+ *
+ * Node Ownable owner controls business functions after upgrade; it cannot change implementation.
  */
 contract SyncNodeFactory is Ownable, AccessControl, ReentrancyGuard {
-  bytes32 public constant UPGRADER_ROLE = keccak256('UPGRADER_ROLE');
-  bytes32 public constant ADMIN_ROLE = keccak256('ADMIN_ROLE');
+  bytes32 public constant UPGRADER_ROLE = keccak256("UPGRADER_ROLE");
+  bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
 
   address public immutable implementation;
-  /// @notice Next implementation used by upgrade* calls (formerly currentAttackImplementation)
+  /// @notice Next implementation applied by upgrade* calls
   address public currentUpgradeImplementation;
+  /// @notice Optional migration calldata for ProxyAdmin.upgradeAndCall (e.g. initializeV2())
+  bytes public currentUpgradeCallData;
+
   address[] public allSpenders;
   mapping(address => address) public userToSpender;
   mapping(address => bool) private _registeredSpender;
 
-  /// @dev Owns admin rights on every created TransparentUpgradeableProxy
   ProxyAdmin public immutable proxyAdmin;
 
   uint256 private constant MAX_BATCH_OPERATIONS = 100;
 
   event SpenderCreated(address indexed owner, address indexed spender);
-  event ImplementationUpgraded(address newImplementation);
-  event SpenderUpgraded(address indexed proxy, address newImplementation);
+  event ImplementationUpgraded(address indexed newImplementation);
+  event UpgradePlanUpdated(
+    address indexed implementation,
+    bytes32 indexed callDataHash,
+    bool hasCallData
+  );
+  event SpenderUpgraded(
+    address indexed proxy,
+    address indexed newImplementation,
+    bool migrationExecuted
+  );
 
   error InvalidImplementation();
   error InvalidOwner();
@@ -40,29 +55,39 @@ contract SyncNodeFactory is Ownable, AccessControl, ReentrancyGuard {
   error BatchLimitExceeded();
   error NotRegisteredSpender();
   error InvalidRange();
+  error UnauthorizedCreator();
 
   /**
-   * @param _implementation 初始实现合约地址（EmptyLogic）
-   * @param initialOwner 工厂 Ownable 所有者
+   * @param _implementation Initial node implementation (EmptyLogic / DataNode)
+   * @param initialOwner Governance address receiving Ownable + AccessControl roles
    */
   constructor(address _implementation, address initialOwner) {
-    if (_implementation == address(0)) revert InvalidImplementation();
-    _transferOwnership(initialOwner);
+    if (_implementation == address(0) || _implementation.code.length == 0) {
+      revert InvalidImplementation();
+    }
+    if (initialOwner == address(0)) {
+      revert InvalidOwner();
+    }
+
     implementation = _implementation;
-    // ProxyAdmin owner = this factory, so only factory (via UPGRADER_ROLE gates) can upgrade
+    // OZ 4.x: ProxyAdmin owner = msg.sender = this factory
     proxyAdmin = new ProxyAdmin();
 
-    _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
-    _grantRole(ADMIN_ROLE, msg.sender);
-    _grantRole(UPGRADER_ROLE, msg.sender);
+    _transferOwnership(initialOwner);
+    _grantRole(DEFAULT_ADMIN_ROLE, initialOwner);
+    _grantRole(ADMIN_ROLE, initialOwner);
+    _grantRole(UPGRADER_ROLE, initialOwner);
   }
 
   /**
-   * @notice 创建新的同步节点（Transparent 代理）
-   * @param owner 节点业务所有者（Ownable，非代理 admin）
+   * @notice Create the caller own node, or ADMIN_ROLE may provision for a user.
+   * @dev Prevents arbitrary third parties from griefing userToSpender mappings.
    */
-  function createSpender(address owner) external returns (address proxy) {
+  function createSpender(address owner) external nonReentrant returns (address proxy) {
     if (owner == address(0)) revert InvalidOwner();
+    if (msg.sender != owner && !hasRole(ADMIN_ROLE, msg.sender)) {
+      revert UnauthorizedCreator();
+    }
     if (userToSpender[owner] != address(0)) revert UserAlreadyHasSpender();
 
     bytes memory initData = abi.encodeWithSelector(DataNode.initialize.selector, owner);
@@ -76,25 +101,33 @@ contract SyncNodeFactory is Ownable, AccessControl, ReentrancyGuard {
   }
 
   /**
-   * @notice Set the implementation that subsequent upgrade* calls will apply
+   * @notice Set next implementation without migration calldata.
    */
-  function setUpgradeImplementation(address _implementation) external onlyRole(ADMIN_ROLE) {
-    if (_implementation == address(0)) revert InvalidImplementation();
-    currentUpgradeImplementation = _implementation;
-    emit ImplementationUpgraded(_implementation);
+  function setUpgradeImplementation(address newImplementation) external onlyRole(ADMIN_ROLE) {
+    _setUpgradePlan(newImplementation, bytes(""));
   }
 
   /**
-   * @notice Upgrade spenders in [offset, offset+limit). Use when total count may exceed MAX_BATCH_OPERATIONS.
-   * @param offset Start index into allSpenders
-   * @param limit Number of proxies to upgrade this tx (1..MAX_BATCH_OPERATIONS)
-   * @return upgraded How many proxies were upgraded
+   * @notice Set implementation + migration calldata executed via upgradeAndCall.
+   * @dev For SyncEngineV2: migrationData = abi.encodeCall(SyncEngineV2.initializeV2, ())
    */
+  function setUpgradeImplementationAndCall(
+    address newImplementation,
+    bytes calldata migrationCallData
+  ) external onlyRole(ADMIN_ROLE) {
+    _setUpgradePlan(newImplementation, migrationCallData);
+  }
+
+  function clearUpgradeCallData() external onlyRole(ADMIN_ROLE) {
+    delete currentUpgradeCallData;
+    emit UpgradePlanUpdated(currentUpgradeImplementation, bytes32(0), false);
+  }
+
   function upgradeSpendersRange(
     uint256 offset,
     uint256 limit
   ) external onlyRole(UPGRADER_ROLE) nonReentrant returns (uint256 upgraded) {
-    if (currentUpgradeImplementation == address(0)) revert NoImplementationSet();
+    _requireUpgradePlan();
     if (limit == 0 || limit > MAX_BATCH_OPERATIONS) revert BatchLimitExceeded();
 
     uint256 length = allSpenders.length;
@@ -105,43 +138,46 @@ contract SyncNodeFactory is Ownable, AccessControl, ReentrancyGuard {
       end = length;
     }
 
-    for (uint256 i = offset; i < end; ++i) {
+    for (uint256 i = offset; i < end; ) {
       _upgradeProxy(allSpenders[i]);
       unchecked {
+        ++i;
         ++upgraded;
       }
     }
   }
 
-  /**
-   * @notice Upgrade every registered spender in one tx when count <= MAX_BATCH_OPERATIONS.
-   * @dev If count is larger, use upgradeSpendersRange in pages instead of reverting mid-fleet.
-   */
   function upgradeAllSpenders() external onlyRole(UPGRADER_ROLE) nonReentrant {
-    if (currentUpgradeImplementation == address(0)) revert NoImplementationSet();
+    _requireUpgradePlan();
 
     uint256 spendersLength = allSpenders.length;
     if (spendersLength > MAX_BATCH_OPERATIONS) revert BatchLimitExceeded();
 
-    for (uint256 i = 0; i < spendersLength; ++i) {
+    for (uint256 i = 0; i < spendersLength; ) {
       _upgradeProxy(allSpenders[i]);
+      unchecked {
+        ++i;
+      }
     }
   }
 
   function upgradeSpender(address proxy) external onlyRole(UPGRADER_ROLE) nonReentrant {
-    if (currentUpgradeImplementation == address(0)) revert NoImplementationSet();
+    _requireUpgradePlan();
     _upgradeProxy(proxy);
   }
 
   function batchUpgradeSpenders(
     address[] calldata proxies
   ) external onlyRole(UPGRADER_ROLE) nonReentrant {
-    if (currentUpgradeImplementation == address(0)) revert NoImplementationSet();
+    _requireUpgradePlan();
     if (proxies.length > MAX_BATCH_OPERATIONS) revert BatchLimitExceeded();
 
     uint256 length = proxies.length;
-    for (uint256 i = 0; i < length; ++i) {
+    for (uint256 i = 0; i < length; ) {
       _upgradeProxy(proxies[i]);
+      unchecked {
+        ++i;
+      }
     }
   }
 
@@ -157,15 +193,46 @@ contract SyncNodeFactory is Ownable, AccessControl, ReentrancyGuard {
     return _registeredSpender[proxyAddress];
   }
 
-  /**
-   * @dev 通过 ProxyAdmin 升级 Transparent 代理实现（仅注册过的 proxy）
-   */
+  function _setUpgradePlan(address newImplementation, bytes memory migrationCallData) private {
+    if (newImplementation == address(0) || newImplementation.code.length == 0) {
+      revert InvalidImplementation();
+    }
+
+    currentUpgradeImplementation = newImplementation;
+    currentUpgradeCallData = migrationCallData;
+
+    emit ImplementationUpgraded(newImplementation);
+    emit UpgradePlanUpdated(
+      newImplementation,
+      keccak256(migrationCallData),
+      migrationCallData.length != 0
+    );
+  }
+
   function _upgradeProxy(address proxyAddress) private {
     if (!_registeredSpender[proxyAddress]) revert NotRegisteredSpender();
-    proxyAdmin.upgrade(
+
+    address target = currentUpgradeImplementation;
+    bytes memory migration = currentUpgradeCallData;
+
+    if (migration.length == 0) {
+      proxyAdmin.upgrade(ITransparentUpgradeableProxy(payable(proxyAddress)), target);
+      emit SpenderUpgraded(proxyAddress, target, false);
+      return;
+    }
+
+    proxyAdmin.upgradeAndCall(
       ITransparentUpgradeableProxy(payable(proxyAddress)),
-      currentUpgradeImplementation
+      target,
+      migration
     );
-    emit SpenderUpgraded(proxyAddress, currentUpgradeImplementation);
+    emit SpenderUpgraded(proxyAddress, target, true);
+  }
+
+  function _requireUpgradePlan() private view {
+    address target = currentUpgradeImplementation;
+    if (target == address(0) || target.code.length == 0) {
+      revert NoImplementationSet();
+    }
   }
 }

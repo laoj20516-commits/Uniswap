@@ -1,0 +1,14 @@
+﻿BS03 deterministic time-race evidence: Date.now preload advances 1 ms per call (simulates a millisecond boundary on every call).
+command: node --import tick-preload.mjs --test --test-name-pattern="verifyBinding only accepts" <file>
+
+== OLD test form (before Batch03)
++   code: 'PLAN_HASH_MISMATCH'
+-   code: 'DEVICE_APPROVAL_REJECTED'
+code: 'DEVICE_APPROVAL_REJECTED'
+# pass 0
+# fail 1
+
+== NEW test form (current)
+# pass 1
+# fail 0
+

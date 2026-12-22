@@ -1,0 +1,180 @@
+{
+  "registry": {
+    "schema": 1,
+    "entries": [
+      {
+        "key": "TronLink@6.5.1/nile",
+        "wallet": {
+          "name": "TronLink",
+          "rdns": "org.tronlink.www",
+          "uuid": "bfda97b4-3f01-4dde-a3a0-9fc13fb60cb5",
+          "version": "6.5.1",
+          "flags": {
+            "isTronLink": true
+          }
+        },
+        "network": "nile",
+        "source": "tip6963",
+        "inspectedAt": 1793654272510,
+        "recordedAt": 1793654272994,
+        "capabilities": {
+          "provider.request": {
+            "status": "detected"
+          },
+          "provider.on": {
+            "status": "detected"
+          },
+          "provider.removeListener": {
+            "status": "detected"
+          },
+          "rpc.eth_requestAccounts": {
+            "status": "declared"
+          },
+          "rpc.wallet_switchEthereumChain": {
+            "status": "declared"
+          },
+          "rpc.wallet_watchAsset": {
+            "status": "declared"
+          },
+          "event.provider.accountsChanged": {
+            "status": "declared"
+          },
+          "event.provider.chainChanged": {
+            "status": "declared"
+          },
+          "event.provider.connect": {
+            "status": "declared"
+          },
+          "event.provider.disconnect": {
+            "status": "declared"
+          },
+          "event.legacy.setAccount": {
+            "status": "missing"
+          },
+          "event.legacy.accountsChanged": {
+            "status": "missing"
+          },
+          "event.legacy.setNode": {
+            "status": "missing"
+          },
+          "event.legacy.connect": {
+            "status": "missing"
+          },
+          "event.legacy.disconnect": {
+            "status": "missing"
+          },
+          "tronWeb.trx.getAccount": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getBalance": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getAccountResources": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getBlockByNumber": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getTransaction": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getTransactionInfo": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getChainParameters": {
+            "status": "detected"
+          },
+          "tronWeb.contract": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.sendTrx": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.triggerSmartContract": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.updateAccountPermissions": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.freezeBalanceV2": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.unfreezeBalanceV2": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.delegateResource": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.undelegateResource": {
+            "status": "detected"
+          },
+          "tronWeb.trx.sign": {
+            "status": "detected"
+          },
+          "tronWeb.trx.multiSign": {
+            "status": "detected"
+          },
+          "tronWeb.trx.signMessageV2": {
+            "status": "detected"
+          },
+          "tronWeb.trx.sendRawTransaction": {
+            "status": "detected"
+          },
+          "tronWeb.trx.sendTransaction": {
+            "status": "detected"
+          },
+          "adapter.connect": {
+            "status": "absent-layer"
+          },
+          "adapter.disconnect": {
+            "status": "absent-layer"
+          },
+          "adapter.network": {
+            "status": "absent-layer"
+          },
+          "adapter.switchChain": {
+            "status": "absent-layer"
+          },
+          "adapter.signTransaction": {
+            "status": "absent-layer"
+          },
+          "adapter.multiSign": {
+            "status": "absent-layer"
+          },
+          "adapter.signMessage": {
+            "status": "absent-layer"
+          },
+          "adapter.signTypedData": {
+            "status": "absent-layer"
+          },
+          "adapter.on": {
+            "status": "absent-layer"
+          },
+          "event.adapter.connect": {
+            "status": "absent-layer"
+          },
+          "event.adapter.disconnect": {
+            "status": "absent-layer"
+          },
+          "event.adapter.accountsChanged": {
+            "status": "absent-layer"
+          },
+          "event.adapter.chainChanged": {
+            "status": "absent-layer"
+          },
+          "event.adapter.stateChanged": {
+            "status": "absent-layer"
+          }
+        }
+      }
+    ]
+  },
+  "network": {
+    "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+    "chainId": "0xcd8690dc",
+    "network": "nile",
+    "fullNode": "https://nile.trongrid.io",
+    "solidityNode": "https://nile.trongrid.io",
+    "source": "genesis"
+  }
+}

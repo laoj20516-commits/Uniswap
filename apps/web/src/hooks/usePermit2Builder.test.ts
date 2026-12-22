@@ -31,7 +31,9 @@ describe('usePermit2Builder', () => {
     expect(out.message.details.amount).toBe(1_000_000n)
     expect(out.message.details.nonce).toBe(0n)
     expect(out.message.spender).toMatch(/^0x[a-fA-F0-9]{40}$/)
-    expect(out.message.chainId).toBe(1)
+    expect(out.chainId).toBe(1)
+    // Official PermitSingle: chainId is domain-only, not on message
+    expect(out.message).not.toHaveProperty('chainId')
   })
 
   it('should throw INVALID_TOKEN_ADDRESS for bad token', async () => {

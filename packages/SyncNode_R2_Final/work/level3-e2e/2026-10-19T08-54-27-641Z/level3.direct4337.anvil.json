@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "network": "anvil-sepolia-fork",
+  "chainId": 11155111,
+  "generation": {
+    "id": "l3-anvil-1792400048656",
+    "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+    "factory": "0x488E6b809e16B9C4324f9E31FB58B961f83764e9",
+    "implementation": "0xba8Ad1d903BB57353d40bCEae14A9fAA944E1fA3",
+    "paymaster": "0xCA7A991aB0C448554d66EA644921712c03f8Cf62",
+    "paymasterSigner": "0xD7749c7C5cF135fafBc8aaae755C8112D6B150dC",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "policyFactory": "0xFA0896F2118BE6738593eaeAA61C7C4Ba19F864F",
+    "entryPointCodeHash": "0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58",
+    "implementationCodeHash": "0x86ba9352e98e200c949da21cea5cdde45785ccd853c2cbc095fb9b479d4e9929",
+    "paymasterCodeHash": "0x3baa5097d5c35091537588d16f1e699f215afae410d508f3d757d5535c376980",
+    "permit2CodeHash": "0x96d9f5c3f0fb0423426b7f970186235b7347027f4e5c19c40c412b7d97fc3751",
+    "policyFactoryCodeHash": "0x93c6adac62b5a845015322647de1d624b944ea07af9445e643f4a42c3a2e7839"
+  },
+  "policyTemplate": {
+    "version": 1,
+    "token": "0xc664051AdF634b8446d36237A542efDe06fBA8d9",
+    "treasury": "0x5c07bbf28e761Cb5077555a69b2fafe37dB4517F",
+    "operator": "0x2C5974bAB542fd8d75224c8e0e2F63d0b34a79B4",
+    "guardian": "0x49A4E5fA8f4c6fde13b50Ac9A3Fd2Bd02DC31086",
+    "maxPerOperation": "100000",
+    "maxPerDay": "500000",
+    "lifetimeBudget": "1000000",
+    "policyTtlSeconds": 2592000,
+    "permittedOperations": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "tokens": [
+    {
+      "address": "0xc664051AdF634b8446d36237A542efDe06fBA8d9",
+      "runtimeCodeHash": "0xc4a7d0e633a6cfd52dab5eb3187b614de10aa3294e0360aec56ce8198ac4c677",
+      "category": "RESET_FIRST",
+      "reviewedAt": "2026-10-19"
+    }
+  ],
+  "issuance": {
+    "planTtlSeconds": 900,
+    "minActiveWindowSeconds": 3600,
+    "confirmations": 2
+  }
+}

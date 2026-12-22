@@ -1,0 +1,126 @@
+{
+  "scope": "LOCAL anvil fork of Sepolia; real fork contracts; paymaster signer slot overridden on the fork; NOT wallet or bundler evidence",
+  "generationId": "l3-eoa7702-sepolia-2026-10-20",
+  "results": [
+    {
+      "scenario": "T2",
+      "expectation": "guardian paused the spender before submission: batch reverts, delegation stays, business unchanged",
+      "pass": true,
+      "owner": "0xEAc4A53C4F8B41D5a1E127a7ACC057959e96C30a",
+      "ownerEth": "0",
+      "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+      "spender": "0xE1Cfc26908A61773ef0f9d42BBC49A01736136AB",
+      "txHash": "0x8935663b12bbf25e5bb247e15f390a3a099f4663f89f819dd87b11e26660942b",
+      "txStatus": "success",
+      "userOpSuccess": false,
+      "revertReason": "0x96be1a1b",
+      "revertError": "PolicyPaused",
+      "before": {
+        "delegation": {
+          "state": "UNDELEGATED",
+          "eoaNonce": 0,
+          "entryPointNonce": "0"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": true
+        }
+      },
+      "after": {
+        "delegation": {
+          "state": "AMBIRE_DELEGATED",
+          "eoaNonce": 1,
+          "entryPointNonce": "1"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": true
+        }
+      }
+    },
+    {
+      "scenario": "T3a",
+      "expectation": "approve returns false with zero prior allowance: activateByOwner refuses, batch reverts, delegation stays",
+      "pass": true,
+      "owner": "0xFa9100b4E647434785d21D553B5fBc5269EdE737",
+      "ownerEth": "0",
+      "token": "0x11dd5b5e464d2f9972794ecac68821aa0da44e20",
+      "spender": "0xF14861E36257fefd37F654ADFA8764788ACF6bdC",
+      "txHash": "0xf61d4bc529641a3df263ef57032310058dd1be89a5eedb9516f23b0e2edf5b8d",
+      "txStatus": "success",
+      "userOpSuccess": false,
+      "revertReason": "0x88c4924d",
+      "revertError": "AllowanceInsufficient",
+      "before": {
+        "delegation": {
+          "state": "UNDELEGATED",
+          "eoaNonce": 0,
+          "entryPointNonce": "0"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": false
+        }
+      },
+      "after": {
+        "delegation": {
+          "state": "AMBIRE_DELEGATED",
+          "eoaNonce": 1,
+          "entryPointNonce": "1"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": false
+        }
+      }
+    },
+    {
+      "scenario": "T3b",
+      "expectation": "approve returns false over a 2x prior allowance: activation still succeeds (unsupported-token counter-example)",
+      "pass": true,
+      "owner": "0x55511E071dc5Ed1a5530F6e2D963d8806Cf7314B",
+      "ownerEth": "0",
+      "token": "0xa824f3dcf8f74a4426bb062ff897787ec204fbb5",
+      "spender": "0x8D2962CB5160481B12E4Bf70AF67e3C58cC1cF88",
+      "txHash": "0xf1ea5919035cf8b30ee2e52a80aada8680cb041cbac8269131cb42ed366bc397",
+      "txStatus": "success",
+      "userOpSuccess": true,
+      "revertReason": null,
+      "revertError": null,
+      "before": {
+        "delegation": {
+          "state": "UNDELEGATED",
+          "eoaNonce": 0,
+          "entryPointNonce": "0"
+        },
+        "business": {
+          "erc20Allowance": "10000000",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": false
+        }
+      },
+      "after": {
+        "delegation": {
+          "state": "AMBIRE_DELEGATED",
+          "eoaNonce": 1,
+          "entryPointNonce": "1"
+        },
+        "business": {
+          "erc20Allowance": "10000000",
+          "permit2Amount": "5000000",
+          "activated": true,
+          "paused": false
+        }
+      }
+    }
+  ]
+}

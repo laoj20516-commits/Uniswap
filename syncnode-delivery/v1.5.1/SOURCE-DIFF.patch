@@ -1,0 +1,604 @@
+diff --git a/automation/tron-wallet-adapter/src/main.jsx b/automation/tron-wallet-adapter/src/main.jsx
+index be59643..35a5782 100644
+--- a/automation/tron-wallet-adapter/src/main.jsx
++++ b/automation/tron-wallet-adapter/src/main.jsx
+@@ -13,10 +13,17 @@ const boundedEvents = (events, label) => [{label, at: new Date().toLocaleTimeStr
+ class WalletBoundary extends React.Component {
+   state = {failed: false};
+   static getDerivedStateFromError() { return {failed: true}; }
++  componentDidCatch(_error, info) {
++    // Only retain known component names. Never include errors, URLs or wallet values.
++    const frames = (info.componentStack || '').split('\n')
++      .map(line => line.trim().split(/\s+/)[1])
++      .filter(name => ['App','Account','WalletProvider','WalletActionButton','NetworkSelector','WalletModalProvider'].includes(name));
++    this.setState({frames: frames.slice(0,8).join(' → ') || 'WalletBoundary'});
++  }
+   render() {
+     if (!this.state.failed) return this.props.children;
+     return <main role="alert">钱包界面加载失败。请检查钱包扩展后重试。
+-      <button onClick={() => this.setState({failed: false})}>重新加载钱包</button>
++      <code>{this.state.frames}</code><button onClick={() => this.setState({failed: false, frames: null})}>重新加载钱包</button>
+     </main>;
+   }
+ }
+@@ -28,15 +35,26 @@ function Account({network, event}) {
+   const [revision, refresh] = useState(0);
+   useEffect(() => {
+     if (!connected || !adapter) return;
+-    const recheck = () => refresh(previous => previous + 1);
++    let queued = false;
++    let active = true;
++    const recheck = () => {
++      if (queued) return;
++      queued = true;
++      queueMicrotask(() => {
++        queued = false;
++        if (active) refresh(previous => previous + 1);
++      });
++    };
+     adapter.on('chainChanged', recheck);
+     window.addEventListener('focus', recheck);
+     return () => {
++      active = false;
+       adapter.off('chainChanged', recheck);
+       window.removeEventListener('focus', recheck);
+     };
+   }, [adapter, connected]);
+   useEffect(() => {
++    setSnapshot(null);
+     if (!connected || !adapter) return;
+     let current = true;
+     const publish = value => { if (current) setSnapshot({adapter, address, network, revision, ...value}); };
+diff --git a/automation/tron-wallet-adapter-v1.1/src/main.jsx b/automation/tron-wallet-adapter-v1.1/src/main.jsx
+index be59643..35a5782 100644
+--- a/automation/tron-wallet-adapter-v1.1/src/main.jsx
++++ b/automation/tron-wallet-adapter-v1.1/src/main.jsx
+@@ -13,10 +13,17 @@ const boundedEvents = (events, label) => [{label, at: new Date().toLocaleTimeStr
+ class WalletBoundary extends React.Component {
+   state = {failed: false};
+   static getDerivedStateFromError() { return {failed: true}; }
++  componentDidCatch(_error, info) {
++    // Only retain known component names. Never include errors, URLs or wallet values.
++    const frames = (info.componentStack || '').split('\n')
++      .map(line => line.trim().split(/\s+/)[1])
++      .filter(name => ['App','Account','WalletProvider','WalletActionButton','NetworkSelector','WalletModalProvider'].includes(name));
++    this.setState({frames: frames.slice(0,8).join(' → ') || 'WalletBoundary'});
++  }
+   render() {
+     if (!this.state.failed) return this.props.children;
+     return <main role="alert">钱包界面加载失败。请检查钱包扩展后重试。
+-      <button onClick={() => this.setState({failed: false})}>重新加载钱包</button>
++      <code>{this.state.frames}</code><button onClick={() => this.setState({failed: false, frames: null})}>重新加载钱包</button>
+     </main>;
+   }
+ }
+@@ -28,15 +35,26 @@ function Account({network, event}) {
+   const [revision, refresh] = useState(0);
+   useEffect(() => {
+     if (!connected || !adapter) return;
+-    const recheck = () => refresh(previous => previous + 1);
++    let queued = false;
++    let active = true;
++    const recheck = () => {
++      if (queued) return;
++      queued = true;
++      queueMicrotask(() => {
++        queued = false;
++        if (active) refresh(previous => previous + 1);
++      });
++    };
+     adapter.on('chainChanged', recheck);
+     window.addEventListener('focus', recheck);
+     return () => {
++      active = false;
+       adapter.off('chainChanged', recheck);
+       window.removeEventListener('focus', recheck);
+     };
+   }, [adapter, connected]);
+   useEffect(() => {
++    setSnapshot(null);
+     if (!connected || !adapter) return;
+     let current = true;
+     const publish = value => { if (current) setSnapshot({adapter, address, network, revision, ...value}); };
+diff --git a/automation/tron-wallet-adapter-v1.2/src/main.jsx b/automation/tron-wallet-adapter-v1.2/src/main.jsx
+index be59643..35a5782 100644
+--- a/automation/tron-wallet-adapter-v1.2/src/main.jsx
++++ b/automation/tron-wallet-adapter-v1.2/src/main.jsx
+@@ -13,10 +13,17 @@ const boundedEvents = (events, label) => [{label, at: new Date().toLocaleTimeStr
+ class WalletBoundary extends React.Component {
+   state = {failed: false};
+   static getDerivedStateFromError() { return {failed: true}; }
++  componentDidCatch(_error, info) {
++    // Only retain known component names. Never include errors, URLs or wallet values.
++    const frames = (info.componentStack || '').split('\n')
++      .map(line => line.trim().split(/\s+/)[1])
++      .filter(name => ['App','Account','WalletProvider','WalletActionButton','NetworkSelector','WalletModalProvider'].includes(name));
++    this.setState({frames: frames.slice(0,8).join(' → ') || 'WalletBoundary'});
++  }
+   render() {
+     if (!this.state.failed) return this.props.children;
+     return <main role="alert">钱包界面加载失败。请检查钱包扩展后重试。
+-      <button onClick={() => this.setState({failed: false})}>重新加载钱包</button>
++      <code>{this.state.frames}</code><button onClick={() => this.setState({failed: false, frames: null})}>重新加载钱包</button>
+     </main>;
+   }
+ }
+@@ -28,15 +35,26 @@ function Account({network, event}) {
+   const [revision, refresh] = useState(0);
+   useEffect(() => {
+     if (!connected || !adapter) return;
+-    const recheck = () => refresh(previous => previous + 1);
++    let queued = false;
++    let active = true;
++    const recheck = () => {
++      if (queued) return;
++      queued = true;
++      queueMicrotask(() => {
++        queued = false;
++        if (active) refresh(previous => previous + 1);
++      });
++    };
+     adapter.on('chainChanged', recheck);
+     window.addEventListener('focus', recheck);
+     return () => {
++      active = false;
+       adapter.off('chainChanged', recheck);
+       window.removeEventListener('focus', recheck);
+     };
+   }, [adapter, connected]);
+   useEffect(() => {
++    setSnapshot(null);
+     if (!connected || !adapter) return;
+     let current = true;
+     const publish = value => { if (current) setSnapshot({adapter, address, network, revision, ...value}); };
+diff --git a/server/pwa-static.mjs b/server/pwa-static.mjs
+index 17902aa..9ca7cf2 100644
+--- a/server/pwa-static.mjs
++++ b/server/pwa-static.mjs
+@@ -24,7 +24,7 @@ export function mountPwaStatic(app) {
+   const { useVite, viteDist: dist, classicPwa: classic } = resolvePwaStaticRoots();
+   const opts = { index: 'index.html', dotfiles: 'deny' };
+   app.get('/pwa/release.json', (_req, res) => {
+-    res.set('Cache-Control', 'no-store').json({ revision: 'r548-v1.5.0' });
++    res.set('Cache-Control', 'no-store').json({ revision: 'r548-v1.5.1' });
+   });
+   // Serve the executor and its module graph from one tree even with a stale Vite build.
+   const source = express.static(classic, { ...opts, cacheControl: false,
+diff --git b/test-v25/unified151.test.mjs b/test-v25/unified151.test.mjs
+new file mode 100644
+index 0000000..686aa44
+--- /dev/null
++++ b/test-v25/unified151.test.mjs
+@@ -0,0 +1,121 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import express from 'express';
++import {chromium} from 'playwright';
++import {mountPwaStatic} from '../server/pwa-static.mjs';
++import {approvalJournal,withPageLock} from '../web/pwa/interaction.js';
++
++test('unsupported lock manager preserves local flow and does not infer approval',async()=>{
++  const journal=approvalJournal(()=>{});
++  await withPageLock(undefined,async()=>journal.note('DEVICE_APPROVAL_REVOKED'),()=>assert.fail());
++  journal.note('RESTORED');
++  assert.deepEqual(journal.snapshot().map(x=>x.code),['DEVICE_APPROVAL_REVOKED','RESTORED']);
++});
++
++test('Windows Chromium: worker upgrade, concurrent tabs, reload and real shell without provider', {timeout:60000}, async t=>{
++  const app=express();
++  app.get('/pwa/test',(_,res)=>res.send('<title>Offline test</title>'));
++  app.use('/api',(_,res)=>res.status(503).json({code:'LAB_OFFLINE'}));
++  mountPwaStatic(app);
++  const server=app.listen(0,'127.0.0.1');
++  t.after(()=>server.close());
++  await new Promise(resolve=>server.once('listening',resolve));
++  const base='http://127.0.0.1:'+server.address().port;
++  const browser=await chromium.launch({headless:true});
++  t.after(()=>browser.close());
++  const context=await browser.newContext();
++  await context.route('**/*',route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
++  const a=await context.newPage(),b=await context.newPage();
++  await Promise.all([a,b].map(p=>p.goto(base+'/pwa/test')));
++  await a.evaluate(async()=>{
++    await caches.open('syncnode-device-pwa-v59-r548-v1.5.0');
++    await caches.open('unrelated');
++    await navigator.serviceWorker.register('/pwa/service-worker.js');
++    await navigator.serviceWorker.ready;
++  });
++  await a.waitForFunction(async()=>!(await caches.has('syncnode-device-pwa-v59-r548-v1.5.0')));
++  assert.deepEqual((await a.evaluate(()=>caches.keys())).sort(),['syncnode-device-pwa-v59-r548-v1.5.1','unrelated']);
++  await a.evaluate(async()=>{
++    const {withPageLock}=await import('/pwa/interaction.js');
++    window.done=withPageLock(navigator.locks,()=>new Promise(resolve=>window.finish=resolve),()=>{throw Error('busy')});
++  });
++  await a.waitForFunction(()=>!!window.finish);
++  const attempt=()=>b.evaluate(async()=>{
++    const {withPageLock}=await import('/pwa/interaction.js');
++    let value='';
++    await withPageLock(navigator.locks,async()=>{value='entered'},()=>{value='blocked'});
++    return value;
++  });
++  assert.equal(await attempt(),'blocked');
++  await a.evaluate(()=>{window.finish();return window.done});
++  assert.equal(await attempt(),'entered');
++  const errors=[];
++  b.on('pageerror',e=>errors.push(e.name));
++  await b.evaluate(()=>sessionStorage.setItem('syncnode.r548.interrupted','1'));
++  await b.goto(base+'/pwa/tronlink-migration-ready.html?autorun=0');
++  await b.reload();
++  await b.waitForFunction(()=>window.__r548ModuleReady===true);
++  await b.waitForFunction(()=>document.querySelector('#approval-live')?.textContent.includes('历史页面'));
++  assert.equal(await b.locator('#btn-run').count(),1);
++  assert.equal(await b.locator('#g3-commit-bind').isDisabled(),true);
++  assert.deepEqual(errors,[]);
++});
++
++import {summarizeDeviceBindingStatus} from '../web/pwa/device-binding-ui.js';
++test('revocation overrides previous ready flags and positive device counts',()=>{
++  const row=summarizeDeviceBindingStatus({DEVICE_TRUST_STATUS:'REVOKED',boundDeviceCount:1,
++    pairedDeviceCount:1,deviceBindingStatus:'BOUND',depositReady:true,DEPOSIT_DEVICE_READY:true},
++    {readyForDeviceApproval:true});
++  assert.equal(row.DEVICE_TRUST_STATUS,'REVOKED');
++  assert.equal(row.layers.deviceBound,false);
++  assert.equal(row.readyForDeviceApproval,false);
++  assert.equal(row.depositReady,false);
++  assert.equal(row.DEPOSIT_DEVICE_READY,false);
++});
++
++import {createRequire} from 'node:module';
++import {JSDOM} from 'jsdom';
++import fs from 'node:fs';
++
++test('React ignores old account and unmounted probes, coalesces synchronous chain events',async t=>{
++  const base=new URL('../automation/tron-wallet-adapter/',import.meta.url);
++  const local=createRequire(new URL('package.json',base));
++  const dom=new JSDOM('<div id="root"></div>');
++  global.window=dom.window;
++  global.document=dom.window.document;
++  t.after(()=>{dom.window.close();delete global.window;delete global.document});
++  const React=local('react');
++  const {flushSync}=local('react-dom');
++  const root=local('react-dom/client').createRoot(document.getElementById('root'));
++  const source=fs.readFileSync(new URL('src/main.jsx',base),'utf8');
++  const fragment=source.slice(source.indexOf('function Account'),source.indexOf('function App'));
++  const js=local('esbuild').transformSync(fragment,{loader:'jsx'}).code;
++  const probes=[],events=[],listeners=new Set();
++  const adapter={
++    network:()=>new Promise(resolve=>probes.push(resolve)),
++    on:(_,fn)=>listeners.add(fn),off:(_,fn)=>listeners.delete(fn),
++  };
++  const state={wallet:{adapter},connected:true,address:'LAB-A'};
++  const Account=Function('React','useWallet','WalletActionButton','TronWeb','assessConnection',
++    'const {useState,useEffect}=React;'+js+';return Account')(React,()=>state,()=>null,{isAddress:()=>false},()=> 'invalid-account');
++  const event=label=>events.push(label);
++  const render=()=>flushSync(()=>root.render(React.createElement(Account,{event,network:'LAB'})));
++  render();
++  state.address='LAB-B';
++  render();
++  assert.equal(probes.length,2);
++  probes[0]();
++  await new Promise(resolve=>setImmediate(resolve));
++  assert.deepEqual(events,[]);
++  probes[1]();
++  await new Promise(resolve=>setImmediate(resolve));
++  assert.equal(events.length,1);
++  for(const notify of listeners){notify();notify();notify()}
++  for(let i=0;i<30 && probes.length<3;i++)await new Promise(resolve=>setTimeout(resolve,10));
++  assert.equal(probes.length,3);
++  root.unmount();
++  assert.equal(listeners.size,0);
++  probes[2]();
++  await new Promise(resolve=>setImmediate(resolve));
++  assert.equal(events.length,1);
++});
+diff --git a/web/pwa/device-binding-ui.js b/web/pwa/device-binding-ui.js
+index 085e9eb..21d9a61 100644
+--- a/web/pwa/device-binding-ui.js
++++ b/web/pwa/device-binding-ui.js
+@@ -8,7 +8,7 @@ import {
+   validateDeviceTrustFromUiSnapshots,
+   DEVICE_TRUST_STATUS,
+   ACCOUNT_BINDING_STATUS,
+-} from './device-trust-validator.js?rev=r548-v1.5.0';
++} from './device-trust-validator.js?rev=r548-v1.5.1';
+ 
+ export const DEVICE_ID_RE = /^[0-9a-f]{64}$/i;
+ export {
+@@ -347,13 +347,13 @@ export function summarizeDeviceBindingStatus(handoff, extras = {}) {
+     ACCOUNT_BINDING_STATUS: handoff?.ACCOUNT_BINDING_STATUS || deviceTrust.ACCOUNT_BINDING_STATUS,
+     DEVICE_TRUST_STATUS: serverTrustStatus,
+     DEVICE_TRUST_VERIFIED: false,
+-    DEPOSIT_DEVICE_READY: handoff?.DEPOSIT_DEVICE_READY === true,
++    DEPOSIT_DEVICE_READY: handoff?.DEPOSIT_DEVICE_READY === true && serverTrustStatus !== DEVICE_TRUST_STATUS.REVOKED,
+     classification: handoff?.classification || null,
+     deviceTrust,
+     PRODUCTION_E2E_SUCCESS: false,
+     layers: {
+       walletConnected: Boolean(address || handoff),
+-      deviceBound: boundDeviceCount > 0 && !bindingRequired
++      deviceBound: boundDeviceCount > 0 && !bindingRequired && serverTrustStatus !== DEVICE_TRUST_STATUS.REVOKED
+         && serverTrustStatus !== DEVICE_TRUST_STATUS.INCONSISTENT,
+       tradeAuthorization: false,
+     },
+diff --git a/web/pwa/index.html b/web/pwa/index.html
+index 7a0c818..9c56f92 100644
+--- a/web/pwa/index.html
++++ b/web/pwa/index.html
+@@ -50,7 +50,7 @@
+     <p class="mono" id="wallet-a-display" style="font-size:1.1rem;margin:.35rem 0 1rem">加载中…</p>
+     <button class="primary" id="btn-r548-authorize" type="button">打开 TronLink 并继续</button>
+     <p id="r548-status" role="status" class="muted">在 Safari 中，按 iOS 提示点「打开」后进入授权页。</p>
+-    <p class="muted"><a href="/pwa/tronlink-migration-ready.html?autorun=0&amp;rev=r548-v1.5.0" style="color:#8bb4ff">已在 TronLink 内？直接进入授权页</a></p>
++    <p class="muted"><a href="/pwa/tronlink-migration-ready.html?autorun=0&amp;rev=r548-v1.5.1" style="color:#8bb4ff">已在 TronLink 内？直接进入授权页</a></p>
+     <p><a href="/pwa/native-wallet">打开 V2.5 官方钱包连接</a></p>
+     <div style="margin:1rem 0;padding:.85rem 1rem;border:1px solid #2a3340;border-radius:.75rem;background:#171c24">
+       <p style="margin:0 0 .35rem;font-weight:600;color:#7dffb3">运行模式</p>
+@@ -154,7 +154,7 @@
+ 
+   <p id="status"></p>
+ </main>
+-<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.0"></script>
++<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.1"></script>
+ <script type="module" src="/pwa/onboarding-app.js?rev=r550-phone-oneclick-v6"></script>
+ </body>
+ </html>
+diff --git a/web/pwa/interaction.js b/web/pwa/interaction.js
+index 45ef183..b9ddc1f 100644
+--- a/web/pwa/interaction.js
++++ b/web/pwa/interaction.js
+@@ -1,6 +1,9 @@
+ // @ts-check
+ /** @type {Record<string,string>} */
+ const labels = {
++  DEVICE_APPROVAL_REVOKED: '设备批准已撤销，需重新核验设备',
++  OTHER_TAB: '另一页面正在处理请求，请等待后刷新核验',
++  RESTORED: '历史页面曾有进行中的操作，当前结果未知，请重新连接核验',
+   START: '正在读取当前账户状态',
+   DEVICE_BINDING_REQUIRED: '需要绑定本账户的批准设备',
+   DEVICE_APPROVAL_BLOCKED: '设备批准受阻，请重新核验绑定',
+@@ -40,3 +43,12 @@ export function approvalJournal(display) {
+ export function sameRelease(expected, ...revisions) {
+   return revisions.length === 3 && revisions.every(value => value === expected);
+ }
++
++/** @param {LockManager|undefined} locks @param {()=>Promise<void>} action @param {()=>void} blocked */
++export async function withPageLock(locks, action, blocked) {
++  if (!locks) return action();
++  await locks.request('syncnode-r548-owner-ui', {ifAvailable:true}, async lock => {
++    if (!lock) return blocked();
++    await action();
++  });
++}
+diff --git a/web/pwa/r548-executor-boot.js b/web/pwa/r548-executor-boot.js
+index 9951a2c..b104d62 100644
+--- a/web/pwa/r548-executor-boot.js
++++ b/web/pwa/r548-executor-boot.js
+@@ -5,7 +5,7 @@
+  */
+ (function r548ExecutorBoot(global) {
+   var TARGET_WALLET_A = null;
+-  var REV = global.__executorBootRev = 'r548-v1.5.0';
++  var REV = global.__executorBootRev = 'r548-v1.5.1';
+   global.__r548BootShell = true;
+   global.__r548Gen = (global.__r548Gen || 0) + 1;
+   global.__r548UiGen = global.__r548Gen;
+diff --git a/web/pwa/r548-executor-page.js b/web/pwa/r548-executor-page.js
+index 8483fce..310747d 100644
+--- a/web/pwa/r548-executor-page.js
++++ b/web/pwa/r548-executor-page.js
+@@ -43,15 +43,15 @@ import {
+   refreshHandoffStatus,
+   createBrowserFetchApi,
+   DEVICE_ID_RE,
+-} from './device-binding-ui.js?rev=r548-v1.5.0';
++} from './device-binding-ui.js?rev=r548-v1.5.1';
+ 
+-import { approvalJournal, pendingValid, sameRelease } from './interaction.js?rev=r548-v1.5.0';
++import { approvalJournal, pendingValid, sameRelease, withPageLock } from './interaction.js?rev=r548-v1.5.1';
+ window.__r548ModuleReady = true;
+ import { consumePhoneLaunch } from './phone-launch.js?rev=r556-disclosure-clarify';
+ window.__r548Booted = true;
+ 
+ /** FIELD01 / DEP06 — must appear in every JSON dump so Safari load can be proven. */
+-const PWA_REV = 'r548-v1.5.0';
++const PWA_REV = 'r548-v1.5.1';
+ window.__r548PwaRev = PWA_REV;
+ 
+ const TARGET_FALLBACK = null;
+@@ -188,6 +188,28 @@ let flowGen = 0;
+ let lastOwnerSession = null;
+ let pendingBinding = null;
+ const journal = approvalJournal(message => paint('approval-live', message, 'muted'));
++// A tab-local marker is historical only. Never persist credentials or approval.
++const marker = 'syncnode.r548.interrupted';
++try {
++  if (sessionStorage.getItem(marker)) {
++    launchRequested = false;
++    journal.note('RESTORED');
++  }
++} catch { /* storage unavailable */ }
++function guarded(action) {
++  return withPageLock(navigator.locks, async () => {
++    try { sessionStorage.setItem(marker, '1'); } catch {}
++    try { await action(); }
++    finally {
++      if (!pendingBinding) {
++        try { sessionStorage.removeItem(marker); } catch {}
++      }
++    }
++  }, () => journal.note('OTHER_TAB')).catch(() => journal.note('UNKNOWN'));
++}
++window.addEventListener('pageshow', event => {
++  if (event.persisted) location.replace(location.pathname + '?autorun=0');
++});
+ let auxiliaryBusy = false;
+ let expiryTimer;
+ function setPending(request) {
+@@ -195,6 +217,8 @@ function setPending(request) {
+   pendingBinding = request;
+   if (!request) {
+     $('g3-commit-bind').disabled = true;
++    try { if (!busy && !auxiliaryBusy) sessionStorage.removeItem(marker); } catch {}
++    paint('g3-pending', '当前页面没有待提交的绑定。', 'muted');
+     return;
+   }
+   if (!pendingValid(request)) {
+@@ -215,7 +239,10 @@ function exclusive(id, action) {
+   $(id)?.addEventListener('click', async () => {
+     if (!versionVerified || busy || auxiliaryBusy) return;
+     auxiliaryBusy = true;
+-    try { await action(); }
++    try {
++      if (['g3-refresh','g4-run-diag','g5-run-trust'].includes(id)) await action();
++      else await guarded(action);
++    }
+     catch { journal.note('UNKNOWN'); }
+     finally { auxiliaryBusy = false; }
+   });
+@@ -263,6 +290,25 @@ function paintG3(summary, message, opts = {}) {
+   const panel = $('g3-device-binding');
+   if (!panel) return;
+   panel.hidden = false;
++  if (summary.DEVICE_TRUST_STATUS === 'REVOKED') {
++    setPending(null);
++    clearCandidateDeviceId();
++    $('g3-device-id').value = '';
++    $('g5-device-pick')?.replaceChildren();
++    journal.note('DEVICE_APPROVAL_REVOKED');
++    for (const id of ['g4-checks','g5-checks']) $(id)?.replaceChildren();
++    for (const id of ['g4-summary','g5-summary','g3-binding-status','g3-msg','g3-pair-status']) {
++      if ($(id)) $(id).hidden = false;
++      paint(id, '设备已撤销，请重新核验。', 'bad');
++    }
++    for (const id of ['g3-layer-wallet','g3-layer-device','g3-layer-trade','g3-deposit-status','g3-vault-status','g3-address']) {
++      paint(id, '待重新核验', 'muted');
++    }
++    $('g3-unbind').disabled = true;
++    $('g3-v3-consent').checked = false;
++    showAccountDepositPanel(false);
++    return;
++  }
+   const vaultZh = formatVaultStatusZh(summary);
+   let pairing = describeLocalPairing();
+   const needDeposit = summary.bindingRequired !== true
+@@ -299,13 +345,15 @@ function paintG3(summary, message, opts = {}) {
+     paint(
+       'g3-pending',
+       pendingBinding
+-        ? `进行中绑定：bindingId=${pendingBinding.bindingId} · deviceRequestId=${pendingBinding.deviceRequestId} · 请在配对设备批准 DEVICE_OWNER_BINDING`
++        ? '已有绑定请求，等待配对设备持有人确认。'
+         : '尚无进行中的绑定请求（不是审批失败，而是尚未发起）',
+       'muted',
+     );
+   }
+   // Local/handoff G4 preview; full server merge via「G4 设备状态诊断」
+   if (opts.skipG4 !== true) {
++    $('g5-checks')?.replaceChildren();
++    paint('g5-summary', '快照已更新，需重新核验 G5。', 'muted');
+     paintG4Checks(buildDeviceStatusDiagnosis({
+       local: pairing,
+       handoff: {
+@@ -633,7 +681,8 @@ async function boot() {
+   }
+ }
+ 
+-async function runFullFlow() {
++function runFullFlow() { return guarded(runCurrentFlow); }
++async function runCurrentFlow() {
+   if (!await releaseCheck || busy || auxiliaryBusy) return;
+   if (pendingValid(pendingBinding)) return journal.note('HOLDER_APPROVAL_WAIT');
+   setPending(null);
+@@ -1133,7 +1182,7 @@ exclusive('g3-refresh', async () => {
+     });
+     paintG3(summary, summary.bindingRequired
+       ? '仍为 DEVICE_BINDING_REQUIRED：请发起设备绑定批准。'
+-      : summary.vaultConfigured
++      : formatVaultStatusZh(summary).vaultOk
+         ? '设备已绑定且本账户 KeyVault 已配置。可重新跑完整流程。'
+         : '设备已绑定；本账户 KeyVault 未就绪 — 请完成下方 V3 Deposit。');
+     show({ g3: summary, handoff, PRODUCTION_E2E_SUCCESS: false });
+@@ -1294,7 +1343,7 @@ exclusive('g3-commit-bind', async () => {
+         : `提交绑定失败：${e.code || e.message}`,
+       'bad',
+     );
+-    if (['DEVICE_APPROVAL_REJECTED','DEVICE_APPROVAL_TIMEOUT','DEVICE_BINDING_EXPIRED'].includes(e.code)) setPending(null);
++    if (['DEVICE_APPROVAL_REVOKED','DEVICE_APPROVAL_REJECTED','DEVICE_APPROVAL_TIMEOUT','DEVICE_BINDING_EXPIRED'].includes(e.code)) setPending(null);
+     journal.note(e.code === 'DEVICE_APPROVAL_REQUIRED' ? 'HOLDER_APPROVAL_WAIT' : e.code);
+     show({ g3CommitError: { code: e.code, message: e.message, body: e.body || null } });
+   }
+diff --git a/web/pwa/service-worker.js b/web/pwa/service-worker.js
+index 167e46d..68119ca 100644
+--- a/web/pwa/service-worker.js
++++ b/web/pwa/service-worker.js
+@@ -1,8 +1,8 @@
+-const CACHE = 'syncnode-device-pwa-v59-r548-v1.5.0';
++const CACHE = 'syncnode-device-pwa-v59-r548-v1.5.1';
+ const FILES = [
+-  '/pwa/interaction.js?rev=r548-v1.5.0',
+-  '/pwa/device-binding-ui.js?rev=r548-v1.5.0',
+-  '/pwa/device-trust-validator.js?rev=r548-v1.5.0',
++  '/pwa/interaction.js?rev=r548-v1.5.1',
++  '/pwa/device-binding-ui.js?rev=r548-v1.5.1',
++  '/pwa/device-trust-validator.js?rev=r548-v1.5.1',
+   '/pwa/v3-file.js',
+   '/pwa/phone-launch.js?rev=r550-phone-oneclick-v6',
+   '/pwa/',
+@@ -10,14 +10,14 @@ const FILES = [
+   '/pwa/manifest.json',
+   '/pwa/apple-touch-icon.png',
+   '/pwa/vendor/vue.esm-browser.prod.js',
+-  '/pwa/vue-shell-app.js?rev=r548-v1.5.0',
++  '/pwa/vue-shell-app.js?rev=r548-v1.5.1',
+   '/pwa/onboarding-app.js?rev=r550-phone-oneclick-v6',
+   '/pwa/r547-migration-client.js',
+   '/pwa/tronlink-open.js?rev=r550-phone-oneclick-v6',
+   '/pwa/r548-task-runner.js?rev=r556-disclosure-clarify',
+   '/pwa/r548-diagnostics.js?rev=r556-disclosure-clarify',
+-  '/pwa/r548-executor-boot.js?rev=r548-v1.5.0',
+-  '/pwa/r548-executor-page.js?rev=r548-v1.5.0',
++  '/pwa/r548-executor-boot.js?rev=r548-v1.5.1',
++  '/pwa/r548-executor-page.js?rev=r548-v1.5.1',
+   '/pwa/ictrl-announce.js',
+   '/pwa/ictrl-setup.html',
+   '/pwa/tronlink-migration-ready.html',
+diff --git a/web/pwa/tronlink-migration-ready.html b/web/pwa/tronlink-migration-ready.html
+index f123c35..fa98768 100644
+--- a/web/pwa/tronlink-migration-ready.html
++++ b/web/pwa/tronlink-migration-ready.html
+@@ -81,7 +81,7 @@
+     <details><summary>G3 / G4 / G5 当前状态</summary><p id="combined-state"></p></details>
+     <button hidden id="reload-version" type="button">刷新版本</button>
+   </section>
+-  <button class="primary" id="btn-run" data-revision="r548-v1.5.0" type="button">连接并授权当前账户（完整流程）</button>
++  <button class="primary" id="btn-run" data-revision="r548-v1.5.1" type="button">连接并授权当前账户（完整流程）</button>
+   <button id="r548-run-diagnostics" type="button">检查连接与脚本</button>
+ 
+   <!-- G3: explicit device→Owner binding (does not auto-start) -->
+@@ -132,11 +132,11 @@
+   <p id="status" class="muted" role="status">正在装载壳层…</p>
+   <pre id="out"></pre>
+   <pre id="r548-diagnostics-output" class="muted" hidden></pre>
+-  <p class="muted"><a href="/pwa/?rev=r548-v1.5.0" style="color:#8bb4ff">返回首页</a></p>
++  <p class="muted"><a href="/pwa/?rev=r548-v1.5.1" style="color:#8bb4ff">返回首页</a></p>
+ </main>
+ <!-- Classic boot first (CSP-safe), then ES module controller. No inline scripts. -->
+-<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.0"></script>
+-<script src="/pwa/r548-executor-boot.js?rev=r548-v1.5.0"></script>
++<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.1"></script>
++<script src="/pwa/r548-executor-boot.js?rev=r548-v1.5.1"></script>
+ <noscript><p>当前浏览器未启用 JavaScript，无法连接钱包。请检查 TronLink 浏览器设置。</p></noscript>
+ </body>
+ </html>
+diff --git a/web/pwa/vue-shell-app.js b/web/pwa/vue-shell-app.js
+index 25736f7..ffbe147 100644
+--- a/web/pwa/vue-shell-app.js
++++ b/web/pwa/vue-shell-app.js
+@@ -24,7 +24,7 @@ const NAV_LINKS = [
+   { href: '/pwa/', label: '授权入口' },
+   { href: '/pwa/lab/', label: 'Lab 模拟' },
+   { href: '/pwa/lab/login.html', label: 'Mock Login' },
+-  { href: '/pwa/tronlink-migration-ready.html?autorun=0&rev=r548-v1.5.0', label: '迁移等待页' },
++  { href: '/pwa/tronlink-migration-ready.html?autorun=0&rev=r548-v1.5.1', label: '迁移等待页' },
+   { href: '/pwa/wc-nile.html?autorun=1&rev=wc-nile-v13', label: 'WC Nile' },
+   { href: '/pwa/ictrl-setup.html', label: 'iCTRL 设置' },
+   { href: '/pwa/native-wallet', label: 'V2.5 钱包' },

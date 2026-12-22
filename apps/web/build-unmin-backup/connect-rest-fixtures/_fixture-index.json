@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "files": [
+    "ExploreStats.ALL_NETWORKS.json",
+    "ExploreStats.chain1.json",
+    "ExploreStats.chain10.json",
+    "ExploreStats.chain42161.json",
+    "GetPair.94a727d7a4dd0e65.json",
+    "GetPool.20f65fe04178d0cc.json",
+    "GetPosition.153cf0adfacce4eb.json",
+    "GetRewards.856b83a03651218c.json",
+    "ListPools.2c664ee847bfbc44.json",
+    "ListPositions.56cddb5c080475f0.json",
+    "ListPositions.94e70e0d02698a0b.json",
+    "ProtocolStats.ALL_NETWORKS.json",
+    "ProtocolStats.chain1.json",
+    "SearchTokens.3034dc3ce91d1810.json",
+    "TokenRankings.ALL_NETWORKS.json",
+    "TokenRankings.chain1.json"
+  ]
+}

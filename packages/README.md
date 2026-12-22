@@ -1,21 +1,21 @@
-# Shared Packages
+# 共享包
 
-Packages in this folder are shared packages that can be used across applications.
+此文件夹中的包是可在多个应用程序之间使用的共享包。
 
-Shared code packages covering UI, shared functionality, and shared utilities. For non-product specific code, split into separate yet widely scoped packages rather than small packages.
+共享代码包涵盖 UI、共享功能和共享实用程序。对于非产品特定的代码，应拆分为多个范围较广的独立包，而不是小型包。
 
 ## `uniswap`
 
-Shared code across all of our apps. Where any cross functional features should be built by default.
+所有应用程序共享的代码。默认情况下，所有跨功能特性都应构建于此。
 
 ## `ui`
 
-Shared component library across all applications. Should not import any other packages or applications beyond utilities. Should only contain core UI elements that are part of or basic combinations of our core design building blocks.
+所有应用程序共享的组件库。除实用程序外，不应导入任何其他包或应用程序。应仅包含构成我们核心设计构建模块一部分或基本组合的核心 UI 元素。
 
 ## `wallet`
 
-Shared code for wallet functionality and larger UI components.
+钱包功能和大型 UI 组件的共享代码。
 
 ## `utilities`
 
-Shared utility functionality used across app applications. Should not import any other packages or applications.
+应用程序之间共享的实用程序功能。不应导入任何其他包或应用程序。

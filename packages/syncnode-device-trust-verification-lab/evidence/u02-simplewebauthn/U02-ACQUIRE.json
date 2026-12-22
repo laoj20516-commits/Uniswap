@@ -1,0 +1,37 @@
+{
+  "id": "U02",
+  "name": "SimpleWebAuthn",
+  "officialSource": "https://github.com/MasterKale/SimpleWebAuthn",
+  "version": "14.2.0",
+  "tag": "v14.2.0",
+  "obtainedAt": "2026-12-15T07:52:12.602Z",
+  "acquireMethod": "reuse-local-tree+npm-pack",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "method": "junction",
+    "reuseLabel": "smv-lab-v3",
+    "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+    "expectedCommit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+    "commitMatchesPin": true,
+    "path": "upstream/trees/simplewebauthn",
+    "error": null
+  },
+  "npmPack": {
+    "ok": true,
+    "package": "@simplewebauthn/server",
+    "file": "simplewebauthn-server-14.2.0.tgz",
+    "sha256": "dd3ac748dec7b5c5e8f7ca5b56bfb39d1f4571142d2abaabe4eccfb53144aaea"
+  },
+  "license": {
+    "path": "upstream/trees/simplewebauthn/LICENSE.md",
+    "sha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "WEBAUTHN_LAB_REPORTED_PASS_10/10",
+  "WEBAUTHN_CHECK": "evidence/u02-simplewebauthn/U02-WEBAUTHN-CHECK.json",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "WebAuthn device auth ≠ formal DEVICE_TRUST_VERIFIED / DeviceApproval / Owner auth."
+}

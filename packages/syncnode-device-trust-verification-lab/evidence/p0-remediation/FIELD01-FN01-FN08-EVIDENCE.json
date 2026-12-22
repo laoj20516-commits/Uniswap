@@ -1,0 +1,183 @@
+{
+  "id": "FIELD01-FN01-FN08-EVIDENCE",
+  "generatedAt": "2026-12-15T23:38:59.835Z",
+  "STEP01": "HOST_COMPLETE_SAFARI_PENDING",
+  "STEP01_HOST_EVIDENCE": "REPORTED_COMPLETE_8/8",
+  "STEP01_SAFARI_EVIDENCE": "0/8_FILLED",
+  "STEP01_DO_NOT_RERUN_HOST_SIM": true,
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "NO_CORE_LOGIC_CHANGES": true,
+  "EXPECTED_PWA_REV": "r559.1-p01-r05-inv-override",
+  "execution": {
+    "hostLabSimulation": {
+      "surface": "NODE_LAB_SIMULATION",
+      "command": "node --test automation/r548/tests/p01-negative-reject.test.mjs",
+      "exitCode": 0,
+      "passCount": 10,
+      "failCount": 0,
+      "reported": "8/8 HOST_SIM_MAPPED_PASS",
+      "status": "REPORTED_COMPLETE",
+      "note": "Do not re-run; Safari FIELD still required"
+    },
+    "safariField": {
+      "surface": "SAFARI_FIELD",
+      "status": "PENDING_0/8",
+      "coverage": "0/8",
+      "passCount": 0,
+      "failCount": 0,
+      "note": "Fill remaining safariObserved in SAFARI-INTAKE.json then re-run this merge only"
+    }
+  },
+  "scenarios": {
+    "FN01": {
+      "labCase": "N01",
+      "title": "合成 STALE 候选",
+      "expected": "REJECT",
+      "hostObserved": "REJECT",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN02": {
+      "labCase": "N03",
+      "title": "合成撤销凭证",
+      "expected": "REJECT",
+      "hostObserved": "REJECT",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN03": {
+      "labCase": "N04",
+      "title": "合成过期凭证",
+      "expected": "REJECT",
+      "hostObserved": "REJECT",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN04": {
+      "labCase": "N05",
+      "title": "模拟跨账户凭证",
+      "expected": "REJECT",
+      "hostObserved": "REJECT",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN05": {
+      "labCase": "N08",
+      "title": "仅存在设备公钥",
+      "expected": "REJECT",
+      "hostObserved": "REJECT",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN06": {
+      "labCase": "N02",
+      "title": "模拟状态分歧",
+      "expected": "FAIL_CLOSED",
+      "hostObserved": "FAIL_CLOSED",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN07": {
+      "labCase": "N06",
+      "title": "历史成功状态隔离",
+      "expected": "不覆盖当前拒绝",
+      "hostObserved": "ISOLATED",
+      "hostPass": true,
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    },
+    "FN08": {
+      "labCase": "N01–N10+0732 dump structure",
+      "title": "审计证据完整性",
+      "expected": "可独立复核",
+      "hostObserved": "LAB_ARTIFACTS_REVIEWABLE",
+      "hostPass": true,
+      "note": "Host produced TAP + this JSON; Safari redacted dump still required for FIELD FN08",
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null
+    }
+  },
+  "gates": {
+    "P01_NEGATIVE_FIELD": "PENDING",
+    "P01_FIELD_VALIDATED": false,
+    "R05_FAIL_CLOSED_VERIFIED": false,
+    "FIELD01": "PENDING",
+    "DEVICE_TRUST_VERIFIED": false,
+    "DEVICE_APPROVAL_ISSUED": false,
+    "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+    "PRODUCTION_E2E_SUCCESS": false,
+    "RELEASE_STATUS": "PENDING_VALIDATION"
+  },
+  "scorekeeping": {
+    "doNotPromoteHostSimToFieldPass": true,
+    "doNotSumIntoCompositePassRate": true,
+    "doNotAutoFlipProductionGates": true
+  },
+  "tapTail": [
+    "  ...",
+    "# Subtest: N05 cross-account device → DEVICE_BOUND_OTHER_ACCOUNT",
+    "ok 5 - N05 cross-account device → DEVICE_BOUND_OTHER_ACCOUNT",
+    "  ---",
+    "  duration_ms: 0.1757",
+    "  ...",
+    "# Subtest: N06 historical candidate with paired flag grants no session auth",
+    "ok 6 - N06 historical candidate with paired flag grants no session auth",
+    "  ---",
+    "  duration_ms: 0.4646",
+    "  ...",
+    "# Subtest: N07 unmatched candidate identity never authorizes deposit",
+    "ok 7 - N07 unmatched candidate identity never authorizes deposit",
+    "  ---",
+    "  duration_ms: 0.4419",
+    "  ...",
+    "# Subtest: N08 pubkey-only ≠ pairing authority (G4+deposit)",
+    "ok 8 - N08 pubkey-only ≠ pairing authority (G4+deposit)",
+    "  ---",
+    "  duration_ms: 0.514",
+    "  ...",
+    "# Subtest: N09 inventory vs candidate conflict → reject (not Relay-ok)",
+    "ok 9 - N09 inventory vs candidate conflict → reject (not Relay-ok)",
+    "  ---",
+    "  duration_ms: 1.3236",
+    "  ...",
+    "# Subtest: N10 positive control still ok when inventory authoritative (not a gate flip)",
+    "ok 10 - N10 positive control still ok when inventory authoritative (not a gate flip)",
+    "  ---",
+    "  duration_ms: 1.1278",
+    "  ...",
+    "1..10",
+    "# tests 10",
+    "# suites 0",
+    "# pass 10",
+    "# fail 0",
+    "# cancelled 0",
+    "# skipped 0",
+    "# todo 0",
+    "# duration_ms 105.4486"
+  ],
+  "safariIntakeMergedAt": "2026-12-15T23:41:42.590Z",
+  "safariOperator": "",
+  "safariDevice": {
+    "model": "",
+    "iosVersion": "",
+    "safariVersion": "",
+    "network": ""
+  },
+  "safariObservedAt": "",
+  "safariUrlOpened": "",
+  "safariPwaRevConfirmed": null
+}

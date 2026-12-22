@@ -1,0 +1,120 @@
+{
+  "id": "CORE-COMPONENT-MAPPING",
+  "updatedAt": "2026-12-15T18:52:35.604Z",
+  "required": 14,
+  "mapped": 14,
+  "components": [
+    {
+      "id": "C01",
+      "name": "XState",
+      "upstreamId": "U01",
+      "upstreamName": "XState",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/statelyai/xstate"
+    },
+    {
+      "id": "C02",
+      "name": "Zod",
+      "upstreamId": "U11",
+      "upstreamName": "Zod",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/colinhacks/zod"
+    },
+    {
+      "id": "C03",
+      "name": "SQLite",
+      "upstreamId": "U06",
+      "upstreamName": "SQLite",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/sqlite/sqlite"
+    },
+    {
+      "id": "C04",
+      "name": "OpenTelemetry",
+      "upstreamId": "U18",
+      "upstreamName": "OpenTelemetry",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/open-telemetry/opentelemetry-js"
+    },
+    {
+      "id": "C05",
+      "name": "TLA+",
+      "upstreamId": "U31",
+      "upstreamName": "TLA+",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/tlaplus/tlaplus"
+    },
+    {
+      "id": "C06",
+      "name": "fast-check",
+      "upstreamId": "U32",
+      "upstreamName": "fast-check",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/dubzzz/fast-check"
+    },
+    {
+      "id": "C07",
+      "name": "Vitest",
+      "upstreamId": "U33",
+      "upstreamName": "Vitest",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/vitest-dev/vitest"
+    },
+    {
+      "id": "C08",
+      "name": "Playwright",
+      "upstreamId": "U16",
+      "upstreamName": "Playwright",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/microsoft/playwright"
+    },
+    {
+      "id": "C09",
+      "name": "Web Crypto API",
+      "upstreamId": "U34",
+      "upstreamName": "Web Crypto API",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/w3c/webcrypto"
+    },
+    {
+      "id": "C10",
+      "name": "OpenSSL",
+      "upstreamId": "U04",
+      "upstreamName": "OpenSSL",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/openssl/openssl"
+    },
+    {
+      "id": "C11",
+      "name": "OpenBao",
+      "upstreamId": "U10",
+      "upstreamName": "OpenBao",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/openbao/openbao"
+    },
+    {
+      "id": "C12",
+      "name": "SimpleWebAuthn",
+      "upstreamId": "U09",
+      "upstreamName": "SimpleWebAuthn",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/MasterKale/SimpleWebAuthn"
+    },
+    {
+      "id": "C13",
+      "name": "JOSE",
+      "upstreamId": "U08",
+      "upstreamName": "JOSE",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/panva/jose"
+    },
+    {
+      "id": "C14",
+      "name": "OPA",
+      "upstreamId": "U05",
+      "upstreamName": "Open Policy Agent",
+      "sourceVerification": "SOURCE_VERIFIED",
+      "officialRepository": "https://github.com/open-policy-agent/opa"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+
+> syncnode-v2.4@2.4.0 test
+> node --test test/*.test.mjs tests/*.test.mjs mdm/tests/*.test.mjs
+
+TAP version 13
+# Subtest: should build a removable fullscreen Web Clip profile for the existing PWA
+ok 1 - should build a removable fullscreen Web Clip profile for the existing PWA
+  ---
+  duration_ms: 3.1121
+  ...
+# Subtest: should reject a Web Clip whose URL or payload type changed
+ok 2 - should reject a Web Clip whose URL or payload type changed
+  ---
+  duration_ms: 1.5095
+  ...
+# Subtest: should offer the profile as a download without enrolling a device
+ok 3 - should offer the profile as a download without enrolling a device
+  ---
+  duration_ms: 53.3896
+  ...
+# Subtest: parses the exact package UID independently of dumpsys userId/appId labels
+ok 4 - parses the exact package UID independently of dumpsys userId/appId labels
+  ---
+  duration_ms: 3.8157
+  ...
+# Subtest: accepts fresh signature bound to selected ADB identity
+ok 5 - accepts fresh signature bound to selected ADB identity
+  ---
+  duration_ms: 10.1539
+  ...
+# Subtest: rejects modified signature, foreign device, task mismatch and old evidence
+ok 6 - rejects modified signature, foreign device, task mismatch and old evidence
+  ---
+  duration_ms: 12.0927
+  ...
+# Subtest: TLS pairing, proof, long poll, signed result, persistence and rejection boundaries
+ok 7 - TLS pairing, proof, long poll, signed result, persistence and rejection boundaries
+  ---
+  duration_ms: 1387.9588
+  ...
+# (node:29036) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should keep the default five-minute code and accept a no-expiry code until it is used once
+ok 8 - should keep the default five-minute code and accept a no-expiry code until it is used once
+  ---
+  duration_ms: 160.7554
+  ...
+# Subtest: should reject malformed pairing requests and let the operator revoke unused codes
+ok 9 - should reject malformed pairing requests and let the operator revoke unused codes
+  ---
+  duration_ms: 105.6968
+  ...
+# Subtest: should not treat a stored pairing without a valid expiry as unlimited
+ok 10 - should not treat a stored pairing without a valid expiry as unlimited
+  ---
+  duration_ms: 35.8391
+  ...
+# Subtest: should render a pairing QR that decodes to the same payload
+ok 11 - should render a pairing QR that decodes to the same payload
+  ---
+  duration_ms: 345.7687
+  ...
+# Subtest: should emit only the relay origin and one-time credential
+ok 12 - should emit only the relay origin and one-time credential
+  ---
+  duration_ms: 4.3623
+  ...
+# Subtest: should reuse only an unused unexpired pairing record
+ok 13 - should reuse only an unused unexpired pairing record
+  ---
+  duration_ms: 0.8469
+  ...
+# Subtest: should reject a relay address or credential the iPhone scanner would refuse
+ok 14 - should reject a relay address or credential the iPhone scanner would refuse
+  ---
+  duration_ms: 4.0902
+  ...
+# Subtest: should decode a pairing QR without BarcodeDetector
+ok 15 - should decode a pairing QR without BarcodeDetector
+  ---
+  duration_ms: 85.0727
+  ...
+# Subtest: bind approval signer to the envelope device, consume once concurrently and reject replay after restart
+ok 16 - bind approval signer to the envelope device, consume once concurrently and reject replay after restart
+  ---
+  duration_ms: 332.4655
+  ...
+# Subtest: reject changed plans using the same device nonce and reject expired approval
+ok 17 - reject changed plans using the same device nonce and reject expired approval
+  ---
+  duration_ms: 82.5607
+  ...
+# Subtest: reject extra task fields and expired tasks; preserve signed envelope nonce across restart
+ok 18 - reject extra task fields and expired tasks; preserve signed envelope nonce across restart
+  ---
+  duration_ms: 150.2387
+  ...
+# Subtest: a failed disk commit blocks all subsequent reads until recovery, without persisting acceptance
+ok 19 - a failed disk commit blocks all subsequent reads until recovery, without persisting acceptance
+  ---
+  duration_ms: 82.7697
+  ...
+# Subtest: a stale second writer cannot overwrite a newer pairing or nonce ledger
+ok 20 - a stale second writer cannot overwrite a newer pairing or nonce ledger
+  ---
+  duration_ms: 41.0055
+  ...
+# Subtest: rejections are audited without request bodies; audit failure blocks the relay
+ok 21 - rejections are audited without request bodies; audit failure blocks the relay
+  ---
+  duration_ms: 33.2686
+  ...
+# Subtest: live process refuses legacy configuration before creating signers or reading key material
+ok 22 - live process refuses legacy configuration before creating signers or reading key material
+  ---
+  duration_ms: 1033.3046
+  ...
+# Subtest: should describe WebAuthn failures by their error name
+ok 23 - should describe WebAuthn failures by their error name
+  ---
+  duration_ms: 1.9295
+  ...
+# Subtest: should accept a portless RP ID with the exact page origin
+ok 24 - should accept a portless RP ID with the exact page origin
+  ---
+  duration_ms: 0.7374
+  ...
+# Subtest: should reject a registration option whose RP ID includes the port
+ok 25 - should reject a registration option whose RP ID includes the port
+  ---
+  duration_ms: 1.949
+  ...
+# Subtest: should keep native P-256 enrollment on check() and reject a mixed proof
+ok 26 - should keep native P-256 enrollment on check() and reject a mixed proof
+  ---
+  duration_ms: 122.2561
+  ...
+# Subtest: should enroll a WebAuthn device from its COSE key and approve with a one-time challenge
+ok 27 - should enroll a WebAuthn device from its COSE key and approve with a one-time challenge
+  ---
+  duration_ms: 199.7767
+  ...
+# Subtest: should reject a WebAuthn enrollment with the wrong origin, RP ID, or challenge and keep the pairing code
+ok 28 - should reject a WebAuthn enrollment with the wrong origin, RP ID, or challenge and keep the pairing code
+  ---
+  duration_ms: 84.9576
+  ...
+# Subtest: should reject an unverified or expired WebAuthn approval and refuse a COSE key on the P-256 path
+ok 29 - should reject an unverified or expired WebAuthn approval and refuse a COSE key on the P-256 path
+  ---
+  duration_ms: 147.2114
+  ...
+# Subtest: should keep pairing images off the admin API, URLs, and browser cache
+ok 30 - should keep pairing images off the admin API, URLs, and browser cache
+  ---
+  duration_ms: 581.8642
+  ...
+# Subtest: should serve the current pairing PNG and decode it to the same payload
+ok 31 - should serve the current pairing PNG and decode it to the same payload
+  ---
+  duration_ms: 744.8064
+  ...
+# Subtest: should reject an expired or consumed pairing image
+ok 32 - should reject an expired or consumed pairing image
+  ---
+  duration_ms: 396.4947
+  ...
+# Subtest: should refuse a pairing image after the credential is revoked
+ok 33 - should refuse a pairing image after the credential is revoked
+  ---
+  duration_ms: 241.7028
+  ...
+# Subtest: should reach the same ready state from image, AirDrop, and camera imports
+ok 34 - should reach the same ready state from image, AirDrop, and camera imports
+  ---
+  duration_ms: 1.9615
+  ...
+# Subtest: should decode an imported PNG without using the camera
+ok 35 - should decode an imported PNG without using the camera
+  ---
+  duration_ms: 362.0508
+  ...
+# Subtest: should keep the camera scan running until a pairing QR is accepted
+ok 36 - should keep the camera scan running until a pairing QR is accepted
+  ---
+  duration_ms: 1.1819
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3799.9691

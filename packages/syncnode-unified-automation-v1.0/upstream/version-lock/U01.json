@@ -1,0 +1,31 @@
+{
+  "id": "U01",
+  "name": "XState",
+  "coreComponent": "C01",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_COMMIT_ARCHIVE",
+  "releaseVersion": "v5.33.5",
+  "tag": "v5.33.5",
+  "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+  "archivePath": "upstream/source-archives/U01/U01-commit-54e82ec4a5ce8a593482af3706b6e954e6e9320a.tar.gz",
+  "sha256": "19a61c5a933b75b6caf21edfea83ad53a1834cc35ebacc3915fb41f7bb17c982",
+  "sha256Recomputed": "19a61c5a933b75b6caf21edfea83ad53a1834cc35ebacc3915fb41f7bb17c982",
+  "licensePath": "upstream/licenses/U01-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "542d926d7bbb099785e322d1d5574c539d51942e52ec8adce2be4629ba81fc7f",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/statelyai/xstate/tar.gz/54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U01.json",
+    "upstream/source-cache/U01.acquisition.json",
+    "upstream/source-archives/U01/U01-commit-54e82ec4a5ce8a593482af3706b6e954e6e9320a.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.690Z"
+}

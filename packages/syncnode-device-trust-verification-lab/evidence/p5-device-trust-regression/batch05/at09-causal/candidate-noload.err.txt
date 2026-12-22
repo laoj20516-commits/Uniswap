@@ -1,0 +1,31 @@
+﻿node : #1 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-266/-269
+所在位置 行:1 字符: 206
++ ... c-cli.mjs"; node tools/p5-b05-unseal-window.mjs 25 "$o\AT09-candidate ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (#1 maxStall=0 l...ogLag=-266/-269:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+#2 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-250/-234
+#3 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-240/-244
+#4 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-228/-235
+#5 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-228/-196
+#6 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-444/-215
+#7 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-236/-220
+#8 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-228/-225
+#9 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-228/-193
+#10 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-232/-198
+#11 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-231/-231
+#12 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-209/-190
+#13 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-210/-225
+#14 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-246/-256
+#15 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-221/-296
+#16 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-374/-541
+#17 maxStall=0 labOk=true/true probeErrors=0/1 firstOk@=0/0 logLag=-274/-295
+#18 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-260/-237
+#19 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-354/-278
+#20 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-261/-311
+#21 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-208/-197
+#22 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-269/-369
+#23 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-270/-212
+#24 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-288/-523
+#25 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-261/-221

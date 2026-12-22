@@ -3,10 +3,10 @@
   "description": "Curve volume subgraphs (pools + dailyPoolSnapshots). Used by backend VOLUME_MAINNET_SUBGRAPH_URL.",
   "version": "1.0.0",
   "dependencies": {
-    "const": "file:packages/constants",
-    "curve-volume": "file:subgraphs/volume",
+    "const": "link:packages/constants",
+    "curve-volume": "link:subgraphs/volume",
     "mustache": "^4.2.0",
-    "utils": "file:packages/utils"
+    "utils": "link:packages/utils"
   },
   "devDependencies": {
     "@graphprotocol/graph-cli": "^0.98.1",

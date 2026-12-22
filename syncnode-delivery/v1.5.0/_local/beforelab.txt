@@ -1,0 +1,245 @@
+TAP version 13
+# Subtest: AT01 root login.html loads Mock Login without redirect
+ok 1 - AT01 root login.html loads Mock Login without redirect
+  ---
+  duration_ms: 4.0558
+  ...
+# Subtest: AT02 lab/login.html is compact phone Mock Login
+ok 2 - AT02 lab/login.html is compact phone Mock Login
+  ---
+  duration_ms: 1.8138
+  ...
+# Subtest: AT03 unified-lab console entry exists with Mock badge
+ok 3 - AT03 unified-lab console entry exists with Mock badge
+  ---
+  duration_ms: 1.8532
+  ...
+# Subtest: AT04 V2.5 /pwa/lab login uses /api/lab only
+ok 4 - AT04 V2.5 /pwa/lab login uses /api/lab only
+  ---
+  duration_ms: 0.6223
+  ...
+# Subtest: AT05 three lab accounts listed with distinct addresses
+ok 5 - AT05 three lab accounts listed with distinct addresses
+  ---
+  duration_ms: 67.2946
+  ...
+# Subtest: AT06 concurrent sessions for different accounts stay isolated
+ok 6 - AT06 concurrent sessions for different accounts stay isolated
+  ---
+  duration_ms: 41.2199
+  ...
+# Subtest: AT07 session endpoint returns LAB_MOCK mode and blocked real channel
+ok 7 - AT07 session endpoint returns LAB_MOCK mode and blocked real channel
+  ---
+  duration_ms: 13.6851
+  ...
+# Subtest: AT08 unknown account login rejected
+ok 8 - AT08 unknown account login rejected
+  ---
+  duration_ms: 14.158
+  ...
+# Subtest: AT09 device bind registers BOUND_LAB
+ok 9 - AT09 device bind registers BOUND_LAB
+  ---
+  duration_ms: 17.4924
+  ...
+# Subtest: AT10 device revoke clears bound flag
+ok 10 - AT10 device revoke clears bound flag
+  ---
+  duration_ms: 26.3853
+  ...
+# Subtest: AT11 device expires after ttl
+ok 11 - AT11 device expires after ttl
+  ---
+  duration_ms: 68.2135
+  ...
+# Subtest: AT12 device binding survives persist restore
+ok 12 - AT12 device binding survives persist restore
+  ---
+  duration_ms: 42.636
+  ...
+# Subtest: AT13 approval approve sets APPROVED_LAB
+ok 13 - AT13 approval approve sets APPROVED_LAB
+  ---
+  duration_ms: 19.0596
+  ...
+# Subtest: AT14 approval reject sets REJECTED_LAB
+ok 14 - AT14 approval reject sets REJECTED_LAB
+  ---
+  duration_ms: 18.9743
+  ...
+# Subtest: AT15 approval timeout sets TIMEOUT_LAB
+ok 15 - AT15 approval timeout sets TIMEOUT_LAB
+  ---
+  duration_ms: 11.0097
+  ...
+# Subtest: AT16 approval replay rejected with 409
+ok 16 - AT16 approval replay rejected with 409
+  ---
+  duration_ms: 11.806
+  ...
+# Subtest: AT17 keyvault returns synthetic configured vault
+ok 17 - AT17 keyvault returns synthetic configured vault
+  ---
+  duration_ms: 9.1917
+  ...
+# Subtest: AT18 vault materialHints differ per account
+ok 18 - AT18 vault materialHints differ per account
+  ---
+  duration_ms: 25.3319
+  ...
+# Subtest: AT19 vault response has no privateKey or mnemonic fields
+ok 19 - AT19 vault response has no privateKey or mnemonic fields
+  ---
+  duration_ms: 12.4019
+  ...
+# Subtest: AT20 session pipeline s09 reports LAB_VAULT_OK
+ok 20 - AT20 session pipeline s09 reports LAB_VAULT_OK
+  ---
+  duration_ms: 10.4271
+  ...
+# Subtest: AT21 forward permission transition ACTIVE3 allowed from OWNER
+ok 21 - AT21 forward permission transition ACTIVE3 allowed from OWNER
+  ---
+  duration_ms: 10.5572
+  ...
+# Subtest: AT22 illegal downgrade ACTIVE3→ACTIVE2 rejected 403
+ok 22 - AT22 illegal downgrade ACTIVE3→ACTIVE2 rejected 403
+  ---
+  duration_ms: 11.7198
+  ...
+# Subtest: AT23 invalid permission state rejected
+ok 23 - AT23 invalid permission state rejected
+  ---
+  duration_ms: 9.1957
+  ...
+# Subtest: AT24 permission flags are simulated-only note
+ok 24 - AT24 permission flags are simulated-only note
+  ---
+  duration_ms: 10.4794
+  ...
+# Subtest: AT25 simulate debit updates virtual balance
+ok 25 - AT25 simulate debit updates virtual balance
+  ---
+  duration_ms: 12.5539
+  ...
+# Subtest: AT26 insufficient virtual balance returns 402
+ok 26 - AT26 insufficient virtual balance returns 402
+  ---
+  duration_ms: 10.033
+  ...
+# Subtest: AT27 rollback restores balance
+ok 27 - AT27 rollback restores balance
+  ---
+  duration_ms: 14.2569
+  ...
+# Subtest: AT28 ledger mutations do not affect sibling account
+ok 28 - AT28 ledger mutations do not affect sibling account
+  ---
+  duration_ms: 12.6266
+  ...
+# Subtest: AT29 console snapshot lists accounts and sessions
+ok 29 - AT29 console snapshot lists accounts and sessions
+  ---
+  duration_ms: 8.759
+  ...
+# Subtest: AT30 audit channel is LAB_MOCK only
+ok 30 - AT30 audit channel is LAB_MOCK only
+  ---
+  duration_ms: 10.8328
+  ...
+# Subtest: AT31 audit export has no secrets
+ok 31 - AT31 audit export has no secrets
+  ---
+  duration_ms: 12.8539
+  ...
+# Subtest: AT32 logout invalidates session then console drops it
+ok 32 - AT32 logout invalidates session then console drops it
+  ---
+  duration_ms: 10.7517
+  ...
+# Subtest: AT33 persist restores session after new service instance
+ok 33 - AT33 persist restores session after new service instance
+  ---
+  duration_ms: 11.3141
+  ...
+# Subtest: AT34 persist restores permissions and ledger
+ok 34 - AT34 persist restores permissions and ledger
+  ---
+  duration_ms: 41.8716
+  ...
+# Subtest: AT35 expired session not restored
+ok 35 - AT35 expired session not restored
+  ---
+  duration_ms: 49.6261
+  ...
+# Subtest: AT36 health always reports FINAL_RELEASE BLOCKED after ops
+ok 36 - AT36 health always reports FINAL_RELEASE BLOCKED after ops
+  ---
+  duration_ms: 9.2906
+  ...
+# Subtest: AT37 mock client never targets real wallet API paths
+ok 37 - AT37 mock client never targets real wallet API paths
+  ---
+  duration_ms: 2.6185
+  ...
+# Subtest: AT38 login pages refuse password/private-key collection
+ok 38 - AT38 login pages refuse password/private-key collection
+  ---
+  duration_ms: 0.683
+  ...
+# Subtest: AT39 simulate always broadcast false and VIRTUAL ledger
+ok 39 - AT39 simulate always broadcast false and VIRTUAL ledger
+  ---
+  duration_ms: 9.0064
+  ...
+# Subtest: AT40 approval note states production gates unsatisfied
+ok 40 - AT40 approval note states production gates unsatisfied
+  ---
+  duration_ms: 8.2049
+  ...
+# Subtest: API01 health v1.1
+ok 41 - API01 health v1.1
+  ---
+  duration_ms: 78.7786
+  ...
+# Subtest: ML04 account isolation + ML11 no broadcast
+ok 42 - ML04 account isolation + ML11 no broadcast
+  ---
+  duration_ms: 45.3883
+  ...
+# Subtest: P05/P06 device + approval replay reject ML08
+ok 43 - P05/P06 device + approval replay reject ML08
+  ---
+  duration_ms: 24.8671
+  ...
+# Subtest: P08 illegal downgrade rejected ML10-style
+ok 44 - P08 illegal downgrade rejected ML10-style
+  ---
+  duration_ms: 29.4123
+  ...
+# Subtest: ML07 expired session rejected
+ok 45 - ML07 expired session rejected
+  ---
+  duration_ms: 48.4841
+  ...
+# Subtest: ML06 persist restore across service instances
+ok 46 - ML06 persist restore across service instances
+  ---
+  duration_ms: 16.9854
+  ...
+# Subtest: ML12 audit has no secrets
+ok 47 - ML12 audit has no secrets
+  ---
+  duration_ms: 10.058
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 47
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1155.5091

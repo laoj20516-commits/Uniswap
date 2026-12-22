@@ -1,0 +1,39 @@
+{
+  "kind": "level3-eoa7702-spender-deploy",
+  "chainId": 11155111,
+  "generationId": "l3-eoa7702-sepolia-2026-10-20",
+  "configHash": "0x0cc7afd6660a741c1c9dccb783e35f2651c869f4b3f4d720a68923fd06399cbd",
+  "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "deployer": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+  "factory": "0x320699C41b8e9a03579D2E51B2768549797a87F4",
+  "policy": {
+    "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+    "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "treasury": "0x428Fe41249298851dA9af51F9A54DD863Fd4731b",
+    "operator": "0x979e3c91D6e9B03BDD8bD269C5FD5af4E3535af6",
+    "guardian": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+    "maxPerOperation": "1000000",
+    "maxPerDay": "2000000",
+    "lifetimeBudget": "5000000",
+    "expiration": 1795132800,
+    "mode": "STANDING",
+    "permittedOperations": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "version": 1
+  },
+  "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+  "salt": "0x81c8974e2b1b734c730282bc56c090c20b0620d07cfdce8a81b1f601d7ff90eb",
+  "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+  "gasEstimate": "13459760",
+  "fees": {
+    "gasLimit": "16777216",
+    "maxFeePerGas": "2000000000",
+    "maxPriorityFeePerGas": "1000000000",
+    "maxCostWei": "33554432000000000"
+  },
+  "previewBlock": {
+    "number": "11954996",
+    "timestamp": "1792495704"
+  },
+  "deployBy": "1792582104"
+}

@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-13T05:56:10.839Z",
+  "browsersPath": "C:\\SyncNode-Bypass-Lab-backup\\pw-browsers",
+  "mode": "api",
+  "withP07": false,
+  "steps": [
+    {
+      "id": "r558-device-approval-lab.mjs",
+      "ok": true
+    },
+    {
+      "id": "r558-evidence-jose.mjs",
+      "ok": true
+    },
+    {
+      "id": "R558_bind_auto",
+      "ok": true
+    }
+  ],
+  "bind": {
+    "ok": true,
+    "alreadyBound": true,
+    "sessionMethod": "PASSWORD_UNLOCK",
+    "owner": "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd",
+    "boundDeviceCount": 13,
+    "deviceId": "fe86d4ade881cd685d35f0d7a38c4d15d58106be3c2eabcf50c6873d88349f8b",
+    "LAB_E2E_SUCCESS": false,
+    "PRODUCTION_E2E_SUCCESS": false
+  },
+  "labsOk": true,
+  "ok": true,
+  "note": "Lab host DeviceApproval signature required; Bypass P07 is synthetic denial regression only",
+  "PRODUCTION_E2E_SUCCESS": false
+}

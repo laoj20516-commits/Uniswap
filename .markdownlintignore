@@ -1,0 +1,5 @@
+# Verbatim archive of the original specification; its SHA-256 is pinned in evidence/manifest.json.
+packages/syncnode-security-lab/docs/IMPLEMENTATION.original.md
+
+# Read-only vendored upstream clones/binaries; their docs are not ours to lint.
+**/upstream/**

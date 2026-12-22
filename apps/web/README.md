@@ -15,6 +15,32 @@ yarn web start
 
 WalletConnect 本地默认 **直连** `wss://relay.walletconnect.org`（不传 `relayUrl`）。若把浏览器 relay 指到同源 `/wc-relay`，SDK 签发的 JWT `aud` 与官方 relay 校验不一致，会出现 **WebSocket 3000：JWT validation error: Invalid audience** 并重连失败。仅在明确需要实验时设置 `REACT_APP_WALLETCONNECT_RELAY_PROXY=1`（仍可能与当前 SDK 行为不兼容）。
 
+## 手机无 Tailscale 访问（Funnel）
+
+本机开发服务器仍是 **HTTP** `http://localhost:3000`。要把界面暴露给**未安装 Tailscale** 的手机，用 Tailscale **Funnel**（公网 HTTPS 由 Tailscale 终止，本机仍代理到 `http://127.0.0.1:3000`）。
+
+```bash
+# 推荐：Funnel + 正确的 HMR WebSocket（wss 跟浏览器地址走；避免 “The operation is insecure.”）
+yarn workspace @uniswap/interface start:funnel
+
+# 或分两步（第二步必须带 Funnel 环境变量，否则手机 HTTPS 仍会去连 ws://0.0.0.0:3000）
+yarn workspace @uniswap/interface funnel:web:on
+cross-env REACT_APP_TAILSCALE_FUNNEL=1 WDS_SOCKET_FROM_LOCATION=1 WDS_SOCKET_ALLOW_MISMATCH=1 yarn web start
+
+yarn workspace @uniswap/interface funnel:web:status
+yarn workspace @uniswap/interface funnel:web:off
+```
+
+手机浏览器打开脚本打印的地址（默认 **`https://syncnode.tail99c1b6.ts.net:10000`**）。不要用 `:3000` 作手机入口——本机 curl 可能通，但蜂窝网常拦非 443/8443/10000 端口。
+
+环境变量：`REACT_APP_TAILSCALE_FUNNEL_HOST`（主机名）、`PORT`（本地 CRA，默认 3000）、`FUNNEL_HTTPS_PORT`（公网 Funnel，默认 10000）、`REACT_APP_TAILSCALE_FUNNEL=1` / `WDS_SOCKET_FROM_LOCATION=1`（HMR 用页面 origin 的 wss）。
+
+**边界：**
+
+- **不要**把 [`packages/syncnode-v2.4/certs`](../../packages/syncnode-v2.4/certs) 挂到 Funnel 域名上（证书 SAN 仅 `localhost` / `127.0.0.1` / `10.0.2.2`）。
+- SyncNode 手机入口仍是 Funnel **`:8443`**（如 `/pwa/`）；本脚本默认只管理 **`:10000`**，不会执行 `tailscale funnel reset`。
+- 手机「登入」请用 **WalletConnect / 钱包 App**。Passkey 本地 stub（`EMBEDDED_WALLET_LOCAL_STUB`）仍只保证本机 `http://localhost:3000`。
+
 ## 环境变量配置
 
 本项目使用自动化环境变量管理系统：

@@ -1,0 +1,47 @@
+{
+  "id": "VERSION-SKEW-REPORT",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "items": [
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "sourceVersion": "3.56.0",
+      "runtimeVersion": "node:sqlite@3.47.2",
+      "match": false,
+      "severity": "MUST_NOT_CONFLATE"
+    },
+    {
+      "id": "U08",
+      "name": "OpenSSL",
+      "sourceVersion": "4.2.0-dev",
+      "cliVersion": "OpenSSL 3.2.4",
+      "nodeRuntime": "3.0.15+quic",
+      "match": false,
+      "severity": "MUST_NOT_CONFLATE"
+    },
+    {
+      "id": "U13",
+      "name": "OpenTelemetry",
+      "pinnedSdk": "2.12.1",
+      "note": "3.x requires Node >=22.15",
+      "match": "N/A_PIN_FOR_HOST",
+      "severity": "RECORD_ONLY"
+    },
+    {
+      "id": "U07",
+      "name": "OpenBao",
+      "modeDev": "-dev lab suite",
+      "modeNonDev": "non-dev-raft lab experiment (see evidence/u07-openbao/U07-OPENBAO-NONDEV-CHECK.json)",
+      "productionAcceptance": false,
+      "severity": "DEV_AND_NONDEV_LAB_NOT_PRODUCTION"
+    },
+    {
+      "id": "U09",
+      "name": "Web Crypto API",
+      "nodeSubtle": "REPORTED_PASS",
+      "webkit": "REPORTED_LAB_PASS_DESKTOP_≠_IPHONE_FIELD",
+      "severity": "BROWSER_FIELD_PENDING"
+    }
+  ],
+  "SOURCE_RUNTIME_MATCH_ALL": false
+}

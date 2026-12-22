@@ -72,7 +72,7 @@ describe('resolveCrossChainQuoteRouting', () => {
         isUnwrap: false,
         routingPreference: 'FASTEST',
       }),
-    ).toBe('DUTCH_V2')
+    ).toBe('CLASSIC')
     expect(
       resolveTradingApiQuoteRoutingType({
         tokenInChainId: 1,
@@ -91,7 +91,7 @@ describe('resolveCrossChainQuoteRouting', () => {
         routingPreference: 'BEST_PRICE',
       }),
     ).toBe('CLASSIC')
-    // Production web: protocols include UNISWAPX_V2 without routingPreference → DUTCH_V2
+    // Production web: BEST_PRICE + protocols include UNISWAPX_V2 → DUTCH_V2 (official: X considered under BEST_PRICE)
     expect(
       resolveTradingApiQuoteRoutingType({
         tokenInChainId: 1,
@@ -109,6 +109,27 @@ describe('resolveCrossChainQuoteRouting', () => {
         isUnwrap: false,
         routingPreference: 'BEST_PRICE',
         protocols: ['UNISWAPX_V2', 'V3'],
+      }),
+    ).toBe('DUTCH_V2')
+    // FASTEST never considers UniswapX even if protocols include it
+    expect(
+      resolveTradingApiQuoteRoutingType({
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        isWrap: false,
+        isUnwrap: false,
+        routingPreference: 'FASTEST',
+        protocols: ['UNISWAPX_V2', 'V3'],
+      }),
+    ).toBe('CLASSIC')
+    expect(
+      resolveTradingApiQuoteRoutingType({
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        isWrap: false,
+        isUnwrap: false,
+        routingPreference: 'BEST_PRICE',
+        protocols: ['V2', 'V3', 'V4'],
       }),
     ).toBe('CLASSIC')
   })

@@ -1,0 +1,70 @@
+{
+  "id": "U20",
+  "name": "Moby",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "CONTAINER_AND_BUILD",
+  "coreComponent": null,
+  "officialOrganization": "moby",
+  "maintainers": [
+    "Moby Project"
+  ],
+  "officialRepository": "https://github.com/moby/moby",
+  "officialDocumentation": "https://mobyproject.org/",
+  "releaseChannel": "https://github.com/moby/moby/releases",
+  "licenseReference": "https://github.com/moby/moby/blob/master/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/moby/moby",
+      "elapsedMs": 1076,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://mobyproject.org/",
+      "elapsedMs": 454,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/moby/moby/releases",
+      "elapsedMs": 1243,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/moby/moby/blob/master/LICENSE",
+      "elapsedMs": 682,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U20",
+    "upstream/source-manifest/U20.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:46.705Z"
+}

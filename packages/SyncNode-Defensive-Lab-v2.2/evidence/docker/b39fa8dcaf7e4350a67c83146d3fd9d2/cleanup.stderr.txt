@@ -1,0 +1,4 @@
+ Container syncnode-lab-b39fa8dcaf7e4350a67c83146d3fd9d2-lab-1 Stopping 
+ Container syncnode-lab-b39fa8dcaf7e4350a67c83146d3fd9d2-lab-1 Stopped 
+ Container syncnode-lab-b39fa8dcaf7e4350a67c83146d3fd9d2-lab-1 Removing 
+ Container syncnode-lab-b39fa8dcaf7e4350a67c83146d3fd9d2-lab-1 Removed 

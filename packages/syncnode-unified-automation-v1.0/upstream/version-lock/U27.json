@@ -1,0 +1,31 @@
+{
+  "id": "U27",
+  "name": "OWASP MASVS",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v2.1.0",
+  "tag": "v2.1.0",
+  "commit": "8e133d09f4140518ed04cc254b18be9ff4990ffc",
+  "archivePath": "upstream/source-archives/U27/U27-tag-v2.1.0.tar.gz",
+  "sha256": "43c4ee2c6e71410526fea6087b1479cb9bd2f0a89d6397fff6fc5835fe993fac",
+  "sha256Recomputed": "43c4ee2c6e71410526fea6087b1479cb9bd2f0a89d6397fff6fc5835fe993fac",
+  "licensePath": "upstream/licenses/U27-LICENSE.txt",
+  "licenseSpdx": "CC-BY-SA-4.0",
+  "licenseSha256": "3b3f4b884ba3bad739b06cd9ea716af5cb737b6c3a86b3b7e823bb3cd5ff31f4",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/OWASP/owasp-masvs/tar.gz/refs/tags/v2.1.0",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U27.json",
+    "upstream/source-cache/U27.acquisition.json",
+    "upstream/source-archives/U27/U27-tag-v2.1.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.447Z"
+}

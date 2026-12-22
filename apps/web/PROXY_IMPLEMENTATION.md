@@ -5,13 +5,16 @@
 ## 1. GraphQL 代理 (`/v1/graphql`)
 
 ### 实现状态
+
 ✅ **已实现**
 
 ### 配置位置
+
 - **前端代理**: `apps/web/src/setupProxy.js` (Line 202-282)
 - **后端服务**: `server/src/index.ts` (GraphQL API 路由)
 
 ### 功能
+
 - 将前端的 GraphQL 请求代理到后端 Apollo Server
 - 支持 NFT 数据查询 (`nftBalances` query)
 - 自动处理 CORS 头
@@ -20,7 +23,7 @@
 ### 开发日志（`SETUP_PROXY_LOG`）
 
 | 值 | 行为 |
-|---|---|
+| --- | --- |
 | （默认） | `yarn start` → **verbose**（多字段对象）；Playwright E2E（`PLAYWRIGHT_E2E=1`）→ **compact**（单行 access log） |
 | `compact` | 一行：`GraphQL POST /v1/graphql → backend \| body=1173B stream \| PortfolioBalances query` |
 | `verbose` | 完整对象（含 `bodyForwarding: stream`） |
@@ -35,6 +38,7 @@
 ```
 
 ### 使用方式
+
 ```typescript
 // 前端直接使用 GraphQL 客户端，会自动通过代理
 import { useNftBalanceQuery } from 'graphql/data/nft/NftBalance'
@@ -45,6 +49,7 @@ const { data } = useNftBalanceQuery({
 ```
 
 ### 代理路径
+
 - 前端: `/v1/graphql`
 - 后端: `http://localhost:4000/v1/graphql`
 
@@ -66,18 +71,22 @@ const { data } = useNftBalanceQuery({
 ## 2. API 代理 (`/api/*`)
 
 ### 实现状态
+
 ✅ **已实现**
 
 ### 配置位置
+
 - **前端代理**: `apps/web/src/setupProxy.js` (Line 326-419)
 - **后端路由**: `server/src/routes/*`
 
 ### 功能
+
 - 统一管理所有 `/api/*` 路径的请求
 - 包括图片代理、Cloudflare Gateway 代理等
 - 自动处理 CORS 和错误
 
 ### 支持的 API 路径
+
 - `/api/image-proxy` - 图片代理
 - `/api/unitags` - Unitags API
 - `/api/scantastic` - Scantastic API
@@ -87,6 +96,7 @@ const { data } = useNftBalanceQuery({
 - `/api/walletconnect-pulse` - WalletConnect Pulse Analytics
 
 ### 代理路径
+
 - 前端: `/api/*`
 - 后端: `http://localhost:4000/api/*`
 
@@ -95,14 +105,17 @@ const { data } = useNftBalanceQuery({
 ## 3. 图片代理 (`/api/image-proxy`)
 
 ### 实现状态
+
 ✅ **已实现**
 
 ### 配置位置
+
 - **前端代理**: `apps/web/src/setupProxy.js` (Line 326-419, 包含在 `/api/*` 中)
 - **后端路由**: `server/src/routes/imageProxy.ts`
 - **工具函数**: `packages/uniswap/src/utils/getProxiedImageUrl.ts`
 
 ### 功能
+
 - 解决图片 CORS 问题
 - 支持 IPFS URL 转换
 - 图片缓存（24小时）
@@ -111,6 +124,7 @@ const { data } = useNftBalanceQuery({
 ### 使用方式
 
 #### 方式 1: 使用工具函数（推荐）
+
 ```typescript
 import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
@@ -119,12 +133,14 @@ const proxiedUrl = getProxiedImageUrl(originalImageUrl)
 ```
 
 #### 方式 2: 直接构建 URL
+
 ```typescript
 const encodedUrl = encodeURIComponent(imageUrl)
 const proxiedUrl = `/api/image-proxy?url=${encodedUrl}`
 ```
 
 ### NFT 图片代理
+
 ✅ **已实现** - NFT 图片现在自动通过代理加载
 
 **实现位置**: `apps/web/src/nft/components/card/utils.tsx`
@@ -145,10 +161,12 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 ```
 
 ### 代理路径
+
 - 前端: `/api/image-proxy?url=<encoded_url>`
 - 后端: `http://localhost:4000/api/image-proxy?url=<encoded_url>`
 
 ### 支持的图片源
+
 - HTTP/HTTPS 图片 URL
 - IPFS URL (`ipfs://...`)
 - 本地图片路径（自动跳过代理）
@@ -158,12 +176,15 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 ## 4. ConnectRPC v2 代理
 
 ### 实现状态
+
 ✅ **已实现**
 
 ### 配置位置
+
 - **前端代理**: `apps/web/src/setupProxy.js` (Line 22-165)
 
 ### 支持的端点
+
 - `/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats`
 - `/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings`
 - `/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats`
@@ -176,6 +197,7 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 - `/v2/conversionproxy.v1.ConversionProxyService/Proxy`
 
 ### 代理路径
+
 - 前端: `/v2/<service>`
 - 后端: `http://localhost:4000/v2/<service>`
 
@@ -184,7 +206,7 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 ## 代理配置总结
 
 | 代理类型 | 前端路径 | 后端路径 | 状态 | 用途 |
-|---------|---------|---------|------|------|
+| --------- | --------- | --------- | ------ | ------ |
 | GraphQL | `/v1/graphql` | `http://localhost:4000/v1/graphql` | ✅ | NFT 数据查询 |
 | API 通用 | `/api/*` | `http://localhost:4000/api/*` | ✅ | 统一 API 管理 |
 | 图片代理 | `/api/image-proxy` | `http://localhost:4000/api/image-proxy` | ✅ | 解决 CORS |
@@ -196,14 +218,17 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 ## 开发环境配置
 
 ### 前端开发服务器
+
 - 端口: `3000`
 - 代理配置: `apps/web/src/setupProxy.js`
 
 ### 后端服务器
+
 - 端口: `4000`
 - 所有代理请求都会转发到这里
 
 ### 启动顺序
+
 1. 启动后端服务器 (`npm run dev` 在 `server/` 目录)
 2. 启动前端开发服务器 (`npm start` 在 `apps/web/` 目录)
 
@@ -214,6 +239,7 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 在生产环境中，代理配置由部署环境（如 Nginx）处理，不需要 `setupProxy.js`。
 
 所有代理路径在生产环境中应该：
+
 - 使用相对路径（如 `/api/image-proxy`）
 - 由反向代理服务器（Nginx）处理路由
 - 后端服务器处理实际请求
@@ -270,4 +296,3 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 - `server/src/index.ts` - 后端路由注册
 - `packages/uniswap/src/utils/getProxiedImageUrl.ts` - 图片代理工具函数
 - `apps/web/src/nft/components/card/utils.tsx` - NFT 图片代理集成
-

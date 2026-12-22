@@ -1,0 +1,13 @@
+{
+  "name": "syncnode-r548-v1.5.2-offline-lab",
+  "version": "1.5.2",
+  "private": true,
+  "type": "module",
+  "description": "Isolated offline lab: mock wallet, mock device holder, mock approval service, lab KeyVault, approval lifecycle diagnosis, unified G3/G4/G5. Never connects to a real account.",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node ../../node_modules/@playwright/test/cli.js test --config playwright.config.mjs",
+    "verify": "node scripts/run-all.mjs"
+  }
+}

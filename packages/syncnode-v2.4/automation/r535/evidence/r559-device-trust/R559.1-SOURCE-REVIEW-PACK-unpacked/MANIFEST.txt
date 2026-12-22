@@ -1,0 +1,34 @@
+﻿# R559.1 SOURCE REVIEW PACK MANIFEST
+phase: FIELD_F01_F06
+generatedAt: 2026-12-14T01:25:00Z
+F10_TOTAL_REGRESSION: REPORTED_PASS_67/67
+FIELD_SECURITY_PASS: 0/6
+FIELD_VERIFICATION: NOT_RUN
+INDEPENDENT_REVIEW: PENDING
+FINAL_RELEASE: BLOCKED
+formalPassAdded: false
+noNewModules: true
+files:
+- A04-COVERAGE-INVENTORY.zh.md (1980 bytes)
+- account-key-vault-routes.mjs (7515 bytes)
+- device-binding-http.test.mjs (27230 bytes)
+- device-binding-routes.mjs (23742 bytes)
+- device-binding-ui.js (56273 bytes)
+- device-binding-ui.test.mjs (27180 bytes)
+- device-trust-a04-coverage.test.mjs (7218 bytes)
+- device-trust-enforcement.mjs (5920 bytes)
+- device-trust-enforcement.test.mjs (3364 bytes)
+- device-trust-f07-f09-lab.test.mjs (20800 bytes)
+- device-trust-snapshot.mjs (11715 bytes)
+- device-trust-snapshot.test.mjs (3328 bytes)
+- device-trust-validator.js (17773 bytes)
+- device-trust-validator.test.mjs (10995 bytes)
+- F01-F10-acceptance.json (1642 bytes)
+- F07-F09-acceptance.json (975 bytes)
+- FIELD-F01-F06-observation.json (1954 bytes)
+- FIELD-F01-F06-RUNBOOK.zh.md (2137 bytes)
+- R5.59-DEVICE-TRUST-CONSISTENCY.json (2699 bytes)
+- R5.59-STATUS-BASELINE.zh.md (3324 bytes)
+- R5.59.1-TRUST-SNAPSHOT.zh.md (2230 bytes)
+- SOURCE-REVIEW-R559.1.zh.md (3946 bytes)
+- v25-workflow.mjs (91438 bytes)

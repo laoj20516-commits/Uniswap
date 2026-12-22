@@ -1,0 +1,15 @@
+{
+  "version": "1.5.0",
+  "status": "OFFLINE_INTEGRATED_CANDIDATE",
+  "sourceModified": true,
+  "modifiedFiles": 12,
+  "newFiles": 4,
+  "reportedRegressionPassed": 155,
+  "reportedRegressionFailed": 0,
+  "plannedAcceptanceTests": 190,
+  "formalAcceptanceItems": 90,
+  "formalAcceptanceExecuted": 0,
+  "productionE2ESuccess": false,
+  "finalRelease": "BLOCKED",
+  "nextVersion": "1.5.1"
+}

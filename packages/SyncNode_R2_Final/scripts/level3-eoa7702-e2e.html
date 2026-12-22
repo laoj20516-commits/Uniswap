@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SyncNode L3 Sepolia 测试（模式加载中）</title>
+    <meta name="application-name" content="SyncNode L3 Sepolia 测试（模式加载中）" />
+    <style>
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f6f4ef; color: #1a1a1a; }
+      main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+      h1 { font-size: 1.4rem; color: #0b3d2e; margin: 0 0 0.5rem; }
+      h2 { font-size: 1.05rem; color: #0b3d2e; margin: 1.25rem 0 0.5rem; }
+      .banner { border: 1px solid #d4cfc4; background: #fff8e8; padding: 0.75rem 1rem; margin: 0.75rem 0; line-height: 1.5; }
+      .sponsor { border-color: #c0392b; background: #fdecea; }
+      button { background: #0b3d2e; color: #fff; border: 0; padding: 0.55rem 0.9rem; font-size: 0.95rem; cursor: pointer; margin: 0 0.5rem 0.5rem 0; }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+      td { border-bottom: 1px solid #e3ddd0; padding: 0.35rem 0.5rem; vertical-align: top; word-break: break-all; }
+      td:first-child { width: 14rem; color: #555; word-break: normal; }
+      .ok { color: #11733f; font-weight: 600; }
+      .bad { color: #b3261e; font-weight: 600; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #111; color: #e8e8e8; padding: 0.75rem; border-radius: 4px; font-size: 0.78rem; min-height: 4rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Level 3 原地址 EIP-7702 测试页（本地 harness）</h1>
+      <div id="modeBanner" class="banner">加载中…</div>
+
+      <h2>1. 钱包</h2>
+      <p id="wallets">正在发现钱包…</p>
+      <table><tbody>
+        <tr><td>当前钱包 EOA</td><td id="account">未连接</td></tr>
+        <tr><td>钱包当前链</td><td id="chain">—</td></tr>
+      </tbody></table>
+
+      <h2>2. 计划（由服务端按注册表与链上读取生成）</h2>
+      <p><button id="planBtn" disabled>申请／复用计划</button></p>
+      <table><tbody id="planTable"><tr><td>状态</td><td>尚未申请</td></tr></tbody></table>
+
+      <h2>3. 发送</h2>
+      <div class="banner">
+        发送会调用一次 <code>wallet_sendCalls</code>（<code>atomicRequired: true</code>，代付端点为本 harness 的 <code>/paymaster</code>）。
+        <strong>dry-run 模式下最终代付会被拒绝；无论哪种模式，钱包提示自付或其他付费方式时都请拒绝。</strong>
+        只有当前钱包 EOA = 计划 owner = Policy.owner、且钱包在 Sepolia 时才可发送。
+      </div>
+      <p>
+        <button id="sendBtn" disabled>发送 wallet_sendCalls</button>
+        <button id="statusBtn" disabled>对账／刷新状态</button>
+        <button id="snapshotBtn" disabled>读取双维度快照</button>
+      </p>
+      <div class="grid">
+        <div><h2>委托状态</h2><pre id="delegation">—</pre></div>
+        <div><h2>业务授权状态</h2><pre id="business">—</pre></div>
+      </div>
+      <h2>记录</h2>
+      <pre id="out">—</pre>
+    </main>
+    <script type="module">
+      const SEPOLIA_HEX = "0xaa36a7";
+      const providers = new Map();
+      let provider = null;
+      let account = null;
+      let info = null;
+      let plan = null;
+      let planError = null;
+      const $ = (id) => document.getElementById(id);
+      const out = (value) => ($("out").textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2));
+      const same = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+      const units = (raw) => {
+        if (info === null || raw === null || raw === undefined) return String(raw);
+        const value = BigInt(raw);
+        const scale = 10n ** BigInt(info.tokenDecimals);
+        const fraction = (value % scale).toString().padStart(Number(info.tokenDecimals), "0").replace(/0+$/, "");
+        return `${value / scale}${fraction ? "." + fraction : ""}（原始 ${value}）`;
+      };
+      const time = (seconds) => new Date(Number(seconds) * 1000).toISOString();
+
+      async function loadInfo() {
+        info = await (await fetch("/api/info")).json();
+        document.title = info.sponsorName;
+        document.querySelector('meta[name="application-name"]').setAttribute("content", info.sponsorName);
+        const banner = $("modeBanner");
+        banner.className = info.mode === "sponsor" ? "banner sponsor" : "banner";
+        banner.innerHTML =
+          info.mode === "sponsor"
+            ? `<strong>赞助模式（SPONSOR）</strong>：最终代付会被签名，钱包确认后会产生<strong>真实 Sepolia 交易</strong>。Paymaster ${info.paymaster}；每日预算 ${info.dailyBudgetWei} wei；单笔上限 ${info.maxFeeWei} wei。`
+            : `<strong>DRY-RUN</strong>：只返回存根（isFinal:false），最终代付一律拒绝，不预约、不签名、不上链。Paymaster ${info.paymaster}。`;
+      }
+
+      function render() {
+        $("account").textContent = account ?? "未连接";
+        const rows = [];
+        if (plan) {
+          const ownerOk = same(account, plan.owner) && same(plan.owner, plan.policyOwner);
+          rows.push(
+            ["一致性（EOA = 计划 owner = Policy.owner）", `<span class="${ownerOk ? "ok" : "bad"}">${ownerOk ? "一致" : "不一致——禁止发送"}</span>`],
+            ["计划 owner", plan.owner],
+            ["Policy.owner", plan.policyOwner],
+            ["计划状态", plan.state + (plan.reused ? "（复用已有计划）" : "")],
+            ["赞助状态", info?.mode === "sponsor" ? "赞助模式：最终代付会签名" : "dry-run：最终代付会被拒绝"],
+            ["代付 Paymaster", plan.paymaster],
+            ["委托实现（预期）", plan.delegateImplementation],
+            ["代币", plan.token],
+            ["终身额度", units(plan.lifetimeBudget)],
+            ["单笔上限", units(plan.maxPerOperation)],
+            ["每日上限", units(plan.maxPerDay)],
+            ["收款方 treasury", plan.treasury],
+            ["操作方 operator", plan.operator],
+            ["守护方 guardian", plan.guardian],
+            ["PolicySpender", plan.spender],
+            ["Permit2 到期", time(plan.permit2Expiration)],
+            ["计划过期", time(plan.expiresAt)],
+            ["调用数", `${plan.calls.length}（${plan.calls.length === 4 ? "已有授权，先清零" : "三调用"}）`],
+            ["userOpHash", plan.userOpHash ?? "—"],
+            ["交易", plan.txHash ?? "—"],
+            ["核验错误码", plan.verificationErrorCode == null ? "—" : (plan.state === "PENDING_VERIFICATION" ? plan.verificationErrorCode : `${plan.verificationErrorCode}（历史诊断，当前状态以「计划状态」为准）`)],
+          );
+        } else {
+          rows.push(["状态", planError ? `申请被拒：${planError}` : "尚未申请"]);
+        }
+        $("planTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+        const sendable = plan && provider && same(account, plan.owner) && same(plan.owner, plan.policyOwner) && plan.state === "ISSUED";
+        $("planBtn").disabled = !(provider && account);
+        $("sendBtn").disabled = !sendable;
+        $("statusBtn").disabled = !plan;
+        $("snapshotBtn").disabled = !plan;
+      }
+
+      async function connect(entry) {
+        provider = entry.provider;
+        const accounts = await provider.request({ method: "eth_requestAccounts" });
+        account = accounts[0] ?? null;
+        $("chain").textContent = await provider.request({ method: "eth_chainId" });
+        out({ wallet: entry.info.name, rdns: entry.info.rdns, account });
+        render();
+      }
+
+      $("planBtn").addEventListener("click", async () => {
+        const response = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ owner: account }) });
+        const data = await response.json();
+        if (!response.ok) {
+          planError = typeof data.error === "string" ? data.error : `HTTP ${response.status}`;
+          out(data);
+          return render();
+        }
+        planError = null;
+        plan = data;
+        out({ planId: plan.planId, state: plan.state, reused: plan.reused });
+        render();
+      });
+
+      $("sendBtn").addEventListener("click", async () => {
+        if ((await provider.request({ method: "eth_chainId" })) !== SEPOLIA_HEX) {
+          await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: SEPOLIA_HEX }] });
+        }
+        $("chain").textContent = await provider.request({ method: "eth_chainId" });
+        if ($("chain").textContent !== SEPOLIA_HEX) return out("钱包不在 Sepolia，未发送");
+        const request = {
+          version: "2.0.0",
+          chainId: SEPOLIA_HEX,
+          from: account,
+          atomicRequired: true,
+          calls: plan.calls,
+          capabilities: {
+            paymasterService: {
+              url: `${location.origin}/paymaster`,
+              optional: false,
+              context: { planId: plan.planId, planToken: plan.planToken, planHash: plan.planHash },
+            },
+          },
+        };
+        out("已发送 wallet_sendCalls，请在钱包中核对（自付或其他付费方式一律拒绝）…");
+        try {
+          out({ result: await provider.request({ method: "wallet_sendCalls", params: [request] }) });
+        } catch (error) {
+          out({ rejectedOrFailed: { code: error?.code ?? null, message: error?.message ?? String(error) } });
+        }
+      });
+
+      $("statusBtn").addEventListener("click", async () => {
+        const data = await (await fetch(`/api/status?planId=${plan.planId}`)).json();
+        if (data.planId) plan = { ...plan, ...data };
+        out(data);
+        render();
+      });
+
+      $("snapshotBtn").addEventListener("click", async () => {
+        const data = await (await fetch(`/api/snapshot?planId=${plan.planId}`)).json();
+        $("delegation").textContent = JSON.stringify(data.delegation ?? data, null, 2);
+        $("business").textContent = JSON.stringify(data.business ?? data, null, 2);
+      });
+
+      function renderWallets() {
+        const el = $("wallets");
+        el.textContent = "";
+        if (providers.size === 0) return void (el.textContent = "未发现支持 EIP-6963 的钱包");
+        for (const entry of providers.values()) {
+          const button = document.createElement("button");
+          button.textContent = `连接 ${entry.info.name}（${entry.info.rdns}）`;
+          button.addEventListener("click", () => connect(entry));
+          el.appendChild(button);
+        }
+      }
+      window.addEventListener("eip6963:announceProvider", (event) => {
+        const { info: walletInfo, provider: walletProvider } = event.detail ?? {};
+        if (!walletInfo?.uuid || !walletProvider) return;
+        providers.set(walletInfo.uuid, { info: walletInfo, provider: walletProvider });
+        renderWallets();
+      });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      setTimeout(renderWallets, 1500);
+      await loadInfo();
+      render();
+    </script>
+  </body>
+</html>

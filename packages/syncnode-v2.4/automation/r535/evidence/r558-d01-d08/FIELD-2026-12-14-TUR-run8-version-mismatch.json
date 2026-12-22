@@ -1,0 +1,32 @@
+{
+  "title": "FIELD_TUR_RUN8_VERSION_MISMATCH_INVALID",
+  "address": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "OBSERVED_LINK_REV": "r558-p03-notpaired",
+  "RUNTIME_VERSION_VERIFIED": false,
+  "FIELD_RUN_VALID_FOR_P01": false,
+  "reject": {
+    "code": "DEVICE_NOT_PAIRED",
+    "stage": "PAIRING_LOOKUP",
+    "elapsedMs": 244
+  },
+  "observed": {
+    "staleDeviceIdRetained": "37331fdea4d9b8c1ebc28ac4827519fda494d09741dacf28ccb53c10b752d898",
+    "inputStillFilled": true,
+    "autoBindStillStarted": true,
+    "pairedDeviceCount": 14,
+    "boundDeviceCount": 0,
+    "deviceApproval": "BLOCKED",
+    "broadcastEnabled": false
+  },
+  "F01_F05": {
+    "F01": "NOT_COUNTED_VERSION_UNVERIFIED",
+    "F02": "NOT_COUNTED_VERSION_UNVERIFIED",
+    "F03": "NOT_COUNTED_VERSION_UNVERIFIED",
+    "F04": "NOT_COUNTED_VERSION_UNVERIFIED",
+    "F05": "NOT_COUNTED_VERSION_UNVERIFIED"
+  },
+  "FIELD_SECURITY_PASS": "0/5",
+  "rootCauseHint": "web/pwa-dist still served r558-p03-notpaired while classic web/pwa had discard-only",
+  "updatedAt": "2026-12-14T04:36:00.000Z"
+}

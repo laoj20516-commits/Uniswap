@@ -1,0 +1,61 @@
+{
+  "id": "U13",
+  "name": "OpenTelemetry",
+  "officialSource": "https://github.com/open-telemetry/opentelemetry-js",
+  "sdkVersion": "2.12.1",
+  "apiVersion": "1.9.0",
+  "tag": "v2.12.1",
+  "obtainedAt": "2026-12-15T08:13:08.484Z",
+  "acquireMethod": "shallow-clone+npm-pack",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "commit": "8795a06d2c025d5dc454d85cec785849844cc5d9",
+    "tagUsed": "v2.12.1",
+    "path": "upstream/trees/opentelemetry-js",
+    "error": null,
+    "note": "SDK 2.12.1 chosen for Node 22.13.1 lab host; OTel JS 3.x engine requires >=22.15.0."
+  },
+  "npmPack": [
+    {
+      "spec": "@opentelemetry/api@1.9.0",
+      "ok": true,
+      "file": "opentelemetry-api-1.9.0.tgz",
+      "sha256": "19a3321bfb87b4ab24532233c6014916a3c711af071959d9147ddf96d8a3da8b"
+    },
+    {
+      "spec": "@opentelemetry/sdk-trace-base@2.12.1",
+      "ok": true,
+      "file": "opentelemetry-sdk-trace-base-2.12.1.tgz",
+      "sha256": "ac747b36ffea8edb56e7fa967ff2acf1b5e71a9e41dd1d32df2c0b25e3e28797"
+    },
+    {
+      "spec": "@opentelemetry/sdk-trace-node@2.12.1",
+      "ok": true,
+      "file": "opentelemetry-sdk-trace-node-2.12.1.tgz",
+      "sha256": "195203e668cc410eb84485008e541c616c9bbbef0b362f861cafa7be39b186f3"
+    },
+    {
+      "spec": "@opentelemetry/resources@2.12.1",
+      "ok": true,
+      "file": "opentelemetry-resources-2.12.1.tgz",
+      "sha256": "8ac7233e77db6b9f3412b057ae045d37663379ba15553ef8f78ffb6b2382c269"
+    },
+    {
+      "spec": "@opentelemetry/sdk-metrics@2.12.1",
+      "ok": true,
+      "file": "opentelemetry-sdk-metrics-2.12.1.tgz",
+      "sha256": "12c5a617054717978ed5508f096362169358801d941d98f38d7f60acb5571685"
+    }
+  ],
+  "license": {
+    "path": "upstream/trees/opentelemetry-js/LICENSE",
+    "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "NOT_RUN",
+  "NODE_ENGINE_NOTE": "SDK 2.12.1 chosen for Node 22.13.1 lab host; OTel JS 3.x engine requires >=22.15.0.",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false
+}

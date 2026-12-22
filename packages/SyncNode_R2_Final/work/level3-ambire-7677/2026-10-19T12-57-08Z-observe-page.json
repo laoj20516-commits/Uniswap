@@ -1,0 +1,50 @@
+{
+  "at": "2026-10-19T12:57:08.810Z",
+  "test": "erc7677-observe",
+  "endpointMode": "stub",
+  "endpointLog": "work/level3-ambire-7677/2026-10-19T12-53-57-796Z.jsonl",
+  "wallet": { "name": "Ambire", "rdns": "com.ambire.wallet" },
+  "walletVersion": "Ambire v6.22.6",
+  "paymasterUrl": "http://127.0.0.1:8766/",
+  "account": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "chainIdBefore": "0xaa36a7",
+  "chainIdHex": "0xaa36a7",
+  "request": {
+    "version": "2.0.0",
+    "chainId": "0xaa36a7",
+    "from": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+    "atomicRequired": true,
+    "calls": [
+      {
+        "to": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+        "value": "0x0",
+        "data": "0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba30000000000000000000000000000000000000000000000000000000000000001"
+      },
+      {
+        "to": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+        "value": "0x0",
+        "data": "0x87517c450000000000000000000000001c7d4b196cb0c7b01d743fbc6116a902379c7238000000000000000000000000000000000000000000000000000000000000dead0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000006ad621b4"
+      },
+      {
+        "to": "0x000000000000000000000000000000000000dEaD",
+        "value": "0x0",
+        "data": "0x5d75ffe00000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "capabilities": {
+      "paymasterService": { "url": "http://127.0.0.1:8766/", "optional": false, "context": { "observeOnly": true } }
+    }
+  },
+  "result": {
+    "status": "rejected_or_failed",
+    "error": { "code": 4001, "message": "User rejected the transaction request.", "data": null },
+    "elapsedMs": 303940
+  },
+  "walletUiObserved": {
+    "payment": "SyncNode observation (stub only, never final) is sponsoring this transaction",
+    "simulation": "No token balance changes detected",
+    "decodedCalls": ["approve Spender Permit2, Amount <0.00001 USDC", "approve(address,address,uint160,uint48) USDC, 0x…dEaD, 1, 1792418228", "Interacting with 0x…dEaD"],
+    "signButton": "Hold to sign (enabled; not pressed)",
+    "prompts": ["one batch confirmation, Batch (3); no separate upgrade prompt in this round"]
+  }
+}

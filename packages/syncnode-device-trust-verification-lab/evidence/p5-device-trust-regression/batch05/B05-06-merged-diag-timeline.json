@@ -1,0 +1,67 @@
+{
+  "tool": "p5-b05-merge-diag",
+  "rounds": 6,
+  "monitorSamples": 302,
+  "monitorMinFreeMB": 111,
+  "monitorMaxChrome": 25,
+  "monitorMaxNode": 27,
+  "monitorMaxAbsClockDriftMs": 9,
+  "roundSummaries": [
+    {
+      "round": "B05-full-01.log",
+      "failureDiagLines": 0,
+      "legacyInlineDiagBlocks": 0,
+      "econnresetMentions": 0,
+      "errAbortedMentions": 0,
+      "failureLabels": [],
+      "spreadBetweenFirstAndLastFailureMs": 0
+    },
+    {
+      "round": "B05-full-02.log",
+      "failureDiagLines": 0,
+      "legacyInlineDiagBlocks": 0,
+      "econnresetMentions": 0,
+      "errAbortedMentions": 0,
+      "failureLabels": [],
+      "spreadBetweenFirstAndLastFailureMs": 0
+    },
+    {
+      "round": "B05-full-03.log",
+      "failureDiagLines": 0,
+      "legacyInlineDiagBlocks": 0,
+      "econnresetMentions": 0,
+      "errAbortedMentions": 0,
+      "failureLabels": [],
+      "spreadBetweenFirstAndLastFailureMs": 0
+    },
+    {
+      "round": "B05-full-04.log",
+      "failureDiagLines": 0,
+      "legacyInlineDiagBlocks": 0,
+      "econnresetMentions": 0,
+      "errAbortedMentions": 0,
+      "failureLabels": [],
+      "spreadBetweenFirstAndLastFailureMs": 0
+    },
+    {
+      "round": "B05-full-05.log",
+      "failureDiagLines": 0,
+      "legacyInlineDiagBlocks": 0,
+      "econnresetMentions": 0,
+      "errAbortedMentions": 0,
+      "failureLabels": [],
+      "spreadBetweenFirstAndLastFailureMs": 0
+    },
+    {
+      "round": "B05-full-06.log",
+      "failureDiagLines": 0,
+      "legacyInlineDiagBlocks": 0,
+      "econnresetMentions": 0,
+      "errAbortedMentions": 0,
+      "failureLabels": [],
+      "spreadBetweenFirstAndLastFailureMs": 0
+    }
+  ],
+  "findings": [],
+  "note": "REPORTED. Facts laid side by side; no root cause is asserted. Controlled failures are not part of this input."
+}

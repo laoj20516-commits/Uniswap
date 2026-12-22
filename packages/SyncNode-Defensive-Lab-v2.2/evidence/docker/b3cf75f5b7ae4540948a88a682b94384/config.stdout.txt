@@ -1,0 +1,23 @@
+name: syncnode-lab-b3cf75f5b7ae4540948a88a682b94384
+services:
+  lab:
+    cap_drop:
+      - ALL
+    cpus: 0.5
+    init: true
+    ipc: private
+    mem_limit: "134217728"
+    network_mode: none
+    pids_limit: 32
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    user: 65534:65534
+    build:
+      context: D:\my-uniswap-interface-main\packages\SyncNode-Defensive-Lab-v2.2
+      dockerfile: Dockerfile
+      args:
+        PYTHON_IMAGE: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+      network: none

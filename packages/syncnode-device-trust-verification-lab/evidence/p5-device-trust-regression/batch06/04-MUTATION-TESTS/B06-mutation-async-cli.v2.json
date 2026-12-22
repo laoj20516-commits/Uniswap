@@ -1,0 +1,365 @@
+{
+  "tool": "p5-b06-async-cli-mutation-check.mjs",
+  "status": "REPORTED",
+  "independentVerification": false,
+  "baseline": "BASELINE_PASS",
+  "mutants": 22,
+  "noOpInvalid": 0,
+  "validMutants": 22,
+  "killed": 22,
+  "survived": [],
+  "at19SpawnSyncMutantsKilled": 3,
+  "at19SpawnSyncMutantsTotal": 3,
+  "results": [
+    {
+      "id": "BASELINE",
+      "description": "unmutated temp copy",
+      "verdict": "BASELINE_PASS",
+      "exit": 0,
+      "signal": null,
+      "durMs": 16706,
+      "tests": 15,
+      "pass": 15,
+      "failedTests": []
+    },
+    {
+      "id": "M01",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "operator init back to synchronous spawnSync",
+      "target": "AT19",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 26126,
+      "tests": 15,
+      "pass": 12,
+      "failedTests": [
+        "B06-AT20 should keep the lab free of synchronous child processes except the taskkill cleanup",
+        "B06-AT14/AT15/AT16 should not add retries, relax timeouts or skip readiness checks",
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M02",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "operator unseal back to synchronous spawnSync",
+      "target": "AT19",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 16192,
+      "tests": 15,
+      "pass": 12,
+      "failedTests": [
+        "B06-AT20 should keep the lab free of synchronous child processes except the taskkill cleanup",
+        "B06-AT14/AT15/AT16 should not add retries, relax timeouts or skip readiness checks",
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M03",
+      "file": "async-cli.mjs",
+      "description": "helper reports exit code 0 for every CLI result",
+      "target": "AT05/AT06/AT08",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 15958,
+      "tests": 15,
+      "pass": 11,
+      "failedTests": [
+        "B06-AT05/AT06 should propagate non-zero exit codes unchanged",
+        "B06-AT08 should never report success when the CLI dies abnormally",
+        "B06-AT09/AT10 should track the running child and leave nothing behind once it ends or is killed",
+        "B06-AT11 should keep concurrent CLI results isolated from each other"
+      ]
+    },
+    {
+      "id": "M04",
+      "file": "async-cli.mjs",
+      "description": "spawn throw reported as success",
+      "target": "AT07",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 14156,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT07 should resolve fail-closed when the spawn implementation throws synchronously"
+      ]
+    },
+    {
+      "id": "M05",
+      "file": "async-cli.mjs",
+      "description": "spawn throw rethrown instead of fail-closed resolve",
+      "target": "AT07",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 15062,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT07 should resolve fail-closed when the spawn implementation throws synchronously"
+      ]
+    },
+    {
+      "id": "M06",
+      "file": "async-cli.mjs",
+      "description": "tracking set never emptied",
+      "target": "AT09/AT10",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 13711,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT09/AT10 should track the running child and leave nothing behind once it ends or is killed"
+      ]
+    },
+    {
+      "id": "M07",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "cleanup does not kill a running CLI child",
+      "target": "AT09/AT10",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 17033,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT18 should keep the fail-closed structure around init and unseal"
+      ]
+    },
+    {
+      "id": "M08",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "ND03 ignores unseal exit status",
+      "target": "AT06/AT18",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 16565,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT18 should keep the fail-closed structure around init and unseal"
+      ]
+    },
+    {
+      "id": "M09",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "fail-closed branch after init removed",
+      "target": "AT05/AT18",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 14241,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT18 should keep the fail-closed structure around init and unseal"
+      ]
+    },
+    {
+      "id": "M10",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "readiness timeout relaxed",
+      "target": "AT15",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 16413,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT14/AT15/AT16 should not add retries, relax timeouts or skip readiness checks"
+      ]
+    },
+    {
+      "id": "M11",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "first readiness wait timeout doubled",
+      "target": "AT15/AT16",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 16642,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT14/AT15/AT16 should not add retries, relax timeouts or skip readiness checks"
+      ]
+    },
+    {
+      "id": "M12",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "automatic retry of a failed CLI call",
+      "target": "AT14",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 13972,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT14/AT15/AT16 should not add retries, relax timeouts or skip readiness checks"
+      ]
+    },
+    {
+      "id": "M13",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "exception case reported as passing",
+      "target": "AT13",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 13727,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT13 should not swallow request errors: ECONNRESET etc. still fail the lab through ND_EXCEPTION"
+      ]
+    },
+    {
+      "id": "M14",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "observer leaks CLI args (unseal key)",
+      "target": "AT17",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 16617,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M15",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "observer leaks CLI stdout (root token / keys)",
+      "target": "AT17",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 17521,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M16",
+      "file": "async-cli.mjs",
+      "description": "helper adds its own timeout",
+      "target": "AT14/AT15",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 13854,
+      "tests": 15,
+      "pass": 13,
+      "failedTests": [
+        "B06-AT14/AT15/AT16 should not add retries, relax timeouts or skip readiness checks",
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M17",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "summarize(): productionAcceptance flipped",
+      "target": "AT18",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 16765,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M18",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "summarize(): DEVICE_TRUST_VERIFIED flipped",
+      "target": "AT18",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 13797,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M21",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "summarize(): UPSTREAM_VERIFIED flipped",
+      "target": "AT18",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 15298,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M22",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "summarize(): formalPassAdded flipped",
+      "target": "AT18",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 15803,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    },
+    {
+      "id": "M19",
+      "file": "async-cli.mjs",
+      "description": "resolve on exit instead of close (stdout may be truncated)",
+      "target": "AT02/AT03",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 14714,
+      "tests": 15,
+      "pass": 14,
+      "failedTests": [
+        "B06-AT02/AT03 should wait for stream close, not process exit, so late stdout is never lost"
+      ]
+    },
+    {
+      "id": "M20",
+      "file": "openbao-nondev-lab.mjs",
+      "description": "synchronous CLI hidden inside the runCli wrapper",
+      "target": "AT19/AT20",
+      "verdict": "KILLED",
+      "exit": 1,
+      "signal": null,
+      "durMs": 20539,
+      "tests": 15,
+      "pass": 13,
+      "failedTests": [
+        "B06-AT20 should keep the lab free of synchronous child processes except the taskkill cleanup",
+        "B06-AT04/AT10/AT11/AT17 should run two concurrent real labs without freezing the event loop, leaking children or exposing secrets"
+      ]
+    }
+  ]
+}

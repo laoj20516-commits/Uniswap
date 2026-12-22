@@ -48,4 +48,13 @@ describe('invokeWalletConnectConnectorMethod', () => {
     ).resolves.toEqual({ accounts: ['0xabc'], chainId: 1 })
     expect(attempts).toBe(2)
   })
+
+  it('should not retry connection request reset when shouldRetry returns false', async () => {
+    const fn = jest.fn().mockRejectedValue(new Error('Connection request reset. Please try again.'))
+
+    await expect(runWalletConnectUserConnect(fn, { shouldRetry: () => false })).rejects.toThrow(
+      'Connection request reset',
+    )
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
 })

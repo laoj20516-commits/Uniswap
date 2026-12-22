@@ -73,10 +73,7 @@ export function isLocalV2PoolsJsonFile(filePath: string): boolean {
 export class LocalFileV2SubgraphProvider implements IV2SubgraphProvider {
   private loaded: V2SubgraphPool[] | null = null
 
-  constructor(
-    private readonly chainId: ChainId,
-    private readonly filePath: string
-  ) {}
+  constructor(private readonly chainId: ChainId, private readonly filePath: string) {}
 
   private loadAll(): V2SubgraphPool[] {
     if (this.loaded) {

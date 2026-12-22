@@ -1,0 +1,14 @@
+{
+  "id": "U04",
+  "name": "OPA",
+  "sourceCommit": "2a9196d117a0e4aca67eb4866dbda2cd445e19ee",
+  "sourceReuse": "smv-lab-v3",
+  "runtimeVersion": "1.23.2",
+  "runtimeTag": "v1.23.2",
+  "runtimeSha256": "756e0cef0728faa766bdb3658398cc2217d54d131f8a9fb1fe1736f1172b9f56",
+  "licenseSha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85",
+  "officialSource": "https://github.com/open-policy-agent/opa",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:43:48.588Z"
+}

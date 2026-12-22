@@ -1,0 +1,10 @@
+
+
+  supported protocol versions
+    √ should convert string router version to enum
+    √ should return protocol versions to be excluded from mixed
+
+
+
+  2 passing (20ms)
+

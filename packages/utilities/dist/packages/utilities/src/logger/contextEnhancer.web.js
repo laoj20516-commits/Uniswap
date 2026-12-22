@@ -1,9 +1,9 @@
-import { datadogRum } from '@datadog/browser-rum';
+import { getBrowserDatadogRum } from 'utilities/src/logger/datadog/browserDatadogSdkLazy';
 export function logContextUpdate(contextName, newState, _isDatadogEnabled) {
     if (__DEV__) {
         return;
     }
-    datadogRum.addAction(contextName, {
+    getBrowserDatadogRum()?.addAction(contextName, {
         data: {
             newState,
         },

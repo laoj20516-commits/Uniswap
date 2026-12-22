@@ -115,6 +115,8 @@
     "fix:lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" --fix",
     "fix:prettier": "prettier \"src/**/*.ts\" \"test/**/*.ts\" --write",
     "generate-types": "node ./scripts/generate-types.mjs",
+    "generate-local-pools-json": "node ./scripts/generate-local-sor-pools-json.mjs",
+    "validate-local-pools-json": "node ./scripts/validate-local-sor-pools-json.mjs",
     "integ-test": "TS_NODE=true jest test/integ --testRunner='jest-circus/runner'",
     "integ-test:sharded": "node ./scripts/run-integ-shards.mjs",
     "integ-test:sharded:bash": "bash ./scripts/run-integ-shards.sh",

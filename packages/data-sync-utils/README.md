@@ -4,19 +4,21 @@
 
 ## 系统架构
 
-该系统基于模块化设计，采用了以下关键组件：
-
-1. **节点代理**: `TransparentUpgradeableProxy`（用户交互地址；存储在此）
-2. **节点工厂**: `SyncNodeFactory` — 创建与升级各用户节点
-3. **初始逻辑**: `EmptyLogic` / `DataNode`
-4. **同步引擎**: `SyncEngineV2` — sync / batch / maintain
+1. **节点代理**: `TransparentUpgradeableProxy`（稳定用户地址；ERC20 / Permit2 spender）
+2. **节点工厂**: `SyncNodeFactory` — 创建、登记、原子升级（upgradeAndCall + initializeV2）
+3. **初始逻辑**: `EmptyLogic` / `DataNode`（相同 `__gap[50]`）
+4. **同步引擎**: `SyncEngineV2(permit2)` — Direct ERC20 + Permit2（spender=Proxy）+ 白名单 Router Swap
 
 ### 主要特性
 
 - Transparent 可升级架构（非 UUPS）
-- 工厂角色控制实现升级；节点 Ownable 管业务
-- 批量同步与分页升级
-- ERC20 returndata 校验与防嵌套 `nonReentrant`
+- 治理角色交给 `initialOwner`（生产 = Safe/Timelock via `GOVERNANCE_ADDRESS`）；部署 EOA 不自动获升级权
+- `sync`/`batch` 仅 owner/ops；禁止第三方消耗用户 allowance
+- Permit2：`PermitSingle.spender == Proxy`；官方 PermitSingle（无 struct 内 chainId）
+- `setRouterAllowed` + `swapWithPermit2`：仅允许白名单 Uniswap Router；recipient 必须是节点 owner
+- Storage 硬门槛：`yarn check:storage`；治理接线：`yarn wire:governance`
+- 已提交 ABI：`abis/SyncEngineV2.json`（`yarn build` / `yarn export:abis` 从 Hardhat artifact 导出；供 `apps/web` 导入）
+
 ## 快速开始
 
 ### 环境要求
@@ -131,7 +133,7 @@ await processor.batch([encoded1, encoded2]);
 
 ## 架构说明
 
-本系统使用OpenZeppelin的UUPS代理模式确保系统可平滑升级，同时保持数据持久性。处理逻辑使用多种优化技术，包括内联汇编、批量处理和智能Gas管理。
+本系统使用 OpenZeppelin TransparentUpgradeableProxy + ProxyAdmin 保持 Proxy 地址稳定并升级业务逻辑。Storage layout 必须以 `yarn check:storage` 通过为准。
 
 ## 许可证
 

@@ -1,0 +1,189 @@
+{
+  "recordedAt": "2026-11-06T02:39:48.9718736Z",
+  "version": "2.5",
+  "source": {
+    "archive": "C:\\Users\\Administrator\\Downloads\\syncnode-v2.5-interface-merge(1).zip",
+    "sha256": "03c2ef2e77a6ff7fbbd25b46354b8b7d3beb15318a3bdc225d97fd7c472036f8",
+    "vendorByteIdentical": true,
+    "license": "User supplied ZIP has no declared license; no new public license inferred",
+    "integration": "Reference preserved; production adapters/core implemented against existing pinned dependencies"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "ethers": "6.17.0",
+    "tronweb": "6.5.1",
+    "helmet": "8.1.0",
+    "dependencyLocksModified": false
+  },
+  "tests": {
+    "realNileBroadcasts": 0,
+    "failures": 0,
+    "v24Regression": 4,
+    "nativeRegression": 63,
+    "browserProvider": "synthetic injected provider",
+    "originalReference": 15,
+    "workflow": 24
+  },
+  "evidence": [
+    "cache/unified-workflow/final-tests.tap",
+    "cache/unified-workflow/native-regression.tap",
+    "cache/unified-workflow/source-reference.tap",
+    "../syncnode-v2.4/reports/v25-regression-node.tap",
+    "cache/unified-workflow/browser-smoke.json",
+    "cache/unified-workflow/browser-smoke.png",
+    "cache/unified-workflow/rpc-preflight.json",
+    "cache/unified-workflow/rpc-shape-check.json",
+    "cache/unified-workflow/rpc-scoped-shape-check.json"
+  ],
+  "pending": [
+    "Real TronLink wallet integration acceptance",
+    "Owner-approved real Nile permission update and proof transfer",
+    "Cross-network production deployment",
+    "V2.5 Android/device integration acceptance"
+  ],
+  "protectedFiles": [
+    {
+      "path": "../../.cursor/rules/tron-kdf-parameter-baseline.mdc",
+      "sha256": "474fd0bff95a98e0e7a99e19ad66264556be3076362fdda59f63473acc7fedc4",
+      "unchanged": true
+    },
+    {
+      "path": "TronLink-解锁实现流程与验证.zh-CN.md",
+      "sha256": "453f9910b79f26a2b2795f044274c80d813afb9fc0c8b3f21c4e79bfc97caecc",
+      "unchanged": true
+    },
+    {
+      "path": "TronLink-解锁实现流程与验证逐步说明.zh-CN.md",
+      "sha256": "1b2bbeab5567e6286bf42b9013d331fb90d6dab11e3f3eece73058c5407e9f32",
+      "unchanged": true
+    },
+    {
+      "path": "../syncnode-v2.4/provenance/android-validation.json",
+      "sha256": "f12f7b2bcfbd50c362d37efa7fd638822a6bc3b87f9e55f44745833b80db7836",
+      "unchanged": true
+    }
+  ],
+  "tronLinkAcceptance": "unchanged: frozen 1, pending 7",
+  "inventory": [
+    {
+      "path": "packages/sync-node-tron/docs/SYNCNODE-V2.5.md",
+      "sha256": "b06e21eafd582654ce9e6cc4145135e424f6acbc0cb213e4f8ba05d71d6b828f"
+    },
+    {
+      "path": "packages/sync-node-tron/package.json",
+      "sha256": "3690ea1ecbebe8cbe8eb3f89c78f5ec4209236dd390aad5f50b080d4f2c9e9e0"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/cli.mjs",
+      "sha256": "857e0c7be2c061b31fab93b2b986c05751a6e24614c5f1a06a28cba0ef5e2ff9"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/engine.mjs",
+      "sha256": "0493ea45390775708cbfa8eca7dd85408adec11f30066a5610908c8c7119a536"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/index.mjs",
+      "sha256": "cec00d7a298839babd0905c2cc0c54580d939010b0e36930b4b9edfed05474da"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/policy.mjs",
+      "sha256": "a3f5120a4dadcfa5696fd1a44fbb20e3315f86937c3992707ed2a53f96381048"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/signer.mjs",
+      "sha256": "a1caa33517f4d7266d2471c1475770c8002a62f2c59a2b2f7eaf0534ad817fea"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/store.mjs",
+      "sha256": "5d7746c9d30a735a2abd5ae01503308c2997414e32db1c2732b1190118fcbb9f"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/tron-adapters.mjs",
+      "sha256": "c59f9c192db1e85c80bf6c0100c1530f4bd95c706adbc1e3c118eab2ea7ddda2"
+    },
+    {
+      "path": "packages/sync-node-tron/test-node/helpers/unified-workflow-harness.mjs",
+      "sha256": "404a6c62416723121c3dc1e3c441e132724d31e205d0dd43fe22d74e9a96daa5"
+    },
+    {
+      "path": "packages/sync-node-tron/test-node/unified-workflow.test.mjs",
+      "sha256": "29c3d0dd259dce54d78363b3c1a572960ea3ba57170da6a55c557c25b2cc22be"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/demo-report.json",
+      "sha256": "1574c68353000965155b4a95529ee0109dd884d4e216f8f885485da0620be924"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/package.json",
+      "sha256": "83b758839bc55cc1ff95166dd9bdc6f5addacb4c79b99d6d27f9f4c164ba0285"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/README.md",
+      "sha256": "9ff671a483a1a555d1bebe17ea745e7b9d1bf2cee3cc5539ef1c0d33be5fe5a3"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/src/core.js",
+      "sha256": "5cb7ee31e4f6d473f3527067a372cb334b75288df0f6d45d3a60d6b7dd0f4bcf"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/src/demo.js",
+      "sha256": "d513c3873d861af9751d57275bcf60d36971135bec3112c97f8d0271d2154d20"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/src/integration/activation.js",
+      "sha256": "cd9ac436c67343782fc94a5430c31ad9b01fd9350b5478b15fd5d05c7efcb7b8"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/test/core.test.js",
+      "sha256": "547126b0b8ec5ca764dc2da4c0b458696d8195c4cbb99c9ccf6c881136d7872f"
+    },
+    {
+      "path": "packages/sync-node-tron/vendor/syncnode-v2.5-interface-merge/test/integration.test.js",
+      "sha256": "36498014a69244e596abcd472bed3c6ef2909e1026c9ed21f89279a2a577ed40"
+    },
+    {
+      "path": "packages/syncnode-v2.4/CHANGELOG.md",
+      "sha256": "0ba5a2cd317c48f4b45a83295d046fd87eef969f0d9bc4913c5a2ffb192b3c18"
+    },
+    {
+      "path": "packages/syncnode-v2.4/package.json",
+      "sha256": "fb380f1b7fcf015be7a0e8fafd0364996ef6d8408f3ab4a311f28af9df490796"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/v25-main.mjs",
+      "sha256": "5d1e21f2889af15c0bc300ce918e4ebb28dd829bcce063378bc6dd16670c2202"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/v25-workflow.mjs",
+      "sha256": "2ed39a33e365b97dbe24ae50d4635c1923bada826098e44c62cd87550bf7dfaa"
+    },
+    {
+      "path": "packages/syncnode-v2.4/test-v25/tronlink-adapter.test.mjs",
+      "sha256": "3f63bd558da4d2e2cb6c19275a04c488bc74bd53168afffcb6a1ac4be2ea133b"
+    },
+    {
+      "path": "packages/syncnode-v2.4/test-v25/workflow-browser.test.mjs",
+      "sha256": "95b13c8a450d19404782a5de441fa3233ea96f745bb77bda267d656d9692d222"
+    },
+    {
+      "path": "packages/syncnode-v2.4/test-v25/workflow-http.test.mjs",
+      "sha256": "38332b4d3c62d3816e5072e4a7399b4dafae5e9c13ea2a34733f58f8238f1bbd"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/app.mjs",
+      "sha256": "2893ad39ac2eba2cf709764cfdf82f51eec41d20942dcfcf8e01e2c7ef79376e"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/index.html",
+      "sha256": "579816f0b9f96c5618acb2aa81e932e8a72671bb695af8af92b54bba59740a9d"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/style.css",
+      "sha256": "017c125efe15dd67872f0389c58739f6b1520fc262abb707df72634ea95a9b3f"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/tronlink.mjs",
+      "sha256": "2b2dc839ce489e8a9dfa19dff25219d1d23a53a336c8dc40b03bc70ba9fe0504"
+    }
+  ]
+}

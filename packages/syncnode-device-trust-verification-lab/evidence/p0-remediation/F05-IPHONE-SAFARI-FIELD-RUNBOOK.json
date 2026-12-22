@@ -1,0 +1,94 @@
+{
+  "id": "F05-IPHONE-SAFARI-FIELD-RUNBOOK",
+  "generatedAt": "2026-12-15T16:03:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate（现场验收候选版）",
+  "PHASE": "FIELD_AND_INDEPENDENT_VALIDATION",
+  "DEV_ROUND_CLOSED": true,
+  "ACCEPTANCE_PHASE_ACTIVE": true,
+  "F05_STATUS": "PENDING_OPERATOR",
+  "SAFARI_FIELD_VALIDATION": "PENDING",
+  "CSP_FIELD_VALIDATION": "PENDING",
+  "SW_FIELD_VALIDATION": "PENDING",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "NEW_MODULES_REQUIRED": false,
+  "STOP_DESKTOP_RETEST": true,
+  "NEW_ROUTES_REQUIRED": false,
+  "SOURCE_CHANGE_REQUIRED": false,
+  "entryPoints": {
+    "formal": "/pwa/",
+    "compatible": "/pwa",
+    "f05Validation": "/pwa/?rev=field-f05",
+    "revParam": "acceptance batch marker only — same PWA app, same Origin",
+    "revDoesNotGuaranteeSwBypass": true,
+    "formalUrl": "https://syncnode.tail99c1b6.ts.net:8443/pwa/",
+    "f05Url": "https://syncnode.tail99c1b6.ts.net:8443/pwa/?rev=field-f05",
+    "note": "Either entry may be used for field acceptance; record the exact URL opened in evidence. Do not treat utm_* tracking params as SyncNode acceptance requirements."
+  },
+  "desktopWebKitNote": "evidence/p0-remediation/F05-F07-FIELD-VALIDATION.json is desktop对照 only — not Safari PASS",
+  "expectedDiskSha256": {
+    "service-worker.js": "e17c4a5b9d924f519983b6c9e5230dbbfb696a370fb9aa1d0dd0b346c913a33b",
+    "vendor/vue.esm-browser.prod.js": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd",
+    "vue-shell-app.js": "ca1732ca649d54e3ff6b1684d55286044d33e35f6b8d4a837da430292ded5cc6"
+  },
+  "preflightHost": {
+    "checkedAt": "2026-12-15T16:00:00.000Z",
+    "localOrigin": "https://127.0.0.1:8443",
+    "fieldOrigin": "https://syncnode.tail99c1b6.ts.net:8443",
+    "http": {
+      "/pwa/": 200,
+      "/pwa/service-worker.js": 200,
+      "/pwa/vendor/vue.esm-browser.prod.js": 200,
+      "/pwa/vue-shell-app.js": 200,
+      "/pwa/tronlink-migration-ready.html": 200
+    },
+    "note": "Host preflight ≠ phone PASS; routing/cache not independently verified"
+  },
+  "operatorSteps": [
+    {
+      "step": 1,
+      "action": "On iPhone Safari open formal /pwa/ OR F05 /pwa/?rev=field-f05 (same Origin). Record exact URL used."
+    },
+    {
+      "step": 2,
+      "action": "Confirm Vue Shell / page paints without blank init error; record screenshot"
+    },
+    {
+      "step": 3,
+      "action": "Safari Web Inspector or Network: record status for index, vue.esm-browser.prod.js, vue-shell-app.js, service-worker.js"
+    },
+    {
+      "step": 4,
+      "action": "Compare served Vue sha256 to pin 0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "step": 5,
+      "action": "F06 on same session: attempt unauthorized inline/bookmarklet script — must be refused by CSP"
+    },
+    {
+      "step": 6,
+      "action": "F07: Settings → Safari → Advanced / Website Data; confirm SW scriptURL=/pwa/service-worker.js; hard refresh; confirm no classic/foreign worker mix. Note: ?rev= does NOT guarantee SW/HTTP cache bypass — F07 must verify cache behavior explicitly."
+    },
+    {
+      "step": 7,
+      "action": "Use independent lab/experimental account only — no real V3, mnemonic, or production keys"
+    },
+    {
+      "step": 8,
+      "action": "Fill F05-IPHONE-SAFARI-FIELD-EVIDENCE.json observations; do not flip FINAL_RELEASE"
+    }
+  ],
+  "passCriteria": {
+    "F05": "Vue Shell + PWA assets load on iPhone Safari without abnormal init",
+    "F06": "CSP rejects unauthorized scripts on device",
+    "F07": "SW update/restart keeps single consistent /pwa/service-worker.js cache generation"
+  },
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "REAL_WALLET_KEY_IMPORT": false,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "AT_INDEPENDENT_VERIFIED": "0/16"
+}

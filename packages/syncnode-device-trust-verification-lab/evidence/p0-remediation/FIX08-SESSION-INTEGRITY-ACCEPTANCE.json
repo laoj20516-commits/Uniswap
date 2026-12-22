@@ -1,0 +1,23 @@
+{
+  "id": "FIX08-SESSION-INTEGRITY-ACCEPTANCE",
+  "generatedAt": "2026-12-16T00:15:00.000Z",
+  "FIX08_ACCEPTANCE": "PENDING",
+  "FIX08_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "module": "src/p09/lab-session-integrity.mjs",
+  "testFile": "test/fix08-session-integrity-acceptance.test.mjs",
+  "crypto": ["jose EdDSA JWT"],
+  "DEVICE_TRUST_VERIFIED": false,
+  "matrix": {
+    "F08-01": "REPORTED_PASS",
+    "F08-02": "REPORTED_PASS",
+    "F08-03": "REPORTED_PASS",
+    "F08-04": "REPORTED_PASS",
+    "F08-05": "REPORTED_PASS",
+    "F08-06": "REPORTED_PASS",
+    "F08-07": "REPORTED_PASS",
+    "F08-08": "REPORTED_PASS",
+    "F08-09": "REPORTED_PASS",
+    "F08-10": "REPORTED_PASS"
+  },
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

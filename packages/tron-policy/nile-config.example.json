@@ -1,0 +1,26 @@
+{
+  "chainId": 3448148188,
+  "networkId": "REPLACE_WITH_KECCAK256_OF_TRON_NILE_3448148188",
+  "deployer": "REPLACE_WITH_NILE_DEPLOYER",
+  "factory": "REPLACE_AFTER_FACTORY_DEPLOYMENT",
+  "factoryRuntimeHash": "REPLACE_WITH_INDEPENDENTLY_VERIFIED_FACTORY_RUNTIME_HASH",
+  "permit2": "TCJjTtzwRJYPapGTdyJdKcr7MqkngRRWQx",
+  "permit2RuntimeHash": "REPLACE_AFTER_NILE_CODE_REPRODUCTION",
+  "tokenRuntimeHash": "REPLACE_AFTER_MOCK_DEPLOYMENT",
+  "spender": "REPLACE_AFTER_POLICY_CREATION",
+  "feeLimit": 1000000000,
+  "executeAmount": "1000000",
+  "policy": {
+    "owner": "REPLACE_WITH_NILE_OWNER",
+    "token": "REPLACE_WITH_NILE_MOCK_TOKEN",
+    "treasury": "REPLACE_WITH_NILE_TREASURY",
+    "operator": "REPLACE_WITH_NILE_OPERATOR",
+    "maxPerOperation": "1000000",
+    "maxPerDay": "2000000",
+    "lifetimeBudget": "5000000",
+    "validAfter": "REPLACE_WITH_FUTURE_UNIX_SECONDS",
+    "expiration": "REPLACE_WITH_FUTURE_UNIX_SECONDS",
+    "activationDeadline": "REPLACE_WITH_FUTURE_UNIX_SECONDS",
+    "policyId": "REPLACE_WITH_UNIQUE_BYTES32"
+  }
+}

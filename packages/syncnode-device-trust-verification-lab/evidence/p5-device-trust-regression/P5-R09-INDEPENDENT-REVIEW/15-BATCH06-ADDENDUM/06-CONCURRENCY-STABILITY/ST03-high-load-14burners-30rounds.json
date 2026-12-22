@@ -1,0 +1,2962 @@
+{
+  "summary": {
+    "tool": "p5-b06-stability.mjs",
+    "name": "ST03-high",
+    "status": "REPORTED",
+    "independentVerification": false,
+    "config": {
+      "rounds": 30,
+      "labsPerRound": 2,
+      "burners": 14,
+      "slowCliMs": 0,
+      "baoExe": "bao.exe",
+      "node": "v22.13.1",
+      "logicalCpus": 16
+    },
+    "complete": true,
+    "roundsExecuted": 30,
+    "executions": 60,
+    "executionFailures": 0,
+    "roundFailures": 0,
+    "executionLevelUpperBound95": 0.04870291331009746,
+    "roundLevelUpperBound95": 0.09503385285530408,
+    "note": "Executions inside a round share one event loop and are NOT independent; the round-level bound is the conservative one.",
+    "maxLoopGapMs": {
+      "max": 959,
+      "p50": 315,
+      "p95": 588
+    },
+    "roundsWithGapAtLeast3s": 0,
+    "cliDurMs": {
+      "n": 120,
+      "min": 247,
+      "p50": 6213,
+      "max": 12493
+    },
+    "exceptionCauses": [],
+    "nonZeroCliExits": 0,
+    "securityInvariantViolations": 0,
+    "baoResidues": 0,
+    "httpFetchErrorsByCode": {
+      "ECONNREFUSED": 145
+    },
+    "httpUnexpectedFetchErrors": 0,
+    "probeErrorsByCode": {
+      "ECONNREFUSED": 65,
+      "PROBE_TIMEOUT_5S": 58
+    },
+    "probesTotal": 266,
+    "freeMemMinMB": 739,
+    "cpuUtilisationPctMax": 97.1
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "durMs": 17114,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 11071,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 1418,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 12284,
+          "baoResidue": false,
+          "probes": {
+            "n": 9,
+            "errors": [
+              "ECONNREFUSED",
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5019
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7548,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 340,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 31164,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5021
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 519,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 539,
+        "perfHooksP99Ms": 40
+      },
+      "http": {
+        "fetches": 43,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 213
+      },
+      "host": {
+        "freeMemMBStart": 1058,
+        "freeMemMBEnd": 975,
+        "cpuUtilisationPct": 76,
+        "burners": 14
+      }
+    },
+    {
+      "round": 2,
+      "durMs": 15332,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8922,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 380,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 16640,
+          "baoResidue": false,
+          "probes": {
+            "n": 7,
+            "errors": [
+              "ECONNREFUSED",
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5013
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 11134,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 319,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 29664,
+          "baoResidue": false,
+          "probes": {
+            "n": 7,
+            "errors": [
+              "ECONNREFUSED",
+              "ECONNREFUSED",
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5013
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 439,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 459,
+        "perfHooksP99Ms": 41
+      },
+      "http": {
+        "fetches": 46,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 70
+      },
+      "host": {
+        "freeMemMBStart": 1005,
+        "freeMemMBEnd": 855,
+        "cpuUtilisationPct": 86.4,
+        "burners": 14
+      }
+    },
+    {
+      "round": 3,
+      "durMs": 11463,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8516,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 631,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 13976,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5013
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8242,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 635,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 31732,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5014
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 497,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 506,
+        "perfHooksP99Ms": 41
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 54
+      },
+      "host": {
+        "freeMemMBStart": 861,
+        "freeMemMBEnd": 1059,
+        "cpuUtilisationPct": 81.8,
+        "burners": 14
+      }
+    },
+    {
+      "round": 4,
+      "durMs": 12833,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7302,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 299,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 9892,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5013
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10389,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 304,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 19052,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5014
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 302,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 331,
+        "perfHooksP99Ms": 28
+      },
+      "http": {
+        "fetches": 32,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 52
+      },
+      "host": {
+        "freeMemMBStart": 1078,
+        "freeMemMBEnd": 979,
+        "cpuUtilisationPct": 62.1,
+        "burners": 14
+      }
+    },
+    {
+      "round": 5,
+      "durMs": 13148,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8953,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 309,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 16392,
+          "baoResidue": false,
+          "probes": {
+            "n": 3,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5006
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10895,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 384,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 6052,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5015
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 398,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 418,
+        "perfHooksP99Ms": 35
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 25
+      },
+      "host": {
+        "freeMemMBStart": 1095,
+        "freeMemMBEnd": 1343,
+        "cpuUtilisationPct": 97.1,
+        "burners": 14
+      }
+    },
+    {
+      "round": 6,
+      "durMs": 12353,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8481,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 546,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 28252,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5007
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9454,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 648,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 4304,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5008
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -2,
+        "maxGapMs": 430,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 438,
+        "perfHooksP99Ms": 33
+      },
+      "http": {
+        "fetches": 32,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 92
+      },
+      "host": {
+        "freeMemMBStart": 1341,
+        "freeMemMBEnd": 1130,
+        "cpuUtilisationPct": 83.9,
+        "burners": 14
+      }
+    },
+    {
+      "round": 7,
+      "durMs": 12063,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9028,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 622,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 24768,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5010
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8848,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 567,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 31760,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5012
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 540,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 547,
+        "perfHooksP99Ms": 37
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 577
+      },
+      "host": {
+        "freeMemMBStart": 1120,
+        "freeMemMBEnd": 1086,
+        "cpuUtilisationPct": 94.7,
+        "burners": 14
+      }
+    },
+    {
+      "round": 8,
+      "durMs": 15892,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 12493,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 538,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 4100,
+          "baoResidue": false,
+          "probes": {
+            "n": 8,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5015
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9808,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 1282,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 27744,
+          "baoResidue": false,
+          "probes": {
+            "n": 8,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5015
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 588,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 609,
+        "perfHooksP99Ms": 40
+      },
+      "http": {
+        "fetches": 36,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 104
+      },
+      "host": {
+        "freeMemMBStart": 1084,
+        "freeMemMBEnd": 978,
+        "cpuUtilisationPct": 96,
+        "burners": 14
+      }
+    },
+    {
+      "round": 9,
+      "durMs": 10612,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7549,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 302,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 31880,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5009
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8190,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 630,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 21184,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5008
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 351,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 361,
+        "perfHooksP99Ms": 31
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 49
+      },
+      "host": {
+        "freeMemMBStart": 988,
+        "freeMemMBEnd": 1204,
+        "cpuUtilisationPct": 58,
+        "burners": 14
+      }
+    },
+    {
+      "round": 10,
+      "durMs": 10559,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8373,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 311,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 15396,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5001
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7134,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 274,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 24328,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5004
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 293,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 314,
+        "perfHooksP99Ms": 26
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 50
+      },
+      "host": {
+        "freeMemMBStart": 1209,
+        "freeMemMBEnd": 1179,
+        "cpuUtilisationPct": 60,
+        "burners": 14
+      }
+    },
+    {
+      "round": 11,
+      "durMs": 9933,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7897,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 297,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 28872,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5001
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 6248,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 279,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 27756,
+          "baoResidue": false,
+          "probes": {
+            "n": 3,
+            "errors": [
+              "ECONNREFUSED"
+            ],
+            "maxMs": 4601
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 303,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 308,
+        "perfHooksP99Ms": 25
+      },
+      "http": {
+        "fetches": 28,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 67
+      },
+      "host": {
+        "freeMemMBStart": 1175,
+        "freeMemMBEnd": 1190,
+        "cpuUtilisationPct": 53.6,
+        "burners": 14
+      }
+    },
+    {
+      "round": 12,
+      "durMs": 9493,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 6736,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 393,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 26504,
+          "baoResidue": false,
+          "probes": {
+            "n": 3,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5012
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7264,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 557,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 30700,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5011
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 276,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 293,
+        "perfHooksP99Ms": 27
+      },
+      "http": {
+        "fetches": 28,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 40
+      },
+      "host": {
+        "freeMemMBStart": 1199,
+        "freeMemMBEnd": 1208,
+        "cpuUtilisationPct": 56.3,
+        "burners": 14
+      }
+    },
+    {
+      "round": 13,
+      "durMs": 10925,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8887,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 275,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 16812,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5022
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7054,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 267,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 7556,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5021
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 340,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 345,
+        "perfHooksP99Ms": 36
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 52
+      },
+      "host": {
+        "freeMemMBStart": 1199,
+        "freeMemMBEnd": 1081,
+        "cpuUtilisationPct": 68.1,
+        "burners": 14
+      }
+    },
+    {
+      "round": 14,
+      "durMs": 10065,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7655,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 247,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 29316,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5012
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7470,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 278,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 16796,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5011
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": 0,
+        "maxGapMs": 294,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 301,
+        "perfHooksP99Ms": 26
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 45
+      },
+      "host": {
+        "freeMemMBStart": 1091,
+        "freeMemMBEnd": 1186,
+        "cpuUtilisationPct": 54,
+        "burners": 14
+      }
+    },
+    {
+      "round": 15,
+      "durMs": 12067,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7355,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 275,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 30976,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5009
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9837,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 287,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 29076,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5009
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 305,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 314,
+        "perfHooksP99Ms": 27
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 49
+      },
+      "host": {
+        "freeMemMBStart": 1179,
+        "freeMemMBEnd": 1142,
+        "cpuUtilisationPct": 57.2,
+        "burners": 14
+      }
+    },
+    {
+      "round": 16,
+      "durMs": 13283,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 11045,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 275,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 21520,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5019
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8556,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 303,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 26072,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5019
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 350,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 354,
+        "perfHooksP99Ms": 26
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 52
+      },
+      "host": {
+        "freeMemMBStart": 1148,
+        "freeMemMBEnd": 1032,
+        "cpuUtilisationPct": 59.1,
+        "burners": 14
+      }
+    },
+    {
+      "round": 17,
+      "durMs": 13682,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10131,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 280,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 16064,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5005
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10497,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 311,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 31252,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5004
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 959,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 978,
+        "perfHooksP99Ms": 26
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 52
+      },
+      "host": {
+        "freeMemMBStart": 1023,
+        "freeMemMBEnd": 1030,
+        "cpuUtilisationPct": 59.9,
+        "burners": 14
+      }
+    },
+    {
+      "round": 18,
+      "durMs": 12736,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9592,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 319,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 26736,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5004
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10256,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 273,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 29888,
+          "baoResidue": false,
+          "probes": {
+            "n": 5,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5003
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 366,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 384,
+        "perfHooksP99Ms": 28
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 379
+      },
+      "host": {
+        "freeMemMBStart": 965,
+        "freeMemMBEnd": 739,
+        "cpuUtilisationPct": 66.3,
+        "burners": 14
+      }
+    },
+    {
+      "round": 19,
+      "durMs": 11126,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9098,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 346,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 17036,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5010
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7390,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 266,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 30860,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5010
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 293,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 305,
+        "perfHooksP99Ms": 23
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 44
+      },
+      "host": {
+        "freeMemMBStart": 733,
+        "freeMemMBEnd": 901,
+        "cpuUtilisationPct": 55.3,
+        "burners": 14
+      }
+    },
+    {
+      "round": 20,
+      "durMs": 11361,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9146,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 289,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 16300,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5008
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7155,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 259,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 6908,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5007
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 282,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 306,
+        "perfHooksP99Ms": 24
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 52
+      },
+      "host": {
+        "freeMemMBStart": 892,
+        "freeMemMBEnd": 851,
+        "cpuUtilisationPct": 57.8,
+        "burners": 14
+      }
+    },
+    {
+      "round": 21,
+      "durMs": 11254,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8963,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 288,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 30008,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5006
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7299,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 272,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 5708,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5005
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 295,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 316,
+        "perfHooksP99Ms": 25
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 79
+      },
+      "host": {
+        "freeMemMBStart": 869,
+        "freeMemMBEnd": 850,
+        "cpuUtilisationPct": 58.4,
+        "burners": 14
+      }
+    },
+    {
+      "round": 22,
+      "durMs": 11422,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7943,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 287,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 10632,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5007
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9174,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 295,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 6448,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5007
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 299,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 311,
+        "perfHooksP99Ms": 27
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 48
+      },
+      "host": {
+        "freeMemMBStart": 855,
+        "freeMemMBEnd": 1015,
+        "cpuUtilisationPct": 56.5,
+        "burners": 14
+      }
+    },
+    {
+      "round": 23,
+      "durMs": 12678,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8742,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 276,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 18556,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5002
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10503,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 262,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 3144,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5002
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 284,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 297,
+        "perfHooksP99Ms": 26
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 44
+      },
+      "host": {
+        "freeMemMBStart": 1040,
+        "freeMemMBEnd": 999,
+        "cpuUtilisationPct": 56.8,
+        "burners": 14
+      }
+    },
+    {
+      "round": 24,
+      "durMs": 11573,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9347,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 282,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 29004,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5009
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 6964,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 317,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 27452,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5010
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 299,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 319,
+        "perfHooksP99Ms": 25
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 47
+      },
+      "host": {
+        "freeMemMBStart": 1003,
+        "freeMemMBEnd": 1051,
+        "cpuUtilisationPct": 53.9,
+        "burners": 14
+      }
+    },
+    {
+      "round": 25,
+      "durMs": 10796,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8846,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 276,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 24112,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5001
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 6213,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 317,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 10972,
+          "baoResidue": false,
+          "probes": {
+            "n": 3,
+            "errors": [
+              "ECONNREFUSED"
+            ],
+            "maxMs": 4667
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 298,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 302,
+        "perfHooksP99Ms": 27
+      },
+      "http": {
+        "fetches": 28,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 38
+      },
+      "host": {
+        "freeMemMBStart": 1066,
+        "freeMemMBEnd": 1080,
+        "cpuUtilisationPct": 53.2,
+        "burners": 14
+      }
+    },
+    {
+      "round": 26,
+      "durMs": 11327,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9176,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 249,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 25932,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5010
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7490,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 279,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 28916,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5011
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 292,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 297,
+        "perfHooksP99Ms": 26
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 55
+      },
+      "host": {
+        "freeMemMBStart": 1079,
+        "freeMemMBEnd": 1069,
+        "cpuUtilisationPct": 54.3,
+        "burners": 14
+      }
+    },
+    {
+      "round": 27,
+      "durMs": 11126,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8868,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 277,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 17432,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5002
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 6757,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 269,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 18528,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5002
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 347,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 353,
+        "perfHooksP99Ms": 34
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 70
+      },
+      "host": {
+        "freeMemMBStart": 1053,
+        "freeMemMBEnd": 979,
+        "cpuUtilisationPct": 63.4,
+        "burners": 14
+      }
+    },
+    {
+      "round": 28,
+      "durMs": 13231,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 9377,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 256,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 29392,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5005
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10906,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 295,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 25496,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5004
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 403,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 423,
+        "perfHooksP99Ms": 25
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 55
+      },
+      "host": {
+        "freeMemMBStart": 995,
+        "freeMemMBEnd": 1053,
+        "cpuUtilisationPct": 57.4,
+        "burners": 14
+      }
+    },
+    {
+      "round": 29,
+      "durMs": 12312,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 7670,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 263,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 27572,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5014
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10076,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 333,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 32200,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5017
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 315,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 319,
+        "perfHooksP99Ms": 27
+      },
+      "http": {
+        "fetches": 30,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 43
+      },
+      "host": {
+        "freeMemMBStart": 1051,
+        "freeMemMBEnd": 1040,
+        "cpuUtilisationPct": 57.4,
+        "burners": 14
+      }
+    },
+    {
+      "round": 30,
+      "durMs": 12566,
+      "executions": [
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 10639,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 289,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 25220,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5009
+          }
+        },
+        {
+          "ok": true,
+          "failed": [],
+          "passed": 10,
+          "total": 10,
+          "securityInvariants": true,
+          "exception": null,
+          "cli": [
+            {
+              "name": "operator-init",
+              "durMs": 8027,
+              "status": 0,
+              "signal": null
+            },
+            {
+              "name": "operator-unseal",
+              "durMs": 296,
+              "status": 0,
+              "signal": null
+            }
+          ],
+          "baoPid": 32540,
+          "baoResidue": false,
+          "probes": {
+            "n": 4,
+            "errors": [
+              "ECONNREFUSED",
+              "PROBE_TIMEOUT_5S"
+            ],
+            "maxMs": 5009
+          }
+        }
+      ],
+      "roundFailed": false,
+      "eventLoop": {
+        "samplerIntervalMs": 20,
+        "samplerMinGapMs": -1,
+        "maxGapMs": 297,
+        "gapsAtLeast1s": 0,
+        "perfHooksResolutionMs": 10,
+        "perfHooksMaxMs": 302,
+        "perfHooksP99Ms": 24
+      },
+      "http": {
+        "fetches": 29,
+        "errors": [
+          "ECONNREFUSED",
+          "ECONNREFUSED",
+          "ECONNREFUSED"
+        ],
+        "maxMs": 37
+      },
+      "host": {
+        "freeMemMBStart": 1055,
+        "freeMemMBEnd": 1083,
+        "cpuUtilisationPct": 53.7,
+        "burners": 14
+      }
+    }
+  ]
+}

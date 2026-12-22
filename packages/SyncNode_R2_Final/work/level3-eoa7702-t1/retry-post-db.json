@@ -1,0 +1,114 @@
+﻿{
+  "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "plans": [
+    {
+      "planId": "bcf8aded-d80f-4ec1-8945-6033c1b8d2d1",
+      "state": "EXPIRED",
+      "createdAt": "2026-10-20T11:50:48.000Z",
+      "expiresAt": "2026-10-20T12:05:48.000Z",
+      "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "calls": 3,
+      "delegationAtReserve": null,
+      "preVerificationGasException": false,
+      "preVerificationGas": null,
+      "validUntil": null,
+      "userOpHash": null,
+      "txHash": null,
+      "verificationErrorCode": null
+    },
+    {
+      "planId": "ab0e8f7a-ac04-4756-a02c-5a027ac03e23",
+      "state": "EXPIRED",
+      "createdAt": "2026-10-21T12:52:00.000Z",
+      "expiresAt": "2026-10-21T13:07:00.000Z",
+      "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "calls": 3,
+      "delegationAtReserve": null,
+      "preVerificationGasException": false,
+      "preVerificationGas": null,
+      "validUntil": null,
+      "userOpHash": null,
+      "txHash": null,
+      "verificationErrorCode": null
+    },
+    {
+      "planId": "278c72e0-fa3b-449a-b373-2d09c619e5bb",
+      "state": "CONFIRMED",
+      "createdAt": "2026-10-21T13:40:24.000Z",
+      "expiresAt": "2026-10-21T13:55:24.000Z",
+      "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "calls": 3,
+      "delegationAtReserve": "UNDELEGATED",
+      "preVerificationGasException": true,
+      "preVerificationGas": "342739",
+      "validUntil": "1792590624",
+      "userOpHash": "0x79c8aca6628e4e873a8a7827066e839d1b0207bde0f54908137d072c606d37f4",
+      "txHash": "0xbe7e1ac17c04a7266fcf38bb07df1291143175ae70a2e68aaed3156d5d2b4de1",
+      "verificationErrorCode": "FOREIGN_OWNER_AUTHORIZATION"
+    }
+  ],
+  "pvgExceptions": [
+    {
+      "chain_id": "11155111",
+      "owner": "0xfe0694cca62b46b17fdabbf46fd86be2e4efa640",
+      "plan_id": "278c72e0-fa3b-449a-b373-2d09c619e5bb",
+      "operation_fingerprint": "0x85f502dd4d533d00c3a3a72738c08bebc8d1fd33af5ba38e602b3147244c9300",
+      "pre_verification_gas": "342739",
+      "claimed_at": "2026-10-21T13:42:03.386Z"
+    }
+  ],
+  "eoa7702Budget": [
+    {
+      "day": "2026-10-21",
+      "reserved": "1152478803143124"
+    }
+  ],
+  "sharedGlobal": [
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1791936000",
+      "reserved_wei": "0",
+      "spent_wei": "2944414624727970"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792022400",
+      "reserved_wei": "0",
+      "spent_wei": "5143581714490542"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792108800",
+      "reserved_wei": "0",
+      "spent_wei": "4259724044490484"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792454400",
+      "reserved_wei": "0",
+      "spent_wei": "1410033013160308"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792540800",
+      "reserved_wei": "1152478803143124",
+      "spent_wei": "2820018031960236"
+    }
+  ],
+  "nonceReservations": [
+    {
+      "chain_id": "11155111",
+      "account": "0xfe0694cca62b46b17fdabbf46fd86be2e4efa640",
+      "nonce": "0",
+      "plan_id": "278c72e0-fa3b-449a-b373-2d09c619e5bb"
+    }
+  ]
+}

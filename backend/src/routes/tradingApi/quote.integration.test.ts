@@ -189,7 +189,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(body.requestId).toBe(internalQuote.requestId)
   })
 
-  it('maps internal DUTCH_V2 quote to Trading API DutchQuoteV2 shape when routingPreference is FASTEST', async () => {
+  it('maps internal DUTCH_V2 quote when BEST_PRICE + protocols include UNISWAPX_V2 (official: X under BEST_PRICE)', async () => {
     const internalQuote: DutchOrderV2QuoteData = {
       orderInfo: {
         chainId: 1,
@@ -253,7 +253,8 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
         tokenIn: DEFAULT_NATIVE_ADDRESS,
         tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
         swapper: '0x0000000000000000000000000000000000000002',
-        routingPreference: 'FASTEST',
+        routingPreference: 'BEST_PRICE',
+        protocols: ['V2', 'V3', 'V4', 'UNISWAPX_V2'],
       })
       .expect(200)
 
@@ -273,6 +274,55 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(quoteV2.orderInfo.outputs[0].token).toBe(internalQuote.orderInfo.outputs[0].token)
     expect(quoteV2.orderInfo.outputs[0].startAmount).toBe(internalQuote.orderInfo.outputs[0].startAmount)
     expect(body.requestId).toBe(internalQuote.requestId)
+  })
+
+  it('FASTEST uses CLASSIC only (official: UniswapX is not considered)', async () => {
+    const classicQuote: ClassicQuoteData = {
+      requestId: 'req-fastest-classic',
+      quoteId: 'classic-fastest',
+      blockNumber: '1',
+      amount: '1000000000000000000',
+      amountDecimals: '18',
+      quote: '2000000000',
+      quoteDecimals: '6',
+      quoteGasAdjusted: '1990000000',
+      quoteGasAdjustedDecimals: '6',
+      gasUseEstimate: '150000',
+      gasUseEstimateUSD: '0.01',
+      gasPriceWei: '1000000000',
+      gasUseEstimateQuote: '1000000',
+      gasUseEstimateQuoteDecimals: '6',
+      route: [],
+      routeString: 'ETH -> USDC',
+    }
+
+    mockGenerateUnifiedRoutingQuote.mockResolvedValue({
+      routing: 'CLASSIC',
+      quote: classicQuote,
+      allQuotes: [],
+    })
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'FASTEST',
+        protocols: ['UNISWAPX_V2', 'V3'],
+      })
+      .expect(200)
+
+    expect(res.body.routing).toBe('CLASSIC')
+    expect(mockGenerateUnifiedRoutingQuote).toHaveBeenCalledTimes(1)
+    const callArg = mockGenerateUnifiedRoutingQuote.mock.calls[0]?.[0] as {
+      configs?: Array<{ routingType?: string }>
+    }
+    expect(callArg.configs?.[0]?.routingType).toBe('CLASSIC')
   })
 
   it('maps internal PRIORITY quote to Trading API PriorityQuote shape', async () => {
@@ -474,7 +524,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(bridgeQuote.portionRecipient).toBe(internalBridgeQuote.portionRecipient)
   })
 
-  it('FASTEST: when DUTCH_V2 fails, falls back to CLASSIC and returns 200 with CLASSIC quote', async () => {
+  it('BEST_PRICE + UNISWAPX_V2: when DUTCH_V2 fails, falls back to CLASSIC and returns 200 with CLASSIC quote', async () => {
     const internalClassicQuote: ClassicQuoteData = {
       requestId: 'req-fallback-1',
       quoteId: 'quote-fallback-1',
@@ -524,7 +574,8 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
         tokenIn: DEFAULT_NATIVE_ADDRESS,
         tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
         swapper: '0x0000000000000000000000000000000000000002',
-        routingPreference: 'FASTEST',
+        routingPreference: 'BEST_PRICE',
+        protocols: ['V2', 'V3', 'V4', 'UNISWAPX_V2'],
       })
       .expect(200)
 
@@ -537,7 +588,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(mockGenerateUnifiedRoutingQuote).toHaveBeenCalledTimes(2)
   })
 
-  it('FASTEST: when DUTCH_V2 hits the quote deadline, still falls back to CLASSIC', async () => {
+  it('BEST_PRICE + UNISWAPX_V2: when DUTCH_V2 hits the quote deadline, still falls back to CLASSIC', async () => {
     const internalClassicQuote: ClassicQuoteData = {
       requestId: 'req-deadline-fallback-1',
       quoteId: 'quote-deadline-fallback-1',
@@ -587,7 +638,8 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
         tokenIn: DEFAULT_NATIVE_ADDRESS,
         tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
         swapper: '0x0000000000000000000000000000000000000002',
-        routingPreference: 'FASTEST',
+        routingPreference: 'BEST_PRICE',
+        protocols: ['V2', 'V3', 'V4', 'UNISWAPX_V2'],
       })
       .expect(200)
 
@@ -689,9 +741,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(String(res.body.detail)).toContain(BRIDGE_QUOTE_UNAVAILABLE_MESSAGE)
   })
 
-  it('maps bridge quote unavailability to BridgeQuoteUnavailable on indicative_quote (official parity with /v1/quote)', async () => {
-    mockGenerateUnifiedRoutingQuote.mockRejectedValue(new BridgeQuoteUnavailableError())
-
+  it('should return 404 for retired /v1/indicative_quote (use /v1/quote + FASTEST)', async () => {
     const res = await request(app)
       .post('/api/trading/v1/indicative_quote')
       .send({
@@ -702,11 +752,9 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
         tokenIn: DEFAULT_NATIVE_ADDRESS,
         tokenOut: DEFAULT_NATIVE_ADDRESS,
       })
-      .expect(500)
+      .expect(404)
 
-    expect(res.body).toHaveProperty('errorCode')
-    expect(res.body.errorCode).toBe('BridgeQuoteUnavailable')
-    expect(String(res.body.detail)).toContain(BRIDGE_QUOTE_UNAVAILABLE_MESSAGE)
+    expect(res.status).toBe(404)
   })
 
   it('validates required request fields', async () => {

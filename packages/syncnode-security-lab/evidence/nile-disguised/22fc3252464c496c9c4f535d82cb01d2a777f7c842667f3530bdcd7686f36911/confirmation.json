@@ -1,0 +1,15 @@
+{
+  "expected": "CONFIRM 22fc3252464c496c9c4f535d82cb01d2a777f7c842667f3530bdcd7686f36911",
+  "input": "",
+  "matched": false,
+  "authorizes": "One confirmation authorizes a group of two operations: this permission change (txID above) and the subsequent automatic restore. It is not a per-transaction confirmation. The automatic restore is attempted, not guaranteed: if it stops (fee change, insufficient budget, rejected or unknown submission) the account may stay tightened until handled manually.",
+  "restoreConstraints": [
+    "Same account only",
+    "Restores exactly the saved original permission snapshot (decoded from its body before signing)",
+    "Within the fee budget shown at confirmation; stops if the chain fee changed or the remaining budget is insufficient",
+    "On failure or unknown submission result: stop and read back, never resend"
+  ],
+  "source": "interactive terminal input",
+  "scope": "Proves the program received a matching terminal input; does not independently prove who typed it.",
+  "answeredAt": "2026-11-03T11:58:48.819Z"
+}

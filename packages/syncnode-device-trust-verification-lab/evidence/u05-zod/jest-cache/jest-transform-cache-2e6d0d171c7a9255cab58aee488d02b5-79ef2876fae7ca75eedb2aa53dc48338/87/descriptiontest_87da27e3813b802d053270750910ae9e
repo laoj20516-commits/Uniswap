@@ -1,0 +1,43 @@
+f240c8d0bb4d5130c72d0ced431c2459
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    Object.defineProperty(o, k2, { enumerable: true, get: function() { return m[k]; } });
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// @ts-ignore TS6133
+const globals_1 = require("@jest/globals");
+const z = __importStar(require("../index"));
+const description = "a description";
+(0, globals_1.test)("passing `description` to schema should add a description", () => {
+    (0, globals_1.expect)(z.string({ description }).description).toEqual(description);
+    (0, globals_1.expect)(z.number({ description }).description).toEqual(description);
+    (0, globals_1.expect)(z.boolean({ description }).description).toEqual(description);
+});
+(0, globals_1.test)("`.describe` should add a description", () => {
+    (0, globals_1.expect)(z.string().describe(description).description).toEqual(description);
+    (0, globals_1.expect)(z.number().describe(description).description).toEqual(description);
+    (0, globals_1.expect)(z.boolean().describe(description).description).toEqual(description);
+});
+(0, globals_1.test)("description should carry over to chained schemas", () => {
+    const schema = z.string({ description });
+    (0, globals_1.expect)(schema.description).toEqual(description);
+    (0, globals_1.expect)(schema.optional().description).toEqual(description);
+    (0, globals_1.expect)(schema.optional().nullable().default("default").description).toEqual(description);
+});
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXG15LXVuaXN3YXAtaW50ZXJmYWNlLW1haW5cXHBhY2thZ2VzXFxzeW5jbm9kZS1kZXZpY2UtdHJ1c3QtdmVyaWZpY2F0aW9uLWxhYlxcdXBzdHJlYW1cXHRyZWVzXFx6b2RcXHNyY1xcX190ZXN0c19fXFxkZXNjcmlwdGlvbi50ZXN0LnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztBQUFBLG9CQUFvQjtBQUNwQiwyQ0FBNkM7QUFFN0MsNENBQThCO0FBRTlCLE1BQU0sV0FBVyxHQUFHLGVBQWUsQ0FBQztBQUVwQyxJQUFBLGNBQUksRUFBQywwREFBMEQsRUFBRSxHQUFHLEVBQUU7SUFDcEUsSUFBQSxnQkFBTSxFQUFDLENBQUMsQ0FBQyxNQUFNLENBQUMsRUFBRSxXQUFXLEVBQUUsQ0FBQyxDQUFDLFdBQVcsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxXQUFXLENBQUMsQ0FBQztJQUNuRSxJQUFBLGdCQUFNLEVBQUMsQ0FBQyxDQUFDLE1BQU0sQ0FBQyxFQUFFLFdBQVcsRUFBRSxDQUFDLENBQUMsV0FBVyxDQUFDLENBQUMsT0FBTyxDQUFDLFdBQVcsQ0FBQyxDQUFDO0lBQ25FLElBQUEsZ0JBQU0sRUFBQyxDQUFDLENBQUMsT0FBTyxDQUFDLEVBQUUsV0FBVyxFQUFFLENBQUMsQ0FBQyxXQUFXLENBQUMsQ0FBQyxPQUFPLENBQUMsV0FBVyxDQUFDLENBQUM7QUFDdEUsQ0FBQyxDQUFDLENBQUM7QUFFSCxJQUFBLGNBQUksRUFBQyxzQ0FBc0MsRUFBRSxHQUFHLEVBQUU7SUFDaEQsSUFBQSxnQkFBTSxFQUFDLENBQUMsQ0FBQyxNQUFNLEVBQUUsQ0FBQyxRQUFRLENBQUMsV0FBVyxDQUFDLENBQUMsV0FBVyxDQUFDLENBQUMsT0FBTyxDQUFDLFdBQVcsQ0FBQyxDQUFDO0lBQzFFLElBQUEsZ0JBQU0sRUFBQyxDQUFDLENBQUMsTUFBTSxFQUFFLENBQUMsUUFBUSxDQUFDLFdBQVcsQ0FBQyxDQUFDLFdBQVcsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxXQUFXLENBQUMsQ0FBQztJQUMxRSxJQUFBLGdCQUFNLEVBQUMsQ0FBQyxDQUFDLE9BQU8sRUFBRSxDQUFDLFFBQVEsQ0FBQyxXQUFXLENBQUMsQ0FBQyxXQUFXLENBQUMsQ0FBQyxPQUFPLENBQUMsV0FBVyxDQUFDLENBQUM7QUFDN0UsQ0FBQyxDQUFDLENBQUM7QUFFSCxJQUFBLGNBQUksRUFBQyxrREFBa0QsRUFBRSxHQUFHLEVBQUU7SUFDNUQsTUFBTSxNQUFNLEdBQUcsQ0FBQyxDQUFDLE1BQU0sQ0FBQyxFQUFFLFdBQVcsRUFBRSxDQUFDLENBQUM7SUFDekMsSUFBQSxnQkFBTSxFQUFDLE1BQU0sQ0FBQyxXQUFXLENBQUMsQ0FBQyxPQUFPLENBQUMsV0FBVyxDQUFDLENBQUM7SUFDaEQsSUFBQSxnQkFBTSxFQUFDLE1BQU0sQ0FBQyxRQUFRLEVBQUUsQ0FBQyxXQUFXLENBQUMsQ0FBQyxPQUFPLENBQUMsV0FBVyxDQUFDLENBQUM7SUFDM0QsSUFBQSxnQkFBTSxFQUFDLE1BQU0sQ0FBQyxRQUFRLEVBQUUsQ0FBQyxRQUFRLEVBQUUsQ0FBQyxPQUFPLENBQUMsU0FBUyxDQUFDLENBQUMsV0FBVyxDQUFDLENBQUMsT0FBTyxDQUN6RSxXQUFXLENBQ1osQ0FBQztBQUNKLENBQUMsQ0FBQyxDQUFDIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxteS11bmlzd2FwLWludGVyZmFjZS1tYWluXFxwYWNrYWdlc1xcc3luY25vZGUtZGV2aWNlLXRydXN0LXZlcmlmaWNhdGlvbi1sYWJcXHVwc3RyZWFtXFx0cmVlc1xcem9kXFxzcmNcXF9fdGVzdHNfX1xcZGVzY3JpcHRpb24udGVzdC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvLyBAdHMtaWdub3JlIFRTNjEzM1xyXG5pbXBvcnQgeyBleHBlY3QsIHRlc3QgfSBmcm9tIFwiQGplc3QvZ2xvYmFsc1wiO1xyXG5cclxuaW1wb3J0ICogYXMgeiBmcm9tIFwiLi4vaW5kZXhcIjtcclxuXHJcbmNvbnN0IGRlc2NyaXB0aW9uID0gXCJhIGRlc2NyaXB0aW9uXCI7XHJcblxyXG50ZXN0KFwicGFzc2luZyBgZGVzY3JpcHRpb25gIHRvIHNjaGVtYSBzaG91bGQgYWRkIGEgZGVzY3JpcHRpb25cIiwgKCkgPT4ge1xyXG4gIGV4cGVjdCh6LnN0cmluZyh7IGRlc2NyaXB0aW9uIH0pLmRlc2NyaXB0aW9uKS50b0VxdWFsKGRlc2NyaXB0aW9uKTtcclxuICBleHBlY3Qoei5udW1iZXIoeyBkZXNjcmlwdGlvbiB9KS5kZXNjcmlwdGlvbikudG9FcXVhbChkZXNjcmlwdGlvbik7XHJcbiAgZXhwZWN0KHouYm9vbGVhbih7IGRlc2NyaXB0aW9uIH0pLmRlc2NyaXB0aW9uKS50b0VxdWFsKGRlc2NyaXB0aW9uKTtcclxufSk7XHJcblxyXG50ZXN0KFwiYC5kZXNjcmliZWAgc2hvdWxkIGFkZCBhIGRlc2NyaXB0aW9uXCIsICgpID0+IHtcclxuICBleHBlY3Qoei5zdHJpbmcoKS5kZXNjcmliZShkZXNjcmlwdGlvbikuZGVzY3JpcHRpb24pLnRvRXF1YWwoZGVzY3JpcHRpb24pO1xyXG4gIGV4cGVjdCh6Lm51bWJlcigpLmRlc2NyaWJlKGRlc2NyaXB0aW9uKS5kZXNjcmlwdGlvbikudG9FcXVhbChkZXNjcmlwdGlvbik7XHJcbiAgZXhwZWN0KHouYm9vbGVhbigpLmRlc2NyaWJlKGRlc2NyaXB0aW9uKS5kZXNjcmlwdGlvbikudG9FcXVhbChkZXNjcmlwdGlvbik7XHJcbn0pO1xyXG5cclxudGVzdChcImRlc2NyaXB0aW9uIHNob3VsZCBjYXJyeSBvdmVyIHRvIGNoYWluZWQgc2NoZW1hc1wiLCAoKSA9PiB7XHJcbiAgY29uc3Qgc2NoZW1hID0gei5zdHJpbmcoeyBkZXNjcmlwdGlvbiB9KTtcclxuICBleHBlY3Qoc2NoZW1hLmRlc2NyaXB0aW9uKS50b0VxdWFsKGRlc2NyaXB0aW9uKTtcclxuICBleHBlY3Qoc2NoZW1hLm9wdGlvbmFsKCkuZGVzY3JpcHRpb24pLnRvRXF1YWwoZGVzY3JpcHRpb24pO1xyXG4gIGV4cGVjdChzY2hlbWEub3B0aW9uYWwoKS5udWxsYWJsZSgpLmRlZmF1bHQoXCJkZWZhdWx0XCIpLmRlc2NyaXB0aW9uKS50b0VxdWFsKFxyXG4gICAgZGVzY3JpcHRpb25cclxuICApO1xyXG59KTtcclxuIl0sInZlcnNpb24iOjN9

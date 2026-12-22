@@ -1,0 +1,28 @@
+{
+  "id": "U32",
+  "name": "fast-check",
+  "coreComponent": "C06",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "v4.11.0",
+  "tag": "v4.11.0",
+  "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+  "archivePath": "upstream/source-archives/U32/U32-tag-v4.11.0.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U32\\U32-tag-v4.11.0.tar.gz",
+  "sha256": "adbc8a6585ab33e6ca11077c81cb980fc996155f2450eec596f5b09226c13e52",
+  "bytes": 1246054,
+  "licensePath": "upstream/licenses/U32-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "b2bd24f5c975f659433271170b17e0a769b12ef8065bbca6dcd5511d57e94ce0",
+  "downloadUrl": "https://codeload.github.com/dubzzz/fast-check/tar.gz/refs/tags/v4.11.0",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 7848325120,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U32"
+  ],
+  "updatedAt": "2026-12-15T19:00:08.687Z"
+}

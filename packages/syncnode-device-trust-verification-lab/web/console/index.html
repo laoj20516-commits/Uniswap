@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#1a222c" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-lab.svg" />
+  <title>Device Trust Lab — Vue3 Console (experimental)</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --fg: #e7ecf1;
+      --muted: #8b9aab;
+      --accent: #3d9cf0;
+      --danger: #e35d6a;
+      --ok: #3ecf8e;
+      --panel: #1a222c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #1a2a3a, var(--bg));
+      color: var(--fg);
+      min-height: 100vh;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid #2a3542;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.02em; }
+    header p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    main { padding: 1.25rem 1.5rem; display: grid; gap: 1rem; max-width: 920px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid #2a3542;
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    button {
+      background: #243041;
+      color: var(--fg);
+      border: 1px solid #3a4a5c;
+      border-radius: 8px;
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    .flag { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+    .false { color: var(--danger); }
+    .true { color: var(--ok); }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid #3a4a5c;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    pre {
+      background: #121820;
+      padding: 0.75rem;
+      border-radius: 8px;
+      overflow: auto;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="importmap">
+  {
+    "imports": {
+      "vue": "/vendor/vue.esm-browser.js"
+    }
+  }
+  </script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

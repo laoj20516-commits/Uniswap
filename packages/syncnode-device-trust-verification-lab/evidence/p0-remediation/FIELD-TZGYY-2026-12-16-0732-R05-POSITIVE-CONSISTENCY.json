@@ -1,0 +1,74 @@
+{
+  "id": "FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY",
+  "generatedAt": "2026-12-16T07:32:35.180Z",
+  "observedAtLocal": "2026-12-16T07:32:00+08:00",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "bindingId": "c23362e4-32df-4b08-bd16-df12f724b7cc",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "PWA_REV": "r559.1-p01-r05-inv-override",
+  "LOADED_PWA_REV_VERIFIED": true,
+  "CLIENT_RESOURCE_INTEGRITY_VERIFIED": false,
+  "judgmentMatrixRow": {
+    "safariRev": "expected",
+    "g4": "valid_relay_pair",
+    "p02": "valid_inventory_paired",
+    "verdict": "POSITIVE_CONSISTENCY_OBSERVED",
+    "note": "Both modules agree on pairedOnRelay for current candidate; does NOT close P01 — STALE/revoked/expired/cross-account reject tests not covered"
+  },
+  "PREVIOUS_FIELD_REGRESSION": {
+    "id": "FIELD-TZGYY-2026-12-16-0725-POST-HOTFIX-REGRESSION",
+    "result": "FAIL",
+    "pwaRev": "r559.1-g4-p02-same-snap"
+  },
+  "P01_POSITIVE_CONSISTENCY": "OBSERVED",
+  "P01_NEGATIVE_REGRESSION": "PENDING",
+  "P01_FIELD_VALIDATED": false,
+  "P01_FIELD_REGRESSION": "SUPERSEDED_BY_0732_POSITIVE_BUT_NOT_CLOSED",
+  "R05_FAIL_CLOSED_VERIFIED": false,
+  "FIELD_DEVICE_STATE_CONSISTENCY": "POSITIVE_OBSERVED_PENDING_NEGATIVE",
+  "FIELD01": "PENDING",
+  "observed": {
+    "pwaRev": "r559.1-p01-r05-inv-override",
+    "LOADED_PWA_REV_VERIFIED": true,
+    "G4-05": "权威 Relay 配对（pairedOnRelay=true）· type=p256 · hasPublicKey=true",
+    "G4_summary": "DEVICE_TRUST_STATUS=BOUND · 无 STALE_BROWSER_CANDIDATE 会话提示",
+    "deposit-device": {
+      "state": "ok",
+      "at": "2026-12-15T23:32:35.180Z",
+      "detail": "浏览器设备已绑定本账户且 Relay 配对有效（inventory.pairedOnRelay=true；可用于 V3 Deposit）"
+    },
+    "uiCopy": "账户绑定记录存在（bound=2；≠会话候选 Relay 权威）",
+    "autoCandidateCount": 0,
+    "autoCandidateCountNote": "统计范围可能与当前会话候选不同；alone not a defect signal",
+    "boundDeviceCount": 2,
+    "pairedDeviceCount": 14,
+    "orphanBoundCount": 0,
+    "DEPOSIT_DEVICE_READY": true,
+    "depositReady": false,
+    "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+    "DEVICE_TRUST_VERIFIED": false,
+    "ACCOUNT_V3_DEPOSIT_REQUIRED": true,
+    "DEVICE_APPROVAL_ISSUED": false,
+    "sameSnapshotIndependentProof": "PENDING"
+  },
+  "notCovered": [
+    "STALE candidate reject (negative path)",
+    "revoked credential reject",
+    "expired credential reject",
+    "cross-account isolation independent retest",
+    "R01 client resource integrity SHA vs loaded modules",
+    "R05 fail-closed complete acceptance"
+  ],
+  "blockersUnchanged": {
+    "P02_ACCOUNT_KEYVAULT": "ACCOUNT_V3_DEPOSIT_REQUIRED",
+    "P03_DEVICE_APPROVAL": "not issued",
+    "REAL_WALLET_V3_IMPORT_ALLOWED": false
+  },
+  "LAB_REPORTED_TESTS": "147/150",
+  "LAB_UI_TESTS_DO_NOT_OVERRIDE_FIELD": true,
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION",
+  "FINAL_RELEASE": "BLOCKED"
+}

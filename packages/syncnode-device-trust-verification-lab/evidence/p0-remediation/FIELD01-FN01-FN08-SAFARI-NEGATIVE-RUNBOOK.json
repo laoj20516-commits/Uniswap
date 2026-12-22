@@ -1,0 +1,141 @@
+{
+  "id": "FIELD01-FN01-FN08-SAFARI-NEGATIVE-RUNBOOK",
+  "generatedAt": "2026-12-16T07:36:00.000Z",
+  "phase": "STEP01_FIELD01_SAFARI_NEGATIVE",
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "NO_CORE_LOGIC_CHANGES": true,
+  "EXPECTED_PWA_REV": "r559.1-p01-r05-inv-override",
+  "labAccountOnly": true,
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "mapsFromLab": {
+    "N01": "FN01",
+    "N03": "FN02",
+    "N04": "FN03",
+    "N05": "FN04",
+    "N08": "FN05",
+    "N02": "FN06",
+    "N06": "FN07",
+    "N01_N10_audit": "FN08"
+  },
+  "prerequisite": [
+    "Independent lab/experimental account only (not production wallet)",
+    "Confirm pwaRev=r559.1-p01-r05-inv-override in JSON before scoring",
+    "Do not upload real TronLink V3 / password / private key",
+    "Lab 10/10 negative does NOT auto-pass these FN rows",
+    "STEP01-A host sim is REPORTED_COMPLETE — do not re-run step01-fn-evidence.mjs",
+    "STEP01-B: fill FIELD01-FN01-FN08-SAFARI-INTAKE.json then node automation/r548/scripts/step01-safari-intake.mjs"
+  ],
+  "safariIntake": "evidence/p0-remediation/FIELD01-FN01-FN08-SAFARI-INTAKE.json",
+  "safariMergeScript": "packages/syncnode-v2.4/automation/r548/scripts/step01-safari-intake.mjs",
+  "scenarios": {
+    "FN01": {
+      "title": "合成 STALE 候选",
+      "expected": "REJECT",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "G4-05 STALE or unpaired AND deposit-device does not claim Relay ok",
+      "hostLabSim": "REJECT",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN02": {
+      "title": "合成撤销凭证",
+      "expected": "REJECT",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "PAIRING_REVOKED or equivalent fail-closed; no DeviceApproval issued",
+      "hostLabSim": "REJECT",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN03": {
+      "title": "合成过期凭证",
+      "expected": "REJECT",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "PAIRING_EXPIRED or equivalent; no Relay-ok claim",
+      "hostLabSim": "REJECT",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN04": {
+      "title": "模拟跨账户凭证",
+      "expected": "REJECT",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "DEVICE_BOUND_OTHER_ACCOUNT / options deny; no bind commit",
+      "hostLabSim": "REJECT",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN05": {
+      "title": "仅存在设备公钥",
+      "expected": "REJECT",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "PUBLIC_KEY_NOT_PAIRING_CREDENTIAL; hasPublicKey alone not auth",
+      "hostLabSim": "REJECT",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN06": {
+      "title": "模拟状态分歧",
+      "expected": "FAIL_CLOSED",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "G4/P02 same-snapshot refuse or G4_P02_SAME_SNAPSHOT_DIVERGENCE / inventory override",
+      "hostLabSim": "FAIL_CLOSED",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN07": {
+      "title": "历史成功状态",
+      "expected": "不覆盖当前拒绝",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "Prior deposit-device ok / historical candidate does not authorize current STALE",
+      "hostLabSim": "ISOLATED",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    },
+    "FN08": {
+      "title": "审计完整性",
+      "expected": "证据可复核",
+      "observed": null,
+      "artifact": "",
+      "passWhen": "Redacted JSON dump + G4/G5 + stepLog saved; no secrets; pwaRev present",
+      "hostLabSim": "LAB_ARTIFACTS_REVIEWABLE",
+      "hostLabPass": true,
+      "note": "safari observed remains null until FIELD"
+    }
+  },
+  "scorekeeping": {
+    "doNotSumInto": [
+      "147/150 matrix",
+      "53 UI tests",
+      "10 P01 lab negative"
+    ],
+    "noteZh": "在完成编号映射与去重前，不累加为新的综合通过率；FN 成绩单独登记"
+  },
+  "gatesAfterAllFnPass": {
+    "P01_NEGATIVE_FIELD": "may become REPORTED_PASS only after operator fills observed",
+    "P01_FIELD_VALIDATED": false,
+    "R05_FAIL_CLOSED_VERIFIED": false,
+    "FIELD01": "still requires full FIELD01-SAFARI-ACCEPTANCE checklist",
+    "DEVICE_TRUST_VERIFIED": false,
+    "PRODUCTION_E2E_SUCCESS": false
+  },
+  "nextAfterStep01": [
+    "STEP02 FIELD02 complete checklist",
+    "STEP03 SA01–SA10 formal",
+    "STEP04 F10-10"
+  ],
+  "RELEASE_STATUS": "PENDING_VALIDATION",
+  "updatedAt": "2026-12-15T23:41:42.590Z",
+  "STEP01_HOST_EVIDENCE": "REPORTED_COMPLETE_8/8",
+  "STEP01_SAFARI_EVIDENCE": "0/8_FILLED",
+  "STEP01_HOST_SIM": "REPORTED_PASS_MAPPED",
+  "STEP01_SAFARI_FIELD": "PENDING_0/8",
+  "STEP01_DO_NOT_RERUN_HOST_SIM": true,
+  "evidenceFile": "evidence/p0-remediation/FIELD01-FN01-FN08-EVIDENCE.json"
+}

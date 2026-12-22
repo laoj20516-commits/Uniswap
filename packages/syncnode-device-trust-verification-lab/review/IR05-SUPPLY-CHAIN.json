@@ -1,0 +1,113 @@
+{
+  "id": "IR05",
+  "name": "Supply chain security",
+  "generatedAt": "2026-12-15T08:51:42.431Z",
+  "status": "LAB_SUPPLY_CHAIN_REPORTED",
+  "licenses": {
+    "count": 14,
+    "files": [
+      {
+        "file": "upstream/licenses/U01-XSTATE-LICENSE.txt",
+        "bytes": 1105,
+        "sha256": "c0c3ea60f176a12273922ac56cea086547b4b3830be0532867eecba25e81fedd"
+      },
+      {
+        "file": "upstream/licenses/U02-SIMPLEWEBAUTHN-LICENSE.md",
+        "bytes": 1089,
+        "sha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7"
+      },
+      {
+        "file": "upstream/licenses/U03-JOSE-LICENSE.md",
+        "bytes": 1100,
+        "sha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e"
+      },
+      {
+        "file": "upstream/licenses/U04-OPA-LICENSE.txt",
+        "bytes": 11560,
+        "sha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85"
+      },
+      {
+        "file": "upstream/licenses/U05-ZOD-LICENSE.txt",
+        "bytes": 1093,
+        "sha256": "49f641c71bdfecaec4653547de3536f5706781d7a8549273972e1a2da6dca939"
+      },
+      {
+        "file": "upstream/licenses/U06-SQLITE-LICENSE.md",
+        "bytes": 3914,
+        "sha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49"
+      },
+      {
+        "file": "upstream/licenses/U07-OPENBAO-LICENSE.txt",
+        "bytes": 16323,
+        "sha256": "74e67407d1629afd30fccfe079cb554b037190feed8ed98a00761844ebef2bc4"
+      },
+      {
+        "file": "upstream/licenses/U08-OPENSSL-LICENSE.txt",
+        "bytes": 10352,
+        "sha256": "ed72ce2b51ee58f117e5a021e2e04af158857f40269fbc03491f0b2a99dbcc96"
+      },
+      {
+        "file": "upstream/licenses/U09-WEBCRYPTO-LICENSE.txt",
+        "bytes": 159,
+        "sha256": "2a1a04e2a98dbf5b4bd84763cccbbf7e87048d21010b403174ddce11d4c45908"
+      },
+      {
+        "file": "upstream/licenses/U10-TLAPLUS-LICENSE.txt",
+        "bytes": 1149,
+        "sha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf"
+      },
+      {
+        "file": "upstream/licenses/U11-PLAYWRIGHT-LICENSE.txt",
+        "bytes": 11601,
+        "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+      },
+      {
+        "file": "upstream/licenses/U12-VITEST-LICENSE.txt",
+        "bytes": 1076,
+        "sha256": "ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6"
+      },
+      {
+        "file": "upstream/licenses/U13-OTEL-LICENSE.txt",
+        "bytes": 11558,
+        "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+      },
+      {
+        "file": "upstream/licenses/U14-FAST-CHECK-LICENSE.txt",
+        "bytes": 1092,
+        "sha256": "599bc753fca21934283f2a61145a8f196c3f784b7fb9d82fb10762f5da7414b9"
+      }
+    ]
+  },
+  "sbom": {
+    "cyclonedx": "review/IR05-SBOM-cyclonedx.json",
+    "cyclonedxExit": 0,
+    "cyclonedxError": null,
+    "spdxLite": "review/IR05-SPDX-LITE.json"
+  },
+  "npmAudit": {
+    "report": "review/IR05-NPM-AUDIT.json",
+    "exitCode": 1,
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 1,
+      "high": 1,
+      "critical": 2,
+      "total": 4
+    },
+    "note": "npm audit is advisory; not a formal CVE gate PASS"
+  },
+  "toolsAttempted": [
+    "CycloneDX (cyclonedx-npm)",
+    "SPDX-lite",
+    "npm audit",
+    "SHA-256 licenses"
+  ],
+  "toolsNotRun": [
+    "OSV-Scanner",
+    "Trivy",
+    "OpenSSF Scorecard"
+  ],
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false
+}

@@ -1,0 +1,17 @@
+{
+  "title": "R558_P01_FIELD_SECURITY_CHECKLIST",
+  "rev": "r558-p01-diag-display",
+  "HTTP_DISK_SHA_MATCH": true,
+  "PHONE_SW_VERIFIED": false,
+  "FIELD_SECURITY_PASS": "0/5",
+  "P01_FORMALLY_RESOLVED": false,
+  "formalGate": "PHONE_SW_VERIFIED must be true before any F0x formal PASS",
+  "checks": {
+    "F01": { "id": "F01", "field": true, "formal": "NOT_PASS" },
+    "F02": { "id": "F02", "field": true, "formal": "NOT_PASS" },
+    "F03": { "id": "F03", "field": true, "formal": "NOT_PASS" },
+    "F04": { "id": "F04", "field": true, "formal": "NOT_PASS" },
+    "F05": { "id": "F05", "field": true, "formal": "NOT_PASS" }
+  },
+  "updatedAt": "2026-12-14T05:10:00.000Z"
+}

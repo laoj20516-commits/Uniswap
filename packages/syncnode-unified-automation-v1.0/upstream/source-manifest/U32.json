@@ -1,0 +1,70 @@
+{
+  "id": "U32",
+  "name": "fast-check",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "PROPERTY_AND_TEST",
+  "coreComponent": "C06",
+  "officialOrganization": "dubzzz",
+  "maintainers": [
+    "Nicolas DUBIEN"
+  ],
+  "officialRepository": "https://github.com/dubzzz/fast-check",
+  "officialDocumentation": "https://fast-check.dev/",
+  "releaseChannel": "https://registry.npmjs.org/fast-check",
+  "licenseReference": "https://api.github.com/repos/dubzzz/fast-check/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/dubzzz/fast-check",
+      "elapsedMs": 791,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://fast-check.dev/",
+      "elapsedMs": 1555,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/fast-check",
+      "elapsedMs": 201,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/dubzzz/fast-check/license",
+      "elapsedMs": 514,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U32",
+    "upstream/source-manifest/U32.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:30.511Z"
+}

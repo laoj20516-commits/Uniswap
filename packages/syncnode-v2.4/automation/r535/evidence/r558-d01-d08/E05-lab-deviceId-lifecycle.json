@@ -1,0 +1,26 @@
+{
+  "id": "E05",
+  "status": "REVIEWED",
+  "PASS_CLAIMED": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "sources": [
+    "D01-D02-independent-lab-results.json",
+    "D03-D06-independent-lab-results.json",
+    "D07-independent-lab-results.json",
+    "d01-d02-independent-lab.mjs",
+    "web/pwa/device-binding-ui.js#rememberCandidateDeviceId"
+  ],
+  "lifecycleObservedInLab": [
+    "write candidate into sessionStorage.syncnode-device-id",
+    "autofill prefers sessionStorage over inventory",
+    "stale id retained across resolveFill",
+    "startDeviceBinding against unpaired set → DEVICE_NOT_PAIRED",
+    "no deviceRequestId / no approval created"
+  ],
+  "fieldAlignment": {
+    "staleCandidatePreview": "37331fde…52d898",
+    "serverRejectMatchesLabCode": true,
+    "sessionStorageSoleRootCauseProven": false
+  },
+  "note": "Lab explains plausible retention path. Does not prove how this phone first wrote 37331fde… into sessionStorage."
+}

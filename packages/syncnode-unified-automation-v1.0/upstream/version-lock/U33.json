@@ -1,0 +1,31 @@
+{
+  "id": "U33",
+  "name": "Vitest",
+  "coreComponent": "C07",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v3.2.7",
+  "tag": "v3.2.7",
+  "commit": "c666d149a4516761bae92ca56ce1336d2fd352c3",
+  "archivePath": "upstream/source-archives/U33/U33-tag-v3.2.7.tar.gz",
+  "sha256": "7b347653046db3b6407f15606d1018cc35c1b5e9c268095d3a98c1356ab761e1",
+  "sha256Recomputed": "7b347653046db3b6407f15606d1018cc35c1b5e9c268095d3a98c1356ab761e1",
+  "licensePath": "upstream/licenses/U33-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "04575fc5bfae19a9b63100f8691f901a2e15a399011ac02db435a9ef27295551",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/vitest-dev/vitest/tar.gz/refs/tags/v3.2.7",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U33.json",
+    "upstream/source-cache/U33.acquisition.json",
+    "upstream/source-archives/U33/U33-tag-v3.2.7.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.704Z"
+}

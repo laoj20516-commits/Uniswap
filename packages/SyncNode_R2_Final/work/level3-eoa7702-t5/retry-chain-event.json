@@ -1,0 +1,87 @@
+﻿{
+ "userOpEvents": [
+  {
+   "block": "11963481",
+   "tx": "0xda65927c3033ba3722af52459d0d6bc46a7aa04d71bdfea8f5235ea6ed7ce9ae",
+   "sender": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+   "paymaster": "0x12071F2D32bBD1D9715af3D6A097FD538b9f68dC",
+   "nonce": "1",
+   "success": true,
+   "actualGasCost": "583071498939870",
+   "actualGasCostEth": "0.00058307149893987",
+   "actualGasUsed": "530065"
+  }
+ ],
+ "receipt": {
+  "status": "success",
+  "block": "11963481",
+  "blockTime": "2026-10-21T16:04:00.000Z",
+  "from": "0x4337007ab182ebe9cdb0bc4b96734c32176d44cc",
+  "to": "0x0000000071727de22e5e9d8baf0edac6f37da032",
+  "gasUsed": "399571",
+  "effectiveGasPrice": "1212459153",
+  "bundlerFeeWei": "484463516223363",
+  "txType": "eip1559",
+  "logCount": 7
+ },
+ "logs": [
+  {
+   "address": "0x0000000071727de22e5e9d8baf0edac6f37da032",
+   "topic0": "0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972",
+   "decoded": null
+  },
+  {
+   "address": "0x801a52e09193e533770075fe4e1f15065ea39016",
+   "topic0": "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+   "decoded": {
+    "name": "Approval",
+    "args": {
+     "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+     "spender": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+     "value": "0"
+    }
+   }
+  },
+  {
+   "address": "0x801a52e09193e533770075fe4e1f15065ea39016",
+   "topic0": "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+   "decoded": {
+    "name": "Approval",
+    "args": {
+     "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+     "spender": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+     "value": "5000000"
+    }
+   }
+  },
+  {
+   "address": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+   "topic0": "0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b",
+   "decoded": {
+    "name": "Approval",
+    "args": {
+     "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+     "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+     "spender": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+     "amount": "5000000",
+     "expiration": 1795219200
+    }
+   }
+  },
+  {
+   "address": "0xd2fb33feff42f2802d9f9841f30199a9443ade29",
+   "topic0": "0xb3a761d3147009ac43a1cf11f060b977be0bea698e5821635a68fa5e89c6576b",
+   "decoded": null
+  },
+  {
+   "address": "0x0000000071727de22e5e9d8baf0edac6f37da032",
+   "topic0": "0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f",
+   "decoded": null
+  },
+  {
+   "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+   "topic0": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+   "decoded": null
+  }
+ ]
+}

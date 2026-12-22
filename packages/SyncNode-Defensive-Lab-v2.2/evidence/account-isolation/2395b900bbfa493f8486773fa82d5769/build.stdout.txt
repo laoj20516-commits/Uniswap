@@ -1,0 +1,47 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 712B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 731B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 79B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 4.47kB done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 0.0s done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /lab
+#7 CACHED
+
+#8 [3/5] COPY rbp.py isolation_probe.py isolated_teams.py team_workers.py runtime_store.py verify_evidence.py experiments.py monitors.py b01_monitors.py b01.py privacy.py integrity.py release-integrity.json app.js app.css dashboard.html detection.py mock_wallet.py mock_keystore.py workflow.py audit.py report.py scheduler.py replay.py lab.py acceptance.py run_docker_acceptance.py container_entry.py /lab/
+#8 DONE 0.2s
+
+#9 [4/5] COPY v21_dashboard.py /lab/
+#9 DONE 0.0s
+
+#10 [5/5] COPY tests /lab/tests/
+#10 DONE 0.0s
+
+#11 exporting to image
+#11 exporting layers 0.1s done
+#11 exporting manifest sha256:0321ffc2cbd04584a57c634566b61a31551ef1ed8d74523de6d187cdb488dd45 0.0s done
+#11 exporting config sha256:a33ab9a8189b49b9baa9f1929d90c632c46a78a751a459cb39883dbc1a8bd17d 0.0s done
+#11 exporting attestation manifest sha256:af82d6e945d3d67b446224804478fed63ba530ca952b9f30c74191b9a3876fe5 0.0s done
+#11 exporting manifest list sha256:f8e3efe2b5ad2201821d414662b83479e2b5d1a6bbb2f927cb6addd12b917cfe 0.0s done
+#11 naming to docker.io/library/syncnode-accounts-2395b900bbfa493f8486773fa82d5769-isolated-lab:latest done
+#11 unpacking to docker.io/library/syncnode-accounts-2395b900bbfa493f8486773fa82d5769-isolated-lab:latest 0.0s done
+#11 DONE 0.3s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s

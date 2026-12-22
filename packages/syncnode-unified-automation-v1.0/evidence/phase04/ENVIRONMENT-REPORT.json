@@ -1,0 +1,88 @@
+{
+  "id": "ENVIRONMENT-REPORT",
+  "phase": "PHASE_04",
+  "updatedAt": "2026-12-15T19:08:24.308Z",
+  "phase03Inheritance": {
+    "versionLockPresent": true,
+    "acquired": 33,
+    "versionLocked": 33,
+    "blocked": 1,
+    "integrityEvidence": true,
+    "phase03StatusExpected": "COMPLETED_WITH_BLOCKER"
+  },
+  "windows": {
+    "node": "v22.13.1",
+    "npm": "spawnSync npm ENOENT",
+    "git": "git version 2.49.0.windows.1",
+    "freeBytes": 7699513344
+  },
+  "wsl": {
+    "ok": true,
+    "output": "Linux USER-20231219IH 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux\nPRETTY_NAME=\ngit version 2.53.0\nv22.13.1\n10.9.2\nPython 3.14.4\nGO_MISSING\nRUST_MISSING\nGCC_MISSING\nDOCKER_MISSING\nJAVA_MISSING\n/dev/sdd       1007G  7.4G  949G   1% /\nD:\\             151G  143G  7.2G  96% /mnt/d\n",
+    "err": ""
+  },
+  "docker": {
+    "ok": false,
+    "detail": "Client:\n Version:           29.9.2\n API version:       1.56\n Go version:        go1.26.10\n Git commit:        a82e528\n Built:             Tue Oct 20 19:44:07 2026\n OS/Arch:           windows/amd64\n Context:           desktop-linux\nfailed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopL"
+  },
+  "macos": {
+    "xcodebuild": null,
+    "swift": null
+  },
+  "checks": [
+    {
+      "id": "P03_INHERIT",
+      "pass": true,
+      "detail": {
+        "versionLockPresent": true,
+        "acquired": 33,
+        "versionLocked": 33,
+        "blocked": 1,
+        "integrityEvidence": true,
+        "phase03StatusExpected": "COMPLETED_WITH_BLOCKER"
+      }
+    },
+    {
+      "id": "WINDOWS_NODE",
+      "pass": true,
+      "detail": "v22.13.1"
+    },
+    {
+      "id": "WSL_UBUNTU",
+      "pass": true,
+      "detail": "Linux USER-20231219IH 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux\nPRETTY_NAME=\ngit version 2.53.0\nv22.13.1\n10.9.2\nPython 3.14.4\nGO_MISSING\nRUST_MISSING\nGCC_MISSING\nDOCKER_MISSING\nJAVA_MISSING\n/dev/sdd       1007G  7.4G  949G   1% /\nD:\\             151G  143G  7.2G  96% /mnt/d\n"
+    },
+    {
+      "id": "WSL_NODE",
+      "pass": true,
+      "detail": "linux node in WSL"
+    },
+    {
+      "id": "WSL_PYTHON",
+      "pass": true,
+      "detail": "python3"
+    },
+    {
+      "id": "DOCKER_DAEMON",
+      "pass": false,
+      "detail": "STOPPED_OR_MISSING"
+    },
+    {
+      "id": "MACOS_XCODE",
+      "pass": false,
+      "detail": "NOT_AVAILABLE_ON_WINDOWS"
+    }
+  ],
+  "result": "PASS_WITH_ENV_GAPS",
+  "gaps": [
+    {
+      "id": "DOCKER_DAEMON",
+      "detail": "STOPPED_OR_MISSING"
+    },
+    {
+      "id": "MACOS_XCODE",
+      "detail": "NOT_AVAILABLE_ON_WINDOWS"
+    }
+  ],
+  "note": "Docker stopped and macOS/Xcode absent are recorded gaps — not silently passed."
+}

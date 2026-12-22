@@ -1,0 +1,31 @@
+{
+  "id": "ACCEPTANCE",
+  "project": "SyncNode-Unified-Automation",
+  "version": "1.0",
+  "status": "PENDING_VALIDATION",
+  "passed": 0,
+  "total": 20,
+  "items": [
+    { "id": "AT01", "result": "NOT_RUN" },
+    { "id": "AT02", "result": "NOT_RUN" },
+    { "id": "AT03", "result": "NOT_RUN" },
+    { "id": "AT04", "result": "NOT_RUN" },
+    { "id": "AT05", "result": "NOT_RUN" },
+    { "id": "AT06", "result": "NOT_RUN" },
+    { "id": "AT07", "result": "NOT_RUN" },
+    { "id": "AT08", "result": "NOT_RUN" },
+    { "id": "AT09", "result": "NOT_RUN" },
+    { "id": "AT10", "result": "NOT_RUN" },
+    { "id": "AT11", "result": "NOT_RUN" },
+    { "id": "AT12", "result": "NOT_RUN" },
+    { "id": "AT13", "result": "NOT_RUN" },
+    { "id": "AT14", "result": "NOT_RUN" },
+    { "id": "AT15", "result": "NOT_RUN" },
+    { "id": "AT16", "result": "NOT_RUN" },
+    { "id": "AT17", "result": "NOT_RUN" },
+    { "id": "AT18", "result": "NOT_RUN" },
+    { "id": "AT19", "result": "NOT_RUN" },
+    { "id": "AT20", "result": "NOT_RUN" }
+  ],
+  "note": "Unified AT01–AT20 are NOT the Device Trust Field AT01–AT16. Do not copy REPORTED_PASS from Field Candidate."
+}

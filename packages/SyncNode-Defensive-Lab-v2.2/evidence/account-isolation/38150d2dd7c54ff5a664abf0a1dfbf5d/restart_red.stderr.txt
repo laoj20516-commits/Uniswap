@@ -1,0 +1,2 @@
+ Container syncnode-accounts-38150d2dd7c54ff5a664abf0a1dfbf5d-red-1 Restarting 
+ Container syncnode-accounts-38150d2dd7c54ff5a664abf0a1dfbf5d-red-1 Started 

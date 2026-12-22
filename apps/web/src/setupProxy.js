@@ -17,6 +17,7 @@ const {
   resolveAppsWebPublicWebDir,
   resolveConnectRpcV2Target,
   resolveDevBrowserOrigin,
+  resolveForwardedBrowserOrigin,
   shouldSkipSsrMeta,
   shouldProxyExploreSsrMetaSuffixPathname,
   resolveDevGraphqlHttpMountPath,
@@ -394,7 +395,9 @@ function setupProxy(app) {
       pathRewrite: (path) => '/v2' + path,
       secure: false,
       onProxyReq: (proxyReq, req) => {
-        proxyReq.setHeader('Origin', devBrowserOrigin)
+        // EmbeddedWallet passkey stub derives the WebAuthn rpId from Origin, so a public page
+        // (Tailscale Funnel) must reach the backend with its real origin, as the production gateway sees it.
+        proxyReq.setHeader('Origin', resolveForwardedBrowserOrigin(req.headers.origin, devBrowserOrigin))
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }

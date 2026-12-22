@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-12T03:33:04.359232+00:00",
+  "P11": {
+    "acceptance_exit": 0,
+    "acceptance_tail": "{\n  \"unit\": {\n    \"testsRun\": 13,\n    \"failures\": 0,\n    \"errors\": 0,\n    \"skipped\": 0,\n    \"passed\": 13,\n    \"ok\": true\n  },\n  \"gates\": {\n    \"F03_webauthn\": true,\n    \"F04_signature\": true,\n    \"F05_policy_isolation\": true,\n    \"F06_r01_r10\": true,\n    \"F07_sqlite\": true,\n    \"F09_tests\": true,\n    \"F11_json_sha256\": true\n  },\n  \"regression\": {\n    \"cases\": 10,\n    \"records\": 20,\n    \"TP\": 10,\n    \"TN\": 10,\n    \"FP\": 0,\n    \"FN\": 0,\n    \"pass\": true\n  },\n  \"evidence\": \"D:\\\\my-uniswap-interface-main\\\\packages\\\\SyncNode-Bypass-Security-Lab-v1.0\\\\evidence\\\\20261212T033304Z\"\n}\ntest_approval_single_use (tests.test_r01_r10.R01R10Tests) ... ok\ntest_full_regression_zero_fp_fn (tests.test_r01_r10.R01R10Tests) ... ok\ntest_lab_signature_roundtrip (tests.test_r01_r10.R01R10Tests) ... ok\ntest_permission_engine_isolation (tests.test_r01_r10.R01R10Tests) ... ok\ntest_unauthorized_run_refused (tests.test_r01_r10.R01R10Tests) ... ok\ntest_webauthn_upstream_verification (tests.test_r01_r10.R01R10Tests) ... ok\ntest_sqlite_persists_across_reopen (tests.test_recovery.RecoveryTests) ... ok\ntest_consumed_grant_replay_refused (tests.test_unified_auth.UnifiedAuthTests) ... ok\ntest_cross_account_isolation (tests.test_unified_auth.UnifiedAuthTests) ... ok\ntest_explicit_one_shot_authorization_executes (tests.test_unified_auth.UnifiedAuthTests) ... ok\ntest_grant_without_explicit_approve_refused (tests.test_unified_auth.UnifiedAuthTests) ... ok\ntest_implicit_device_only_refused (tests.test_unified_auth.UnifiedAuthTests) ... ok\ntest_session_owner_mismatch (tests.test_unified_auth.UnifiedAuthTests) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.702s\n\nOK\n",
+    "mutation_exit": 0,
+    "mutation_tail": "M1 webauthn: verifier accepts wrong origin: CAUGHT (assertion)\nM2 webauthn: UV not required: CAUGHT (assertion)\nM3 execute without grant check: CAUGHT (assertion)\nM4 implicit grant allowed: CAUGHT (assertion)\nM5 cross-account owner check removed: CAUGHT (assertion)\nM6 grant reuse allowed: CAUGHT (assertion)\nM7 policy ignores acting_as: CAUGHT (assertion)\nM8 policy allows device-only: CAUGHT (assertion)\nM9 workflow approval reusable: CAUGHT (assertion)\nM10 detector M07 blind: CAUGHT (assertion)\n10/10 caught\n",
+    "ok": true
+  },
+  "P12": {
+    "package_exit": 0,
+    "package_out": "C:\\SyncNode-Bypass-Lab-backup\\dist\\SyncNode-Bypass-Security-Lab-Full-Integrated.zip\n715a7c031c5d597fc5bccc04a7f8c863bea0a3798f7a12e1ac45e611ef5ef2e4",
+    "ok": true,
+    "zip": "C:\\SyncNode-Bypass-Lab-backup\\dist\\SyncNode-Bypass-Security-Lab-Full-Integrated.zip",
+    "sha256": "715a7c031c5d597fc5bccc04a7f8c863bea0a3798f7a12e1ac45e611ef5ef2e4",
+    "bytes": 273696053
+  }
+}

@@ -1,0 +1,24 @@
+﻿{
+  "at": "2026-10-21T14:43:24.336Z",
+  "deployer": {
+    "latestNonce": 178,
+    "pendingNonce": 178,
+    "note": "v2 deploy used nonce 177"
+  },
+  "latestBlock": "11963082",
+  "finalized": "11962995",
+  "deployBlock": "11963049",
+  "deployFinalized": false,
+  "v1": {
+    "activated": true,
+    "paused": false,
+    "revoked": false,
+    "spentLifetime": "0"
+  },
+  "v2": {
+    "activated": false,
+    "paused": false,
+    "revoked": false,
+    "spentLifetime": "0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "syncnode-r544-integration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "R5.44 standalone integration foundation — not a four-repo merge, not real iCTRL",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/demo.mjs"
+  },
+  "dependencies": {
+    "tronweb": "6.5.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

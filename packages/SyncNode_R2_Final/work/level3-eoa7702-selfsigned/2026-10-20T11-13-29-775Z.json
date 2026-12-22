@@ -1,0 +1,135 @@
+{
+  "scope": "LOCAL anvil fork of Sepolia; real fork contracts; paymaster signer slot overridden on the fork; NOT wallet or bundler evidence",
+  "generationId": "l3-eoa7702-sepolia-2026-10-20",
+  "results": [
+    {
+      "scenario": "T2",
+      "expectation": "guardian paused the spender before submission: batch reverts, delegation stays, business unchanged",
+      "pass": true,
+      "owner": "0xf79D5412434cFA362D35F6841c7b0476f1c6f550",
+      "ownerEth": "0",
+      "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+      "spender": "0x5F2c0ea4d84c832B17a3b7472124DABf0AfcAb36",
+      "txHash": "0x7d24b52c0f99c31a26c5668a3f84b5e9f88de925a697a69f28ef2233f65dd828",
+      "txStatus": "success",
+      "userOpSuccess": false,
+      "actualGasUsed": "315710",
+      "actualGasCost": "315710004104230",
+      "handleOpsGasUsed": "230430",
+      "revertReason": "0x96be1a1b",
+      "revertError": "PolicyPaused",
+      "before": {
+        "delegation": {
+          "state": "UNDELEGATED",
+          "eoaNonce": 0,
+          "entryPointNonce": "0"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": true
+        }
+      },
+      "after": {
+        "delegation": {
+          "state": "AMBIRE_DELEGATED",
+          "eoaNonce": 1,
+          "entryPointNonce": "1"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": true
+        }
+      }
+    },
+    {
+      "scenario": "T3a",
+      "expectation": "approve returns false with zero prior allowance: activateByOwner refuses, batch reverts, delegation stays",
+      "pass": true,
+      "owner": "0x7DEd2081972f291c39aDebd3B0fce05443b9bc0C",
+      "ownerEth": "0",
+      "token": "0x6c4be2c7d59485a64c49f86ee3f0a07b4dc4a976",
+      "spender": "0x896001a7fdB89F23a6f188DBcBbEa41947dDeb89",
+      "txHash": "0x74dfccf2986fddebfba98670a6787044c9151f921ab361c23b4acd00294a12b7",
+      "txStatus": "success",
+      "userOpSuccess": false,
+      "actualGasUsed": "296983",
+      "actualGasCost": "296983002969830",
+      "handleOpsGasUsed": "209646",
+      "revertReason": "0x88c4924d",
+      "revertError": "AllowanceInsufficient",
+      "before": {
+        "delegation": {
+          "state": "UNDELEGATED",
+          "eoaNonce": 0,
+          "entryPointNonce": "0"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": false
+        }
+      },
+      "after": {
+        "delegation": {
+          "state": "AMBIRE_DELEGATED",
+          "eoaNonce": 1,
+          "entryPointNonce": "1"
+        },
+        "business": {
+          "erc20Allowance": "0",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": false
+        }
+      }
+    },
+    {
+      "scenario": "T3b",
+      "expectation": "approve returns false over a 2x prior allowance: activation still succeeds (unsupported-token counter-example)",
+      "pass": true,
+      "owner": "0x90493336019B0CA6e1Ce959ae65282E32382F991",
+      "ownerEth": "0",
+      "token": "0xa6a83eaf7c1286a61de0f6522234bc368550efa7",
+      "spender": "0x419A98EF4E307f0fcb53fE56885Bd56502dAD4bA",
+      "txHash": "0x4351c5e098955989ff278d5ce535c4f0320ac01d2b2e45580c45c9286db8ed68",
+      "txStatus": "success",
+      "userOpSuccess": true,
+      "actualGasUsed": "319430",
+      "actualGasCost": "319430002555440",
+      "handleOpsGasUsed": "233191",
+      "revertReason": null,
+      "revertError": null,
+      "before": {
+        "delegation": {
+          "state": "UNDELEGATED",
+          "eoaNonce": 0,
+          "entryPointNonce": "0"
+        },
+        "business": {
+          "erc20Allowance": "10000000",
+          "permit2Amount": "0",
+          "activated": false,
+          "paused": false
+        }
+      },
+      "after": {
+        "delegation": {
+          "state": "AMBIRE_DELEGATED",
+          "eoaNonce": 1,
+          "entryPointNonce": "1"
+        },
+        "business": {
+          "erc20Allowance": "10000000",
+          "permit2Amount": "5000000",
+          "activated": true,
+          "paused": false
+        }
+      }
+    }
+  ]
+}

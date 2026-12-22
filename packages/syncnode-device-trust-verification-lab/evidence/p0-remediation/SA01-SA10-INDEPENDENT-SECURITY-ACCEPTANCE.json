@@ -1,0 +1,96 @@
+{
+  "id": "SA01-SA10-INDEPENDENT-SECURITY-ACCEPTANCE",
+  "generatedAt": "2026-12-16T07:34:00.000Z",
+  "status": "IN_PROGRESS_PARTIAL",
+  "prerequisite": [
+    "FIELD01 still PENDING (positive 0732 + lab negative only)",
+    "FIELD02 PARTIAL_LAB_RESTART_LOGGED — not full PASS"
+  ],
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "scope": "Independent re-check of FIX01–FIX10; no new core modules",
+  "matrix": {
+    "SA01": {
+      "title": "源码完整性",
+      "status": "PENDING",
+      "evidenceRefs": [],
+      "result": null,
+      "note": "No independent SHA pack re-sign this turn"
+    },
+    "SA02": {
+      "title": "上游组件版本及许可证",
+      "status": "PENDING",
+      "evidenceRefs": [],
+      "result": null
+    },
+    "SA03": {
+      "title": "自动化测试可重复性",
+      "status": "LAB_REPORTED_PASS",
+      "evidenceRefs": [
+        "P01-NEGATIVE-REJECT-LAB.json",
+        "packages/syncnode-v2.4/automation/r548/tests/p01-negative-reject.test.mjs"
+      ],
+      "result": "10/10 PASS (p01-negative-reject) + prior UI suite",
+      "note": "Lab repeatability only — not FIELD"
+    },
+    "SA04": {
+      "title": "设备凭证授权边界",
+      "status": "LAB_REPORTED_PASS",
+      "evidenceRefs": [
+        "FIX02-SECURITY-REGRESSION.json",
+        "P01-NEGATIVE-REJECT-LAB.json",
+        "FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY.json"
+      ],
+      "result": "lab negative N01–N09 PASS; field positive observed; field negative PENDING",
+      "note": "Independent FIELD negative still required before SA04 formal PASS"
+    },
+    "SA05": {
+      "title": "实验 KeyVault 隔离",
+      "status": "PENDING",
+      "evidenceRefs": ["FIX05-LAB-KEYVAULT-ACCEPTANCE.json"],
+      "result": null,
+      "note": "Account still ACCOUNT_V3_DEPOSIT_REQUIRED on TZGYY"
+    },
+    "SA06": {
+      "title": "DeviceApproval 独立性",
+      "status": "PENDING",
+      "evidenceRefs": ["FIX07-DEVICE-APPROVAL-ACCEPTANCE.json"],
+      "result": null,
+      "note": "deviceRequestId still null on field dumps"
+    },
+    "SA07": {
+      "title": "会话及重放防御",
+      "status": "PENDING",
+      "evidenceRefs": ["FIX08-SESSION-INTEGRITY-ACCEPTANCE.json"],
+      "result": null
+    },
+    "SA08": {
+      "title": "权限状态机安全不变量",
+      "status": "PENDING",
+      "evidenceRefs": ["FIX09-PERMISSION-STATE-MACHINE-ACCEPTANCE.json"],
+      "result": null
+    },
+    "SA09": {
+      "title": "审计证据完整性",
+      "status": "PENDING",
+      "evidenceRefs": ["FIX10-INTEGRATED-E2E-ACCEPTANCE.json"],
+      "result": null
+    },
+    "SA10": {
+      "title": "发布门禁真实性",
+      "status": "BLOCKED",
+      "evidenceRefs": ["CANDIDATE-FREEZE-FIX01-FIX10.json"],
+      "result": null,
+      "note": "F10-10 blocked until FIELD+SA complete; gates remain false"
+    }
+  },
+  "hardRules": [
+    "Do not hardcode PASS",
+    "Do not flip DEVICE_TRUST_VERIFIED without independent FIELD + SA sign-off",
+    "Do not import real wallet V3",
+    "Lab PASS ≠ field account KeyVault unblock"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "DEVICE_APPROVAL_ISSUED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

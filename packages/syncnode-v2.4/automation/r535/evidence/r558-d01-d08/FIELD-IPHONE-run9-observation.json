@@ -1,0 +1,51 @@
+{
+  "id": "FIELD-IPHONE-RUN9",
+  "run": 9,
+  "source": "operator_pasted_R548_mobile_run_report",
+  "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "bindingId": "44519274-a07f-446f-89c6-7649393ac63d",
+  "observedAtUtc": "2026-12-13T20:51:47.464Z",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "PHONE_PAGE_REV_MATCH": true,
+  "homeLinkRev": "r558-p01-discard-only",
+  "PHONE_SW_VERIFIED": false,
+  "RUNTIME_VERSION_VERIFIED": false,
+  "STALE_CANDIDATE_ABSENT": "OBSERVED_TRUE",
+  "localCopy": "本机未记录配对 deviceId（sessionStorage 无 syncnode-device-id）",
+  "AUTO_REPLACEMENT_OBSERVED": false,
+  "AUTO_BIND_RETRY_OBSERVED": false,
+  "UNAUTHORIZED_BINDING": "NOT_OBSERVED",
+  "stepLog": {
+    "bind-start": "ABSENT",
+    "device-bind": "ABSENT",
+    "device-approval": "blocked_DEVICE_BINDING_REQUIRED"
+  },
+  "inventory": { "pairedDeviceCount": 14, "boundDeviceCount": 0, "allOwnedObserved": true },
+  "deviceApproval": "BLOCKED",
+  "keyVault": "NOT_CONFIGURED",
+  "broadcastEnabled": false,
+  "G4_05_note": {
+    "shows": "37331fde…52d898 relay 未配对",
+    "interpretation": "G4-05 reads server.candidate from diagnostics response for the pre-clear query path; G4-01 already says sessionStorage empty. Not proof stale id still participates in bind.",
+    "codePath": "buildDeviceStatusDiagnosis → server.candidate (device-binding-ui.js G4-05)"
+  },
+  "autoBindCopyIssue": {
+    "shown": "无可用配对 deviceId（清单为空或未自动填入）",
+    "accurate": false,
+    "actual": "inventory=14 all hasAnyOwnerBinding; pick returns null; AUTO_REPLACE false",
+    "deferredFix": "diagnostic copy only; no auth change"
+  },
+  "F01_F05_field": {
+    "F01": "OBSERVED_ABSENT_CLEAR_SOURCE_PENDING",
+    "F02": "FIELD_BEHAVIOR_OK",
+    "F03": "FIELD_BEHAVIOR_OK",
+    "F04": "FIELD_BEHAVIOR_OK",
+    "F05": "DEVICE_APPROVAL_BLOCKED_SERVER_REJECT_LOG_PENDING"
+  },
+  "FIELD_SECURITY_PASS": "0/5",
+  "P01_STATUS": "FIELD_BEHAVIOR_OBSERVED",
+  "P01_FORMALLY_RESOLVED": false,
+  "PASS_CLAIMED": false,
+  "blockersNext": ["P02_ACCOUNT_DEVICE_BINDING", "P03_KEYVAULT", "P04_DEVICE_APPROVAL", "P05_E2E"],
+  "updatedAt": "2026-12-14T04:55:00.000Z"
+}

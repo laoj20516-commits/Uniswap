@@ -1,0 +1,40 @@
+{
+  "scope": "LOCAL ONLY: Anvil 1.8.5 fork of Sepolia + @pimlico/alto 0.0.21 safe mode WITH the SyncNode v0.7 decoding patch (tools/alto). Not Sepolia hosted-bundler evidence and not a substitute for the Sepolia real-wallet E2E.",
+  "startedAt": "2026-10-19T02:51:19.852Z",
+  "bundler": "http://127.0.0.1:4337",
+  "baselineBundler": "http://127.0.0.1:4338",
+  "results": {
+    "P0": {
+      "userOpHash": "0x00ee49e72c34a4acaf6b5f2781c8f30c06d7acb38b44be3687c6afd10c591e70",
+      "paramsSha256": "7a66de17aed0d3082b09835cfd4bd53a4571a236bd6b7f372bf3002f35a55c80",
+      "unpatched": {
+        "message": "Encoded error signature \"0x99410554\" not found on ABI.\nMake sure you are using the correct ABI and that the error exists on it.\nYou can look up the decoded signature here: https://4byte.sourcify.dev/?q=0x99410554.\n\nDocs: https://viem.sh/docs/contract/decodeErrorResult\nVersion: viem@2.57.7"
+      },
+      "patched": {
+        "accepted": true,
+        "txHash": "0x37c9036480e4e37eb285502d9f803da25331d17f2ddd7499a1b5678e5d13dd76",
+        "state": "CONFIRMED"
+      }
+    },
+    "N1": {
+      "code": -32507,
+      "message": "AA24 signature error"
+    },
+    "N2": {
+      "code": -32503,
+      "message": "UserOperation expires too soon, validUntil=1792399817, now=1792399891"
+    },
+    "N3": {
+      "paymaster": "0x4D66Fa8474780288187025458Eccb8A935e8333e",
+      "code": -32502,
+      "message": "unstaked paymaster accessed paymaster slot 0x0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "N4": {
+      "paymaster": "0x6f6633D7C57196F0aB7d9D6E6bf3730a29F6C56a",
+      "code": -32508,
+      "message": "AA31 paymaster deposit too low"
+    }
+  },
+  "result": "PASSED",
+  "finishedAt": "2026-10-19T08:52:40.081Z"
+}

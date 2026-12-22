@@ -1,0 +1,126 @@
+{
+  "schema": "P5-R09-SUPPLEMENT/B07-IR01-IR12",
+  "note": "Supplement to P5-R09 IR01-IR10; does NOT replace existing acceptance IDs. Author cannot perform or sign any item.",
+  "status": "PENDING_INDEPENDENT_REVIEW",
+  "handoff": "HANDOFF-TO-INDEPENDENT-REVIEWER.zh.md",
+  "developmentScope": "FROZEN",
+  "productAuthorizationChangesAllowed": false,
+  "productAuthorizationModified": false,
+  "batch08Started": false,
+  "allowedVerdicts": ["APPROVED", "APPROVED_WITH_CONDITIONS", "REJECTED", "INSUFFICIENT_EVIDENCE"],
+  "verdictRules": {
+    "APPROVED": "May proceed to corresponding isolation-lab validation only",
+    "APPROVED_WITH_CONDITIONS": "Re-review after stated conditions; do not mark PASS yet",
+    "REJECTED": "Return to SPEC; do not modify product authorization logic",
+    "INSUFFICIENT_EVIDENCE": "Request original evidence; do not mark PASS"
+  },
+  "separateSignoffsRequired": ["SW10", "SPEC_A", "SPEC_C"],
+  "items": [
+    {
+      "id": "B07-IR01",
+      "task": "Verify Batch06 freeze baseline (60-file hash list)",
+      "inputs": ["../00-BASELINE/B07-01-BATCH06-FROZEN-SHA256.txt", "batch06/", "12-INDEPENDENT-REVIEW/verify-sha256.mjs"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR02",
+      "task": "Review Batch07 source/evidence diffs (analysis only; no product auth changes in this freeze)",
+      "inputs": ["../00-ANALYSIS-FREEZE/B07-STEP01-ANALYSIS-FROZEN-SHA256.txt", "../P5-BATCH07-REPORT.zh.md"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR03",
+      "task": "SW build inputs and tool versions (SW04/SW05)",
+      "inputs": ["../01-IR04-SERVICE-WORKER/SW04-BUILD-TOOL-VERSIONS.json", "../01-IR04-SERVICE-WORKER/SW03-DIFF-AND-INVESTIGATION.zh.md", "web/pwa-vite/"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR04",
+      "task": "SW drift reproducibility / SW10 (do NOT restore file or rewrite Batch03 hashes)",
+      "inputs": ["../01-IR04-SERVICE-WORKER/", "SW01-SW09 artifacts", "SW09-TRIGGER-SOURCE.txt"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR05",
+      "task": "SPEC-A root-cause authenticity (K03 PUBKEY_WITHOUT_HOLDER_APPROVAL)",
+      "inputs": ["../02-A-FAMILY-FAILURES/A-FAMILY-INVESTIGATION.zh.md", "../02-A-FAMILY-FAILURES/K03-REPRO.json", "server/device-trust-enforcement.mjs", "web/pwa/device-trust-validator.js", "server/device-binding-routes.mjs"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR06",
+      "task": "SPEC-A authorization boundary (must not confuse registration/pairing/binding with HolderApproval/DeviceApproval)",
+      "principles": {
+        "deviceRegistered": "not authorization",
+        "relayPaired": "not holder approval",
+        "accountBound": "not approval of this request",
+        "DEVICE_ALREADY_BOUND": "state description only",
+        "HolderApproval": "independent evidence",
+        "DeviceApproval": "independent security gate"
+      },
+      "forbidden": ["set hasHolderApprovalEvidence from ledger alone", "reuse another device approval", "reorder gates to admit unauthorized requests"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR07",
+      "task": "SPEC-C root-cause authenticity (K04 DEPOSIT_READY_WITHOUT_INTEGRITY)",
+      "inputs": ["../03-C-FAMILY-FAILURES/C-FAMILY-INVESTIGATION.zh.md", "../03-C-FAMILY-FAILURES/K04-REPRO.json", "server/v25-workflow.mjs handoff", "web/pwa/device-trust-validator.js"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR08",
+      "task": "SPEC-C state semantics + keep K04",
+      "labStates": {
+        "dataStored": "not integrity pass",
+        "awaitingInit": "not vault ready",
+        "initComplete": "still needs integrity",
+        "integrityFailed": "must reject",
+        "integrityOk": "not transaction authorization",
+        "awaitingDeviceApproval": "authorization remains blocked"
+      },
+      "forbidden": ["weaken production K04", "flip production readiness flags to green tests"],
+      "result": "PENDING",
+      "findings": []
+    },
+    {
+      "id": "B07-IR09",
+      "task": "Independent synthetic-account negative regression (after any approved candidate fix — not before)",
+      "result": "BLOCKED",
+      "gate": "requires approved fix candidate from IR06/IR08; isolation lab only; no real wallet/keys/assets",
+      "findings": []
+    },
+    {
+      "id": "B07-IR10",
+      "task": "Confirm original security gates not weakened (K03/K04/DeviceApproval/K04 production/A-2 isolation)",
+      "result": "BLOCKED",
+      "gate": "blocked until IR05–IR08 have independent verdicts; then verify enforcement unchanged",
+      "findings": []
+    },
+    {
+      "id": "B07-IR11",
+      "task": "Browser stability evidence review (R04)",
+      "inputs": ["../04-BROWSER-OBSERVATION/BROWSER-STATUS.zh.md", "batch06/08-BROWSER-DIAGNOSTICS/"],
+      "result": "PENDING",
+      "note": "root cause still unknown; BC01-BC12 INSUFFICIENT_DATA",
+      "findings": []
+    },
+    {
+      "id": "B07-IR12",
+      "task": "Independent review conclusion and sign-off",
+      "result": "BLOCKED",
+      "findings": []
+    }
+  ],
+  "overall": {
+    "independentReviewCompleted": false,
+    "recommendation": null,
+    "blockingFindings": [],
+    "note": "Passing SPEC review does NOT auto-approve production authorization flows."
+  }
+}

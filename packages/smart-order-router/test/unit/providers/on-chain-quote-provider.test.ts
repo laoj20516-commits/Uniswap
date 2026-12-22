@@ -31,36 +31,14 @@ describe('on chain quote provider', () => {
     const amountIns = [parseAmount('0.01', mockA)]
     const v4Routes = [
       new V4Route(
-        [
-          new Pool(
-            mockB,
-            mockA,
-            3000,
-            60,
-            ADDRESS_ZERO,
-            '79186511702831612165570076748',
-            '100000000000000000000',
-            -11
-          ),
-        ],
+        [new Pool(mockB, mockA, 3000, 60, ADDRESS_ZERO, '79186511702831612165570076748', '100000000000000000000', -11)],
         mockA,
         mockB
       ),
     ]
     const mixedRoutes = [
       new MixedRoute(
-        [
-          new Pool(
-            mockB,
-            mockA,
-            3000,
-            60,
-            ADDRESS_ZERO,
-            '79186511702831612165570076748',
-            '100000000000000000000',
-            -11
-          ),
-        ],
+        [new Pool(mockB, mockA, 3000, 60, ADDRESS_ZERO, '79186511702831612165570076748', '100000000000000000000', -11)],
         mockA,
         mockB
       ),

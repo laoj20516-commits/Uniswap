@@ -1,0 +1,35 @@
+{
+  "id": "FIELD-TZGYY-ORPHAN-CANDIDATE",
+  "source": "operator_pasted_R548_run + 粘贴的文本 (1).txt content in chat",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "bindingId": "c39e483d-081b-4b89-b15d-ff8825e55fe9",
+  "observedAtUtc": "2026-12-13T23:58:01.280Z",
+  "candidateDeviceId": "388429ae2622048ca0688c8afd0e99af7f913b24585261cb48cfd7129fe39277",
+  "evidence": {
+    "boundDeviceCount": 2,
+    "pairedDeviceCount": 14,
+    "deviceBindingStatus": "BOUND",
+    "turn": "ACCOUNT_KEYVAULT_REQUIRED",
+    "blockedReason": "ACCOUNT_V3_DEPOSIT_REQUIRED",
+    "depositReady": false,
+    "vaultConfigured": false,
+    "G4-05": "当前候选 388429ae…e39277：relay 未配对（不能发起有效绑定）",
+    "P02_deposit_device": "浏览器 Deposit 设备 388429ae… 已绑定（bound=2）",
+    "autoCandidateCount": 0,
+    "G5_preflight": "DEVICE_NOT_PAIRED"
+  },
+  "K01": "CANDIDATE_UNPAIRED_VS_RELAY_INVENTORY_OR_ORPHAN",
+  "K02": "ACCOUNT_BOUND_2_VS_CANDIDATE_CREDENTIAL_FAIL",
+  "K03": "PUBKEY_INVENTORY_14_BUT_CANDIDATE_NO_CREDENTIAL",
+  "K04": "DEPOSIT_DEVICE_BOUND_CLAIM_BUT_depositReady_false",
+  "expectedValidator": {
+    "ACCOUNT_BINDING_STATUS": "BOUND",
+    "DEVICE_TRUST_STATUS": "INCONSISTENT",
+    "DEVICE_TRUST_VERIFIED": false,
+    "DEPOSIT_READY": false,
+    "DEVICE_APPROVAL_REQUIRED": true
+  },
+  "PASS_CLAIMED": false,
+  "note": "BOUND ≠ TRUST_VERIFIED; Deposit UI bound claim ≠ credential verified. Use independent lab V3 only.",
+  "updatedAt": "2026-12-14T00:30:00.000Z"
+}

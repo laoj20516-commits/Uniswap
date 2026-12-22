@@ -1,0 +1,37 @@
+{
+  "title": "R558_P01_RUNTIME_VERSION_VERIFY",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "OBSERVED_FIELD_LINK_REV": "r558-p03-notpaired",
+  "FIELD_RUN_VALID_FOR_P01": false,
+  "cause": "mountPwaStatic prefers web/pwa-dist; dist lagged classic web/pwa at r558-p03-notpaired",
+  "remediation": "npm run pwa:vite:sync && npm run pwa:vite:build",
+  "deployTree": "web/pwa-dist",
+  "afterSync": {
+    "bootRev": "r558-p01-discard-only",
+    "htmlLinkRev": "r558-p01-discard-only",
+    "htmlStillP03": false,
+    "discardHelperPresent": true,
+    "indexEntryRev": "r558-p01-discard-only"
+  },
+  "sha256": {
+    "r548-executor-boot.js": "83aa2ac5cf82fed0c5ed9f336ef71a51aed7546fb840111bb8f99d75f00ed5b6",
+    "r548-executor-page.js": "cbecf177115ec2a15943d99993441531eeae42cbd4a0d7059a7c608f02e829c6",
+    "device-binding-ui.js": "ffc92765324d69d456c68965ce8caf013473b835742996447bef4cfcab29ea07",
+    "tronlink-migration-ready.html": "5a10e4f63041b01ae84c75753055b18b3e9a556f3ef8faae74643d041e3c68b6",
+    "service-worker.js": "e43bcd7b800516dd8071c13221091e9fa07c9ef55d0e0dbf113c5bf596662c4e",
+    "index.html": "827d495d2cc5916e90b599cf7d2f49635fb8331ec4e44139a54b7d7dab0be4dd"
+  },
+  "workboxRevisions": {
+    "r548-executor-boot.js": "25336235b079f5b0eb4303771df0bc8a",
+    "r548-executor-page.js": "657dfe7f4e0286d926dfa414fe7b2257",
+    "device-binding-ui.js": "145b47003910a593302f582a6f7e53dc",
+    "tronlink-migration-ready.html": "0d87e82bd6349c976f9c0cc0ef0fc035"
+  },
+  "RUNTIME_VERSION_VERIFIED_ON_SERVER_DISK": true,
+  "RUNTIME_VERSION_VERIFIED_IN_BROWSER": false,
+  "FIELD_VERIFICATION": "BLOCKED_VERSION_UNVERIFIED_PENDING_HARD_REFRESH",
+  "FIELD_SECURITY_PASS": "0/5",
+  "P01_FORMALLY_RESOLVED": false,
+  "note": "Disk deploy synced. Browser/SW must hard-refresh before F01–F05 can count. No formal PASS.",
+  "updatedAt": "2026-12-13T20:44:29.674Z"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "U06",
+  "name": "SQLite",
+  "coreComponent": "C03",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "version-3.56.0",
+  "tag": "version-3.56.0",
+  "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+  "archivePath": "upstream/source-archives/U06/U06-commit-befc4fb04c5e682377a6dd0c14ee6fdd5e955812.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U06\\U06-commit-befc4fb04c5e682377a6dd0c14ee6fdd5e955812.tar.gz",
+  "sha256": "34c83fd1fa083afa6e37dff0da497cfcdf63b8db87bf2fcc555fa7a35a2e0701",
+  "bytes": 13792257,
+  "licensePath": "upstream/licenses/U06-LICENSE.txt",
+  "licenseSpdx": "NOASSERTION",
+  "licenseSha256": "c9053892d578840a196d588ff68baa9bc0f5240eb215fb9cf91cd6b0b3209305",
+  "downloadUrl": "https://codeload.github.com/sqlite/sqlite/tar.gz/befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+  "mode": "GITHUB_COMMIT_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 8132530176,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U06"
+  ],
+  "updatedAt": "2026-12-15T18:57:08.948Z"
+}

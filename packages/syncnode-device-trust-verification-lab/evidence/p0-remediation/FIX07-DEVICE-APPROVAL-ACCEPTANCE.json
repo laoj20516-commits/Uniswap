@@ -1,0 +1,25 @@
+{
+  "id": "FIX07-DEVICE-APPROVAL-ACCEPTANCE",
+  "generatedAt": "2026-12-16T00:15:00.000Z",
+  "FIX07_ACCEPTANCE": "PENDING",
+  "FIX07_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "module": "src/p09/lab-device-approval.mjs",
+  "testFile": "test/fix07-device-approval-acceptance.test.mjs",
+  "crypto": ["Web Crypto ECDSA P-256"],
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "DEVICE_APPROVAL_ISSUED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "matrix": {
+    "F07-01": "REPORTED_PASS",
+    "F07-02": "REPORTED_PASS",
+    "F07-03": "REPORTED_PASS",
+    "F07-04": "REPORTED_PASS",
+    "F07-05": "REPORTED_PASS",
+    "F07-06": "REPORTED_PASS",
+    "F07-07": "REPORTED_PASS",
+    "F07-08": "REPORTED_PASS",
+    "F07-09": "REPORTED_PASS",
+    "F07-10": "REPORTED_PASS"
+  },
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

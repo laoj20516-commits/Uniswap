@@ -1,0 +1,13 @@
+{
+  "id": "IR04-OPENBAO-NONDEV",
+  "generatedAt": "2026-12-15T08:56:51.717Z",
+  "mode": "non-dev-file",
+  "labStatus": "REPORTED_PASS",
+  "passed": "10/10",
+  "failed": [],
+  "productionAcceptance": false,
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false,
+  "evidence": "evidence/u07-openbao/U07-OPENBAO-NONDEV-CHECK.json",
+  "note": "Non-dev lab experiment recorded — independent production vault sign-off still required"
+}

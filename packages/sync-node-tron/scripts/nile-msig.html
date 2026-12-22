@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncNode TRON 治理（Nile · 合约多签 · Timelock）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 900px; line-height: 1.5; }
+  button, select, input { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>SyncNode TRON 治理：合约多签 SyncNodeMultisig（2/3）→ Timelock → Factory</h3>
+<p class="note">只用于 Nile 测试网。私钥只在 TronLink 内。签名人 A/B/C 各自用自己的账户发送普通合约调用（提交 / 确认 / 执行提案），钱包显示为“触发智能合约”，不涉及账户权限变更。页面在签名前用本地 ABI 重新编码核对交易；确认和执行前还会通过钱包自己的节点读取提案内容并逐字节核对。广播后只查链，结果不明时不要重复操作。<a id="native-link" href="/">返回原生多签页面</a></p>
+<p id="mode" class="note"></p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">连接 TronLink 并检查 Nile</button>
+  <pre id="wallet">未连接。在 TronLink 切换账户后请重新点击连接。</pre>
+  <button id="refresh">刷新链上状态</button>
+  <pre id="state">尚未读取。</pre>
+</section>
+
+<section>
+  <h4>提交提案（任一签名人，提交即算第 1 个确认）</h4>
+  <select id="action"></select>
+  <select id="phase">
+    <option value="schedule">schedule（排队）</option>
+    <option value="execute">execute（到期执行）</option>
+  </select>
+  <button id="build-submit" disabled>构建提交</button>
+</section>
+
+<section>
+  <h4>转账提案：从多签转出测试资金（任一签名人提交）</h4>
+  <p class="note">存入：在任意钱包里向多签地址普通转账 TRX 或下列代币即可，不需要多签。转出：提交转账提案 → 另一人确认 → 任一人执行。
+    只支持 TRX 和页面列出的代币；收款地址不能是多签本身。确认和执行前，页面会读取链上提案并按“资产 / 收款地址 / 金额”逐字节重新编码核对。</p>
+  <select id="asset"></select>
+  <input id="recipient" placeholder="收款地址（T 开头）" style="width: 26em">
+  <input id="amount" placeholder="金额，例如 12.5" style="width: 9em">
+  <button id="build-transfer" disabled>构建转账提案</button>
+</section>
+
+<section>
+  <h4>取消 Timelock 中排队的操作（需 2/3）</h4>
+  <p class="note">提案调用 Timelock 的 cancel(操作 ID)，多签持有取消角色。只能取消处于 Waiting 或 Ready 的操作；取消后该操作回到 Unset，可以重新排队，已有的执行提案会在链上失败，可撤销确认。
+    下拉列出本部署已知、正在排队的操作；发现未知的排队操作时，把它的操作 ID（0x 加 64 位十六进制）填在输入框里，输入框优先。</p>
+  <select id="cancel-op"></select>
+  <input id="cancel-id" placeholder="或填写操作 ID（0x…）" style="width: 36em">
+  <button id="build-cancel" disabled>构建取消提案</button>
+</section>
+
+<section>
+  <h4>更换签名人（需 2/3，门限不变）</h4>
+  <p class="note">提案调用多签自身的 replaceOwner(旧签名人, 新签名人)。执行后多签进入新纪元：所有尚未执行的提案已有的确认全部作废，需要由新的签名人组合重新确认。
+    执行后服务会因链上签名人与配置不一致而停止构建；请先核对链上签名人，再由你把配置里的 multisigOwners 改成链上的三个地址并重启服务。新签名人必须是普通账户（不能是合约），私钥只在其钱包内。</p>
+  <select id="old-owner"></select>
+  <input id="new-owner" placeholder="新签名人地址（T 开头）" style="width: 26em">
+  <button id="build-replace" disabled>构建更换提案</button>
+</section>
+
+<section>
+  <h4>确认 / 执行 / 撤销已有提案</h4>
+  <label>提案编号 <input id="proposal-id" type="number" min="0" step="1" value="0" style="width: 6em"></label>
+  <button id="build-confirm" disabled>构建确认</button>
+  <button id="build-execute" disabled>构建执行（需已有 2 个确认）</button>
+  <button id="build-revoke" disabled>撤销我的确认</button>
+</section>
+
+<section>
+  <h4>待签交易</h4>
+  <pre id="pending">（无）</pre>
+  <pre id="pending-summary" class="note"></pre>
+  <label><input id="reviewed" type="checkbox" disabled> 我已核对：发送者是当前钱包、调用对象是多签合约、提案内容（转账为资产 / 收款地址 / 金额，取消为操作 ID，更换签名人为旧 / 新地址）正确</label><br>
+  <button id="sign" disabled>用当前钱包签名</button>
+  <button id="broadcast" disabled>广播（只发送一次）</button>
+  <button id="receipt" disabled>查回执</button>
+  <button id="discard" disabled>放弃未发送的交易</button>
+  <pre id="receipt-result">（无）</pre>
+</section>
+
+<div id="status">尚未开始。</div>
+
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-msig.mjs"></script>
+</body>
+</html>

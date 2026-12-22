@@ -1,0 +1,108 @@
+{
+  "id": "F02-G4-G5-P02-SNAPSHOT",
+  "generatedAt": "2026-12-15T15:52:46.629Z",
+  "FIELD_BASELINE": "SyncNode R5.48 + V2.5 — FIELD VALIDATION BASELINE",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "snapshot": {
+    "pairedDeviceCount": 14,
+    "validBoundCount": 2,
+    "orphanBoundCount": 0,
+    "boundDeviceCount": 2,
+    "staleCandidate": true
+  },
+  "judgment": {
+    "ok": true,
+    "cases": [
+      {
+        "id": "F02-01_G4_NotInventInconsistent",
+        "pass": true,
+        "DEVICE_TRUST_STATUS": "TRUST_VERIFIED"
+      },
+      {
+        "id": "F02-02_G5_SoftStaleNotHardInconsistent",
+        "pass": true,
+        "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+        "soft": [
+          "STALE_BROWSER_CANDIDATE"
+        ]
+      },
+      {
+        "id": "F02-03_P02_DepositReadyFromSameClassification",
+        "pass": true,
+        "DEPOSIT_DEVICE_READY": true,
+        "validBoundCount": 2,
+        "boundDeviceCount": 2
+      },
+      {
+        "id": "F02-04_HandoffTrustVerifiedFormalGateHeld",
+        "pass": true,
+        "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+        "DEVICE_TRUST_VERIFIED": false
+      },
+      {
+        "id": "F02-05_MergeDoesNotPromoteInconsistent",
+        "pass": true,
+        "merged": "TRUST_VERIFIED",
+        "mergedG5": "TRUST_VERIFIED"
+      },
+      {
+        "id": "F02-06_G4_G5_P02_SameValidBoundCount",
+        "pass": true,
+        "g4Verified": false,
+        "g5Verified": false,
+        "validBoundCount": 2
+      },
+      {
+        "id": "F02-07a_NoSessionNotReady",
+        "pass": true,
+        "next": "OWNER_SESSION_REQUIRED"
+      },
+      {
+        "id": "F02-07b_KeyVaultInitBlockedKeepsBindingLane",
+        "pass": true,
+        "status": "KEYVAULT_INIT_BLOCKED",
+        "blockedLane": "KEYVAULT_INITIALIZE_ONLY",
+        "blockedReason": "ACCOUNT_V3_DEPOSIT_REQUIRED",
+        "lanes": {
+          "deviceBindingReady": true,
+          "keyVaultInitializeReady": false,
+          "tradeAuthorizationReady": false,
+          "DEVICE_TRUST_VERIFIED": false
+        }
+      }
+    ],
+    "g4Status": "TRUST_VERIFIED",
+    "g5Status": "TRUST_VERIFIED",
+    "soft": [
+      "STALE_BROWSER_CANDIDATE"
+    ],
+    "p02DepositDeviceReady": true,
+    "merged": "TRUST_VERIFIED"
+  },
+  "r02Units": {
+    "exit": 0,
+    "pass": 2,
+    "fail": 0,
+    "ok": true,
+    "tail": "TAP version 13\n# Subtest: R02 G4: stale session candidate + handoff TRUST_VERIFIED → not INCONSISTENT\nok 1 - R02 G4: stale session candidate + handoff TRUST_VERIFIED → not INCONSISTENT\n  ---\n  duration_ms: 6.5034\n  ...\n# Subtest: R02: stale browser candidate (unpaired, not ledger-bound) does not invent INCONSISTENT\nok 2 - R02: stale browser candidate (unpaired, not ledger-bound) does not invent INCONSISTENT\n  ---\n  duration_ms: 3.8632\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 136.8193\n\n"
+  },
+  "live": {
+    "r52Enabled": true,
+    "broadcastEnabled": false,
+    "handoffUnauthorized": true,
+    "configSha": "04e458d4f1270cfc8b1cbdaa58b11d85ec893fccf00d1d3abc4871d5ea78a5b1",
+    "ownerDeviceCount": 14,
+    "ok": true
+  },
+  "F02": "REPORTED_PASS",
+  "AT_INDEPENDENT_VERIFIED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "note": "Same-snapshot G4/G5/P02 judgment + R02 units + live auth gate. Owner-session browser paint still needs independent FIELD sign-off."
+}

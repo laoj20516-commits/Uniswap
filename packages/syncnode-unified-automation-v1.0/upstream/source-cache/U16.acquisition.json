@@ -1,0 +1,28 @@
+{
+  "id": "U16",
+  "name": "Playwright",
+  "coreComponent": "C08",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "v1.66.0",
+  "tag": "v1.66.0",
+  "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+  "archivePath": "upstream/source-archives/U16/U16-tag-v1.66.0.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U16\\U16-tag-v1.66.0.tar.gz",
+  "sha256": "d8ebe0afbb692c530f48eb697cdedec13b4a3c7fb0fb286c9fff638d4cbdda7b",
+  "bytes": 40962498,
+  "licensePath": "upstream/licenses/U16-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+  "downloadUrl": "https://codeload.github.com/microsoft/playwright/tar.gz/refs/tags/v1.66.0",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 8035966976,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U16"
+  ],
+  "updatedAt": "2026-12-15T18:57:58.058Z"
+}

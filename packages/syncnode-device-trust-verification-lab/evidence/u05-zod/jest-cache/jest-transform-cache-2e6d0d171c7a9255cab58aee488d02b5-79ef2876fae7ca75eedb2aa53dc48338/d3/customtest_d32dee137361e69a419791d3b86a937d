@@ -1,0 +1,38 @@
+b5091dba05facd03b1299b1409e7a0be
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    Object.defineProperty(o, k2, { enumerable: true, get: function() { return m[k]; } });
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// @ts-ignore TS6133
+const globals_1 = require("@jest/globals");
+const z = __importStar(require("../index"));
+(0, globals_1.test)("passing validations", () => {
+    const example1 = z.custom((x) => typeof x === "number");
+    example1.parse(1234);
+    (0, globals_1.expect)(() => example1.parse({})).toThrow();
+});
+(0, globals_1.test)("string params", () => {
+    const example1 = z.custom((x) => typeof x !== "number", "customerr");
+    const result = example1.safeParse(1234);
+    (0, globals_1.expect)(result.success).toEqual(false);
+    // @ts-ignore
+    (0, globals_1.expect)(JSON.stringify(result.error).includes("customerr")).toEqual(true);
+});
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXG15LXVuaXN3YXAtaW50ZXJmYWNlLW1haW5cXHBhY2thZ2VzXFxzeW5jbm9kZS1kZXZpY2UtdHJ1c3QtdmVyaWZpY2F0aW9uLWxhYlxcdXBzdHJlYW1cXHRyZWVzXFx6b2RcXHNyY1xcX190ZXN0c19fXFxjdXN0b20udGVzdC50cyIsIm1hcHBpbmdzIjoiOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUFBQSxvQkFBb0I7QUFDcEIsMkNBQTZDO0FBRTdDLDRDQUE4QjtBQUU5QixJQUFBLGNBQUksRUFBQyxxQkFBcUIsRUFBRSxHQUFHLEVBQUU7SUFDL0IsTUFBTSxRQUFRLEdBQUcsQ0FBQyxDQUFDLE1BQU0sQ0FBUyxDQUFDLENBQUMsRUFBRSxFQUFFLENBQUMsT0FBTyxDQUFDLEtBQUssUUFBUSxDQUFDLENBQUM7SUFDaEUsUUFBUSxDQUFDLEtBQUssQ0FBQyxJQUFJLENBQUMsQ0FBQztJQUNyQixJQUFBLGdCQUFNLEVBQUMsR0FBRyxFQUFFLENBQUMsUUFBUSxDQUFDLEtBQUssQ0FBQyxFQUFFLENBQUMsQ0FBQyxDQUFDLE9BQU8sRUFBRSxDQUFDO0FBQzdDLENBQUMsQ0FBQyxDQUFDO0FBRUgsSUFBQSxjQUFJLEVBQUMsZUFBZSxFQUFFLEdBQUcsRUFBRTtJQUN6QixNQUFNLFFBQVEsR0FBRyxDQUFDLENBQUMsTUFBTSxDQUFTLENBQUMsQ0FBQyxFQUFFLEVBQUUsQ0FBQyxPQUFPLENBQUMsS0FBSyxRQUFRLEVBQUUsV0FBVyxDQUFDLENBQUM7SUFDN0UsTUFBTSxNQUFNLEdBQUcsUUFBUSxDQUFDLFNBQVMsQ0FBQyxJQUFJLENBQUMsQ0FBQztJQUN4QyxJQUFBLGdCQUFNLEVBQUMsTUFBTSxDQUFDLE9BQU8sQ0FBQyxDQUFDLE9BQU8sQ0FBQyxLQUFLLENBQUMsQ0FBQztJQUN0QyxhQUFhO0lBQ2IsSUFBQSxnQkFBTSxFQUFDLElBQUksQ0FBQyxTQUFTLENBQUMsTUFBTSxDQUFDLEtBQUssQ0FBQyxDQUFDLFFBQVEsQ0FBQyxXQUFXLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxJQUFJLENBQUMsQ0FBQztBQUMzRSxDQUFDLENBQUMsQ0FBQyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJEOlxcbXktdW5pc3dhcC1pbnRlcmZhY2UtbWFpblxccGFja2FnZXNcXHN5bmNub2RlLWRldmljZS10cnVzdC12ZXJpZmljYXRpb24tbGFiXFx1cHN0cmVhbVxcdHJlZXNcXHpvZFxcc3JjXFxfX3Rlc3RzX19cXGN1c3RvbS50ZXN0LnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8vIEB0cy1pZ25vcmUgVFM2MTMzXHJcbmltcG9ydCB7IGV4cGVjdCwgdGVzdCB9IGZyb20gXCJAamVzdC9nbG9iYWxzXCI7XHJcblxyXG5pbXBvcnQgKiBhcyB6IGZyb20gXCIuLi9pbmRleFwiO1xyXG5cclxudGVzdChcInBhc3NpbmcgdmFsaWRhdGlvbnNcIiwgKCkgPT4ge1xyXG4gIGNvbnN0IGV4YW1wbGUxID0gei5jdXN0b208bnVtYmVyPigoeCkgPT4gdHlwZW9mIHggPT09IFwibnVtYmVyXCIpO1xyXG4gIGV4YW1wbGUxLnBhcnNlKDEyMzQpO1xyXG4gIGV4cGVjdCgoKSA9PiBleGFtcGxlMS5wYXJzZSh7fSkpLnRvVGhyb3coKTtcclxufSk7XHJcblxyXG50ZXN0KFwic3RyaW5nIHBhcmFtc1wiLCAoKSA9PiB7XHJcbiAgY29uc3QgZXhhbXBsZTEgPSB6LmN1c3RvbTxudW1iZXI+KCh4KSA9PiB0eXBlb2YgeCAhPT0gXCJudW1iZXJcIiwgXCJjdXN0b21lcnJcIik7XHJcbiAgY29uc3QgcmVzdWx0ID0gZXhhbXBsZTEuc2FmZVBhcnNlKDEyMzQpO1xyXG4gIGV4cGVjdChyZXN1bHQuc3VjY2VzcykudG9FcXVhbChmYWxzZSk7XHJcbiAgLy8gQHRzLWlnbm9yZVxyXG4gIGV4cGVjdChKU09OLnN0cmluZ2lmeShyZXN1bHQuZXJyb3IpLmluY2x1ZGVzKFwiY3VzdG9tZXJyXCIpKS50b0VxdWFsKHRydWUpO1xyXG59KTtcclxuIl0sInZlcnNpb24iOjN9

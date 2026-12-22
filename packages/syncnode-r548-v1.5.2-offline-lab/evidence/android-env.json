@@ -1,0 +1,12 @@
+{
+  "sdkRoot": true,
+  "platforms": false,
+  "buildTools": false,
+  "platformTools": false,
+  "cmdlineTools": false,
+  "avd": false,
+  "gradle": false,
+  "gradleWrapperInV141": false,
+  "canBuild": false,
+  "canRunEmulator": false
+}

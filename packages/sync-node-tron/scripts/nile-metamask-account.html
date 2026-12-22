@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncAccount · Nile MetaMask EOA 直接执行</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #1b1b1f; }
+    h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; }
+    pre { background: #f4f4f6; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
+    button { margin: 4px 8px 4px 0; padding: 6px 12px; }
+    .error { color: #b00020; } .note { color: #555; }
+    section { border-top: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>SyncAccount · Nile MetaMask EOA 直接执行（createAndExecute / execute）</h1>
+  <p class="note">TRON 目前没有 EIP-7702 和 ERC-4337，EOA 不能在自己的地址上执行合约代码。本页让 MetaMask（Tron Snap）的 EOA 成为它自己的 SyncAccount 的唯一签名人（权重 1，门槛 1），并由 EOA 自己发送一笔交易：账户未部署时调用工厂 <code>createAndExecute</code>（同一笔交易部署并执行），之后调用账户 <code>execute</code>。</p>
+  <p class="note">这笔交易里账户依次执行：[<code>USDT.approve(Permit2, 0)</code>] <code>USDT.approve(Permit2, max)</code> → <code>Permit2.approve(USDT, 节点, 有限额度, 到期)</code>，后置校验两项额度，任一不符整笔回滚。能量由 EOA 自己支付；本页和本地服务都拿不到私钥。</p>
+  <p id="mode" class="note"></p>
+  <pre id="config">读取中…</pre>
+  <p id="status"></p>
+
+  <section>
+    <h2>1. 连接 MetaMask（Tron）并切到 Nile</h2>
+    <p class="note">需要装有 MetaMask 扩展并启用 Tron 账户；连接后会请求切换到 Nile（chainId 0xcd8690dc）。</p>
+    <button id="connect">连接 MetaMask</button>
+    <pre id="wallet">（未连接）</pre>
+  </section>
+
+  <section>
+    <h2>2. 申请计划（服务端按链上状态生成交易，并从该 EOA 在 Nile 模拟）</h2>
+    <button id="plan">申请计划</button>
+  </section>
+
+  <section>
+    <h2>3. MetaMask 签名</h2>
+    <p class="note">MetaMask 弹窗里核对：发送地址是上面的 EOA，目标合约是计划中的工厂或账户，不带 TRX。服务端会核对钱包返回的交易与构建的一致（txID、raw_data）且只有该 EOA 的一个签名。</p>
+    <button id="sign">MetaMask 签名</button>
+  </section>
+
+  <section>
+    <h2>4. 广播</h2>
+    <p class="note">只有本地服务用 <code>--enable-broadcast</code> 启动时可用；每份计划最多发送一次，结果不明时用“查链”，不要重发。</p>
+    <button id="broadcast">广播</button>
+    <button id="recheck">查链</button>
+  </section>
+
+  <section>
+    <h2>计划 / 签名 / 结果</h2>
+    <pre id="detail">（无）</pre>
+    <h2>链上事实</h2>
+    <button id="refresh">重新读取</button>
+    <pre id="facts">（未读取）</pre>
+  </section>
+  <script type="module" src="/nile-metamask-account.mjs"></script>
+</body>
+</html>

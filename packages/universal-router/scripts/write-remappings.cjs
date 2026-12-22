@@ -48,7 +48,12 @@ const REMAPPINGS = [
 function main() {
   const lines = REMAPPINGS.map(([from, to]) => `${from}=${to}`)
   const out = path.join(ROOT, 'remappings.txt')
-  fs.writeFileSync(out, `${lines.join('\n')}\n`, 'utf8')
+  const content = `${lines.join('\n')}\n`
+  if (fs.existsSync(out) && fs.readFileSync(out, 'utf8') === content) {
+    console.log('[write-remappings] remappings.txt is current')
+    return
+  }
+  fs.writeFileSync(out, content, 'utf8')
   console.log(`[write-remappings] wrote ${path.relative(ROOT, out)} (${lines.length} entries)`)
 }
 

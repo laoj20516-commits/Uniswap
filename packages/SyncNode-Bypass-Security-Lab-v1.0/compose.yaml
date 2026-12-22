@@ -1,0 +1,11 @@
+services:
+  bypass-lab:
+    build: .
+    network_mode: none
+    read_only: true
+    user: "65534:65534"
+    environment:
+      BYPASS_LAB_EVIDENCE_DIR: /tmp/bypass-lab-evidence
+    tmpfs:
+      - /tmp:size=128m
+    # Host evidence mount is optional; default acceptance writes under tmpfs for nobody.

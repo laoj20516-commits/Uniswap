@@ -1,0 +1,59 @@
+{
+  "phase": "INDEPENDENT_SPEC_REVIEW",
+  "phaseDetail": "WAITING_FOR_REVIEWER",
+  "developmentScope": "FROZEN",
+  "postFreezePointerDriftStatus": "DOCUMENTED_PENDING_REVIEW",
+  "newErrataBatch": "NOT_STARTED",
+  "nextStatusUpdateBasis": "INDEPENDENT_REVIEW_RESULTS_ONLY",
+  "productAuthorizationModified": false,
+  "productAuthorizationChangesAllowed": false,
+  "batch08Started": false,
+  "authorSideRemediation": "STOPPED",
+  "handoff": "../05-INDEPENDENT-REVIEW/HANDOFF-TO-INDEPENDENT-REVIEWER.zh.md",
+  "verdicts": ["APPROVED", "APPROVED_WITH_CONDITIONS", "REJECTED", "INSUFFICIENT_EVIDENCE"],
+  "separateSignoffsRequired": ["SW10", "SPEC_A", "SPEC_C"],
+  "gates": {
+    "STEP01": {"title": "Freeze Batch07 analysis", "status": "REPORTED_COMPLETE"},
+    "STEP02": {"title": "Independent SW10", "status": "PENDING", "ids": ["B07-IR03", "B07-IR04"]},
+    "STEP03": {"title": "Independent SPEC-A + SPEC-C", "status": "PENDING", "ids": ["B07-IR05", "B07-IR06", "B07-IR07", "B07-IR08"]},
+    "STEP04": {"title": "Isolation-lab candidate fix validation", "status": "BLOCKED", "requires": "approved review of SPEC-A/C (separate)"},
+    "STEP05": {"title": "Normal + negative security regression", "status": "BLOCKED"},
+    "STEP06": {"title": "P5-R09 formal sign-off", "status": "BLOCKED", "id": "B07-IR12"},
+    "STEP07": {"title": "Release gate acceptance", "status": "BLOCKED"}
+  },
+  "evidenceErrata": {
+    "id": "B07-EVIDENCE-ERRATA-01",
+    "authorStatus": "REPORTED_COMPLETE",
+    "status": "PENDING_INDEPENDENT_REVIEW",
+    "er08": "PENDING",
+    "path": "../06-EVIDENCE-ERRATA/",
+    "originalContentStatus": "AVAILABLE_FROM_ADDENDUM",
+    "historicalHashManifestsModified": false,
+    "step01FreezeListRewritten": false,
+    "postFreezePointerDrift": "../06-EVIDENCE-ERRATA/POST-FREEZE-POINTER-DRIFT.json"
+  },
+  "reviewOrder": [
+    {"order": 0, "ids": ["ER08"], "label": "ERRATA-01", "status": "PENDING"},
+    {"order": 1, "ids": ["B07-IR01", "B07-IR02"], "status": "PENDING"},
+    {"order": 2, "ids": ["B07-IR03", "B07-IR04"], "label": "SW10", "status": "PENDING"},
+    {"order": 3, "ids": ["B07-IR05", "B07-IR06"], "label": "SPEC-A", "status": "PENDING"},
+    {"order": 4, "ids": ["B07-IR07", "B07-IR08"], "label": "SPEC-C", "status": "PENDING"},
+    {"order": 5, "ids": ["B07-IR09", "B07-IR10"], "status": "BLOCKED"},
+    {"order": 6, "ids": ["B07-IR11"], "status": "PENDING"},
+    {"order": 7, "ids": ["B07-IR12"], "status": "BLOCKED"}
+  ],
+  "R01_R06": {
+    "R01": "SPEC_A_PENDING_INDEPENDENT_REVIEW",
+    "R02": "SPEC_C_PENDING_INDEPENDENT_REVIEW",
+    "R03": "SW_DRIFT_PENDING_REVIEW",
+    "R04": "BROWSER_ROOT_CAUSE_UNKNOWN",
+    "R05": "P5_R09_NOT_PERFORMED",
+    "R06": "FINAL_RELEASE_BLOCKED"
+  },
+  "FULL_SUITE_RESULT": "264/269",
+  "REMAINING_FUNCTIONAL_FAILURES": 5,
+  "K03_ENFORCEMENT": "UNCHANGED",
+  "K04_ENFORCEMENT": "UNCHANGED",
+  "INDEPENDENT_REVIEW": "NOT_PERFORMED",
+  "FINAL_RELEASE": "BLOCKED"
+}

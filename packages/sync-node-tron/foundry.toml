@@ -1,0 +1,16 @@
+[profile.default]
+src = "contracts"
+test = "test"
+out = "out"
+libs = ["node_modules"]
+# Same compiler line, EVM target and pipeline as the TVM build and OpenZeppelin TRON's own foundry.toml
+# (0.8.26, cancun, via-IR).
+solc_version = "0.8.26"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+fs_permissions = [{ access = "read", path = "./test/fixtures" }]
+
+[lint]
+lint_on_build = false

@@ -30,6 +30,21 @@ describe('walletConnectRelayErrors', () => {
     )
   })
 
+  it('should detect relay close 3000 when the page origin is not allowlisted', () => {
+    expect(
+      isWalletConnectRelayWebSocketFailure(
+        new Error('WebSocket connection closed abnormally with code: 3000 (Unauthorized: origin not allowed)'),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not classify unrelated close codes or messages as origin rejection', () => {
+    expect(isWalletConnectRelayWebSocketFailureMessage('WebSocket connection closed abnormally with code: 1006')).toBe(
+      false,
+    )
+    expect(isWalletConnectRelayWebSocketFailureMessage('')).toBe(false)
+  })
+
   it('should classify Error instances', () => {
     expect(
       isWalletConnectRelayWebSocketFailure(

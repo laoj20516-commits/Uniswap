@@ -610,7 +610,6 @@ REACT_APP_UNISWAP_BASE_API_URL=http://localhost:4000
 
 **注意**: 本文档基于项目代码分析生成，实际 API 访问限制和使用条款以 Uniswap 官方文档为准。
 
-
 ## 根因结论
 
 `Invalid contract at index 23: address format does not match chain` **不是** `protectionInfo` seed、本地 `localFeeData` 或后端数据闭环的问题，而是 **前端（或 Web 专用路径）发给 GraphQL 的 `contracts[23]` 里，`chain` 与显式 `address` 编码规则不一致**。
@@ -636,7 +635,7 @@ REACT_APP_UNISWAP_BASE_API_URL=http://localhost:4000
 ## 已排除的来源
 
 | 来源 | 结果 |
-|------|------|
+| ------ | ------ |
 | `seed:local-protection-info` / `unifiedDataSource` | 无关 |
 | 后端 warmup `ERC20_ADDRESSES`（91 条） | 全部通过校验；index 23 = Optimism USDT `0x94b0...`，合法 |
 | chainified `tokenlist`（1135 条，全链扫描） | **0** 条 format mismatch |
@@ -724,7 +723,7 @@ export function currencyIdToContractInput(id: CurrencyId): ContractInput {
 ## 官方标准（单一来源）
 
 | 层级 | 文件 | 规则 |
-|------|------|------|
+| ------ | ------ | ------ |
 | **超时** | `resolve-e2e-urls.mjs` | dev **10 min**；production build **30 min**（仅 `PLAYWRIGHT_PRODUCTION_BUILD=1`） |
 | **CLI 指引** | `e2e-official-stack-flow.mjs`（新建） | Terminal 1/2 流程、失败提示、诊断命令 |
 | **复用/清理** | `playwright-e2e-reuse.cjs` | 本地默认 warm reuse，不 pre-run cleanup |
@@ -743,12 +742,14 @@ flowchart LR
 ```
 
 **统一接入的入口：**
+
 - `run-playwright-local.mjs` / `preflight-e2e-stack.mjs` — 同一 probe + 同一错误指引
 - `wait-e2e-ready.mjs` — 超时后指向 Terminal 1 信号，而非建议加超时
 - `e2e-stack-readiness-reporter.mjs` — OK 后提示 `preflight` → `test`
 - `e2eFailureDiagnostics.ts` — 失败 JSON 含 `preflight:stack` + `e2e:stack` + trace 诊断
 
 **文档同步：**
+
 - `playwright/README.md` — 闭环图、env 表、`PLAYWRIGHT_E2E_STACK_WAIT_READY_MS` 说明
 - `docs/E2E-artifacts.md` — 移除过时的 20m / `PLAYWRIGHT_WEBSERVER_FRONTEND_TIMEOUT_MS`
 
@@ -796,7 +797,7 @@ sequenceDiagram
 ```
 
 | 层 | 端点 / 动作 | 生产实现要点 |
-|----|-------------|--------------|
+| ---- | ------------- | -------------- |
 | **1. Quote `permitData`** | `POST /v1/quote` | `classicPermitDataService.ts` — CLASSIC 响应带 `permitData`；spender = **Universal Router**（`getPermit2AllowanceSpenderAddress`），非 Permit2 合约地址 |
 | **2. Approve** | `POST /v1/check_approval` → 钱包发 ERC-20 `approve` | 前端 `useTokenApprovalInfo`：`placeholderData: keepPreviousData`；**refetch 504 时仍使用 `data.approval`**，避免 `txRequest` 被清空 |
 | **3. Sign + Swap `PERMIT2_PERMIT`** | 钱包 `eth_signTypedData_v4` → `POST /v1/swap` | `classicSwapPermitEncoding.ts` — UR 命令 `PERMIT2_PERMIT` (`0x0a`) 注入已签 permit |

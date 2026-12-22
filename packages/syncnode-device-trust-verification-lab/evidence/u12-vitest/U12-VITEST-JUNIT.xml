@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="20" failures="0" errors="0" time="1.6649658">
+    <testsuite name="vitest/u12-unified.test.mjs" timestamp="2026-12-15T11:10:43.142Z" hostname="USER-20231219IH" tests="20" failures="0" errors="0" skipped="0" time="1.6649658">
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 schema (Zod) &gt; rejects unknown keys" time="0.0033324">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 schema (Zod) &gt; observe-split is not formal PASS" time="0.001388">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 state (XState) &gt; refuses illegal UNPAIRED → TRUST_VERIFIED" time="0.0037235">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 state (XState) &gt; BOUND → TRUST_VERIFIED without formal keeps DEVICE_TRUST_VERIFIED false" time="0.0015565">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 property (fast-check + INV) &gt; formalVerified without TRUST_VERIFIED status fails INV01" time="0.0047902">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 policy (OPA mirror) &gt; ALLOW when full gates met" time="0.0003998">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 policy (OPA mirror) &gt; DENY missing DeviceApproval" time="0.0002205">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 webauthn &gt; lab cases pass and do not flip formal" time="0.0207153">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 jose &gt; lab cases pass" time="0.0222569">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 jose &gt; jose alone keeps DEVICE_TRUST_VERIFIED false" time="0.0002228">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 sqlite &gt; lab cases pass" time="0.0353125">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 sqlite &gt; persistence alone keeps DEVICE_TRUST_VERIFIED false" time="0.0001498">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 otel &gt; lab cases pass" time="0.3196738">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 otel &gt; tracing alone keeps DEVICE_TRUST_VERIFIED false" time="0.0003098">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 openbao &gt; lab cases pass" time="0.8511626">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 openbao &gt; vault alone keeps DEVICE_TRUST_VERIFIED false" time="0.0003105">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 openssl &gt; lab cases pass" time="0.2363687">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 openssl &gt; crypto alone keeps DEVICE_TRUST_VERIFIED false" time="0.0001948">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 webcrypto &gt; lab cases pass" time="0.1592759">
+        </testcase>
+        <testcase classname="vitest/u12-unified.test.mjs" name="U12 webcrypto &gt; webcrypto alone keeps DEVICE_TRUST_VERIFIED false" time="0.0002181">
+        </testcase>
+    </testsuite>
+</testsuites>

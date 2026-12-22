@@ -1,0 +1,9 @@
+{
+  "plan": {
+    "ownerAddress": "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd",
+    "usdtContract": "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf",
+    "maxAmount": 1
+  },
+  "r564": { "claimedV3": true, "status": "NAVIGATION_ONLY_COMPLETE_AWAIT_HOLDER" },
+  "navigation": { "claimedStage": "OFFICIAL_V3_EXPORTED", "status": "NAVIGATION_ONLY_COMPLETE_AWAIT_HOLDER" }
+}

@@ -1,0 +1,30 @@
+# Gated Provider UI continue taps — NOT ordinary navigation.
+# Operator flag (single-use): I_AUTHORIZE_PROVIDER_UI_TAPS_UNVERIFIED
+# Result status: PROVIDER_UI_TAPS_UNVERIFIED (never PRODUCTION_E2E_SUCCESS).
+# Still forbidden: password / export / Active#3 sign.
+track: provider_ui_taps
+camera_url: null
+camera_index: null
+serial_port: ""
+serial_baud: 115200
+tron_address: ""
+tron_signer: ""
+confidence: 0.92
+stable_frames: 5
+step_timeout: 25
+cooldown_seconds: 2
+output_dir: evidence-r564-provider-ui
+calibration:
+  image_points: [[100,100],[900,100],[100,1700],[900,1700]]
+  servo_points: [[30,40],[140,40],[30,140],[140,140]]
+navigation_steps:
+  # iOS / system: "在 TronLink 中打开？" → continue
+  - name: system_deeplink_continue
+    role: system_deeplink
+    template: templates/deeplink_continue.png
+    after_template: templates/deeplink_continued.png
+  # TronLink account-share sheet → continue (maps to UI "允许"; filename must not contain allow/)
+  - name: provider_share_address_continue
+    role: provider_share_address
+    template: templates/provider_share_continue.png
+    after_template: templates/provider_share_continued.png

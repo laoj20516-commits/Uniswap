@@ -225,7 +225,7 @@ export default function FeatureFlagModal() {
             <FeatureFlagOption flag={FeatureFlags.BatchedSwaps} label="Enable Batched Swaps" />
             <FeatureFlagOption
               flag={FeatureFlags.IndicativeSwapQuotes}
-              label="Enable Quick Routes"
+              label="Enable FASTEST quote preview (/v1/quote)"
             />
             <FeatureFlagOption flag={FeatureFlags.UniquoteEnabled} label="Enable Uniquote" />
             <FeatureFlagOption

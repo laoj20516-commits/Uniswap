@@ -1,0 +1,65 @@
+﻿diff --git a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/password-unlock-http-r535.test.mjs b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/password-unlock-http-r535.test.mjs
+index a577064d..9b2df3c9 100644
+--- a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/password-unlock-http-r535.test.mjs
++++ b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/password-unlock-http-r535.test.mjs
+@@ -53,7 +53,7 @@ test('R5.35 HTTP: password unlock → DeviceApproval → authorize; reject missi
+  const relayRows=new Map();
+  const approvalRelay={async request(body){const id=randomUUID();relayRows.set(id,{...body,id,workflowId:body.plan.id,status:'pending'});return {id};},async read(id){return relayRows.get(id);}};
+  const approveLatest=()=>{const r=[...relayRows.values()].at(-1);assert.ok(r);r.approval=device.approve({plan:r.plan,planHash:r.planHash},{workflowId:r.workflowId,nonce:r.nonce,expiresAt:r.expiresAt});r.status='approved';};
+- server.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay,migration,deviceOwners:{[device.deviceId]:[A]},broadcastEnabled:true,signerReady:true,deviceApprovalRequired:true,now:()=>h.clock.now}));
++ server.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay,migration,deviceOwners:{[device.deviceId]:[A]},deviceRegistry:createV24DeviceRegistry({stateFile:device.stateFile}),broadcastEnabled:true,signerReady:true,deviceApprovalRequired:true,now:()=>h.clock.now}));
+ 
+  const status0=await request(origin,'/api/status');
+  assert.equal(status0.status,200);
+diff --git a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/v3-keystore-landing.test.mjs b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/v3-keystore-landing.test.mjs
+index 854611c0..c4d1e0a9 100644
+--- a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/v3-keystore-landing.test.mjs
++++ b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/v3-keystore-landing.test.mjs
+@@ -39,7 +39,7 @@ test('V3 keystore binds to the approved plan without allowing legacy Passkey imp
+  vault=createOwnerKeyVault({keySource:source,dir:vaultDir,serverKey:randomBytes(32),rpId:'localhost',origin,counterStore:h.store.counterStore,acl,repoRoot:null});
+  const unified=createUnifiedAuthorization({store:h.store,engine:h.engine,services:h.services,vault,deviceGate,origin});
+  const bridge=createV24ApprovalClient({origin:relayOrigin,ca:cert.cert,adminToken});
+- web.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay:bridge,deviceOwners:{[device.deviceId]:[A]},broadcastEnabled:false,signerReady:true,deviceApprovalRequired:true}));
++ web.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay:bridge,deviceOwners:{[device.deviceId]:[A]},deviceRegistry:createV24DeviceRegistry({stateFile:device.stateFile}),broadcastEnabled:false,signerReady:true,deviceApprovalRequired:true}));
+  const status=(await call(origin,'GET','/api/status',null,null,origin)).body;
+  assert.equal(status.broadcastEnabled,false);assert.equal(status.ownerVault.keyAcquisition.supported,true);assert.equal(status.ownerVault.keyAcquisition.addressDeclared,A);
+  assert.equal(JSON.stringify(status).includes(PASSWORD),false);assert.equal(JSON.stringify(status).includes(KEY_A),false);
+diff --git a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/key-import-http.test.mjs b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/key-import-http.test.mjs
+index e0d3f12b..31e3b6d0 100644
+--- a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/key-import-http.test.mjs
++++ b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/key-import-http.test.mjs
+@@ -30,7 +30,7 @@ test('Owner KeyVault: HTTPS browser requires R5.35 unlock and cannot import thro
+  vault=createOwnerKeyVault({keySource:{type:'authorized-v3-backup',file:backupFile,passwordFile},dir:vaultDir,serverKey:randomBytes(32),rpId:'localhost',origin,counterStore:h.store.counterStore,acl,repoRoot:null});
+  const unified=createUnifiedAuthorization({store:h.store,engine:h.engine,services:h.services,vault,deviceGate,origin});
+  const bridge=createV24ApprovalClient({origin:relayOrigin,ca:cert.cert,adminToken});
+- web.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay:bridge,deviceOwners:{[device.deviceId]:[A]},broadcastEnabled:true,signerReady:true,deviceApprovalRequired:true}));
++ web.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay:bridge,deviceOwners:{[device.deviceId]:[A]},deviceRegistry:createV24DeviceRegistry({stateFile:device.stateFile}),broadcastEnabled:true,signerReady:true,deviceApprovalRequired:true}));
+ 
+  const status=(await call(origin,'GET','/api/status')).body.ownerVault;
+  assert.equal(status.configured,false);assert.equal(status.keyImport,true);assert.equal(status.owner,null);
+diff --git a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/r52-http.test.mjs b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/r52-http.test.mjs
+index cac68268..6eddf60f 100644
+--- a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/r52-http.test.mjs
++++ b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/r52-http.test.mjs
+@@ -25,7 +25,7 @@ test('R5.2 HTTPS device relay preserves approval binding and rejects deprecated
+  const envelope=createVault({privateKeyHex:KEY_A,prfInput,prfOutput:passkey.prf(prfInput),recoveryKey:randomBytes(32),...trusted,deriveOwner:deriveVaultOwner,expectedOwner:deriveVaultOwner(KEY_A)});
+  const vault=createOwnerVaultService({envelope,trusted,owner:A,origin,credential:{publicKey:passkey.publicKeyCose},counterStore:h.store.counterStore});
+  const unified=createUnifiedAuthorization({store:h.store,engine:h.engine,services:h.services,vault,deviceGate,origin});
+- const bridge=createV24ApprovalClient({origin:relayOrigin,ca:cert.cert,adminToken});web.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay:bridge,deviceOwners:{[device.deviceId]:[A]},broadcastEnabled:true}));
++ const bridge=createV24ApprovalClient({origin:relayOrigin,ca:cert.cert,adminToken});web.on('request',createV25App({engine:h.engine,services:h.services,origin,ownerVault:vault,unified,approvalRelay:bridge,deviceOwners:{[device.deviceId]:[A]},deviceRegistry:createV24DeviceRegistry({stateFile:device.stateFile}),broadcastEnabled:true}));
+  const old=await call(origin,'POST','/api/owner-vault/session/options',{});
+  assert.equal(old.status,404);assert.equal(old.body.code,'PASSKEY_DEPRECATED');
+  const challenge=(await call(origin,'POST','/api/session/challenge',{owner:A})).body;
+diff --git a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/v25-workflow.mjs b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/server/v25-workflow.mjs
+index 27d96373..740b72b0 100644
+--- a/d:/my-uniswap-interface-main/packages/syncnode-device-trust-verification-lab/evidence/p5-device-trust-regression/before/v25-workflow.mjs
++++ b/d:/my-uniswap-interface-main/packages/syncnode-v2.4/server/v25-workflow.mjs
+@@ -1370,7 +1370,7 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
+   app.get('/workflow/'+route,(_req,res)=>res.sendFile(fileURLToPath(new URL('../../sync-node-nile-orchestrator/src/wallet/'+file,import.meta.url))));
+  }
+  app.get('/workflow/shared/:name',(req,res)=>{
+-  if(!['deposit-client.js','v3-file.js','keystore-v3.js','canonical.js','device-p256.js','password-deposit.js'].includes(req.params.name))return res.sendStatus(404);
++  if(!['deposit-client.js','v3-file.js','keystore-v3.js','canonical.js','device-p256.js','password-deposit.js','relay-clock.js'].includes(req.params.name))return res.sendStatus(404);
+   res.sendFile(req.params.name,{root:fileURLToPath(new URL('../web/pwa/',import.meta.url)),dotfiles:'deny'});
+  });
+  // Phone WC Nile page (wc-nile.html) must share this origin with /api/walletconnect/active.

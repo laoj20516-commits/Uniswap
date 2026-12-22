@@ -1,0 +1,20 @@
+﻿{
+ "block": "11965620",
+ "baseFeeGwei": "0.000000014",
+ "toCode": "0xef01005a7fc11397e9a8ad41bf10bf13f22b0a63f96f6d",
+ "call": {
+  "ok": true,
+  "returnData": "0x"
+ },
+ "estimateGas": [
+  "24400",
+  "24400",
+  "24400"
+ ],
+ "estimateNoValue": "18225",
+ "callAt21000": "fail: Transaction creation failed.",
+ "nodeFees": {
+  "maxFeeGwei": "0.000000021",
+  "priorityGwei": "0.000000005"
+ }
+}

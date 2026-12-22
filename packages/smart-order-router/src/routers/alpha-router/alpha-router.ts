@@ -28,6 +28,8 @@ import {
   IOnChainQuoteProvider,
   IRouteCachingProvider,
   isLocalV2PoolsJsonFile,
+  isLocalV3PoolsJsonFile,
+  isLocalV4PoolsJsonFile,
   ISwapRouterProvider,
   ITokenPropertiesProvider,
   IV2QuoteProvider,
@@ -35,6 +37,8 @@ import {
   IV4SubgraphProvider,
   LegacyGasPriceProvider,
   LocalFileV2SubgraphProvider,
+  LocalFileV3SubgraphProvider,
+  LocalFileV4SubgraphProvider,
   NodeJSCache,
   OnChainGasPriceProvider,
   OnChainQuoteProvider,
@@ -329,6 +333,28 @@ export type AlphaRouterParams = {
    * (e.g. mainnet-only dump: `[ChainId.MAINNET]`).
    */
   localV2PoolsJsonChainIds?: ChainId[]
+
+  /**
+   * Absolute path to a JSON file: array of V3 pools (same shape as Uniswap `v1/pools/v3/{network}.json` on IPFS).
+   * When the file exists, it is tried before remote IPFS and {@link StaticV3SubgraphProvider}.
+   */
+  localV3PoolsJsonPath?: string
+
+  /**
+   * If set with {@link localV3PoolsJsonPath}, the local file is only used when `chainId` is in this list.
+   */
+  localV3PoolsJsonChainIds?: ChainId[]
+
+  /**
+   * Absolute path to a JSON file: array of V4 pools (same shape as Uniswap `v1/pools/v4/{network}.json` on IPFS).
+   * When the file exists, it is tried before remote IPFS and {@link StaticV4SubgraphProvider}.
+   */
+  localV4PoolsJsonPath?: string
+
+  /**
+   * If set with {@link localV4PoolsJsonPath}, the local file is only used when `chainId` is in this list.
+   */
+  localV4PoolsJsonChainIds?: ChainId[]
 }
 
 export class MapWithLowerCaseKey<V> extends Map<string, V> {
@@ -620,6 +646,10 @@ export class AlphaRouter implements IRouter<AlphaRouterConfig>, ISwapToRatio<Alp
     deleteCacheEnabledChains,
     localV2PoolsJsonPath,
     localV2PoolsJsonChainIds,
+    localV3PoolsJsonPath,
+    localV3PoolsJsonChainIds,
+    localV4PoolsJsonPath,
+    localV4PoolsJsonChainIds,
   }: AlphaRouterParams) {
     this.chainId = chainId
     this.provider = provider
@@ -936,8 +966,7 @@ export class AlphaRouter implements IRouter<AlphaRouterConfig>, ISwapToRatio<Alp
           ? process.env.UNISWAP_V2_POOLS_JSON_PATH.trim()
           : ''
       const resolvedLocalV2Path = (localV2PoolsJsonPath?.trim() || envLocalPath || '').trim()
-      const allowLocalV2ByChain =
-        !localV2PoolsJsonChainIds?.length || localV2PoolsJsonChainIds.includes(chainId)
+      const allowLocalV2ByChain = !localV2PoolsJsonChainIds?.length || localV2PoolsJsonChainIds.includes(chainId)
       const useLocalV2File =
         Boolean(resolvedLocalV2Path) && allowLocalV2ByChain && isLocalV2PoolsJsonFile(resolvedLocalV2Path)
 
@@ -970,7 +999,26 @@ export class AlphaRouter implements IRouter<AlphaRouterConfig>, ISwapToRatio<Alp
     if (v3SubgraphProvider) {
       this.v3SubgraphProvider = v3SubgraphProvider
     } else {
-      this.v3SubgraphProvider = new V3SubgraphProviderWithFallBacks([
+      const envLocalV3Path =
+        typeof process !== 'undefined' && process.env?.UNISWAP_V3_POOLS_JSON_PATH
+          ? process.env.UNISWAP_V3_POOLS_JSON_PATH.trim()
+          : ''
+      const resolvedLocalV3Path = (localV3PoolsJsonPath?.trim() || envLocalV3Path || '').trim()
+      const allowLocalV3ByChain = !localV3PoolsJsonChainIds?.length || localV3PoolsJsonChainIds.includes(chainId)
+      const useLocalV3File =
+        Boolean(resolvedLocalV3Path) && allowLocalV3ByChain && isLocalV3PoolsJsonFile(resolvedLocalV3Path)
+
+      const v3Fallbacks: IV3SubgraphProvider[] = []
+      if (useLocalV3File) {
+        v3Fallbacks.push(
+          new CachingV3SubgraphProvider(
+            chainId,
+            new LocalFileV3SubgraphProvider(chainId, resolvedLocalV3Path),
+            new NodeJSCache(new NodeCache({ stdTTL: 300, useClones: false }))
+          )
+        )
+      }
+      v3Fallbacks.push(
         new CachingV3SubgraphProvider(
           chainId,
           new URISubgraphProvider(
@@ -981,15 +1029,35 @@ export class AlphaRouter implements IRouter<AlphaRouterConfig>, ISwapToRatio<Alp
           ),
           new NodeJSCache(new NodeCache({ stdTTL: 300, useClones: false }))
         ),
-        new StaticV3SubgraphProvider(chainId, this.v3PoolProvider),
-      ])
+        new StaticV3SubgraphProvider(chainId, this.v3PoolProvider)
+      )
+      this.v3SubgraphProvider = new V3SubgraphProviderWithFallBacks(v3Fallbacks)
     }
 
     this.v4PoolParams = v4PoolParams ?? getApplicableV4FeesTickspacingsHooks(chainId)
     if (v4SubgraphProvider) {
       this.v4SubgraphProvider = v4SubgraphProvider
     } else {
-      this.v4SubgraphProvider = new V4SubgraphProviderWithFallBacks([
+      const envLocalV4Path =
+        typeof process !== 'undefined' && process.env?.UNISWAP_V4_POOLS_JSON_PATH
+          ? process.env.UNISWAP_V4_POOLS_JSON_PATH.trim()
+          : ''
+      const resolvedLocalV4Path = (localV4PoolsJsonPath?.trim() || envLocalV4Path || '').trim()
+      const allowLocalV4ByChain = !localV4PoolsJsonChainIds?.length || localV4PoolsJsonChainIds.includes(chainId)
+      const useLocalV4File =
+        Boolean(resolvedLocalV4Path) && allowLocalV4ByChain && isLocalV4PoolsJsonFile(resolvedLocalV4Path)
+
+      const v4Fallbacks: IV4SubgraphProvider[] = []
+      if (useLocalV4File) {
+        v4Fallbacks.push(
+          new CachingV4SubgraphProvider(
+            chainId,
+            new LocalFileV4SubgraphProvider(chainId, resolvedLocalV4Path),
+            new NodeJSCache(new NodeCache({ stdTTL: 300, useClones: false }))
+          )
+        )
+      }
+      v4Fallbacks.push(
         new CachingV4SubgraphProvider(
           chainId,
           new URISubgraphProvider(
@@ -1000,8 +1068,9 @@ export class AlphaRouter implements IRouter<AlphaRouterConfig>, ISwapToRatio<Alp
           ),
           new NodeJSCache(new NodeCache({ stdTTL: 300, useClones: false }))
         ),
-        new StaticV4SubgraphProvider(chainId, this.v4PoolProvider, this.v4PoolParams),
-      ])
+        new StaticV4SubgraphProvider(chainId, this.v4PoolProvider, this.v4PoolParams)
+      )
+      this.v4SubgraphProvider = new V4SubgraphProviderWithFallBacks(v4Fallbacks)
     }
 
     let gasPriceProviderInstance: IGasPriceProvider

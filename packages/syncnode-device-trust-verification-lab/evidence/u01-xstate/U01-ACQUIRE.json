@@ -1,0 +1,31 @@
+{
+  "id": "U01",
+  "name": "XState",
+  "officialSource": "https://github.com/statelyai/xstate",
+  "version": "5.33.5",
+  "tag": "v5.33.5",
+  "obtainedAt": "2026-12-15T07:10:58.488Z",
+  "clone": {
+    "ok": true,
+    "reused": true,
+    "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+    "path": "upstream/trees/xstate",
+    "error": null
+  },
+  "npmPack": {
+    "ok": true,
+    "file": "xstate-5.33.5.tgz",
+    "sha256": "0c6e39a3255ecf6772dfeeff2a2424d18794203e63515ae4f7de88601f4cfa75"
+  },
+  "license": {
+    "path": "upstream/trees/xstate/LICENSE",
+    "sha256": "c0c3ea60f176a12273922ac56cea086547b4b3830be0532867eecba25e81fedd"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "NOT_RUN",
+  "LAB_INTEGRATION": "REPORTED_PASS_9/9",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "Official tree + npm pack pinned; Lab createActor machine integrated. Upstream monorepo native suite not claimed."
+}

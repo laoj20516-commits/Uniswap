@@ -1,0 +1,39 @@
+{
+  "id": "U05",
+  "name": "Zod",
+  "version": "3.22.4",
+  "tag": "v3.22.4",
+  "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+  "officialSource": "https://github.com/colinhacks/zod",
+  "DNS_RESOLUTION_FAILED": false,
+  "SOURCE_ARCHIVED": true,
+  "commitMatchesPin": true,
+  "npmPack": {
+    "file": "zod-3.22.4.tgz",
+    "sha256": "223589510fcb008fea6ae0f22bf3003b11df5525cf60309f6f371a5b7cca4bf4"
+  },
+  "licenseSha256": "49f641c71bdfecaec4653547de3536f5706781d7a8549273972e1a2da6dca939",
+  "packageJsonSha256": "36269731342a42c36867cef5bee9731d75e0a00ff2bd22b219c0e517405b683f",
+  "labRuntimeDependency": "zod@3.22.4 (exact)",
+  "labContractTests": {
+    "command": "npm test",
+    "result": "REPORTED_PASS_9/9",
+    "usesRealZod": true
+  },
+  "upstreamNativeJest": {
+    "command": "npx jest --config ./configs/ts-jest.config.json --runInBand --forceExit --cacheDirectory D:/tmp-zod-jest/jest-cache",
+    "cwd": "upstream/trees/zod",
+    "result": "REPORTED_PASS_55/55_SUITE_462/462_TEST",
+    "detail": "ENOSPC cleared by freeing host disk (~8.7GB free on D:); TEMP/TMP + Jest cache on D:/tmp-zod-jest",
+    "UPSTREAM_NATIVE_TEST_PASS": true,
+    "ranAt": "2026-12-15T06:52:00.000Z"
+  },
+  "BUILD": "NOT_REQUIRED_FOR_PIN",
+  "UPSTREAM_VERIFIED": false,
+  "SOURCE_PIN_OK": true,
+  "formalPassAdded": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "note": "Native Jest PASS after disk free. SOURCE_ARCHIVED remains; do not claim UPSTREAM_VERIFIED=1/14 (independent review / full U-matrix still open).",
+  "updatedAt": "2026-12-15T06:55:00.000Z"
+}

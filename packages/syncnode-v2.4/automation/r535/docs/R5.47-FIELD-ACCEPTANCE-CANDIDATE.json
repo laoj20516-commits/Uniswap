@@ -1,0 +1,60 @@
+{
+  "freezeDate": "2026-12-14",
+  "title": "ARCHITECTURE_MODE_A_FIELD_ACCEPTANCE_CANDIDATE",
+  "ACCEPTANCE_CANDIDATE": "FIELD",
+  "ARCHITECTURE_MODE": "A",
+  "ARCHITECTURE_FROZEN": true,
+  "FEATURE_FREEZE": true,
+  "phase": "FIELD_ACCEPTANCE_CANDIDATE",
+  "PWA_ACCEPTANCE_PASS": "7/8",
+  "V07_SUBGATES_PASS": "2/8",
+  "FIELD_EVIDENCE_SCHEMA": "REPORTED",
+  "CHROMIUM_VERIFIED": "REPORTED_PASS",
+  "WEBKIT_DESKTOP_VERIFIED": "REPORTED_PASS",
+  "IOS_SAFARI_FIELD_VERIFIED": false,
+  "INDEPENDENT_REVIEW": "PENDING",
+  "PWA_V01_V08_VERIFIED": false,
+  "PWA_V07_VERIFIED": false,
+  "SMV_LAB_ISOLATED": "REQUIRED",
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "remainingFieldGates": ["V07-03", "V07-04", "V07-05", "V07-06", "V07-07", "V07-08"],
+  "acceptanceOrder": [
+    "FIELD_DEVICE_RUN",
+    "V07-03_to_V07-08_RAW_EVIDENCE",
+    "FIELD-ACCEPTANCE.json",
+    "SHA256SUMS",
+    "INDEPENDENT_REVIEW",
+    "INDEPENDENT-REVIEW.json",
+    "PWA-V07_FINAL",
+    "PWA-V01_to_V08_COMPOSITE"
+  ],
+  "nonClaimsEvenIfPwaVPass": [
+    "DeviceApproval",
+    "Active#3",
+    "Signer_S",
+    "real_wallet_authorization",
+    "PRODUCTION_E2E_SUCCESS"
+  ],
+  "parallelTracks": {
+    "R566": "pair security, session isolation, independent evidence review",
+    "ModeA_FIELD": "PWA-V07 remaining six FIELD gates",
+    "SMV_Lab_v3": "U01-U18 upstream integration"
+  },
+  "notes": [
+    "Architecture development paused; evidence-only phase",
+    "No new features; no Vue/Vite PWA architecture changes",
+    "Templates and SHA256 do not substitute for real device runs",
+    "R5.66 WC Autorun Pair remains REPORTED_PASS pending independent review",
+    "Product PWA pass ≠ SMV Lab pass; evidence must not be mixed"
+  ],
+  "docs": {
+    "candidate": "R5.47-FIELD-ACCEPTANCE-CANDIDATE.zh.md",
+    "architectureFreeze": "R5.47-ARCHITECTURE-MODE-A-FREEZE.zh.md",
+    "field": "R5.47-PWA-V07-FIELD.zh.md",
+    "pwaV07": "R5.47-PWA-V07-ACCEPTANCE.zh.md",
+    "status": "R5.47-VUE-SHELL-A-STATUS.zh.md"
+  },
+  "evidenceDir": "automation/r535/evidence/pwa-v07"
+}

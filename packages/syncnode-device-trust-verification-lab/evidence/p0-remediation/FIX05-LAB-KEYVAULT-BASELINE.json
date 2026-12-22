@@ -1,0 +1,35 @@
+{
+  "id": "FIX05-LAB-KEYVAULT-BASELINE",
+  "generatedAt": "2026-12-15T23:05:00.000Z",
+  "status": "BASELINE_REPORTED_NOT_FIELD_PASS",
+  "purpose": "Unblock InitializeOnly / DeviceApproval without feeding real TronLink V3 to an unverified server",
+  "hardRules": [
+    "Never upload real wallet V3 / mnemonic / production private keys",
+    "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg field phone wallet ≠ lab experimental deposit account",
+    "Global KeyVault belonging to another account must not be reused for this session",
+    "DEVICE_TRUST_VERIFIED remains false until independent formal acceptance"
+  ],
+  "existingLabCoverage": {
+    "module": "src/p09/lab-keyvault-security.mjs",
+    "tests": "test/p09-lab-keyvault-security.test.mjs",
+    "STATUS_FLAG": "LAB_KEYVAULT_TEST=REPORTED_PASS",
+    "note": "Synthetic JOSE/lab secrets only — does not configure R548 account vault for TZGYY field session"
+  },
+  "productBlockStillOpen": {
+    "code": "ACCOUNT_V3_DEPOSIT_REQUIRED",
+    "blockedLane": "KEYVAULT_INITIALIZE_ONLY",
+    "readyForDeviceApproval": false,
+    "requires": "Independent experimental Nile account + synthetic V3 keystore deposit against that account only"
+  },
+  "operatorPath": [
+    "1. Create disposable Nile experimental account (not the field phone Owner under validation)",
+    "2. Generate experimental V3 keystore for THAT address only (lab tooling / offline generator)",
+    "3. Bind browser deposit device to that experimental account",
+    "4. Consent + deposit experimental V3 → InitializeOnly",
+    "5. Record evidence; do not claim PRODUCTION_E2E_SUCCESS"
+  ],
+  "dependsOn": ["FIX01_REPORTED", "FIX02_REPORTED"],
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED"
+}

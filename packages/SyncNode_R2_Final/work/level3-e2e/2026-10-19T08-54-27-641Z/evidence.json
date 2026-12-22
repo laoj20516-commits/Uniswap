@@ -1,0 +1,69 @@
+{
+  "scope": "LOCAL ONLY: Anvil 1.8.5 fork of Sepolia + @pimlico/alto 0.0.21 safe mode WITH the SyncNode v0.7 decoding patch (tools/alto). Not Sepolia hosted-bundler evidence and not a substitute for the Sepolia real-wallet E2E.",
+  "startedAt": "2026-10-19T08:53:35.747Z",
+  "anvilUrl": "http://127.0.0.1:8545",
+  "bundlerUrl": "http://127.0.0.1:4337",
+  "scenarios": {
+    "S1": {
+      "planId": "eb47274e-7071-4246-a5ea-4a75a7e97b4a",
+      "calls": 3,
+      "userOpHash": "0xd17459af0b90831c8ddefffbf1883ee4d3aaaf3f642b9e8992d766fb2dfb47fd",
+      "txHash": "0x29af8b1b237d456599409548db41e9e4471b6fa7edbe77a3b3fe9067fc9f93c5",
+      "readback": {
+        "activated": true,
+        "erc20Allowance": "1000000",
+        "permit2Amount": "1000000",
+        "permit2Expiration": 1795046400
+      },
+      "pullTx": "0x8df8a5b434edaed4c07b493ac6e4d4895e907e259376201448edfb89a2150db6"
+    },
+    "S2": {
+      "planId": "23c24414-d53e-4899-b78f-4a1bec67148d",
+      "calls": 4,
+      "userOpHash": "0x9d3b0f28ad23d03d295cd1d2d134c13e1ae4b6d5cffd296ffaa96649cac560f7",
+      "txHash": "0x10247d2cc27a65022f794997285434f48772e0bea5f7907fb3fa7f8d2f1ccb41",
+      "readback": {
+        "activated": true,
+        "erc20Allowance": "1000000",
+        "permit2Amount": "1000000",
+        "permit2Expiration": 1795046400
+      }
+    },
+    "S3": {
+      "planId": "1f3cd8d7-3b5f-4ab3-9c4b-1a825cdca407",
+      "status": 409,
+      "code": "BUDGET_EXCEEDED",
+      "nonceRows": 0
+    },
+    "S4": {
+      "expiredPlanId": "1f3cd8d7-3b5f-4ab3-9c4b-1a825cdca407",
+      "validUntil": "1792400253",
+      "finalizedBlock": "11945823",
+      "finalizedTimestamp": "1792400255",
+      "freshPlanId": "022ec338-b87c-45a3-89c0-d3a10e4ef273",
+      "userOpHash": "0x96a7ba9fe3dcaed997c17a9ff29845a6e73201208bd3dda339448b7a03e0d58c",
+      "txHash": "0x2999ee74d31fe6b54630fc1087f0473be88005190e931537a888e2c7fdae945b",
+      "readback": {
+        "activated": true,
+        "erc20Allowance": "1000000",
+        "permit2Amount": "1000000",
+        "permit2Expiration": 1795046400
+      }
+    }
+  },
+  "node": {
+    "clientVersion": "anvil/v1.8.5"
+  },
+  "altoSafeModeTraces": {
+    "before": 6,
+    "after": 12
+  },
+  "result": "PASSED",
+  "finishedAt": "2026-10-19T08:57:59.902Z",
+  "generation": {
+    "id": "l3-anvil-1792400048656",
+    "factory": "0x488E6b809e16B9C4324f9E31FB58B961f83764e9",
+    "policyFactory": "0xFA0896F2118BE6738593eaeAA61C7C4Ba19F864F",
+    "paymaster": "0xCA7A991aB0C448554d66EA644921712c03f8Cf62"
+  }
+}

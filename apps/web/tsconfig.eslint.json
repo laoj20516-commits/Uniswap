@@ -12,8 +12,9 @@
     "cypress/**/*",
     "scripts/**/*",
     "*.ts",
-    "cracoNodeEnv.cjs",
-    "craco.config.utils.cjs"
+    "*.js",
+    "*.cjs",
+    "*.mjs"
   ],
   "references": []
 }

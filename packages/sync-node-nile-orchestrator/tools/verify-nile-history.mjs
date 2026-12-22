@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {NILE_GENESIS} from '../src/constants.mjs';
+import {NILE_USDT} from '../src/nile-usdt.mjs';
+import {verifyHistoricalBundle} from '../src/nile-history-proof.mjs';
+const root=new URL('../contracts/nile/'+NILE_USDT+'/',import.meta.url);
+const expected={deployment:(await fs.readFile(new URL('deployment-bytecode.hex',root),'utf8')).trim(),runtime:(await fs.readFile(new URL('runtime-bytecode.hex',root),'utf8')).trim(),genesisID:NILE_GENESIS,contract:NILE_USDT};
+const results=[];
+for(const name of ['trongrid','nileex'])results.push(verifyHistoricalBundle(JSON.parse(await fs.readFile(new URL('history/'+name+'.bundle.json',root))),expected));
+assert.equal(results[0].blockID,results[1].blockID);
+console.log(JSON.stringify({verified:true,mode:'offline',historicalBlock:results[0].blockNumber,merkleInclusion:true,headerSignature:true,nodeAttestedReceiptRuntimeExact:true,fullConsensusProof:false}));

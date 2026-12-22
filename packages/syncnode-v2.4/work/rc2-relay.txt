@@ -1,0 +1,1 @@
+WalletConnect 2.0 proposal URI received: true

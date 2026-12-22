@@ -1,0 +1,20 @@
+﻿{
+  "module": "src/p09/openbao-nondev-lab.mjs",
+  "instances": 3,
+  "rounds": 3,
+  "perRound": [
+    {
+      "ok": 3,
+      "failedSets": []
+    },
+    {
+      "ok": 3,
+      "failedSets": []
+    },
+    {
+      "ok": 3,
+      "failedSets": []
+    }
+  ],
+  "allOk": true
+}

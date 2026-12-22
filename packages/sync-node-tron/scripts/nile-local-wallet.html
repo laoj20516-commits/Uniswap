@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本地钱包 · Nile USDT</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #111; }
+    body { max-width: 42rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; }
+    h1 { font-size: 1.35rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.05rem; margin-top: 1.5rem; }
+    label { display: block; margin: 0.5rem 0 0.2rem; }
+    input { width: 100%; max-width: 28rem; padding: 0.4rem 0.5rem; box-sizing: border-box; }
+    button { margin: 0.4rem 0.4rem 0.4rem 0; padding: 0.45rem 0.85rem; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .note { color: #444; font-size: 0.92rem; }
+    .err { color: #a00; white-space: pre-wrap; }
+    .ok { color: #060; white-space: pre-wrap; }
+    #panel-init, #panel-login, #panel-unlock, #panel-app { border: 1px solid #ddd; border-radius: 8px; padding: 0.9rem 1rem; margin-top: 1rem; }
+    #task { white-space: pre-wrap; font-size: 0.8rem; background: #f7f7f7; padding: 0.6rem; border-radius: 6px; max-height: 18rem; overflow: auto; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    code { font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>本地钱包转账（Nile USDT）</h1>
+  <p class="note"><strong>B 模式 · 本地 KeyVault</strong>：由本机签名器完成签名。<a href="/wallet-transfer" target="_top">返回 A 模式 · TronLink 官方钱包签名</a></p>
+  <p class="note">密钥来源为文件／环境变量时用通行密钥登录；来源为 TronLink 密文时用密码或已绑定的通行密钥解锁。登录或解锁后每次点击「确认转账」授权本机用 A 完成这一笔（不再弹 TronLink）。禁广播启动时不会创建计划、不委托资源、不签名。</p>
+  <p id="cfg" class="note">加载配置…</p>
+  <p id="status" class="note"></p>
+
+  <section id="panel-unlock" hidden>
+    <h2>原 TronLink 密码解锁</h2>
+    <p class="note">输入原 TronLink 密码即可解锁已有密文，无需先开启通行密钥。解锁后由本地签名器操作已核对的原地址。</p>
+    <p class="note">服务启动保持锁定。输入导入时使用的原 TronLink 解锁密码；密码只提交给本机服务，用后丢弃，不会写入磁盘。</p>
+    <p id="passkey-unlock-note" class="note">原凭据入口会打开明确标识 SyncNode 的本机授权窗口，再由 Windows Hello 或安全密钥验证本人；不会自动转账。仅已显式导入原版封装的 Windows 实例可用。</p>
+    <label>解锁密码<input id="unlock-password" type="password" autocomplete="off" spellcheck="false"></label>
+    <div class="row">
+      <button type="button" id="btn-unlock">密码解锁</button>
+      <button type="button" id="btn-passkey-unlock" hidden>独立通行密钥解锁</button>
+      <button type="button" id="btn-original-native-unlock" hidden>使用原 TronLink 凭据授权</button>
+    </div>
+  </section>
+
+  <section id="panel-init" hidden>
+    <h2>首次初始化</h2>
+    <p class="note">只有持有本机一次性初始化凭证的人才能创建管理用户并绑定 A。</p>
+    <label>初始化凭证<input id="init-token" type="password" autocomplete="off"></label>
+    <label>账户名称<input id="init-username" type="text" autocomplete="username" placeholder="3-32 位字母数字_-"></label>
+    <label>显示名称<input id="init-display" type="text" placeholder="可选"></label>
+    <button type="button" id="btn-init">创建通行密钥并初始化</button>
+  </section>
+
+  <section id="panel-login" hidden>
+    <h2>通行密钥登录</h2>
+    <label>账户名称（可空，默认唯一用户）<input id="login-username" type="text" autocomplete="username"></label>
+    <button type="button" id="btn-login">登录</button>
+  </section>
+
+  <section id="panel-app" hidden>
+    <h2>转账</h2>
+    <p id="who" class="note"></p>
+    <p class="note">带宽可能使用 A 的免费带宽；能量在确认转账后按部署方分担与实时可用量估算，不足部分由 R 委托。</p>
+    <label>收款人 B<input id="recipient" type="text" placeholder="T…" autocomplete="off" spellcheck="false"></label>
+    <div id="recipient-resolved" class="note" role="status" style="white-space: pre-wrap"></div>
+    <label id="confirm-resolved-row" hidden><input id="confirm-resolved" type="checkbox"> 我已核对：本次转账的实际链上接收地址是上面显示的地址</label>
+    <label>金额（USDT）<input id="amount" type="text" placeholder="1.25"></label>
+    <p id="transfer-summary" class="note"></p>
+    <div class="row">
+      <button type="button" id="btn-transfer">确认转账</button>
+      <button type="button" id="btn-estimate">只读估算</button>
+      <button type="button" id="btn-status">查询状态</button>
+      <button type="button" id="btn-cancel">取消未提交的转账</button>
+      <button type="button" id="btn-new">开始下一笔</button>
+      <button type="button" id="btn-control-pair">授权本机管理端</button>
+      <button type="button" id="btn-lock">锁定钱包</button>
+      <button type="button" id="btn-logout">退出登录</button>
+    </div>
+    <div id="control-pair" hidden><p>一次性本机管理授权码（60 秒有效，不要分享）：</p><input id="control-code" type="text" readonly autocomplete="off" spellcheck="false"></div>
+    <div id="panel-tronlink-passkey" hidden>
+      <h2>通行密钥解锁</h2>
+      <p class="note">先用密码解锁，再为本地钱包启用通行密钥；此凭据独立于 TronLink 扩展，不会自动转账。未启用前仍可用密码解锁。</p>
+      <button type="button" id="btn-passkey-enable">启用通行密钥解锁</button>
+    </div>
+    <div id="panel-manage">
+      <h2>管理</h2>
+      <div class="row">
+        <button type="button" id="btn-add-key">添加通行密钥</button>
+      </div>
+    </div>
+    <p id="provenance" class="note"></p>
+    <pre id="task"></pre>
+  </section>
+
+  <script src="/vendor/simplewebauthn-browser.umd.min.js"></script>
+  <script type="module" src="/nile-local-wallet.mjs"></script>
+</body>
+</html>

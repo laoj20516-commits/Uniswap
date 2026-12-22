@@ -1,0 +1,15 @@
+{
+  "_status": "TEMPLATE",
+  "_note": "Do not run from repo. Copy/fill evidence file instead: %USERPROFILE%\\SyncNodeEvidence\\R537\\tronlink-export-selectors.json (appId=com.tronlink.hdwallet). Use scripts/r537-appium-dump-and-fill.mjs then scripts/r537-appium-host-run.mjs on Mac.",
+  "appId": null,
+  "meTab": null,
+  "walletManage": null,
+  "targetWallet": null,
+  "backupKeystore": null,
+  "exportEntry": null,
+  "authGateMarker": null,
+  "tronLinkVersion": null,
+  "wdaBundleId": "com.facebook.WebDriverAgentRunner.xctrunner",
+  "platformName": "iOS",
+  "automationName": "XCUITest"
+}

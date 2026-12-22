@@ -1,0 +1,80 @@
+{
+  "id": "FIELD01-FN01-FN08-SAFARI-INTAKE",
+  "purpose": "STEP01-B operator fill only — merge into EVIDENCE via step01-safari-intake.mjs; never re-runs host sim",
+  "EXPECTED_PWA_REV": "r559.1-p01-r05-inv-override",
+  "labAccountOnly": true,
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "doNotFillFromPositiveDumps": [
+    "FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY.json",
+    "FIELD-TZGYY-2026-12-16-0745-R05-POSITIVE-REOBSERVED.json",
+    "FIELD-TZGYY-2026-12-16-0750-R05-POSITIVE-REOBSERVED.json"
+  ],
+  "note": "0750 is 3rd positive reobserve — NOT FN01–FN08; leave scenarios null until synthetic/lab negative field runs",
+  "operator": "",
+  "device": {
+    "model": "",
+    "iosVersion": "",
+    "safariVersion": "",
+    "network": ""
+  },
+  "observedAt": "",
+  "urlOpened": "",
+  "pwaRevConfirmed": null,
+  "scenarios": {
+    "FN01": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN02": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN03": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN04": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN05": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN06": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN07": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    },
+    "FN08": {
+      "safariObserved": null,
+      "safariArtifact": "",
+      "safariPass": null,
+      "notes": ""
+    }
+  },
+  "gatesRemainFalse": {
+    "DEVICE_TRUST_VERIFIED": false,
+    "DEVICE_APPROVAL_ISSUED": false,
+    "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+    "PRODUCTION_E2E_SUCCESS": false,
+    "BROADCAST_ENABLED": false
+  }
+}

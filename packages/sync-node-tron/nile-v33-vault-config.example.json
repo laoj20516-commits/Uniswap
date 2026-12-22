@@ -1,0 +1,18 @@
+{
+  "network": "nile",
+  "virtualAddress": "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd",
+  "owners": ["TCbZ6avoQM3isTbw1AbyU5598aze5aibwd", "T_OWNER_K1_BASE58", "T_OWNER_K2_BASE58"],
+  "operator": "T_COLLECTION_OPERATOR_BASE58",
+  "tokenManifest": "nile-v33-test-usdt-manifest.local.json",
+  "expectedTestToken": {
+    "base58": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU",
+    "deploymentTxID": "d7359b006c6539e0346c8deca392af483c949a6a25d31316fd561a9a9dd5a6f9"
+  },
+  "maxBatchItems": 10,
+  "maxBatchTotal": "100000000",
+  "checkpoint": {
+    "height": 72339934,
+    "blockId": "00000000044fd1de74d6238501208c69de9fca9cb80414177066430ce2585941"
+  },
+  "note": "virtualAddress is a declared business pin (ownershipVerified=false). Putting V in owners[] is optional; K1+K2 still reach threshold 2 without V's key."
+}

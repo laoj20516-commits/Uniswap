@@ -1,0 +1,9 @@
+{
+  "id": "D08",
+  "status": "NOT_RUN",
+  "passStandard": "raw logs, integrity check, independent review",
+  "rawLogsAttached": false,
+  "sha256Verified": false,
+  "independentReviewer": "",
+  "reviewedAt": null
+}

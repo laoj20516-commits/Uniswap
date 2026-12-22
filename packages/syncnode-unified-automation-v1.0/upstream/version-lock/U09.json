@@ -1,0 +1,31 @@
+{
+  "id": "U09",
+  "name": "SimpleWebAuthn",
+  "coreComponent": "C12",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v14.2.0",
+  "tag": "v14.2.0",
+  "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+  "archivePath": "upstream/source-archives/U09/U09-tag-v14.2.0.tar.gz",
+  "sha256": "a85dca6a2049b9be2d946280112f3bcd98982f87b7ea8799b46152943cf2ed2e",
+  "sha256Recomputed": "a85dca6a2049b9be2d946280112f3bcd98982f87b7ea8799b46152943cf2ed2e",
+  "licensePath": "upstream/licenses/U09-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "bd9e3f45696472076c7160c7f66e54b2d62d38bc2646c812d19be83ee4400c63",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/MasterKale/SimpleWebAuthn/tar.gz/refs/tags/v14.2.0",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U09.json",
+    "upstream/source-cache/U09.acquisition.json",
+    "upstream/source-archives/U09/U09-tag-v14.2.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.837Z"
+}

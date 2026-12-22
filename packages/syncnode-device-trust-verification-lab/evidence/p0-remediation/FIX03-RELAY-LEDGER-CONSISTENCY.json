@@ -1,0 +1,37 @@
+{
+  "id": "FIX03-RELAY-LEDGER-CONSISTENCY",
+  "generatedAt": "2026-12-15T23:35:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate",
+  "FIX03_ACCEPTANCE": "PENDING",
+  "FIX03_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "testFile": "packages/syncnode-v2.4/automation/r548/tests/fix03-relay-ledger-consistency.test.mjs",
+  "command": "node --test automation/r548/tests/fix03-relay-ledger-consistency.test.mjs",
+  "sourcesCovered": [
+    "Relay Inventory",
+    "Device Registry (revoke surface)",
+    "Account Binding Ledger",
+    "Session State",
+    "Device Trust Validator",
+    "Evidence Store (summary/diagnosis fields)"
+  ],
+  "matrix": {
+    "F03-01": { "scenario": "Inventory paired count aligns with handoff", "result": "REPORTED_PASS" },
+    "F03-02": { "scenario": "Registry revoke blocks auth despite pubkey", "result": "REPORTED_PASS" },
+    "F03-03": { "scenario": "Ledger bound + unpaired candidate → INCONSISTENT", "result": "REPORTED_PASS" },
+    "F03-04": { "scenario": "Missing session does not invent bind authority", "result": "REPORTED_PASS" },
+    "F03-05": { "scenario": "Validator vs UI adapter same snapshot", "result": "REPORTED_PASS" },
+    "F03-06": { "scenario": "Evidence fields for independent re-check", "result": "REPORTED_PASS" },
+    "F03-07": { "scenario": "Inventory/Relay conflict blocks auth", "result": "REPORTED_PASS" },
+    "F03-08": { "scenario": "Cross-account ledger isolation", "result": "REPORTED_PASS" },
+    "F03-09": { "scenario": "Paired-count mismatch fail-closed", "result": "REPORTED_PASS" },
+    "F03-10": { "scenario": "Ledger consistency alone never promotes formal VERIFIED", "result": "REPORTED_PASS" }
+  },
+  "notClaimed": [
+    "Live V2.4 relay + SQLite ledger FIELD audit",
+    "DEVICE_TRUST_VERIFIED",
+    "PRODUCTION_E2E_SUCCESS"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

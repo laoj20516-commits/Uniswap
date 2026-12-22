@@ -1,0 +1,28 @@
+{
+  "id": "U14",
+  "name": "Vue 3",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "v3.5.13",
+  "tag": "v3.5.13",
+  "commit": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+  "archivePath": "upstream/source-archives/U14/U14-tag-v3.5.13.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U14\\U14-tag-v3.5.13.tar.gz",
+  "sha256": "f0346fa6fb96508d03dca55243a5205593a895cd7fd6da9cd421830e69c26945",
+  "bytes": 1505527,
+  "licensePath": "upstream/licenses/U14-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "49190d1f742dd61e47fe816df4963e5186a2a62100d9122f9883a60ea32973ac",
+  "downloadUrl": "https://codeload.github.com/vuejs/core/tar.gz/refs/tags/v3.5.13",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 8088285184,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U14"
+  ],
+  "updatedAt": "2026-12-15T18:57:41.169Z"
+}

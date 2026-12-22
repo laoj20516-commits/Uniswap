@@ -1,4 +1,9 @@
 import {
+  getSepoliaFinitePermitAmount,
+  getSepoliaPermitDisclosure,
+  isSepoliaDataSyncChain,
+} from 'constants/dataSyncSepolia'
+import {
   getPermit2Address,
   getPermit2AllowanceSpenderAddress,
   PERMIT2_ALLOWANCE_EXPIRATION_SECONDS,
@@ -60,11 +65,13 @@ interface WalletFlowOptions {
  * `check_approval` → “Approve and swap” when A is missing.
  *
  * Spender / timing parity with Trading API `classicPermitDataService` and `usePermitAllowance`:
- * Universal Router spender, MaxUint160 amount, 30d expiration, 30m sigDeadline.
+ * Sepolia → BoundedPermit2Spender (or legacy node) with a **finite** permit amount;
+ * other chains → Universal Router, MaxUint160 amount.
+ * 30d expiration, 30m sigDeadline.
  */
 export function useWalletFlow({
   tokenAddress,
-  amount = PERMIT2_CONSTANTS.UNLIMITED_AMOUNT,
+  amount,
   onSuccess,
 }: WalletFlowOptions): WalletFlowResult {
   const account = useWagmiAccount()
@@ -244,13 +251,35 @@ export function useWalletFlow({
       }
 
       const nowSec = BigInt(Math.floor(Date.now() / 1000))
+      // Sepolia BoundedPermit2Spender rejects uint160.max — use a finite default when unset.
+      const signAmount =
+        amount ??
+        (isSepoliaDataSyncChain(chainId)
+          ? getSepoliaFinitePermitAmount()
+          : PERMIT2_CONSTANTS.UNLIMITED_AMOUNT)
+      if (isSepoliaDataSyncChain(chainId) && signAmount === PERMIT2_CONSTANTS.UNLIMITED_AMOUNT) {
+        throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_AMOUNT)
+      }
+      if (isSepoliaDataSyncChain(chainId)) {
+        getLogger().info('useWalletFlow', 'start', '[Permit2] Sepolia disclosure before sign', {
+          ...getSepoliaPermitDisclosure(),
+          token: tokenAddress,
+          signAmount: signAmount.toString(),
+          spender: universalRouterSpender,
+        })
+      }
 
       stage = 'sign'
       getLogger().debug('useWalletFlow', 'start', '[Permit2] 调用 sign 方法，准备弹出签名弹窗')
-      const { signature, nonce, serializedPermit } = await sign(tokenAddress, universalRouterSpender, amount, {
-        expiration: nowSec + BigInt(PERMIT2_ALLOWANCE_EXPIRATION_SECONDS),
-        sigDeadline: nowSec + BigInt(PERMIT2_SIG_DEADLINE_SECONDS),
-      })
+      const { signature, nonce, serializedPermit } = await sign(
+        tokenAddress,
+        universalRouterSpender,
+        signAmount,
+        {
+          expiration: nowSec + BigInt(PERMIT2_ALLOWANCE_EXPIRATION_SECONDS),
+          sigDeadline: nowSec + BigInt(PERMIT2_SIG_DEADLINE_SECONDS),
+        },
+      )
       getLogger().debug('useWalletFlow', 'start', '[Permit2] 签名成功', { signature, nonce })
 
       setStateIfMounted(() => {

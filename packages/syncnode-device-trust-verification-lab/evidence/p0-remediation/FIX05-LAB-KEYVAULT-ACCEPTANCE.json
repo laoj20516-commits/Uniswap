@@ -1,0 +1,31 @@
+{
+  "id": "FIX05-LAB-KEYVAULT-ACCEPTANCE",
+  "generatedAt": "2026-12-15T23:50:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate",
+  "FIX05_ACCEPTANCE": "PENDING",
+  "FIX05_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "module": "packages/syncnode-device-trust-verification-lab/src/p09/lab-experimental-keyvault.mjs",
+  "testFile": "packages/syncnode-device-trust-verification-lab/test/fix05-lab-keyvault-acceptance.test.mjs",
+  "crypto": ["Web Crypto AES-GCM", "PBKDF2", "SHA-256 integrity"],
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "matrix": {
+    "F05-01": { "result": "REPORTED_PASS", "name": "experimental key generation" },
+    "F05-02": { "result": "REPORTED_PASS", "name": "cross-account reject" },
+    "F05-03": { "result": "REPORTED_PASS", "name": "encrypted store + open" },
+    "F05-04": { "result": "REPORTED_PASS", "name": "unauthorized access deny" },
+    "F05-05": { "result": "REPORTED_PASS", "name": "tamper integrity reject" },
+    "F05-06": { "result": "REPORTED_PASS", "name": "rotate + revoke lifecycle" },
+    "F05-07": { "result": "REPORTED_PASS", "name": "snapshot restore" },
+    "F05-08": { "result": "REPORTED_PASS", "name": "audit has no secrets" },
+    "F05-09": { "result": "REPORTED_PASS", "name": "invalid / non-LAB input reject" },
+    "F05-10": { "result": "REPORTED_PASS", "name": "audit + formal gates held" }
+  },
+  "notClaimed": [
+    "R548 account vault configured for TZGYY field session",
+    "OpenBao production cluster acceptance",
+    "DEVICE_TRUST_VERIFIED"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

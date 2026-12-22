@@ -1,0 +1,19 @@
+{
+  "currentSha": "22d8bf26b86f18b622f23c814669fd83a370a8c5888eb2da6544125395bf2d7f",
+  "rebuildSha": "821a8452bdcb1a20cd20956b257a48628670a57feab1a193ebf65910a4a7a543",
+  "matchCurrent": false,
+  "baselineSha": "cde6861a79f6eecc745a87569137e084f02f37eaee2526cfaa942e29512f2408",
+  "matchBaseline": false,
+  "precacheEntryCount": {
+    "current": 58,
+    "rebuild": 58
+  },
+  "precacheRevisionDiffs": [
+    {
+      "url": "syncnode-pwa-vite.json",
+      "current": "dd01b5d7194aa1829f1b0ded37c28afa",
+      "rebuild": "3536330752f0c89fe615a2446104cf36"
+    }
+  ],
+  "note": "Rebuild wrote ONLY to evidence staging; web/pwa-dist was not modified."
+}

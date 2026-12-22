@@ -4,6 +4,8 @@ module.exports = {
   ignorePatterns: [
     'node_modules',
     'dist',
+    // Webpack extension output (background.js / ethereum.js etc.); not source — do not lint
+    'dev',
     '.turbo',
     'build',
     '.eslintrc.cjs',

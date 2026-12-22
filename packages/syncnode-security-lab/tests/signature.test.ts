@@ -1,0 +1,4 @@
+import{it,expect}from'vitest';import{mockSignature}from'../src/core';import{transfer}from'./fixture';
+it('mock approval never creates a cryptographic signature',()=>{expect(mockSignature({action:'TRX_TRANSFER'},transfer(),true)).toMatchObject({status:'APPROVED',signature:null,signatureType:'MOCK_ONLY',broadcasted:false});});
+it('should approve a mismatched request when interception is disabled, still without any real signature',()=>{expect(mockSignature({action:'USDT_PAYMENT'},transfer(),true,{interceptionDisabled:true})).toMatchObject({status:'APPROVED',signature:null,broadcasted:false});expect(mockSignature({action:'USDT_PAYMENT'},{},true,{interceptionDisabled:true}).status).toBe('BLOCKED');});
+it('mock rejection and blocked action are distinct',()=>{expect(mockSignature({action:'TRX_TRANSFER'},transfer(),false).status).toBe('REJECTED');expect(mockSignature({action:'USDT_PAYMENT'},transfer(),true).status).toBe('BLOCKED');});

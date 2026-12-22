@@ -2,8 +2,22 @@
 
 // test/SelfPermit.spec.ts
 var import_ethers2 = require("ethers");
-var import_hardhat = require("hardhat");
+var import_hardhat2 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
+
+// test/SelfPermit.spec.ts
 var import_chai = require("chai");
 
 // test/shared/permit.ts
@@ -64,9 +78,9 @@ describe("SelfPermit", () => {
   let wallet;
   let other;
   const fixture = async () => {
-    const tokenFactory = await import_hardhat.ethers.getContractFactory("TestERC20PermitAllowed");
+    const tokenFactory = await import_hardhat2.ethers.getContractFactory("TestERC20PermitAllowed");
     const token2 = await tokenFactory.deploy(0);
-    const selfPermitTestFactory = await import_hardhat.ethers.getContractFactory("SelfPermitTest");
+    const selfPermitTestFactory = await import_hardhat2.ethers.getContractFactory("SelfPermitTest");
     const selfPermitTest2 = await selfPermitTestFactory.deploy();
     return {
       token: token2,
@@ -76,12 +90,12 @@ describe("SelfPermit", () => {
   let token;
   let selfPermitTest;
   before("get signers", async () => {
-    const wallets = await import_hardhat.ethers.getSigners();
+    const wallets = await import_hardhat2.ethers.getSigners();
     [wallet, other] = wallets;
   });
   beforeEach("load fixture", async () => {
     ;
-    ({ token, selfPermitTest } = await (0, import_hardhat_network_helpers.loadFixture)(fixture));
+    ({ token, selfPermitTest } = await loadFixture(fixture));
   });
   it("#permit", async () => {
     const value = 123;

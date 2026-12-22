@@ -1,0 +1,8 @@
+{
+  "network": "nile",
+  "governance": "T_GOVERNANCE_ACCOUNT_BASE58",
+  "signers": ["T_SIGNER_A_BASE58", "T_SIGNER_B_BASE58", "T_SIGNER_C_BASE58"],
+  "threshold": 2,
+  "nodeOwner": "T_NODE_OWNER_BASE58",
+  "timelockDelaySeconds": 600
+}

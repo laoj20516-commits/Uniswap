@@ -1,0 +1,28 @@
+{
+  "chainId": 3448148188,
+  "networkId": "0xdbdbe1c8c54d7d70c90e6bc87389f785eacf63ea8bd33307d1c92c6aaccdb675",
+  "deployer": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+  "factory": "TLEYsqKFUPr7a2bx9rnhpvFqyz76zWStUP",
+  "factoryRuntimeHash": "0x59af036bf4bcac7b2c9f69c57d53f45e40ba70d71c7b608288bbf59ed5262586",
+  "permit2": "TCJjTtzwRJYPapGTdyJdKcr7MqkngRRWQx",
+  "permit2RuntimeHash": "0x0729957730fd345f27cf7939c5811812cfc1648a8caf866ca0c570c9f4ee7510",
+  "tokenRuntimeHash": "0xa8432a16c322fddcc4323b5013f9964966ad8f98e0ca622b7df55a4a3a585c0c",
+  "spender": "TL1TnMLKsZyB6yQ2FzQGt9MWvyN1PzBBjw",
+  "feeLimit": 1000000000,
+  "executeAmount": "1000000",
+  "policy": {
+    "owner": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+    "token": "TQ5KLHUnaGb3gZkAtzrPKhCRP7psYLrdV2",
+    "treasury": "TBxVsuqWYPrVtG6g1P8CT2hJk5jYXFcK7m",
+    "operator": "THJ6RGobajQyGUQoQVFA8ZqMtZ48UXGr7s",
+    "maxPerOperation": "1000000",
+    "maxPerDay": "2000000",
+    "lifetimeBudget": "5000000",
+    "validAfter": "1792784802",
+    "expiration": "1795376802",
+    "activationDeadline": "1793044002",
+    "policyId": "0x58a28eafa2884823518cad1c206fda5835545bf0c9fe1f87259de8cf8055de0d"
+  },
+  "spenderRuntimeHash": "0x1459315f0d29c4c15b47c5b4d43952865332e2ae8673e7689d262793a96dddf6",
+  "policyHash": "0x4b566e28cf70751b2b826d3e8b0820a0840219b30c830276d5dfca7a5eb2e0a6"
+}

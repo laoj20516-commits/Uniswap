@@ -1,0 +1,19 @@
+OpenMinis/iCTRL — sole product iCTRL protocol for R5.45
+
+Upstream: https://github.com/OpenMinis/iCTRL
+Reference client: Scripts/ictrl_rpc.py (served at GET /skill/clients/python)
+Skill: SKILL.md (GET /skill)
+Default port: 8200
+
+Transport (official):
+  GET  /schema   — unauthenticated capability document (use as readiness probe)
+  GET  /skill    — operating manual
+  GET  /whoami   — device id
+  POST /pair     — X25519 pairing (approve on phone)
+  POST /rpc      — encrypted JSON-RPC 2.0 envelope (no plaintext path)
+
+Do NOT invent REST /health /session /activateApp /snapshot /find /tap as the product API.
+Those paths remain only for the local Bridge MOCK/lab surface (SYNCNODE_ICTRL_PROTOCOL=rest).
+
+Node port of pair + envelope crypto lives in openminis-ictrl-client.mjs (HMAC-SHA256 + X25519),
+aligned with Scripts/ictrl_rpc.py protocol v1.

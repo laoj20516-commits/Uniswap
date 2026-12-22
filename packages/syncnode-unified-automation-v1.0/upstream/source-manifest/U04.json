@@ -1,0 +1,70 @@
+{
+  "id": "U04",
+  "name": "OpenSSL",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "CRYPTO_AND_IDENTITY",
+  "coreComponent": "C10",
+  "officialOrganization": "openssl",
+  "maintainers": [
+    "OpenSSL Project"
+  ],
+  "officialRepository": "https://github.com/openssl/openssl",
+  "officialDocumentation": "https://www.openssl.org/docs/",
+  "releaseChannel": "https://www.openssl.org/source/",
+  "licenseReference": "https://github.com/openssl/openssl/blob/master/LICENSE.txt",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/openssl/openssl",
+      "elapsedMs": 938,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://docs.openssl.org/",
+      "elapsedMs": 985,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://openssl-library.org/source/",
+      "elapsedMs": 810,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/openssl/openssl/blob/master/LICENSE.txt",
+      "elapsedMs": 959,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U04",
+    "upstream/source-manifest/U04.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:05.963Z"
+}

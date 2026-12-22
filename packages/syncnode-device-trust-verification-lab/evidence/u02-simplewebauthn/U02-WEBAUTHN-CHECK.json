@@ -1,0 +1,88 @@
+{
+  "id": "U02",
+  "name": "SimpleWebAuthn",
+  "version": "14.2.0",
+  "ok": true,
+  "engine": "@simplewebauthn/server verifyAuthenticationResponse",
+  "authenticator": "software P-256 lab key (per-run, synthetic)",
+  "rpId": "device-trust.lab.syncnode.invalid",
+  "cases": [
+    {
+      "name": "valid_assertion",
+      "expectVerified": true,
+      "verified": true,
+      "newCounter": 1,
+      "pass": true
+    },
+    {
+      "name": "wrong_challenge",
+      "expectVerified": false,
+      "verified": false,
+      "error": "Unexpected authentication response challenge \"-9zrEdvcnVfgLS2Ob6F2dMgRGysIdS9kMXPAQx43fZo\", expected \"2AwK48mqe62ZB_eiRVg6y2TvmsZ6m4xzpmukOnuThBg\"",
+      "pass": true
+    },
+    {
+      "name": "wrong_origin",
+      "expectVerified": false,
+      "verified": false,
+      "error": "Unexpected response origin \"https://evil.invalid\", expected one of: https://device-trust.lab.syncnode.invalid",
+      "pass": true
+    },
+    {
+      "name": "wrong_rp_id",
+      "expectVerified": false,
+      "verified": false,
+      "error": "Unexpected RP ID hash",
+      "pass": true
+    },
+    {
+      "name": "wrong_type",
+      "expectVerified": false,
+      "verified": false,
+      "error": "Unexpected authentication response type: webauthn.create",
+      "pass": true
+    },
+    {
+      "name": "user_verification_missing",
+      "expectVerified": false,
+      "verified": false,
+      "error": "User verification required, but user could not be verified",
+      "pass": true
+    },
+    {
+      "name": "counter_replay",
+      "expectVerified": false,
+      "verified": false,
+      "error": "Response counter value 1 was lower than expected 1",
+      "pass": true
+    },
+    {
+      "name": "tampered_signature",
+      "expectVerified": false,
+      "verified": false,
+      "newCounter": 2,
+      "pass": true
+    },
+    {
+      "name": "signed_by_other_key",
+      "expectVerified": false,
+      "verified": false,
+      "newCounter": 2,
+      "pass": true
+    },
+    {
+      "name": "webauthn_ok_does_not_flip_formal_verified",
+      "expectVerified": false,
+      "verified": false,
+      "pass": true
+    }
+  ],
+  "formalPassAdded": false,
+  "REPLACE_R5591": false,
+  "pass": 10,
+  "fail": 0,
+  "WEBAUTHN": "REPORTED_PASS_10/10",
+  "UPSTREAM_VERIFIED": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T07:52:13.303Z"
+}

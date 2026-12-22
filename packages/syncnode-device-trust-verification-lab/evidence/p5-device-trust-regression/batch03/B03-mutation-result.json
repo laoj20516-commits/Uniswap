@@ -1,0 +1,45 @@
+﻿{
+  "tmp": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\syncnode-tests\\p5-b03-mut-o2dbQ3",
+  "baseline": {
+    "status": 0,
+    "failed": []
+  },
+  "mutations": [
+    {
+      "id": "B1-old-unanchored-pattern",
+      "killed": true,
+      "failedTests": [
+        "BS01: should not flag a 64-hex deviceId that contains a 41+40hex window (the real false positive)",
+        "BS01: should still detect a disclosed Tron hex address in every realistic position",
+        "BS02: should never flag 1000 random deviceIds and always detect an injected address"
+      ]
+    },
+    {
+      "id": "B2-never-detects",
+      "killed": true,
+      "failedTests": [
+        "BS01: should still detect a disclosed Tron hex address in every realistic position",
+        "BS02: should never flag 1000 random deviceIds and always detect an injected address",
+        "AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir)"
+      ]
+    },
+    {
+      "id": "B3-lookahead-removed",
+      "killed": true,
+      "failedTests": [
+        "BS01: should still detect a disclosed Tron hex address in every realistic position",
+        "BS02: should never flag 1000 random deviceIds and always detect an injected address",
+        "AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir)"
+      ]
+    },
+    {
+      "id": "B4-shared-work-dir",
+      "killed": true,
+      "failedTests": [
+        "AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir)"
+      ]
+    }
+  ],
+  "baselineClean": true,
+  "allKilled": true
+}

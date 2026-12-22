@@ -1,0 +1,39 @@
+{
+  "tool": "p5-b05-readheader-timeout",
+  "note": "REPORTED. Synthetic sandbox bao, loopback, one host/one binary. Establishes whether the server closes a request-less connection at ~10 s and whether a >10 s client event-loop freeze reproduces the AT09 symptom; it does not by itself prove this is what happened in every historical AT09 failure.",
+  "results": {
+    "E1_connect_no_bytes": {
+      "how": "server-fin",
+      "afterMs": 10004,
+      "bytesReceived": 0,
+      "statusLine": null
+    },
+    "E2_partial_header": {
+      "how": "server-fin",
+      "afterMs": 10002,
+      "bytesReceived": 0,
+      "statusLine": null
+    },
+    "E3_control_immediate_full_request": {
+      "how": "server-fin",
+      "afterMs": 3,
+      "bytesReceived": 401,
+      "statusLine": "HTTP/1.1 501 Not Implemented"
+    },
+    "E4_freeze_5s": {
+      "freezeMs": 5000,
+      "how": "got-response",
+      "totalMs": 5006,
+      "bytesReceived": 401,
+      "statusLine": "HTTP/1.1 501 Not Implemented"
+    },
+    "E5_freeze_11s": {
+      "freezeMs": 11000,
+      "how": "error",
+      "totalMs": 11013,
+      "bytesReceived": 0,
+      "statusLine": null,
+      "code": "ECONNRESET"
+    }
+  }
+}

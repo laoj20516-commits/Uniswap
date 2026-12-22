@@ -1,0 +1,189 @@
+﻿{
+  "module": "src/p09/openbao-nondev-lab.mjs",
+  "instances": 4,
+  "rounds": 3,
+  "perRound": [
+    {
+      "ok": 2,
+      "failedSets": [
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ]
+      ],
+      "details": [
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ]
+      ]
+    },
+    {
+      "ok": 0,
+      "failedSets": [
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ]
+      ],
+      "details": [
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 200
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": true
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ]
+      ]
+    },
+    {
+      "ok": 0,
+      "failedSets": [
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ]
+      ],
+      "details": [
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 200
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": true
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 200
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": true
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ]
+      ]
+    }
+  ],
+  "allOk": false
+}

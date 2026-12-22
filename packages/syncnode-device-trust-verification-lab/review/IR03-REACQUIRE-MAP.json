@@ -1,0 +1,238 @@
+{
+  "id": "IR03-REACQUIRE-MAP",
+  "generatedAt": "2026-12-15T08:57:07.706Z",
+  "SELF_CONTAINED_PACKAGE": false,
+  "policy": "Review Candidate does not inline junction trees. Off-host review must re-acquire via scripts below.",
+  "components": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "officialSource": "https://github.com/statelyai/xstate",
+      "acquireScript": "npm run u01:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U02",
+      "name": "SimpleWebAuthn",
+      "officialSource": "https://github.com/MasterKale/SimpleWebAuthn",
+      "acquireScript": "npm run u02:acquire",
+      "sourceReuseOptional": "smv-lab-v3/upstream/trees/simplewebauthn",
+      "note": "Acquire prefers local reuse when present; falls back / documents official pin — do not require monorepo sibling for independent review"
+    },
+    {
+      "id": "U03",
+      "name": "JOSE",
+      "officialSource": "https://github.com/panva/jose",
+      "acquireScript": "npm run u03:acquire",
+      "sourceReuseOptional": "SyncNode-Bypass-Security-Lab-v1.0/upstream/jose",
+      "note": "Acquire prefers local reuse when present; falls back / documents official pin — do not require monorepo sibling for independent review"
+    },
+    {
+      "id": "U04",
+      "name": "OPA",
+      "officialSource": "https://github.com/open-policy-agent/opa",
+      "acquireScript": "npm run u04:acquire",
+      "sourceReuseOptional": "smv-lab-v3/upstream/trees/opa",
+      "note": "Acquire prefers local reuse when present; falls back / documents official pin — do not require monorepo sibling for independent review"
+    },
+    {
+      "id": "U05",
+      "name": "Zod",
+      "officialSource": "https://github.com/colinhacks/zod",
+      "acquireScript": "npm run u05:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "officialSource": "https://sqlite.org/src",
+      "acquireScript": "npm run u06:acquire",
+      "sourceReuseOptional": "SyncNode-Bypass-Security-Lab-v1.0/upstream/sqlite",
+      "note": "Acquire prefers local reuse when present; falls back / documents official pin — do not require monorepo sibling for independent review"
+    },
+    {
+      "id": "U07",
+      "name": "OpenBao",
+      "officialSource": "https://github.com/openbao/openbao",
+      "acquireScript": "npm run u07:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U08",
+      "name": "OpenSSL",
+      "officialSource": "https://github.com/openssl/openssl",
+      "acquireScript": "npm run u08:acquire",
+      "sourceReuseOptional": "syncnode-security-mechanism-lab-v3/upstream/trees/openssl",
+      "note": "Acquire prefers local reuse when present; falls back / documents official pin — do not require monorepo sibling for independent review"
+    },
+    {
+      "id": "U09",
+      "name": "Web Crypto API",
+      "officialSource": "https://github.com/w3c/webcrypto",
+      "acquireScript": "npm run u09:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U10",
+      "name": "TLA+",
+      "officialSource": "https://github.com/tlaplus/tlaplus",
+      "acquireScript": "npm run u10:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U11",
+      "name": "Playwright",
+      "officialSource": "https://github.com/microsoft/playwright",
+      "acquireScript": "npm run u11:acquire",
+      "sourceReuseOptional": "SyncNode-Bypass-Security-Lab-v1.0/upstream/playwright",
+      "note": "Acquire prefers local reuse when present; falls back / documents official pin — do not require monorepo sibling for independent review"
+    },
+    {
+      "id": "U12",
+      "name": "Vitest",
+      "officialSource": "https://github.com/vitest-dev/vitest",
+      "acquireScript": "npm run u12:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U13",
+      "name": "OpenTelemetry",
+      "officialSource": "https://github.com/open-telemetry/opentelemetry-js",
+      "acquireScript": "npm run u13:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    },
+    {
+      "id": "U14",
+      "name": "fast-check",
+      "officialSource": "https://github.com/dubzzz/fast-check",
+      "acquireScript": "npm run u14:acquire",
+      "sourceReuseOptional": null,
+      "note": "Official shallow clone / pack path"
+    }
+  ],
+  "trees": [
+    {
+      "name": "fast-check",
+      "path": "upstream/trees/fast-check",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "jose",
+      "path": "upstream/trees/jose",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "opa",
+      "path": "upstream/trees/opa",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "openbao",
+      "path": "upstream/trees/openbao",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "openssl",
+      "path": "upstream/trees/openssl",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "opentelemetry-js",
+      "path": "upstream/trees/opentelemetry-js",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "playwright",
+      "path": "upstream/trees/playwright",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "simplewebauthn",
+      "path": "upstream/trees/simplewebauthn",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "sqlite",
+      "path": "upstream/trees/sqlite",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "tlaplus",
+      "path": "upstream/trees/tlaplus",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "vitest",
+      "path": "upstream/trees/vitest",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "webcrypto",
+      "path": "upstream/trees/webcrypto",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "xstate",
+      "path": "upstream/trees/xstate",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    },
+    {
+      "name": "zod",
+      "path": "upstream/trees/zod",
+      "junctionOrReparse": false,
+      "target": null,
+      "portableInReviewZip": false,
+      "reacquire": "Use officialSource + npm run uXX:acquire (no sibling Lab absolute path required for official path)"
+    }
+  ],
+  "junctionCount": 0,
+  "status": "NO_JUNCTIONS",
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false
+}

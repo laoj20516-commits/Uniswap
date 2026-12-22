@@ -1,0 +1,151 @@
+{
+  "network": "nile",
+  "rehearsal": "1 TEST-USDT via NodeProxy",
+  "amount": "1000000",
+  "V": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+  "proxy": "TPDW94X1yRGAkwxjbf6UziALLa4gnNgger",
+  "token": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU",
+  "C": "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd",
+  "engine": "TGmUrXWD22hStHYab61CSb6Krq47Pj6CvQ",
+  "approve": {
+    "txID": "18a00af84311f990f9e153a2c546a29b91491652016a054c54be2e50d0d752fd",
+    "blockNumber": 72346108,
+    "feeSun": 2207500
+  },
+  "sync": {
+    "txID": "c7b306f5fd16be77d16722e1dfe4b0284784a4896dce0cabd574a28d55ed3476",
+    "blockNumber": 72346129,
+    "feeSun": 6589000,
+    "solidHeightAtCheck": 72346129
+  },
+  "balances": {
+    "before": {
+      "V": "1000000000",
+      "C": "0"
+    },
+    "after": {
+      "V": "999000000",
+      "C": "1000000"
+    }
+  },
+  "allowanceAfterSync": "0",
+  "checks": [
+    {
+      "name": "proxy manifest ops = vault C",
+      "pass": true,
+      "detail": "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd"
+    },
+    {
+      "name": "proxy implementation = engine",
+      "pass": true,
+      "detail": "TGmUrXWD22hStHYab61CSb6Krq47Pj6CvQ"
+    },
+    {
+      "name": "V is the TEST token holder / deployer",
+      "pass": true,
+      "detail": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD"
+    },
+    {
+      "name": "node is Nile",
+      "pass": true,
+      "detail": "3448148188"
+    },
+    {
+      "name": "solid genesis pinned",
+      "pass": true,
+      "detail": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc"
+    },
+    {
+      "name": "token is TEST-USDT / 6 decimals",
+      "pass": true,
+      "detail": "TEST-USDT/6"
+    },
+    {
+      "name": "V holds ≥ 1 TEST-USDT",
+      "pass": true,
+      "detail": "1000000000"
+    },
+    {
+      "name": "approve(Proxy, 1000000) simulates OK",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "sync calldata is sync(address,uint256) 68 bytes selector+args",
+      "pass": true,
+      "detail": "0xef4fcafa000000000000000000000000775780427085f169254eb44004d67fe937fcdbd000000000000000000000000000000000000000000000000000000000000f4240"
+    },
+    {
+      "name": "approve(Proxy,1000000) SUCCESS (full node)",
+      "pass": true,
+      "detail": "18a00af84311f990f9e153a2c546a29b91491652016a054c54be2e50d0d752fd block 72346108 energy 22245 fee 2.2075 TRX"
+    },
+    {
+      "name": "approve(Proxy,1000000) solidified SUCCESS",
+      "pass": true,
+      "detail": "block 72346108 ≤ solid head 72346108"
+    },
+    {
+      "name": "allowance(V,Proxy) = 1000000 after approve",
+      "pass": true,
+      "detail": "1000000"
+    },
+    {
+      "name": "Proxy.sync(token,1000000) SUCCESS (full node)",
+      "pass": true,
+      "detail": "c7b306f5fd16be77d16722e1dfe4b0284784a4896dce0cabd574a28d55ed3476 block 72346129 energy 65929 fee 6.589 TRX"
+    },
+    {
+      "name": "Proxy.sync(token,1000000) solidified SUCCESS",
+      "pass": true,
+      "detail": "block 72346129 ≤ solid head 72346129"
+    },
+    {
+      "name": "V balance decreased by exactly 1000000",
+      "pass": true,
+      "detail": "1000000000 → 999000000"
+    },
+    {
+      "name": "C balance increased by exactly 1000000",
+      "pass": true,
+      "detail": "0 → 1000000"
+    },
+    {
+      "name": "remaining allowance(V,Proxy) = 0",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "exactly one Transfer(V,C,1000000) from token",
+      "pass": true,
+      "detail": "found 1"
+    },
+    {
+      "name": "exactly one Synced(V,token,C,1000000) from Proxy",
+      "pass": true,
+      "detail": "found 1"
+    },
+    {
+      "name": "no Synced from Engine address",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "sync tx owner_address = V",
+      "pass": true,
+      "detail": "416d29ee05c891c880b9348c9998cd97cd948de6a9"
+    },
+    {
+      "name": "sync tx contract_address = Proxy",
+      "pass": true,
+      "detail": "41914dc3c44c163695278b9127b8ce5d8c6432175e"
+    },
+    {
+      "name": "sync tx data = sync(token,1000000)",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "writtenAt": "2026-11-01T23:20:34.712Z",
+  "warning": "TEST token rehearsal only. Not USDT compatibility evidence."
+}

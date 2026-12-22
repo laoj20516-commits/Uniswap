@@ -1,0 +1,36 @@
+{
+  "schema": "P5-BATCH06-ACCEPTANCE/v1",
+  "status": "REPORTED",
+  "independentVerification": false,
+  "finalAcceptance": "BLOCKED",
+  "AT": {
+    "AT01": {"result": "REPORTED_AUTHOR_SELF_REVIEW", "evidence": "01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md", "independentReview": "NOT_PERFORMED"},
+    "AT02": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT03": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT04": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log; 06-CONCURRENCY-STABILITY/ST*.json maxGap < 1 s"},
+    "AT05": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT06": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT07": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT08": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT09": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT10": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT11": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-p21-run.log"},
+    "AT12": {"result": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/; p17 still concurrent"},
+    "AT13": {"result": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/; mutation M13 killed"},
+    "AT14": {"result": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/; mutation M12 killed"},
+    "AT15": {"result": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/; mutations M10/M11 killed"},
+    "AT16": {"result": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/; readiness-wait.mjs byte-identical to PRE"},
+    "AT17": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/; mutations M14/M15 killed"},
+    "AT18": {"result": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-AT18-p19-fail-closed.log (7/7)"},
+    "AT19": {"result": "REPORTED_PASS", "evidence": "04-MUTATION-TESTS/B06-mutation-async-cli.v2.json (M01/M02/M20 killed 3/3)"},
+    "AT20": {"result": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/; p21 AT20"}
+  },
+  "ST": {
+    "ST01": {"result": "REPORTED_PASS", "rounds": 30, "executions": 60, "executionFailures": 0, "roundFailures": 0, "maxLoopGapMs": 440, "executionUpperBound95": 0.0487, "roundUpperBound95": 0.0950, "evidence": "06-CONCURRENCY-STABILITY/ST01-no-extra-load-30rounds.json"},
+    "ST02": {"result": "REPORTED_PASS", "rounds": 30, "executions": 60, "executionFailures": 0, "roundFailures": 0, "maxLoopGapMs": 358, "burners": 8, "evidence": "06-CONCURRENCY-STABILITY/ST02-medium-load-8burners-30rounds.json"},
+    "ST03": {"result": "REPORTED_PASS", "rounds": 30, "executions": 60, "executionFailures": 0, "roundFailures": 0, "maxLoopGapMs": 959, "burners": 14, "evidence": "06-CONCURRENCY-STABILITY/ST03-high-load-14burners-30rounds.json"},
+    "ST04": {"result": "REPORTED_PASS", "rounds": 50, "executions": 100, "executionFailures": 0, "roundFailures": 0, "maxLoopGapMs": 376, "executionUpperBound95": 0.0295, "roundUpperBound95": 0.0582, "evidence": "06-CONCURRENCY-STABILITY/ST04-100-consecutive-executions-50rounds.json"},
+    "ST05": {"result": "REPORTED_PASS", "rounds": 20, "executions": 40, "executionFailures": 0, "roundFailures": 0, "maxLoopGapMs": 336, "slowCliMs": 12000, "slowCliApplied": "20/20", "note": "v1 invalid (delay only on first BAO_ADDR) archived; v2 is the accepted run", "evidence": "06-CONCURRENCY-STABILITY/ST05-cli-latency-12s-20runs.json"},
+    "ST06": {"result": "REPORTED_STABLE_SAME_FAILSET", "rounds": 10, "valid": 10, "tests": 269, "pass": 264, "fail": 5, "failsetSha256_8": "cff713ac", "sameAsBatch05StableFailset": true, "ECONNRESET": 0, "ERR_ABORTED": 0, "FAILURE_DIAG_lines": 0, "evidence": "11-FULL-REGRESSION/SUMMARY-B06-full.tsv", "note": "fullSuiteStabilityAccepted remains false: known A/C-family 5 failures still present; B05-12 BLOCKED"}
+  }
+}

@@ -98,7 +98,7 @@ node scripts/validate-tokenlist-schema-flexible.mjs
 ## 📊 验证统计
 
 | 错误类型 | 数量 | 严重性 | 说明 |
-|---------|------|--------|------|
+| --------- | ------ | -------- | ------ |
 | **扩展字段** | ~2,968 | ⚠️ 低 | market, price 等扩展字段 |
 | **地址格式** | 164 | ⚠️ 中 | Solana 或其他链地址 |
 | **URI 格式** | 91 | ⚠️ 低 | 相对路径或 IPFS URI |
@@ -143,7 +143,6 @@ node scripts/validate-tokenlist-schema.mjs
 
 可以查看该文件了解所有验证错误的详细信息。
 
-
 先把结论说清楚：**你要的「完整闭环 E2E」主路径是 Playwright，不是把 `cypress/e2e` 全量跑一遍。**
 
 ---
@@ -170,7 +169,7 @@ node scripts/validate-tokenlist-schema.mjs
 ## 两条 E2E 栈，别混成一个
 
 | | **Playwright（现行主路径）** | **Cypress（迁移中/遗留）** |
-|---|---|---|
+| --- | --- | --- |
 | 用例位置 | `apps/web/src/**/*.e2e.test.ts` | `apps/web/cypress/e2e/**/*.test.ts` |
 | 自动起栈 | ✅ `playwright.config.ts` webServer | ✅ 我们补的 `run-cypress-e2e.mjs` |
 | 覆盖范围 | **完整**（redirects、swap、wallet、portfolio…） | **几乎只剩** wallet-dropdown |

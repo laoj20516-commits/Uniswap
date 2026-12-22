@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2915,11 +2919,23 @@ var require_bn = __commonJS({
 
 // test/TickLens.spec.ts
 var import_ethers7 = require("ethers");
-var import_hardhat3 = require("hardhat");
+var import_hardhat5 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
 
 // test/shared/completeFixture.ts
-var import_hardhat2 = require("hardhat");
+var import_hardhat4 = require("hardhat");
 
 // ../v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json
 var abi = [
@@ -3162,7 +3178,7 @@ var bytecode = "0x60a060405234801561001057600080fd5b503060601b608052600380546001
 
 // test/shared/externalFixtures.ts
 var import_ethers = require("ethers");
-var import_hardhat = require("hardhat");
+var import_hardhat2 = require("hardhat");
 
 // test/contracts/WETH9.json
 var WETH9_default = {
@@ -3324,40 +3340,52 @@ var WETH9_default = {
 
 // test/shared/externalFixtures.ts
 var wethFixture = async () => {
-  const [wallet] = await import_hardhat.ethers.getSigners();
+  const [wallet] = await import_hardhat2.ethers.getSigners();
   const factory = new import_ethers.ContractFactory(WETH9_default.abi, WETH9_default.bytecode, wallet);
   const weth9 = await factory.deploy();
   return { weth9 };
 };
 var v3CoreFactoryFixture = async () => {
-  const [wallet] = await import_hardhat.ethers.getSigners();
+  const [wallet] = await import_hardhat2.ethers.getSigners();
   const factory = new import_ethers.ContractFactory(abi, bytecode, wallet);
   return await factory.deploy();
 };
 var v3RouterFixture = async () => {
   const { weth9 } = await wethFixture();
   const factory = await v3CoreFactoryFixture();
-  const router = await (await import_hardhat.ethers.getContractFactory("MockTimeSwapRouter")).deploy(
+  const router = await (await import_hardhat2.ethers.getContractFactory("MockTimeSwapRouter")).deploy(
     factory.address,
     weth9.address
   );
   return { factory, weth9, router };
 };
 
+// test/shared/deployNFTDescriptor.ts
+var import_hardhat3 = require("hardhat");
+async function deployNFTDescriptorLibrary() {
+  const priceStringFactory = await import_hardhat3.ethers.getContractFactory("NFTDescriptorPriceString");
+  const priceString = await priceStringFactory.deploy();
+  const nftDescriptorLibraryFactory = await import_hardhat3.ethers.getContractFactory("NFTDescriptor", {
+    libraries: {
+      NFTDescriptorPriceString: priceString.address
+    }
+  });
+  return nftDescriptorLibraryFactory.deploy();
+}
+
 // test/shared/completeFixture.ts
 var import_ethers2 = require("ethers");
 var completeFixture = async () => {
   const { weth9, factory, router } = await v3RouterFixture();
-  const tokenFactory = await import_hardhat2.ethers.getContractFactory("TestERC20");
+  const tokenFactory = await import_hardhat4.ethers.getContractFactory("TestERC20");
   const tokens = [
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
     // do not use maxu256 to avoid overflowing
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2))
   ];
-  const nftDescriptorLibraryFactory = await import_hardhat2.ethers.getContractFactory("NFTDescriptor");
-  const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy();
-  const positionDescriptorFactory = await import_hardhat2.ethers.getContractFactory("NonfungibleTokenPositionDescriptor", {
+  const nftDescriptorLibrary = await deployNFTDescriptorLibrary();
+  const positionDescriptorFactory = await import_hardhat4.ethers.getContractFactory("NonfungibleTokenPositionDescriptor", {
     libraries: {
       NFTDescriptor: nftDescriptorLibrary.address
     }
@@ -3367,7 +3395,7 @@ var completeFixture = async () => {
     // 'ETH' as a bytes32 string
     "0x4554480000000000000000000000000000000000000000000000000000000000"
   );
-  const positionManagerFactory = await import_hardhat2.ethers.getContractFactory("MockTimeNonfungiblePositionManager");
+  const positionManagerFactory = await import_hardhat4.ethers.getContractFactory("MockTimeNonfungiblePositionManager");
   const nft = await positionManagerFactory.deploy(
     factory.address,
     weth9.address,
@@ -3673,7 +3701,7 @@ function clone(configObject) {
   BigNumber7.minimum = BigNumber7.min = function() {
     return maxOrMin(arguments, 1);
   };
-  BigNumber7.random = function() {
+  BigNumber7.random = (function() {
     var pow2_53 = 9007199254740992;
     var random53bitInt = Math.random() * pow2_53 & 2097151 ? function() {
       return mathfloor(Math.random() * pow2_53);
@@ -3741,13 +3769,13 @@ function clone(configObject) {
       rand.c = c;
       return rand;
     };
-  }();
+  })();
   BigNumber7.sum = function() {
     var i = 1, args = arguments, sum = new BigNumber7(args[0]);
     for (; i < args.length; ) sum = sum.plus(args[i++]);
     return sum;
   };
-  convertBase = /* @__PURE__ */ function() {
+  convertBase = /* @__PURE__ */ (function() {
     var decimal = "0123456789";
     function toBaseOut(str, baseIn, baseOut, alphabet) {
       var j, arr = [0], arrL, i = 0, len = str.length;
@@ -3820,8 +3848,8 @@ function clone(configObject) {
       }
       return str;
     };
-  }();
-  div = /* @__PURE__ */ function() {
+  })();
+  div = /* @__PURE__ */ (function() {
     function multiply(x, k, base) {
       var m, temp, xlo, xhi, carry = 0, i = x.length, klo = k % SQRT_BASE, khi = k / SQRT_BASE | 0;
       for (x = x.slice(); i--; ) {
@@ -3962,7 +3990,7 @@ function clone(configObject) {
       }
       return q;
     };
-  }();
+  })();
   function format(n, i, rm, id) {
     var c0, e, ne, len, str;
     if (rm == null) rm = ROUNDING_MODE;
@@ -4021,7 +4049,7 @@ function clone(configObject) {
     }
     return n;
   }
-  parseNumeric = /* @__PURE__ */ function() {
+  parseNumeric = /* @__PURE__ */ (function() {
     var basePrefix = /^(-?)0([xbo])(?=\w[\w.]*$)/i, dotAfter = /^([^.]+)\.$/, dotBefore = /^\.([^.]+)$/, isInfinityOrNaN = /^-?(Infinity|NaN)$/, whitespaceOrPlus = /^\s*\+(?=[\w.])|^\s+|\s+$/g;
     return function(x, str, isNum, b) {
       var base, s = isNum ? str : str.replace(whitespaceOrPlus, "");
@@ -4046,7 +4074,7 @@ function clone(configObject) {
       }
       x.c = x.e = null;
     };
-  }();
+  })();
   function round(x, sd, rm, r) {
     var d, i, j, k, n, ni, rd, xc = x.c, pows10 = POWS_TEN;
     if (xc) {
@@ -4673,7 +4701,7 @@ function clone(configObject) {
   };
   P._isBigNumber = true;
   P[Symbol.toStringTag] = "BigNumber";
-  P[Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
+  P[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
   if (configObject != null) BigNumber7.set(configObject);
   return BigNumber7;
 }
@@ -5469,6 +5497,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({
@@ -5504,11 +5535,11 @@ describe("TickLens", () => {
   let poolAddress;
   let tickLens;
   before("get signers", async () => {
-    wallets = await import_hardhat3.ethers.getSigners();
+    wallets = await import_hardhat5.ethers.getSigners();
   });
   beforeEach("load fixture", async () => {
     ;
-    ({ factory, tokens, nft } = await (0, import_hardhat_network_helpers.loadFixture)(nftFixture));
+    ({ factory, tokens, nft } = await loadFixture(nftFixture));
   });
   describe("#getPopulatedTicksInWord", () => {
     const fullRangeLiquidity = 1e6;
@@ -5559,7 +5590,7 @@ describe("TickLens", () => {
       poolAddress = computePoolAddress(factory.address, [tokens[0].address, tokens[1].address], 3e3 /* MEDIUM */);
     });
     beforeEach(async () => {
-      const lensFactory = await import_hardhat3.ethers.getContractFactory("TickLensTest");
+      const lensFactory = await import_hardhat5.ethers.getContractFactory("TickLensTest");
       tickLens = await lensFactory.deploy();
     });
     function getTickBitmapIndex(tick, tickSpacing) {

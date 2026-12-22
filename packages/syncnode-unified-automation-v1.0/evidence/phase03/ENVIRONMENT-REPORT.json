@@ -1,0 +1,105 @@
+{
+  "id": "ENVIRONMENT-REPORT",
+  "phase": "PHASE_03",
+  "updatedAt": "2026-12-15T18:56:26.347Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v22.13.1",
+    "git": "git version 2.49.0.windows.1",
+    "tar": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled",
+    "freeDiskBytes": 8210255872,
+    "freeDiskGiB": 7.65,
+    "swift": null,
+    "xcodebuild": null
+  },
+  "phase02Input": [
+    {
+      "rel": "SOURCE-MANIFEST.json",
+      "present": true,
+      "sha256": "506e38b9f61e87ff673874effd5200af0c98796082a6b09b49d234df858c1b40"
+    },
+    {
+      "rel": "evidence/phase02/SOURCE-VERIFICATION-REPORT.json",
+      "present": true,
+      "sha256": "4cfa2b932762f0e23382fe9cc83a9564fba6e7c40e73edf74718e362c8ed3452"
+    },
+    {
+      "rel": "evidence/phase02/SHA256SUMS",
+      "present": true,
+      "sha256": "010e3e0b07aab4647d58f71bae0e17551d9527b7bfb558dacf9ecfe178cc0105"
+    }
+  ],
+  "phase02Status": "SOURCE_ORIGINS_VERIFIED",
+  "acquirePlanCount": 34,
+  "checks": [
+    {
+      "id": "P02_MANIFEST_PRESENT",
+      "pass": true,
+      "detail": [
+        {
+          "rel": "SOURCE-MANIFEST.json",
+          "present": true,
+          "sha256": "506e38b9f61e87ff673874effd5200af0c98796082a6b09b49d234df858c1b40"
+        },
+        {
+          "rel": "evidence/phase02/SOURCE-VERIFICATION-REPORT.json",
+          "present": true,
+          "sha256": "4cfa2b932762f0e23382fe9cc83a9564fba6e7c40e73edf74718e362c8ed3452"
+        },
+        {
+          "rel": "evidence/phase02/SHA256SUMS",
+          "present": true,
+          "sha256": "010e3e0b07aab4647d58f71bae0e17551d9527b7bfb558dacf9ecfe178cc0105"
+        }
+      ]
+    },
+    {
+      "id": "P02_FOCUSED_34",
+      "pass": true,
+      "detail": {
+        "focusedVerified": 34,
+        "count": 34
+      }
+    },
+    {
+      "id": "GIT_AVAILABLE",
+      "pass": true,
+      "detail": "git version 2.49.0.windows.1"
+    },
+    {
+      "id": "NODE_AVAILABLE",
+      "pass": true,
+      "detail": "v22.13.1"
+    },
+    {
+      "id": "NETWORK_GITHUB",
+      "pass": true,
+      "detail": "deferred_to_acquire_probes"
+    },
+    {
+      "id": "DISK_BUDGET",
+      "pass": true,
+      "detail": {
+        "freeBytes": 8210255872,
+        "minAfterAcquire": 2147483648
+      }
+    },
+    {
+      "id": "CATALOG_34",
+      "pass": true,
+      "detail": 34
+    },
+    {
+      "id": "NO_PRODUCTION_TOUCH",
+      "pass": true,
+      "detail": "production auth path untouched"
+    }
+  ],
+  "result": "PASS",
+  "caveats": [
+    "Low disk: acquire uses compressed archives + size gates; oversized items will be BLOCKED (not placeholders).",
+    "No xcodebuild on this host — U29 XCTest expected SDK_METADATA/BLOCKED for native toolchain.",
+    "No swift toolchain on PATH — U30 may still download tagged archive if size allows."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "D05",
+  "status": "NOT_RUN",
+  "passStandard": "no cross-account bind without approval",
+  "operator": "",
+  "testedAt": null,
+  "note": "G5 paired inventory ≠ approval authority for current account"
+}

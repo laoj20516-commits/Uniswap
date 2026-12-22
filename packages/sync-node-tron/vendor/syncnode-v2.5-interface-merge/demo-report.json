@@ -1,0 +1,20 @@
+
+> syncnode-v2.5-core@0.1.0 demo
+> node src/demo.js
+
+{
+  "status": "DRY_RUN",
+  "planHash": "73f04e05029db72e40054da2db254d5f003350d2e6d0f027318db116fc4bdd3e",
+  "events": [
+    {
+      "stage": "POLICY_VALIDATED"
+    },
+    {
+      "stage": "IDENTITY_VALIDATED"
+    },
+    {
+      "stage": "PERMISSION_VERIFIED",
+      "permissionId": 2
+    }
+  ]
+}

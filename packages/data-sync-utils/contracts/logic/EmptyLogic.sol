@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {Initializable} from '@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol';
-import {OwnableUpgradeable} from '@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol';
+import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 
 /**
  * @title EmptyLogic
- * @dev 初始资产处理模块实现（Transparent 模式：无 UUPS 升级入口）
+ * @notice Minimal initial implementation for a user TransparentUpgradeableProxy.
+ *
+ * @dev Storage layout (must stay aligned with DataNode and SyncEngineV2 consumption of this gap):
+ * Initializable + OwnableUpgradeable, then uint256[50] __gap reserved for SyncEngine state.
+ *
+ * No UUPS entry points — upgrades go through Factory → ProxyAdmin.
  */
 contract EmptyLogic is Initializable, OwnableUpgradeable {
-  /// @dev 存储间隙，为未来升级预留
+  /// @dev Reserved for SyncEngineV2: ops + reentrancy + pause + remaining gap (50 slots total).
   uint256[50] private __gap;
 
   /// @custom:oz-upgrades-unsafe-allow constructor
@@ -17,19 +22,12 @@ contract EmptyLogic is Initializable, OwnableUpgradeable {
     _disableInitializers();
   }
 
-  /**
-   * @notice 返回当前实现版本
-   * @return 版本字符串
-   */
   function version() external pure returns (string memory) {
-    return 'EmptyLogic v2.0';
+    return "EmptyLogic v2.1";
   }
 
-  /**
-   * @dev 初始化合约，设置所有者
-   * @param initialOwner 初始所有者地址
-   */
   function initialize(address initialOwner) public initializer {
+    require(initialOwner != address(0), "INVALID_OWNER");
     __Ownable_init();
     _transferOwnership(initialOwner);
   }

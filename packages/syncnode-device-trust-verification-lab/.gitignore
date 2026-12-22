@@ -1,0 +1,11 @@
+# Full upstream trees (local-only; pins live in upstream/manifests)
+upstream/trees/
+upstream/npm-pack/*.tgz
+upstream/tlc/*.jar
+upstream/tlc/*.tar.gz
+upstream/opa-bin/
+test-results/
+playwright-report/
+node_modules/
+formal/states/
+*.toolbox/

@@ -1,0 +1,31 @@
+{
+  "id": "U06",
+  "name": "SQLite",
+  "coreComponent": "C03",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_COMMIT_ARCHIVE",
+  "releaseVersion": "version-3.56.0",
+  "tag": "version-3.56.0",
+  "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+  "archivePath": "upstream/source-archives/U06/U06-commit-befc4fb04c5e682377a6dd0c14ee6fdd5e955812.tar.gz",
+  "sha256": "34c83fd1fa083afa6e37dff0da497cfcdf63b8db87bf2fcc555fa7a35a2e0701",
+  "sha256Recomputed": "34c83fd1fa083afa6e37dff0da497cfcdf63b8db87bf2fcc555fa7a35a2e0701",
+  "licensePath": "upstream/licenses/U06-LICENSE.txt",
+  "licenseSpdx": "NOASSERTION",
+  "licenseSha256": "c9053892d578840a196d588ff68baa9bc0f5240eb215fb9cf91cd6b0b3209305",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/sqlite/sqlite/tar.gz/befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U06.json",
+    "upstream/source-cache/U06.acquisition.json",
+    "upstream/source-archives/U06/U06-commit-befc4fb04c5e682377a6dd0c14ee6fdd5e955812.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.825Z"
+}

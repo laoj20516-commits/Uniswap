@@ -50,16 +50,32 @@ const isPlaywrightE2E =
  * 浏览器会去连 ws://127.0.0.1:9997/ws，而 dev server 实际只在 PORT 上监听 → WebSocket 失败。
  * 这里强制 HMR 与当前 dev server 监听端口一致（与 PORT / Playwright 注入的 PORT 对齐）。
  * 与 GraphQL 订阅的 WebSocket（`resolveDevGraphqlHttpMountPath()`）无关；后者由 setupProxy(ws:true) + 下方 upgrade 转发处理。
+ *
+ * Tailscale Funnel / Serve（手机 HTTPS :10000 → 本机 :3000）：页面是 https，若注入 ws://0.0.0.0:3000
+ * 会触发 “The operation is insecure.”。因此默认用 `auto://0.0.0.0:0/ws`，协议/主机/端口取自
+ * window.location（localhost:3000 → ws://localhost:3000/ws；Funnel → wss://…:10000/ws）。
+ * 仅当显式设置 WDS_SOCKET_HOST，或 WDS_SOCKET_FROM_LOCATION=0 时才钉死到本地 PORT。
  */
 const devServerListenPort =
   Number.parseInt(String(getEnvValue('PORT') || process.env.PORT || '3000'), 10) || 3000
 const wdsSocketHost = getEnvValue('WDS_SOCKET_HOST') || process.env.WDS_SOCKET_HOST
 const wdsSocketPath = getEnvValue('WDS_SOCKET_PATH') || process.env.WDS_SOCKET_PATH || '/ws'
+const wdsSocketFromLocation =
+  !wdsSocketHost &&
+  !['0', 'false'].includes(
+    String(getEnvValue('WDS_SOCKET_FROM_LOCATION') || process.env.WDS_SOCKET_FROM_LOCATION || '').toLowerCase(),
+  )
 
 // WDS_SOCKET_PORT 的根因修复在 Yarn patch 的 `react-scripts/config/env.js`（load .env.defaults 后强制与 PORT 对齐）。
 // 此处再写一次，保证在 craco 早于/晚于 env 的边界情况下仍与 devServerListenPort 一致。
+// Funnel / FROM_LOCATION：禁止把客户端钉死在本地 PORT（否则 HTTPS 页去连 ws://*:3000）。
 if (isDev) {
-  process.env.WDS_SOCKET_PORT = String(devServerListenPort)
+  if (wdsSocketFromLocation) {
+    process.env.WDS_SOCKET_ALLOW_MISMATCH = '1'
+    delete process.env.WDS_SOCKET_PORT
+  } else {
+    process.env.WDS_SOCKET_PORT = String(devServerListenPort)
+  }
 }
 
 syncReactAppGitCommitHashToProcessEnv(commitHash)
@@ -750,13 +766,28 @@ module.exports = {
   devServer: {
     allowedHosts: "all",
     client: {
-      webSocketURL: {
-        ...(wdsSocketHost ? { hostname: wdsSocketHost } : {}),
-        pathname: wdsSocketPath,
-        port: devServerListenPort,
-      },
-      // Playwright: disable overlay so it does not intercept clicks. Otherwise use CRA default overlay.
-      ...(isPlaywrightE2E ? { overlay: false } : {}),
+      // Funnel HTTPS: derive wss + host + public port from the browser location (not local PORT).
+      webSocketURL: wdsSocketFromLocation
+        ? `auto://0.0.0.0:0${wdsSocketPath.startsWith('/') ? wdsSocketPath : `/${wdsSocketPath}`}`
+        : {
+            ...(wdsSocketHost ? { hostname: wdsSocketHost } : {}),
+            pathname: wdsSocketPath,
+            port: devServerListenPort,
+          },
+      // Playwright: disable overlay so it does not intercept clicks. Otherwise CRA default overlay plus a
+      // runtime-error filter. `runtimeErrors` is serialized with Function#toString and rebuilt in the
+      // browser, so it must not reference anything outside its own body.
+      overlay: isPlaywrightE2E
+        ? false
+        : {
+            errors: true,
+            warnings: false,
+            runtimeErrors: (error) => {
+              // eslint-disable-next-line no-undef -- body runs in the browser after webpack-dev-server serializes it
+              const filter = typeof window === 'undefined' ? undefined : window.__UNISWAP_DEV_OVERLAY_RUNTIME_ERROR_FILTER__
+              return typeof filter === 'function' ? filter(error) : true
+            },
+          },
     },
     // 配置 devMiddleware.publicPath 以确保 chunk 文件正确加载
     // 开发环境中，webpack dev server 会自动处理 chunk 路径

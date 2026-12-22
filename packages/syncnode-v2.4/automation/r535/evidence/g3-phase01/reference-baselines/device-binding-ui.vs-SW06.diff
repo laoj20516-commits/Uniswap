@@ -1,0 +1,151 @@
+﻿diff --git a/automation/r535/evidence/g3-phase01/reference-baselines/device-binding-ui.SW06-historical.js b/web/pwa/device-binding-ui.js
+index 83c86330..b15cb9dd 100644
+--- a/automation/r535/evidence/g3-phase01/reference-baselines/device-binding-ui.SW06-historical.js
++++ b/web/pwa/device-binding-ui.js
+@@ -1197,23 +1197,52 @@ export function describeAutoBindFailure(error) {
+         '自动绑定失败：DEVICE_NOT_PAIRED（候选 deviceId 不在服务端当前配对清单；≠ 持有人拒绝，≠ 审批超时。未创建有效批准请求；DeviceApproval 未跳过。失效本机会话候选已可丢弃；须手动从无归属清单选择后再发起，禁止自动换绑）。',
+     };
+   }
++  if (resolved === 'CLIENT_WAIT_ELAPSED') {
++    return {
++      code: 'CLIENT_WAIT_ELAPSED',
++      stage: 'HOLDER_APPROVAL_WAIT',
++      userMessage:
++        '本机已停止等待，但服务端绑定请求仍在有效期内（持有人仍可批准；≠ 审批超时，≠ 未配对。DeviceApproval 未跳过）。保持手机在前台完成批准，或重新轮询提交即可，无需重新发起绑定。',
++    };
++  }
+   if (resolved === 'DEVICE_APPROVAL_TIMEOUT' || /Timed out waiting for DeviceApproval/i.test(message)) {
+     return {
+       code: 'DEVICE_APPROVAL_TIMEOUT',
+       stage: 'HOLDER_APPROVAL_WAIT',
+       userMessage:
+-        '自动绑定失败：DEVICE_APPROVAL_TIMEOUT（已发起绑定请求，等待持有人批准超时；≠ 未配对。DeviceApproval 未跳过）。',
++        '自动绑定失败：DEVICE_APPROVAL_TIMEOUT（已发起绑定请求，服务端有效期内等待持有人批准超时；≠ 未配对。DeviceApproval 未跳过）。',
+     };
+   }
+-  if (
+-    resolved === 'DEVICE_APPROVAL_REQUIRED' ||
+-    resolved === 'DEVICE_APPROVAL_REJECTED' ||
+-    /持有人拒绝|approval rejected/i.test(message)
+-  ) {
++  if (resolved === 'DEVICE_RELAY_UNAVAILABLE') {
+     return {
+-      code: resolved || 'DEVICE_APPROVAL_REQUIRED',
+-      stage: 'HOLDER_APPROVAL',
+-      userMessage: `自动绑定失败：${resolved || message}（持有人尚未批准或已拒绝；≠ 未配对。DeviceApproval 未跳过）。`,
++      code: 'DEVICE_RELAY_UNAVAILABLE',
++      stage: 'RELAY_UNAVAILABLE',
++      userMessage:
++        '设备中继暂不可用：批准状态未知（≠ 拒绝，≠ 超时，≠ 未配对）。恢复后可继续提交，无需重新发起绑定。',
++    };
++  }
++  if (resolved === 'DEVICE_APPROVAL_REVOKED') {
++    return {
++      code: 'DEVICE_APPROVAL_REVOKED',
++      stage: 'HOLDER_APPROVAL_REVOKED',
++      userMessage:
++        '自动绑定失败：DEVICE_APPROVAL_REVOKED（批准请求已被撤销：设备已解除配对；≠ 等待中，≠ 超时。须重新配对后再发起绑定。DeviceApproval 未跳过）。',
++    };
++  }
++  if (resolved === 'DEVICE_APPROVAL_REJECTED' || /持有人拒绝|approval rejected/i.test(message)) {
++    return {
++      code: 'DEVICE_APPROVAL_REJECTED',
++      stage: 'HOLDER_APPROVAL_REJECTED',
++      userMessage:
++        '自动绑定失败：DEVICE_APPROVAL_REJECTED（设备返回的批准未通过校验；≠ 等待中，≠ 超时。DeviceApproval 未跳过）。',
++    };
++  }
++  if (resolved === 'DEVICE_APPROVAL_REQUIRED') {
++    return {
++      code: 'DEVICE_APPROVAL_REQUIRED',
++      stage: 'HOLDER_APPROVAL_PENDING',
++      userMessage:
++        '绑定请求等待持有人批准（中继不提供送达回执：手机是否已收到请求未知；≠ 拒绝，≠ 超时。DeviceApproval 未跳过）。',
+     };
+   }
+   if (resolved === 'DEVICE_ID_INVALID' || resolved === 'BROWSER_DEVICE_ID_INVALID') {
+@@ -1277,8 +1306,19 @@ export async function runAutoDeviceBindFlow({
+     started,
+   });
+ 
+-  const deadline = Date.now() + Math.max(5_000, waitMs);
++  // G3-F02: the server pending binding (device-binding-routes ttlMs, ~300s) is the authoritative
++  // window. The old client-only waitMs (120s) made the browser give up while the paired holder
++  // could still approve, surfacing a false DEVICE_APPROVAL_TIMEOUT / HOLDER_APPROVAL_WAIT. Poll for
++  // the full server window when the options response tells us when it expires.
++  const MAX_CLIENT_POLL_MS = 600_000;
++  const serverExpiresAt = Number(started?.expiresAt);
++  const hasServerExpiry = Number.isFinite(serverExpiresAt) && serverExpiresAt > Date.now();
++  const clientFloor = Date.now() + Math.max(5_000, waitMs);
++  const deadline = hasServerExpiry
++    ? Math.min(serverExpiresAt, Date.now() + MAX_CLIENT_POLL_MS)
++    : clientFloor;
+   let lastError = null;
++  let serverExpired = false;
+   while (Date.now() < deadline) {
+     try {
+       onStatus({ phase: 'bind-commit', state: 'start', message: '尝试提交绑定（须 DeviceApproval 已完成）…' });
+@@ -1312,14 +1352,61 @@ export async function runAutoDeviceBindFlow({
+         await sleep(intervalMs);
+         continue;
+       }
++      // Relay blip: approval state is unknown, not refused. Keep polling inside the server window.
++      if (e?.code === 'DEVICE_RELAY_UNAVAILABLE' || e?.body?.code === 'DEVICE_RELAY_UNAVAILABLE') {
++        onStatus({
++          phase: 'bind-commit',
++          state: 'relay-unavailable',
++          message: '设备中继暂不可用（批准状态未知）— 在服务端有效期内继续重试…',
++        });
++        await sleep(intervalMs);
++        continue;
++      }
++      // G3-F07: the server already retired this plan — authoritative expiry, stop waiting now.
++      if (e?.code === 'DEVICE_BINDING_EXPIRED' || e?.body?.code === 'DEVICE_BINDING_EXPIRED') {
++        serverExpired = true;
++        break;
++      }
+       throw e;
+     }
+   }
++  // G3-F01: distinguish an authoritative server-side expiry from the client merely ending its wait.
++  serverExpired = serverExpired || (hasServerExpiry && Date.now() >= serverExpiresAt);
++  if (serverExpired) {
++    onStatus({
++      phase: 'bind-commit',
++      state: 'expired',
++      message: '服务端绑定请求已过期（持有人未在有效期内批准）',
++    });
++    throw Object.assign(
++      new Error(lastError?.message || 'Timed out waiting for DeviceApproval'),
++      {
++        code: 'DEVICE_APPROVAL_TIMEOUT',
++        stage: 'HOLDER_APPROVAL_WAIT',
++        started,
++        serverExpiresAt: hasServerExpiry ? serverExpiresAt : null,
++        serverRequestStillValid: false,
++        cause: lastError,
++      },
++    );
++  }
++  // Client stopped before the authoritative server window expired: the binding request is still
++  // live server-side and the paired holder can still approve. Not a terminal timeout.
++  onStatus({
++    phase: 'bind-commit',
++    state: 'client-wait-elapsed',
++    message: '本机已停止等待，但服务端绑定请求仍在有效期内（持有人仍可批准）',
++  });
+   throw Object.assign(
+-    new Error(lastError?.message || 'Timed out waiting for DeviceApproval'),
++    new Error(lastError?.message || 'Client stopped waiting; server binding request is still valid'),
+     {
+-      code: 'DEVICE_APPROVAL_TIMEOUT',
++      code: 'CLIENT_WAIT_ELAPSED',
++      stage: 'HOLDER_APPROVAL_WAIT',
+       started,
++      serverExpiresAt: hasServerExpiry ? serverExpiresAt : null,
++      serverRequestStillValid: true,
++      bindingId: started?.bindingId || null,
++      deviceRequestId: started?.deviceRequestId || null,
+       cause: lastError,
+     },
+   );

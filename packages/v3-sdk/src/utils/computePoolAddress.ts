@@ -1,8 +1,8 @@
 import { defaultAbiCoder } from '@ethersproject/abi'
 import { getCreate2Address } from '@ethersproject/address'
 import { keccak256 } from '@ethersproject/solidity'
-import { Token } from '@laotl5342/sdk-core'
-import { FeeAmount, POOL_INIT_CODE_HASH } from '../constants.js'
+import { ChainId, computeZksyncCreate2Address, Token } from '@laotl5342/sdk-core'
+import { FeeAmount, poolInitCodeHash } from '../constants.js'
 
 const EVM_HEX_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
 
@@ -22,6 +22,7 @@ function tokenAddressForPoolEncoding(address: string): string {
  * @param tokenB The second token of the pair, irrespective of sort order
  * @param fee The fee tier of the pool
  * @param initCodeHashManualOverride Override the init code hash used to compute the pool address if necessary
+ * @param chainId Selects the chain's pool init code hash and CREATE2 scheme (zkSync differs from standard CREATE2)
  * @returns The pool address
  */
 export function computePoolAddress({
@@ -29,26 +30,30 @@ export function computePoolAddress({
   tokenA,
   tokenB,
   fee,
-  initCodeHashManualOverride
+  initCodeHashManualOverride,
+  chainId,
 }: {
   factoryAddress: string
   tokenA: Token
   tokenB: Token
   fee: FeeAmount
-  /** Kept for cross-sdk compatibility; not required for v3 create2 address derivation. */
   chainId?: number
   initCodeHashManualOverride?: string
 }): string {
   const [token0, token1] = tokenA.sortsBefore(tokenB) ? [tokenA, tokenB] : [tokenB, tokenA] // does safety checks
-  return getCreate2Address(
-    factoryAddress,
-    keccak256(
-      ['bytes'],
-      [defaultAbiCoder.encode(
-        ['address', 'address', 'uint24'],
-        [tokenAddressForPoolEncoding(token0.address), tokenAddressForPoolEncoding(token1.address), fee],
-      )]
-    ),
-    initCodeHashManualOverride ?? POOL_INIT_CODE_HASH
+  const salt = keccak256(
+    ['bytes'],
+    [defaultAbiCoder.encode(
+      ['address', 'address', 'uint24'],
+      [tokenAddressForPoolEncoding(token0.address), tokenAddressForPoolEncoding(token1.address), fee],
+    )]
   )
+  const initCodeHash = initCodeHashManualOverride ?? poolInitCodeHash(chainId)
+
+  switch (chainId) {
+    case ChainId.ZKSYNC:
+      return computeZksyncCreate2Address(factoryAddress, initCodeHash, salt)
+    default:
+      return getCreate2Address(factoryAddress, salt, initCodeHash)
+  }
 }

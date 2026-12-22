@@ -1,0 +1,75 @@
+{
+  "id": "SYNCNODE-WALLET-EXTENSION-LICENSE-MANIFEST",
+  "createdAt": "2026-12-18",
+  "status": "AUTHOR_VERIFIED_LOCAL_COPIES",
+  "independentLegalReview": "NOT_PERFORMED",
+  "notes": [
+    "TL01 (TronLink Extension UI monorepo) is historical public source and is NOT equivalent to Chrome Web Store 4.11.2. Architecture reference only; not vendored into this package as production UI.",
+    "TL02 (@tronlink/core / tronlink-extension-core) is Apache-2.0; local LICENSE verified.",
+    "This SyncNode wallet extension is SyncNode-owned UI/branding; it consumes TL02 as an SDK, does not claim to be TronLink.",
+    "Frontend implementation does NOT substitute real wallet holder approval or production signing authorization."
+  ],
+  "components": [
+    {
+      "id": "TL01",
+      "name": "TronLink Extension (historical UI)",
+      "role": "Frontend architecture reference only",
+      "upstream": "https://github.com/TronLink/tronlink-extension",
+      "vendoredHere": false,
+      "licenseVerified": false,
+      "buildVerified": false,
+      "equalsStoreRelease_4_11_2": false,
+      "status": "REFERENCE_ONLY_NOT_INTEGRATED"
+    },
+    {
+      "id": "TL02",
+      "name": "@tronlink/core",
+      "path": "../tronlink-extension-core",
+      "upstream": "https://github.com/TronLink/tronlink-extension-core",
+      "versionPinned": "1.1.4",
+      "license": "Apache-2.0",
+      "licenseFile": "../tronlink-extension-core/LICENSE",
+      "licenseVerified": true,
+      "distPresent": true,
+      "nodeEngineDeclared": "24.22.1",
+      "hostNodeObserved": "22.x compatible for SyncNode bridge (document; rebuild core on Node 24 when releasing)",
+      "status": "APPROVED_FOR_SDK_REFERENCE"
+    },
+    {
+      "id": "U02",
+      "name": "TronWallet Adapter",
+      "role": "DApp connect surface (optional)",
+      "status": "WIRED_STUB_MOCK_DEFAULT"
+    },
+    {
+      "id": "U05",
+      "name": "Reown AppKit",
+      "role": "WalletConnect connect UI (optional)",
+      "status": "WIRED_STUB_DISABLED_UNTIL_PROJECT_ID"
+    },
+    {
+      "id": "U08",
+      "name": "WXT",
+      "role": "Extension build / MV3",
+      "status": "INTEGRATED"
+    },
+    {
+      "id": "U11",
+      "name": "XState",
+      "role": "Session / approval state machine",
+      "status": "INTEGRATED"
+    },
+    {
+      "id": "U12",
+      "name": "Zod",
+      "role": "Request / network / approval payload validation",
+      "status": "INTEGRATED"
+    },
+    {
+      "id": "U06",
+      "name": "Playwright",
+      "role": "Mock-mode automated regression",
+      "status": "INTEGRATED"
+    }
+  ]
+}

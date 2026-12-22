@@ -1,0 +1,36 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>简洁模拟登录 · LAB / MOCK WALLET</title>
+  <link rel="stylesheet" href="../mock-shared/lab.css" />
+</head>
+<body>
+  <div class="lab-banner">LAB / MOCK WALLET · 简洁页</div>
+  <header><strong>SyncNode</strong><small>LAB</small></header>
+  <main>
+    <h1 id="title">模拟登录</h1>
+    <p id="info" class="muted" role="status">虚构账户 LAB · 仅本地实验</p>
+    <label class="field">账户<select id="account"></select></label>
+    <label class="field" hidden>网络<select id="network"><option value="nile" selected>nile</option></select></label>
+    <button type="button" class="primary" id="btnLogin">Mock Login</button>
+    <button type="button" class="ghost" id="btnLogout" hidden>退出</button>
+    <button type="button" class="ghost" id="btnConnect" hidden></button>
+    <button type="button" class="ghost" id="btnBind" hidden></button>
+    <button type="button" class="ghost" id="btnRevoke" hidden></button>
+    <button type="button" class="ghost" id="btnApprove" hidden></button>
+    <button type="button" class="ghost" id="btnReject" hidden></button>
+    <button type="button" class="ghost" id="btnPerm" hidden></button>
+    <button type="button" class="ghost" id="btnSim" hidden></button>
+    <a class="btn" href="../login.html">完整登录</a>
+    <div class="panel" id="panel" hidden>
+      <div class="row"><span>Account</span><strong id="acc">—</strong></div>
+      <div class="row"><span>Address</span><code id="addr">—</code></div>
+      <span id="sid" hidden></span><span id="dev" hidden></span><span id="appr" hidden></span>
+      <span id="vault" hidden></span><span id="perm" hidden></span><span id="bal" hidden></span>
+    </div>
+  </main>
+  <script type="module" src="../mock-shared/login-app.js"></script>
+</body>
+</html>

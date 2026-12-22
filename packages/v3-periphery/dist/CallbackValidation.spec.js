@@ -2,11 +2,23 @@
 
 // test/CallbackValidation.spec.ts
 var import_ethers4 = require("ethers");
-var import_hardhat3 = require("hardhat");
+var import_hardhat5 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
 
 // test/shared/completeFixture.ts
-var import_hardhat2 = require("hardhat");
+var import_hardhat4 = require("hardhat");
 
 // ../v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json
 var abi = [
@@ -249,7 +261,7 @@ var bytecode = "0x60a060405234801561001057600080fd5b503060601b608052600380546001
 
 // test/shared/externalFixtures.ts
 var import_ethers = require("ethers");
-var import_hardhat = require("hardhat");
+var import_hardhat2 = require("hardhat");
 
 // test/contracts/WETH9.json
 var WETH9_default = {
@@ -411,40 +423,52 @@ var WETH9_default = {
 
 // test/shared/externalFixtures.ts
 var wethFixture = async () => {
-  const [wallet] = await import_hardhat.ethers.getSigners();
+  const [wallet] = await import_hardhat2.ethers.getSigners();
   const factory = new import_ethers.ContractFactory(WETH9_default.abi, WETH9_default.bytecode, wallet);
   const weth9 = await factory.deploy();
   return { weth9 };
 };
 var v3CoreFactoryFixture = async () => {
-  const [wallet] = await import_hardhat.ethers.getSigners();
+  const [wallet] = await import_hardhat2.ethers.getSigners();
   const factory = new import_ethers.ContractFactory(abi, bytecode, wallet);
   return await factory.deploy();
 };
 var v3RouterFixture = async () => {
   const { weth9 } = await wethFixture();
   const factory = await v3CoreFactoryFixture();
-  const router = await (await import_hardhat.ethers.getContractFactory("MockTimeSwapRouter")).deploy(
+  const router = await (await import_hardhat2.ethers.getContractFactory("MockTimeSwapRouter")).deploy(
     factory.address,
     weth9.address
   );
   return { factory, weth9, router };
 };
 
+// test/shared/deployNFTDescriptor.ts
+var import_hardhat3 = require("hardhat");
+async function deployNFTDescriptorLibrary() {
+  const priceStringFactory = await import_hardhat3.ethers.getContractFactory("NFTDescriptorPriceString");
+  const priceString = await priceStringFactory.deploy();
+  const nftDescriptorLibraryFactory = await import_hardhat3.ethers.getContractFactory("NFTDescriptor", {
+    libraries: {
+      NFTDescriptorPriceString: priceString.address
+    }
+  });
+  return nftDescriptorLibraryFactory.deploy();
+}
+
 // test/shared/completeFixture.ts
 var import_ethers2 = require("ethers");
 var completeFixture = async () => {
   const { weth9, factory, router } = await v3RouterFixture();
-  const tokenFactory = await import_hardhat2.ethers.getContractFactory("TestERC20");
+  const tokenFactory = await import_hardhat4.ethers.getContractFactory("TestERC20");
   const tokens = [
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
     // do not use maxu256 to avoid overflowing
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2))
   ];
-  const nftDescriptorLibraryFactory = await import_hardhat2.ethers.getContractFactory("NFTDescriptor");
-  const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy();
-  const positionDescriptorFactory = await import_hardhat2.ethers.getContractFactory("NonfungibleTokenPositionDescriptor", {
+  const nftDescriptorLibrary = await deployNFTDescriptorLibrary();
+  const positionDescriptorFactory = await import_hardhat4.ethers.getContractFactory("NonfungibleTokenPositionDescriptor", {
     libraries: {
       NFTDescriptor: nftDescriptorLibrary.address
     }
@@ -454,7 +478,7 @@ var completeFixture = async () => {
     // 'ETH' as a bytes32 string
     "0x4554480000000000000000000000000000000000000000000000000000000000"
   );
-  const positionManagerFactory = await import_hardhat2.ethers.getContractFactory("MockTimeNonfungiblePositionManager");
+  const positionManagerFactory = await import_hardhat4.ethers.getContractFactory("MockTimeNonfungiblePositionManager");
   const nft = await positionManagerFactory.deploy(
     factory.address,
     weth9.address,
@@ -487,11 +511,11 @@ var MaxUint128 = import_ethers3.BigNumber.from(2).pow(128).sub(1);
 
 // test/CallbackValidation.spec.ts
 describe("CallbackValidation", () => {
-  let nonpairAddr, wallets;
+  let nonpairAddr;
   const callbackValidationFixture = async () => {
     const { factory: factory2 } = await completeFixture_default();
-    const tokenFactory = await import_hardhat3.ethers.getContractFactory("TestERC20");
-    const callbackValidationFactory = await import_hardhat3.ethers.getContractFactory("TestCallbackValidation");
+    const tokenFactory = await import_hardhat5.ethers.getContractFactory("TestERC20");
+    const callbackValidationFactory = await import_hardhat5.ethers.getContractFactory("TestCallbackValidation");
     const tokens2 = [
       await tokenFactory.deploy(import_ethers4.constants.MaxUint256.div(2)),
       // do not use maxu256 to avoid overflowing
@@ -509,11 +533,11 @@ describe("CallbackValidation", () => {
   let factory;
   before("get signers", async () => {
     ;
-    [nonpairAddr, ...wallets] = await import_hardhat3.ethers.getSigners();
+    [nonpairAddr] = await import_hardhat5.ethers.getSigners();
   });
   beforeEach("load fixture", async () => {
     ;
-    ({ callbackValidation, tokens, factory } = await (0, import_hardhat_network_helpers.loadFixture)(callbackValidationFixture));
+    ({ callbackValidation, tokens, factory } = await loadFixture(callbackValidationFixture));
   });
   it("reverts when called from an address other than the associated UniswapV3Pool", async () => {
     (0, import_chai.expect)(

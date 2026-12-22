@@ -1,0 +1,1 @@
+{"role": "controller", "checks": {"distinct_uid_gid": true, "no_additional_group_privileges": true, "no_effective_capabilities": true, "no_new_privileges": true, "root_read_only": true, "no_network": true, "socket_mount_read_only": true, "controller_state_private": true, "workers_answered_as_distinct_uids": true}}

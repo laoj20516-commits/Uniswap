@@ -1,0 +1,80 @@
+{
+  "id": "FIELD-2026-12-14-TUR",
+  "source": "operator_pasted_R548_mobile_run_report",
+  "independentServerLogCheck": false,
+  "independentSourceCheck": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "PASS_CLAIMED": false,
+  "D01_D08_PASS": "0/8",
+  "PRODUCTION_E2E_SUCCESS": false,
+  "run": 1,
+  "walletBindingId": "ef9186f0-ea93-4703-9347-57dc3a8003ab",
+  "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "observedAtUtc": "2026-12-13T19:53:21.130Z",
+  "observedAtCst": "2026-12-14T03:53:21+08:00",
+  "comparePreviousRun": {
+    "tronlinkProvider": "ok",
+    "walletConnect": "ok",
+    "nile": "ok",
+    "ownerSession": "ok",
+    "pairedDeviceCount": 14,
+    "boundDeviceCount": 0,
+    "browserCandidatePreview": "37331fde…52d898",
+    "candidateValid": false,
+    "accountKeyVault": "NOT_CONFIGURED",
+    "deviceApproval": "BLOCKED",
+    "active3": "NOT_RUN",
+    "signerS": "NOT_READY",
+    "broadcast": false,
+    "coreBlockersUnchanged": true
+  },
+  "r558ClassificationVisible": {
+    "error": "DEVICE_NOT_PAIRED",
+    "phase": "PAIRING_LOOKUP",
+    "userCopyIncludesNotHolderRejectNotTimeout": true,
+    "note": "Diagnostic fix observed in field UI/log; does not resolve device-id mismatch."
+  },
+  "autoBindReject": {
+    "ownerSessionOkAt": "2026-12-13T19:53:57.781Z",
+    "deviceApprovalBlockedAt": "2026-12-13T19:53:59.202Z",
+    "bindStartAt": "2026-12-13T19:54:00.376Z",
+    "bindRejectedAt": "2026-12-13T19:54:00.622Z",
+    "rejectLatencyMs": 246,
+    "failStage": "PAIRING_LOOKUP",
+    "notHolderReject": true,
+    "notApprovalTimeout": true,
+    "deviceRequestId": null,
+    "suggestedDeviceId": null,
+    "readyForDeviceApproval": false
+  },
+  "g4": {
+    "G4-05": "fail",
+    "candidate": "37331fdea4d9b8c1ebc28ac4827519fda494d09741dacf28ccb53c10b752d898",
+    "pairedOnRelay": false,
+    "localStored": true,
+    "serverPairedCount": 14,
+    "boundDeviceCount": 0
+  },
+  "g5": {
+    "inventory": 14,
+    "boundThisOwner": 0,
+    "preflightCode": "DEVICE_NOT_PAIRED",
+    "noBindingRequestCreated": true,
+    "vault": "NOT_CONFIGURED"
+  },
+  "path": "OWNER_SESSION_VERIFIED_DEVICE_BINDING_REQUIRED",
+  "handoffTurn": "DEVICE_BINDING_REQUIRED",
+  "d01d08Field": {
+    "D01": "FIELD_OBSERVED_PENDING_REVIEW",
+    "D02": "FIELD_OBSERVED_PENDING_REVIEW",
+    "D03": "FIELD_OBSERVED_PENDING_REVIEW",
+    "D04": "FIELD_OBSERVED_PENDING_REVIEW",
+    "D05": "FIELD_OBSERVED_PENDING_REVIEW",
+    "D06": "FIELD_OBSERVED_PENDING_REVIEW",
+    "D07": "NO_NEW_EVIDENCE",
+    "D08": "PENDING_ARCHIVE"
+  },
+  "blockingOpen": ["P01", "P02", "P03", "P04", "P05"],
+  "tokenRedacted": true,
+  "note": "Sanitized excerpt of operator report. Not a complete raw JSON dump. Not formal PASS. Server logs not independently checked in this archive step."
+}

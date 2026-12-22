@@ -1,0 +1,33 @@
+{
+  "id": "U14",
+  "name": "fast-check",
+  "layer": "L09",
+  "officialSource": "https://github.com/dubzzz/fast-check",
+  "version": "4.11.0",
+  "tag": "v4.11.0",
+  "obtainedAt": "2026-12-15T07:34:31.174Z",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+    "path": "upstream/trees/fast-check",
+    "tagUsed": "v4.11.0",
+    "error": null
+  },
+  "npmPack": {
+    "ok": true,
+    "file": "fast-check-4.11.0.tgz",
+    "sha256": "bf5721ede5fd693682a44ebf5e34c74b33de5ca8bb5586dc557b7d9c76e9d5bc"
+  },
+  "license": {
+    "path": "upstream/trees/fast-check/LICENSE",
+    "sha256": "599bc753fca21934283f2a61145a8f196c3f784b7fb9d82fb10762f5da7414b9"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "NOT_RUN",
+  "LAB_INTEGRATION": "REPORTED_PASS_30/30",
+  "LAB_EVIDENCE": "evidence/u14-fast-check/U14-LAB-INTEGRATION.json",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false
+}

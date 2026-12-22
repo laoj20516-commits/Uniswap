@@ -1,0 +1,1 @@
+((e,n)=>{function t(){var e,n=i.clientWidth;n&&(i.style.fontSize=750<=n?(100<(e=n/1920*100)?100:e)+"px":n/750*100+"px")}var i=e.documentElement,d="orientationchange"in window?"orientationchange":"resize";e.addEventListener&&(n.addEventListener(d,t,!1),e.addEventListener("DOMContentLoaded",t,!1))})(document,window);

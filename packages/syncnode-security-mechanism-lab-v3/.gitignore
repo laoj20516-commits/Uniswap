@@ -1,0 +1,4 @@
+# Full upstream trees (MS01 evidence lives in manifests + licenses + evidence/)
+upstream/trees/
+evidence/**/tmp/
+*.log

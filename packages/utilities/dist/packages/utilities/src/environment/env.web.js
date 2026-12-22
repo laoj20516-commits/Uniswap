@@ -13,7 +13,7 @@ function readUnitTestEnvInputs() {
     return {
         jestWorkerId: process.env.JEST_WORKER_ID,
         nodeEnv: process.env.NODE_ENV,
-        isCypress: typeof window !== 'undefined' && !!window.Cypress,
+        isCypress: typeof window !== 'undefined' && 'Cypress' in window,
     };
 }
 /**
@@ -192,16 +192,24 @@ export function isRemoteReportingEnabled() {
 /**
  * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ *
+ * CRA/webpack `DefinePlugin` replaces the MemberExpression `process.env` with an object literal.
+ * Do **not** gate on `typeof process === 'undefined'` before reading `process.env[key]` — that
+ * short-circuits and skips the replaced object, so every `REACT_APP_*` read returns `undefined`
+ * in the browser (Limit `/api/quote`, gateway DNS, Playwright flags, etc.).
  */
 export function readReactAppEnvVar(key) {
     // Storybook injects this constant at compile time for web preview bundles.
     if (typeof __RUNTIME_REACT_APP_ENV__ !== 'undefined' && key in __RUNTIME_REACT_APP_ENV__) {
         return __RUNTIME_REACT_APP_ENV__[key];
     }
-    // Storybook iframe / some browser contexts may omit a global `process` polyfill.
-    if (typeof process === 'undefined' || !process.env) {
+    try {
+        const value = process.env[key];
+        return typeof value === 'string' ? value : undefined;
+    }
+    catch {
+        // Unbound `process` in hosts without DefinePlugin / Node polyfill (e.g. bare iframe).
         return undefined;
     }
-    return process.env[key];
 }
 //# sourceMappingURL=env.web.js.map

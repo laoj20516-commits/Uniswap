@@ -1,0 +1,15 @@
+{
+  "version": "SyncNode V2.5-R5.2",
+  "date": "2026-11-07",
+  "timezone": "Asia/Shanghai",
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "productionAcceptance": "PENDING",
+  "realNileBroadcasts": 0,
+  "fixtureBroadcasts": 3,
+  "fixture": "PASS",
+  "responseLossRestartNoOwnerRebroadcast": "PASS",
+  "policyHashMismatchRejected": true,
+  "rawTransactionValidation": true,
+  "realExecution": "PENDING",
+  "budgetLimits": "PASS_IN_CORE_REGRESSION"
+}

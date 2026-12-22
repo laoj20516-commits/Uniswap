@@ -1,0 +1,56 @@
+{
+  "readOnly": true,
+  "at": "2026-11-02T22:06:39.688Z",
+  "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+  "owner": "TC9FRAgg9Mwq48pxFfZ5d3bsEfi1vH1Cc4",
+  "token": {
+    "contract": "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf",
+    "codeSha256": "2866816060782939f36b0f42dd695c197b72d4ea133f433a08575c9a528a93b5",
+    "name": "Tether USD",
+    "symbol": "USDT",
+    "decimals": "6",
+    "paused": false,
+    "deprecated": false,
+    "basisPointsRate": "0",
+    "balanceOf": "100000000",
+    "isBlackListed": false
+  },
+  "ownerPermissions": {
+    "permission_name": "owner",
+    "threshold": 1,
+    "keys": [
+      {
+        "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+        "weight": 1
+      }
+    ]
+  },
+  "actives": [
+    {
+      "type": "Active",
+      "id": 2,
+      "permission_name": "active",
+      "threshold": 1,
+      "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+      "keys": [
+        {
+          "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "contractOrigin": "4165fa68800fff5a10346d1a3aa1fb2ce92f2e2971",
+  "codeHash": "2866816060782939f36b0f42dd695c197b72d4ea133f433a08575c9a528a93b5",
+  "pinnedCodeHash": "2866816060782939f36b0f42dd695c197b72d4ea133f433a08575c9a528a93b5",
+  "attachmentBytecodeValid": true,
+  "attachmentCodeHash": "2866816060782939f36b0f42dd695c197b72d4ea133f433a08575c9a528a93b5",
+  "attachmentMatchesOnChain": true,
+  "abiEntries": [
+    46,
+    46
+  ],
+  "signed": false,
+  "broadcast": false,
+  "ownerTrxBalanceSun": 0
+}

@@ -1,0 +1,27 @@
+{
+  "title": "R558_P01_BROWSER_RUNTIME_PROBE",
+  "origin": "https://127.0.0.1:8443",
+  "client": "cursor_ide_browser_after_trust_certificate",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "href": "https://127.0.0.1:8443/pwa/tronlink-migration-ready.html?rev=r558-p01-discard-only",
+  "homeHref": "/pwa/?rev=r558-p01-discard-only",
+  "bootSrc": "/pwa/r548-executor-boot.js?rev=r558-p01-discard-only",
+  "bootRevFetch": "r558-p01-discard-only",
+  "pageHasP03": false,
+  "pageHasDiscardOnly": true,
+  "bindingHasDiscard": true,
+  "serviceWorker": {
+    "count": 0,
+    "controller": null,
+    "note": "IDE browser had zero SW registrations; phone/Safari PWA SW still NOT_PROBED"
+  },
+  "HTTP_SERVED_REV_OK": true,
+  "RUNTIME_VERSION_VERIFIED_IN_IDE_BROWSER": true,
+  "RUNTIME_VERSION_VERIFIED_ON_PHONE": false,
+  "SERVICE_WORKER_ACTIVE_ON_PHONE": "NOT_PROBED",
+  "FIELD_SECURITY_PASS": "0/5",
+  "P01_FORMALLY_RESOLVED": false,
+  "formalPassAdded": false,
+  "note": "IDE browser after Trust Certificate. Scripts/HTML match discard-only. Phone SW still required before F01–F05 formal count.",
+  "updatedAt": "2026-12-14T04:47:00.000Z"
+}

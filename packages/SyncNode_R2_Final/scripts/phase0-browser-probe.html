@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phase 0 MetaMask 只读探针（不广播）</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f4ef;
+        --ink: #1a1a1a;
+        --line: #d4cfc4;
+        --accent: #0b3d2e;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: linear-gradient(160deg, #f6f4ef 0%, #e8efe9 55%, #f3eee6 100%);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      main {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0 0 0.5rem;
+        color: var(--accent);
+      }
+      .banner {
+        border: 1px solid var(--line);
+        background: #fff8e8;
+        padding: 0.85rem 1rem;
+        margin: 1rem 0 1.25rem;
+        line-height: 1.45;
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        padding: 0.65rem 1rem;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: #111;
+        color: #e8e8e8;
+        padding: 1rem;
+        border-radius: 4px;
+        min-height: 12rem;
+        font-size: 0.8rem;
+      }
+      .hint {
+        color: #444;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Phase 0 MetaMask 只读探针</h1>
+      <p class="hint">
+        与正式 Level 3 入口隔离。只查询账户、chainId、web3_clientVersion、wallet_getCapabilities。
+        <strong>不会</strong>调用 wallet_sendCalls / eth_sendTransaction。正式 allowlist 保持冻结。
+        请用本地 HTTP 打开本页（<code>npx tsx scripts/phase0BrowserProbeServe.ts</code> →
+        <code>http://127.0.0.1:8765/…</code>），避免 <code>file://</code> 影响扩展注入。
+      </p>
+      <div class="banner">
+        CLI RPC 不能替代本页。<code>atomic.status=ready</code>（EIP-5792）表示钱包可在用户批准升级后提供原子批量，
+        <strong>不是</strong>「已升级」，也<strong>不是</strong>「不支持」。capabilities 成功只证钱包能力，
+        不能证明项目委托／EntryPoint／Paymaster。正式路径继续 <code>unsupported</code>。
+      </div>
+      <p>
+        <label>
+          期望 chainId
+          <input id="expectedChainId" type="number" value="11155111" style="width: 8rem; margin-left: 0.5rem" />
+        </label>
+      </p>
+      <p>
+        <button id="run" type="button">连接 MetaMask 并只读探测</button>
+        <button id="copy" type="button" disabled>复制 JSON</button>
+      </p>
+      <pre id="out">尚未运行</pre>
+    </main>
+    <script type="module">
+      /**
+       * Inlined mirror of src/level3/phase0/browserWalletProbe.ts (no bundler).
+       * Keep behavior aligned: never invoke send methods.
+       */
+      const FORBIDDEN = [
+        "wallet_sendCalls",
+        "eth_sendTransaction",
+        "eth_sendRawTransaction",
+        "eth_sendUserOperation",
+      ];
+
+      async function safeRequest(provider, method, params) {
+        try {
+          const result = await provider.request(
+            params === undefined ? { method } : { method, params },
+          );
+          return { method, status: "ok", result };
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          const lower = message.toLowerCase();
+          const unsupported =
+            lower.includes("unsupported") ||
+            lower.includes("does not exist") ||
+            lower.includes("method not found") ||
+            lower.includes("4200") ||
+            lower.includes("-32601");
+          return {
+            method,
+            status: unsupported ? "unsupported_method" : "failed",
+            error: message,
+          };
+        }
+      }
+
+      function parseChainId(hexOrNumber) {
+        if (typeof hexOrNumber === "string" && hexOrNumber.startsWith("0x")) {
+          return { hex: hexOrNumber, id: Number.parseInt(hexOrNumber, 16) };
+        }
+        if (typeof hexOrNumber === "number" && Number.isFinite(hexOrNumber)) {
+          return { hex: "0x" + hexOrNumber.toString(16), id: hexOrNumber };
+        }
+        return { hex: null, id: null };
+      }
+
+      function readAtomicCapability(node) {
+        return node.atomic ?? node.atomicBatch;
+      }
+
+      const DEFAULT_EVIDENCE_GAPS = [
+        "Project delegate implementation not verified (address / codehash / upgrade authority)",
+        "Actual wallet signature scheme for Level 3 path not captured (no send invoked)",
+        "Actual batch encoding payload not captured (wallet_sendCalls not invoked)",
+        "Cannot sign arbitrary raw EIP-7702 authorization for any delegate — not proven",
+        "Cannot use project-specified delegate implementation — not proven",
+        "Cannot sign a project-submitted UserOperation — not proven",
+        "Project EntryPoint compatibility — not proven",
+        "Project Paymaster compatibility — not proven",
+      ];
+
+      function atomicStatusFromCapabilities(capabilities, account, preferredChainId) {
+        if (capabilities === null || typeof capabilities !== "object") {
+          return { atomicStatus: "unknown", paymasterServiceDeclaration: "undeclared" };
+        }
+        const root = capabilities;
+        const accountScoped =
+          account && typeof root[account] === "object" && root[account] !== null
+            ? root[account]
+            : null;
+        const chainHex =
+          preferredChainId !== undefined && preferredChainId !== null
+            ? "0x" + Number(preferredChainId).toString(16)
+            : null;
+        const chainScoped =
+          chainHex && typeof root[chainHex] === "object" && root[chainHex] !== null
+            ? root[chainHex]
+            : chainHex &&
+                accountScoped &&
+                typeof accountScoped[chainHex] === "object" &&
+                accountScoped[chainHex] !== null
+              ? accountScoped[chainHex]
+              : null;
+        const candidates = [];
+        if (chainScoped) candidates.push(chainScoped);
+        if (accountScoped) candidates.push(accountScoped);
+        candidates.push(root);
+        let atomic;
+        for (const scoped of candidates) {
+          atomic = readAtomicCapability(scoped);
+          if (atomic !== undefined) break;
+          for (const value of Object.values(scoped)) {
+            if (value && typeof value === "object") {
+              const nested = readAtomicCapability(value);
+              if (nested !== undefined) {
+                atomic = nested;
+                break;
+              }
+            }
+          }
+          if (atomic !== undefined) break;
+        }
+        let paymasterKeySeen = !!(chainScoped && "paymasterService" in chainScoped);
+        if (!chainScoped) {
+          paymasterKeySeen = false;
+        }
+        const paymasterServiceDeclaration = paymasterKeySeen ? "declared" : "undeclared";
+        const status =
+          atomic && typeof atomic === "object" && atomic !== null && "status" in atomic
+            ? String(atomic.status)
+            : null;
+        if (status === "supported" || status === "ready" || status === "unsupported") {
+          return { atomicStatus: status, paymasterServiceDeclaration };
+        }
+        if (atomic === true) return { atomicStatus: "supported", paymasterServiceDeclaration };
+        if (atomic === false) return { atomicStatus: "unsupported", paymasterServiceDeclaration };
+        return { atomicStatus: "unknown", paymasterServiceDeclaration };
+      }
+
+      async function probeBrowserWalletCapabilities(provider, args) {
+        const notes = [
+          "This probe never calls wallet_sendCalls / eth_sendTransaction / eth_sendRawTransaction.",
+          "Serve over http://127.0.0.1 — avoid file:// for reliable extension injection.",
+          "EIP-5792 atomic.status=ready: wallet can provide atomic batch after user approves upgrade — not already upgraded, not unsupported.",
+          "wallet_getCapabilities ≠ project delegate / EntryPoint / Paymaster proof.",
+          "unsupportedMethods=[] only covers methods this probe called.",
+          "No on-chain delegation means not yet set — not proof the wallet lacks support.",
+        ];
+        for (const forbidden of FORBIDDEN) {
+          notes.push("Forbidden send method not invoked: " + forbidden);
+        }
+        const methods = [];
+        const unsupportedMethods = [];
+        const blockingReasons = [];
+        const evidenceGaps = DEFAULT_EVIDENCE_GAPS.slice();
+
+        const clientVersion = await safeRequest(provider, "web3_clientVersion");
+        methods.push(clientVersion);
+
+        const chainIdProbe = await safeRequest(provider, "eth_chainId");
+        methods.push(chainIdProbe);
+        const chainParsed =
+          chainIdProbe.status === "ok" ? parseChainId(chainIdProbe.result) : { hex: null, id: null };
+
+        const accountsProbe = await safeRequest(provider, "eth_requestAccounts");
+        methods.push(accountsProbe);
+        const accounts =
+          accountsProbe.status === "ok" && Array.isArray(accountsProbe.result)
+            ? accountsProbe.result
+            : [];
+        const selectedOwner = accounts[0] ?? null;
+        if (!selectedOwner) {
+          unsupportedMethods.push("eth_requestAccounts");
+          blockingReasons.push("Wallet did not return an account");
+        }
+        if (
+          args?.expectedChainId !== undefined &&
+          chainParsed.id !== null &&
+          chainParsed.id !== args.expectedChainId
+        ) {
+          blockingReasons.push(
+            "Wallet chainId=" +
+              chainParsed.id +
+              " does not match expected " +
+              args.expectedChainId,
+          );
+        }
+
+        const capabilitiesProbe = selectedOwner
+          ? await safeRequest(provider, "wallet_getCapabilities", [selectedOwner])
+          : {
+              method: "wallet_getCapabilities",
+              status: "failed",
+              error: "Skipped: no selected account",
+            };
+        methods.push(capabilitiesProbe);
+
+        let capabilitiesRaw = null;
+        let atomicStatus = "unknown";
+        let paymasterServiceDeclaration = "undeclared";
+        if (capabilitiesProbe.status === "ok") {
+          capabilitiesRaw = capabilitiesProbe.result;
+          const parsed = atomicStatusFromCapabilities(
+            capabilitiesRaw,
+            selectedOwner,
+            chainParsed.id,
+          );
+          atomicStatus = parsed.atomicStatus;
+          paymasterServiceDeclaration = parsed.paymasterServiceDeclaration;
+          if (paymasterServiceDeclaration === "undeclared") {
+            evidenceGaps.push(
+              "paymasterService capability undeclared on probed chain — do not confirm or deny project sponsorship",
+            );
+          } else {
+            evidenceGaps.push(
+              "paymasterService capability declared by wallet — still does not verify project Paymaster",
+            );
+          }
+        } else {
+          unsupportedMethods.push("wallet_getCapabilities");
+          blockingReasons.push(
+            "wallet_getCapabilities " +
+              capabilitiesProbe.status +
+              ": " +
+              capabilitiesProbe.error,
+          );
+        }
+
+        if (atomicStatus === "unsupported") {
+          unsupportedMethods.push("wallet_sendCalls");
+          blockingReasons.push(
+            "atomicStatus=unsupported — keep formal Level 3 unsupported; do not substitute other signing paths",
+          );
+        } else if (atomicStatus === "unknown" && capabilitiesProbe.status !== "ok") {
+          unsupportedMethods.push("wallet_sendCalls");
+          blockingReasons.push(
+            "Cannot confirm atomic / wallet_sendCalls support; do not substitute personal_sign as batch proof",
+          );
+        }
+
+        return {
+          at: new Date().toISOString(),
+          walletName: provider.isMetaMask ? "MetaMask" : null,
+          walletVersion:
+            clientVersion.status === "ok" && typeof clientVersion.result === "string"
+              ? clientVersion.result
+              : null,
+          isMetaMask: provider.isMetaMask === true,
+          chainIdHex: chainParsed.hex,
+          chainId: chainParsed.id,
+          accounts,
+          selectedOwner,
+          methods,
+          atomicStatus,
+          atomicBatch: atomicStatus,
+          requiresUserApprovalForUpgrade: atomicStatus === "ready",
+          paymasterServiceDeclaration,
+          projectSponsorshipVerified: false,
+          capabilitiesRaw,
+          signatureFormats: [],
+          batchEncodingHint:
+            atomicStatus === "supported" || atomicStatus === "ready"
+              ? "EIP-5792 atomic expected after upgrade approval when ready; actual wallet_sendCalls encoding not captured (no send)"
+              : null,
+          unsupportedMethods: [...new Set(unsupportedMethods)],
+          formalLevel3RemainsUnsupported: true,
+          blockingReasons,
+          evidenceGaps,
+          notes,
+        };
+      }
+
+      const out = document.getElementById("out");
+      const copyBtn = document.getElementById("copy");
+      let lastJson = "";
+
+      document.getElementById("run").addEventListener("click", async () => {
+        const provider = window.ethereum;
+        if (!provider) {
+          out.textContent = JSON.stringify(
+            {
+              error: "No window.ethereum — install / unlock MetaMask in this browser",
+              formalLevel3RemainsUnsupported: true,
+            },
+            null,
+            2,
+          );
+          copyBtn.disabled = true;
+          return;
+        }
+        const expectedChainId = Number(document.getElementById("expectedChainId").value || "11155111");
+        out.textContent = "探测中…";
+        try {
+          const report = await probeBrowserWalletCapabilities(provider, { expectedChainId });
+          lastJson = JSON.stringify(report, null, 2);
+          out.textContent = lastJson;
+          copyBtn.disabled = false;
+        } catch (error) {
+          lastJson = JSON.stringify(
+            {
+              error: error instanceof Error ? error.message : String(error),
+              formalLevel3RemainsUnsupported: true,
+            },
+            null,
+            2,
+          );
+          out.textContent = lastJson;
+          copyBtn.disabled = false;
+        }
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastJson) return;
+        await navigator.clipboard.writeText(lastJson);
+        copyBtn.textContent = "已复制";
+        setTimeout(() => {
+          copyBtn.textContent = "复制 JSON";
+        }, 1200);
+      });
+    </script>
+  </body>
+</html>

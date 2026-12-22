@@ -1,0 +1,70 @@
+{
+  "id": "U23",
+  "name": "OSV Scanner",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "SUPPLY_CHAIN",
+  "coreComponent": null,
+  "officialOrganization": "google",
+  "maintainers": [
+    "Google OSV"
+  ],
+  "officialRepository": "https://github.com/google/osv-scanner",
+  "officialDocumentation": "https://google.github.io/osv-scanner/",
+  "releaseChannel": "https://github.com/google/osv-scanner/releases",
+  "licenseReference": "https://github.com/google/osv-scanner/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/google/osv-scanner",
+      "elapsedMs": 1049,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://google.github.io/osv-scanner/",
+      "elapsedMs": 551,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/google/osv-scanner/releases",
+      "elapsedMs": 1501,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/google/osv-scanner/blob/main/LICENSE",
+      "elapsedMs": 697,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U23",
+    "upstream/source-manifest/U23.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:57.681Z"
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncNode · 手机打开 PWA</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0e1116; color: #f4f7fb; text-align: center; padding: 1.5rem; }
+    img { background: #fff; border-radius: 12px; margin: 1rem auto; display: block; max-width: 360px; width: 100%; height: auto; }
+    .mono { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; color: #8b95a5; }
+    a { color: #8bb4ff; }
+    #err { color: #f5a623; display: none; margin: 1rem 0; }
+  </style>
+</head>
+<body>
+  <h1>用 iPhone 相机扫此码</h1>
+  <p>打开 Safari → wc-nile 拉码。在 TronLink 内扫页内 WC 码 / 粘贴 URI（勿依赖 tronlinkoutside）。</p>
+  <img id="qr" width="360" height="360" alt="phoneHref QR">
+  <p id="err" role="status"></p>
+  <p class="mono" id="href"></p>
+  <p>或手机已打开 <a id="watch" href="/pwa/wc-watch.html?autorun=1">wc-watch 守望页</a> 则无需扫码，handoff 发布后自动跳转。</p>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const phoneHref = q.get('phoneHref') || '';
+    const workflowOrigin = q.get('workflowOrigin') || location.origin;
+    const img = document.getElementById('qr');
+    const hrefEl = document.getElementById('href');
+    const err = document.getElementById('err');
+    const watch = document.getElementById('watch');
+    function loadQr(src) {
+      img.onerror = () => {
+        err.style.display = 'block';
+        err.textContent = '二维码加载失败。请在手机 Safari 直接打开下方链接，或刷新本页。';
+      };
+      img.onload = () => { err.style.display = 'none'; };
+      img.src = src;
+    }
+    if (phoneHref) {
+      hrefEl.textContent = phoneHref;
+      // Prefer same-origin relative path (avoids origin mismatch); query href is validated server-side.
+      loadQr(`/api/walletconnect/phone-qr.png?href=${encodeURIComponent(phoneHref)}&t=${Date.now()}`);
+    } else {
+      hrefEl.textContent = '缺少 phoneHref（若由 Windows cmd start 打开且 URL 含 &，可能被截断 — 请用最新 print-url）';
+      err.style.display = 'block';
+      err.textContent = '无 phoneHref，无法生成二维码。';
+    }
+    watch.href = `/pwa/wc-watch.html?autorun=1&workflowOrigin=${encodeURIComponent(workflowOrigin)}&rev=wc-watch-v1`;
+  </script>
+</body>
+</html>

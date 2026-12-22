@@ -1,0 +1,31 @@
+{
+  "id": "U25",
+  "name": "Sigstore",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v1.9.0",
+  "tag": "v1.9.0",
+  "commit": "a304698c87d58e231378e8d64adac88540ed5045",
+  "archivePath": "upstream/source-archives/U25/U25-tag-v1.9.0.tar.gz",
+  "sha256": "c175a47b1b9848c74e9ac3ed489de72cc89e0818e4bb9f93723eb91f6cfc0f4b",
+  "sha256Recomputed": "c175a47b1b9848c74e9ac3ed489de72cc89e0818e4bb9f93723eb91f6cfc0f4b",
+  "licensePath": "upstream/licenses/U25-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/sigstore/sigstore/tar.gz/refs/tags/v1.9.0",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U25.json",
+    "upstream/source-cache/U25.acquisition.json",
+    "upstream/source-archives/U25/U25-tag-v1.9.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.193Z"
+}

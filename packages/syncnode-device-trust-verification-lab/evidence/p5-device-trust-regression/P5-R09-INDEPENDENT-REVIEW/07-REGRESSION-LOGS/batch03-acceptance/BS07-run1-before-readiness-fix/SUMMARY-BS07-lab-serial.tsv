@@ -1,0 +1,7 @@
+﻿stage	round	valid	tests	pass	fail	cancelled	ECONNRESET	ERR_ABORTED	duration_ms	wall_ms	failset_sha256_8	failed_tests
+BS07-lab-serial	1	True	129	129	0	0	0	0	56324.2963	56418	e3b0c442	
+BS07-lab-serial	2	True	129	129	0	0	0	0	52602.9342	52701	e3b0c442	
+BS07-lab-serial	3	True	129	129	0	0	0	0	52970.3933	53074	e3b0c442	
+BS07-lab-serial	4	True	129	129	0	0	0	0	48572.5485	48669	e3b0c442	
+BS07-lab-serial	5	True	129	129	0	0	0	0	48167.2971	48273	e3b0c442	
+DONE

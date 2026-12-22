@@ -1,0 +1,5 @@
+R4 部署复验
+Windows Node.js 测试 85/85，Docker 容器内测试 85/85，两处各执行同一套测试。
+Docker Compose 构建并启动，健康检查通过。容器用户 node，根文件系统只读，cap_drop ALL，no-new-privileges，端口仅绑定 127.0.0.1。
+通过主机回环接口读取能力声明，POST /health 返回 405 和 Allow: GET。验收后停止测试容器。
+真实钱包唤起、在线 SDK、真机和 V2.4 生产联调未验收。

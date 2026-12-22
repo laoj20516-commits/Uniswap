@@ -1,0 +1,909 @@
+﻿TAP version 13
+# Subtest: HTTP account selection is authenticated; body Owner and foreign approvals rejected
+ok 1 - HTTP account selection is authenticated; body Owner and foreign approvals rejected
+  ---
+  duration_ms: 295.1568
+  ...
+# (node:27512) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: independent encrypted vaults persist; unlock, lock and revoke never cross accounts
+ok 2 - independent encrypted vaults persist; unlock, lock and revoke never cross accounts
+  ---
+  duration_ms: 14761.1219
+  ...
+# Subtest: invalid Owner cannot become a filesystem path
+ok 3 - invalid Owner cannot become a filesystem path
+  ---
+  duration_ms: 5.187
+  ...
+# Subtest: an Owner seen before the legacy vault was initialized resolves to it afterwards, as after a restart
+ok 4 - an Owner seen before the legacy vault was initialized resolves to it afterwards, as after a restart
+  ---
+  duration_ms: 227.4295
+  ...
+# Subtest: existing legacy owner is reused without moving or overwriting its files
+ok 5 - existing legacy owner is reused without moving or overwriting its files
+  ---
+  duration_ms: 6.4866
+  ...
+# (node:26640) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: approved migration persists only the encrypted V3 keystore
+ok 6 - approved migration persists only the encrypted V3 keystore
+  ---
+  duration_ms: 74.8311
+  ...
+# (node:19396) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:27068) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:28244) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:3876) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: independent gateways enforce one shared limit and retain it after process exit
+ok 7 - independent gateways enforce one shared limit and retain it after process exit
+  ---
+  duration_ms: 5274.182
+  ...
+# (node:21212) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:22296) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:20620) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:15988) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: concurrent enrollment consumes the token once after database lock recovery
+ok 8 - concurrent enrollment consumes the token once after database lock recovery
+  ---
+  duration_ms: 9280.5155
+  ...
+# Subtest: real SDK commands pin key ARN, bind full context and wipe plaintext buffers
+ok 9 - real SDK commands pin key ARN, bind full context and wipe plaintext buffers
+  ---
+  duration_ms: 16.0768
+  ...
+# Subtest: rejects aliases, foreign regions and request-supplied credentials/endpoints
+ok 10 - rejects aliases, foreign regions and request-supplied credentials/endpoints
+  ---
+  duration_ms: 2.8617
+  ...
+# Subtest: rejects disabled, wrong-use, imported or mismatched keys at initialization
+ok 11 - rejects disabled, wrong-use, imported or mismatched keys at initialization
+  ---
+  duration_ms: 6.998
+  ...
+# Subtest: rejects wrong binding, key, encoding and envelope fields before decrypt
+ok 12 - rejects wrong binding, key, encoding and envelope fields before decrypt
+  ---
+  duration_ms: 3.7907
+  ...
+# Subtest: rejects wrong provider response identity and still wipes returned plaintext
+ok 13 - rejects wrong provider response identity and still wipes returned plaintext
+  ---
+  duration_ms: 4.2631
+  ...
+# Subtest: provider errors expose no SDK credential or secret details
+ok 14 - provider errors expose no SDK credential or secret details
+  ---
+  duration_ms: 2.5319
+  ...
+# Subtest: deadline bounds calls even if credential/provider transport ignores abort
+ok 15 - deadline bounds calls even if credential/provider transport ignores abort
+  ---
+  duration_ms: 114.9297
+  ...
+# Subtest: plaintext returned after deadline is wiped instead of released
+ok 16 - plaintext returned after deadline is wiped instead of released
+  ---
+  duration_ms: 247.2096
+  ...
+# Subtest: explicit consent and device approval automatically commit once across concurrent triggers
+ok 17 - explicit consent and device approval automatically commit once across concurrent triggers
+  ---
+  duration_ms: 4.2777
+  ...
+# Subtest: no consent never requests approval or commits
+ok 18 - no consent never requests approval or commits
+  ---
+  duration_ms: 0.5358
+  ...
+# Subtest: account switch, expiry or withdrawn consent during approval prevents commit
+ok 19 - account switch, expiry or withdrawn consent during approval prevents commit
+  ---
+  duration_ms: 1.1322
+  ...
+# Subtest: pending or non-boolean device approval cannot initialize
+ok 20 - pending or non-boolean device approval cannot initialize
+  ---
+  duration_ms: 2.7575
+  ...
+# Subtest: old vault cannot satisfy a new Owner or allow overwrite
+ok 21 - old vault cannot satisfy a new Owner or allow overwrite
+  ---
+  duration_ms: 3.7549
+  ...
+# Subtest: matching vault still requires explicit unlock
+ok 22 - matching vault still requires explicit unlock
+  ---
+  duration_ms: 0.6067
+  ...
+# Subtest: missing production prerequisites are not success
+ok 23 - missing production prerequisites are not success
+  ---
+  duration_ms: 0.6576
+  ...
+# Subtest: ready state requests consent rather than performing custody or transactions
+ok 24 - ready state requests consent rather than performing custody or transactions
+  ---
+  duration_ms: 0.4496
+  ...
+# (node:10784) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: device holder approval appends account B to a device bound to wallet A, once
+ok 25 - device holder approval appends account B to a device bound to wallet A, once
+  ---
+  duration_ms: 4499.3322
+  ...
+# Subtest: device binding rejects malformed, unpaired and mismatched requests without touching bindings
+ok 26 - device binding rejects malformed, unpaired and mismatched requests without touching bindings
+  ---
+  duration_ms: 3562.18
+  ...
+# Subtest: handoff-status reports DEVICE_BINDING_REQUIRED, not DONE, for an Owner without a bound device
+ok 27 - handoff-status reports DEVICE_BINDING_REQUIRED, not DONE, for an Owner without a bound device
+  ---
+  duration_ms: 1162.7178
+  ...
+# Subtest: an Owner unbinds its own device without the device, immediately and only for itself
+ok 28 - an Owner unbinds its own device without the device, immediately and only for itself
+  ---
+  duration_ms: 5570.4151
+  ...
+# Subtest: a second pending unbind for the same device and Owner cannot commit twice
+ok 29 - a second pending unbind for the same device and Owner cannot commit twice
+  ---
+  duration_ms: 2481.6985
+  ...
+# Subtest: unbinding requires a recent sign-in and leaves memory and config unchanged when saving fails
+ok 30 - unbinding requires a recent sign-in and leaves memory and config unchanged when saving fails
+  ---
+  duration_ms: 3965.7292
+  ...
+# Subtest: after a restart the unbound device stays unbound and autobind does not rebind it
+ok 31 - after a restart the unbound device stays unbound and autobind does not rebind it
+  ---
+  duration_ms: 3036.6221
+  ...
+# Subtest: unbind rejects malformed ids and devices bound only to other Owners without revealing them
+ok 32 - unbind rejects malformed ids and devices bound only to other Owners without revealing them
+  ---
+  duration_ms: 1743.7812
+  ...
+# Subtest: verifyBinding only accepts a binding plan signed by the device being bound
+ok 33 - verifyBinding only accepts a binding plan signed by the device being bound
+  ---
+  duration_ms: 61.0858
+  ...
+# (node:26000) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: S05: bindings, unbinds and tombstones survive hard kills; uncommitted requests and sessions do not
+ok 34 - S05: bindings, unbinds and tombstones survive hard kills; uncommitted requests and sessions do not
+  ---
+  duration_ms: 89729.4624
+  ...
+# Subtest: S05: v25-main refuses to start on malformed binding configuration
+ok 35 - S05: v25-main refuses to start on malformed binding configuration
+  ---
+  duration_ms: 52337.9548
+  ...
+# (node:12188) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HTTPS browser R5.35: dual-file deposit, DeviceApproval InitializeOnly, V3 password unlock, then exact Owner plan
+not ok 36 - HTTPS browser R5.35: dual-file deposit, DeviceApproval InitializeOnly, V3 password unlock, then exact Owner plan
+  ---
+  duration_ms: 29193.0591
+  location: 'D:\\my-uniswap-interface-main\\packages\\syncnode-v2.4\\test-v25\\explicit-migration-browser.test.mjs:25:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_ABORTED at https://localhost:51693/workflow/
+    Call log:
+      - navigating to "https://localhost:51693/workflow/", waiting until "load"
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (D:\my-uniswap-interface-main\packages\syncnode-v2.4\test-v25\explicit-migration-browser.test.mjs:59:13)
+  ...
+# Subtest: missing config fails closed and never claims readiness
+ok 37 - missing config fails closed and never claims readiness
+  ---
+  duration_ms: 7.0545
+  ...
+# Subtest: valid structural configuration does not access configured paths or imply runtime acceptance
+ok 38 - valid structural configuration does not access configured paths or imply runtime acceptance
+  ---
+  duration_ms: 2.5137
+  ...
+# Subtest: missing upstream source is an explicit blocker
+ok 39 - missing upstream source is an explicit blocker
+  ---
+  duration_ms: 1.7621
+  ...
+# Subtest: rejects absent relay bindings, insecure origin and conflicting vault modes without echoing inputs
+ok 40 - rejects absent relay bindings, insecure origin and conflicting vault modes without echoing inputs
+  ---
+  duration_ms: 1.4223
+  ...
+# (node:29540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Owner session timing {"host":[{"event":"click-start","ms":35},{"event":"assertion-start","ms":154},{"event":"request","ms":471,"route":"/api/session/challenge"},{"event":"response","ms":475,"route":"/api/session/challenge","status":200},{"event":"response-finished","ms":475,"route":"/api/session/challenge"},{"event":"request","ms":566,"route":"/api/session"},{"event":"response","ms":573,"route":"/api/session","status":200},{"event":"response-finished","ms":574,"route":"/api/session"},{"event":"assertion-passed","ms":786}],"browser":{"events":[{"event":"click","ms":101},{"event":"wallet-status-changed","ms":412},{"event":"wallet-status-changed","ms":412},{"event":"wallet-status-changed","ms":416},{"event":"wallet-status-changed","ms":437},{"event":"wallet-status-changed","ms":480},{"event":"owner-verified-in-dom","ms":563}],"walletMatches":1,"walletVisible":true,"ownerVerified":true},"loopSamples":22,"loopP99Ms":70,"loopMaxMs":70}
+# (node:29540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Owner KeyVault: HTTPS browser requires R5.35 unlock and cannot import through Passkey
+ok 41 - Owner KeyVault: HTTPS browser requires R5.35 unlock and cannot import through Passkey
+  ---
+  duration_ms: 28421.2844
+  ...
+# Subtest: finds only a direct encrypted V3 candidate; discovery does not decrypt or traverse directories
+ok 42 - finds only a direct encrypted V3 candidate; discovery does not decrypt or traverse directories
+  ---
+  duration_ms: 4.1965
+  ...
+# Subtest: rejects ambiguous backup selection
+ok 43 - rejects ambiguous backup selection
+  ---
+  duration_ms: 2.323
+  ...
+# Subtest: ignores plaintext, oversized, mixed crypto and unsupported candidates
+ok 44 - ignores plaintext, oversized, mixed crypto and unsupported candidates
+  ---
+  duration_ms: 2.1334
+  ...
+# Subtest: bounds enumeration and handles revoked directory access without fallback scanning
+ok 45 - bounds enumeration and handles revoked directory access without fallback scanning
+  ---
+  duration_ms: 7.4156
+  ...
+# (node:11608) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V3 frozen decrypt path derives an independently generated test wallet; no approval or PRF supplied
+ok 46 - V3 frozen decrypt path derives an independently generated test wallet; no approval or PRF supplied
+  ---
+  duration_ms: 320.4236
+  ...
+# Subtest: wrong backup password is rejected by frozen MAC verification
+ok 47 - wrong backup password is rejected by frozen MAC verification
+  ---
+  duration_ms: 279.2586
+  ...
+# Subtest: reject user input: embedded plaintext password
+ok 48 - reject user input: embedded plaintext password
+  ---
+  duration_ms: 4.1749
+  ...
+# Subtest: reject user input: raw key
+ok 49 - reject user input: raw key
+  ---
+  duration_ms: 0.7662
+  ...
+# Subtest: reject user input: mnemonic
+ok 50 - reject user input: mnemonic
+  ---
+  duration_ms: 0.5143
+  ...
+# Subtest: reject user input: keyring
+ok 51 - reject user input: keyring
+  ---
+  duration_ms: 0.456
+  ...
+# Subtest: reject user input: mixed crypto fields
+ok 52 - reject user input: mixed crypto fields
+  ---
+  duration_ms: 2.8452
+  ...
+# Subtest: reject user input: unbounded KDF
+ok 53 - reject user input: unbounded KDF
+  ---
+  duration_ms: 0.4931
+  ...
+# Subtest: reject user input: duplicate JSON key
+ok 54 - reject user input: duplicate JSON key
+  ---
+  duration_ms: 6.1889
+  ...
+# Subtest: reject user input: non-V3
+ok 55 - reject user input: non-V3
+  ---
+  duration_ms: 1.6206
+  ...
+# Subtest: real WebCrypto upload round trip binds ciphertext to complete migration session
+ok 56 - real WebCrypto upload round trip binds ciphertext to complete migration session
+  ---
+  duration_ms: 197.0709
+  ...
+# Subtest: HTTP origin and expired sessions cannot produce a protected upload
+ok 57 - HTTP origin and expired sessions cannot produce a protected upload
+  ---
+  duration_ms: 11.7011
+  ...
+# Subtest: wrong Owner rejected before workflow, DeviceApproval, registration or worker access
+ok 58 - wrong Owner rejected before workflow, DeviceApproval, registration or worker access
+  ---
+  duration_ms: 22.0738
+  ...
+# Subtest: isolated worker rejects a genuine encrypted test backup for the wrong derived Owner without Vault/PRF material
+ok 59 - isolated worker rejects a genuine encrypted test backup for the wrong derived Owner without Vault/PRF material
+  ---
+  duration_ms: 2070.1411
+  ...
+# Subtest: production controller refuses unauthenticated upload and reflects no submitted password on parser errors
+ok 60 - production controller refuses unauthenticated upload and reflects no submitted password on parser errors
+  ---
+  duration_ms: 897.8418
+  ...
+# Subtest: hex41 declared address is checked after frozen V3 decrypt
+ok 61 - hex41 declared address is checked after frozen V3 decrypt
+  ---
+  duration_ms: 939.8573
+  ...
+# Subtest: InitializeOnly rejects legacy Passkey registration and incomplete authorization without initializing a Vault
+ok 62 - InitializeOnly rejects legacy Passkey registration and incomplete authorization without initializing a Vault
+  ---
+  duration_ms: 1226.7454
+  ...
+# Subtest: real DeviceApproval gate rejects missing proof and an unpaired device; no approval generated
+ok 63 - real DeviceApproval gate rejects missing proof and an unpaired device; no approval generated
+  ---
+  duration_ms: 17.2806
+  ...
+# (node:26436) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: S04 multi-Owner isolation: A, B and C share one instance without crossing accounts
+    # Subtest: S04-01/04-08 concurrent sign-ins yield one independent session per account
+    ok 1 - S04-01/04-08 concurrent sign-ins yield one independent session per account
+      ---
+      duration_ms: 1369.7719
+      ...
+    # Subtest: S04-02 each account sees only its own KeyVault; the global vault stays with A
+    ok 2 - S04-02 each account sees only its own KeyVault; the global vault stays with A
+      ---
+      duration_ms: 410.5771
+      ...
+    # Subtest: S04-06 status is judged per session Owner, never from the global vault
+    ok 3 - S04-06 status is judged per session Owner, never from the global vault
+      ---
+      duration_ms: 67.981
+      ...
+    # Subtest: S04-03/04-05 a device approves only for its own Owners and an approval never transfers
+    ok 4 - S04-03/04-05 a device approves only for its own Owners and an approval never transfers
+      ---
+      duration_ms: 332.3827
+      ...
+    # Subtest: S04-07 revoking one account leaves the others intact
+    ok 5 - S04-07 revoking one account leaves the others intact
+      ---
+      duration_ms: 924.5781
+      ...
+    # Subtest: S04-08/04-10 concurrent rejected actions are audited to the account that made them
+    ok 6 - S04-08/04-10 concurrent rejected actions are audited to the account that made them
+      ---
+      duration_ms: 369.7874
+      ...
+    # Subtest: S04-09 after a restart the same boundaries hold and old sessions are gone
+    ok 7 - S04-09 after a restart the same boundaries hold and old sessions are gone
+      ---
+      duration_ms: 1117.1193
+      ...
+    1..7
+ok 64 - S04 multi-Owner isolation: A, B and C share one instance without crossing accounts
+  ---
+  duration_ms: 23757.022
+  ...
+# (node:11472) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: custody challenge verifies real ES256 assertion, purpose, binding and PRF before KMS protection
+ok 65 - custody challenge verifies real ES256 assertion, purpose, binding and PRF before KMS protection
+  ---
+  duration_ms: 11410.4149
+  ...
+# Subtest: accepted device consent remains cryptographically bound and rechecks live pairing
+ok 66 - accepted device consent remains cryptographically bound and rechecks live pairing
+  ---
+  duration_ms: 156.0604
+  ...
+# (node:26896) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: grant allows exact signing after initial device challenge expires, with no further Passkey; replay survives restart
+ok 67 - grant allows exact signing after initial device challenge expires, with no further Passkey; replay survives restart
+  ---
+  duration_ms: 102.1205
+  ...
+# Subtest: concurrent signing claims only once
+ok 68 - concurrent signing claims only once
+  ---
+  duration_ms: 65.0137
+  ...
+# Subtest: device unpaired prevents signing
+ok 69 - device unpaired prevents signing
+  ---
+  duration_ms: 46.108
+  ...
+# Subtest: Owner authority changed prevents signing
+ok 70 - Owner authority changed prevents signing
+  ---
+  duration_ms: 40.4162
+  ...
+# Subtest: vault revoked prevents signing
+ok 71 - vault revoked prevents signing
+  ---
+  duration_ms: 38.8498
+  ...
+# Subtest: grant expired prevents signing
+ok 72 - grant expired prevents signing
+  ---
+  duration_ms: 71.6105
+  ...
+# Subtest: plan changed prevents signing
+ok 73 - plan changed prevents signing
+  ---
+  duration_ms: 38.7301
+  ...
+# Subtest: workflow revoked prevents signing
+ok 74 - workflow revoked prevents signing
+  ---
+  duration_ms: 38.3584
+  ...
+# Subtest: revocation deletes wrapped unlock capability and survives restart
+ok 75 - revocation deletes wrapped unlock capability and survives restart
+  ---
+  duration_ms: 74.5432
+  ...
+# Subtest: arbitrary fields and mismatched plans are rejected
+ok 76 - arbitrary fields and mismatched plans are rejected
+  ---
+  duration_ms: 38.839
+  ...
+# Subtest: uncertain signer failure cannot retry and leaks no error detail
+ok 77 - uncertain signer failure cannot retry and leaks no error detail
+  ---
+  duration_ms: 53.9261
+  ...
+# Subtest: unprotected custody cannot be enabled
+ok 78 - unprotected custody cannot be enabled
+  ---
+  duration_ms: 23.8369
+  ...
+# Subtest: Root Lab token can only use its approved grant and is invalid after revocation
+ok 79 - Root Lab token can only use its approved grant and is invalid after revocation
+  ---
+  duration_ms: 46.1607
+  ...
+# (node:28784) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: restricted Root Lab route never accepts Owner APIs or caller chosen signing fields
+ok 80 - restricted Root Lab route never accepts Owner APIs or caller chosen signing fields
+  ---
+  duration_ms: 972.1749
+  ...
+# Subtest: Root Lab client exposes only exact signPlan and uses the restricted token route
+ok 81 - Root Lab client exposes only exact signPlan and uses the restricted token route
+  ---
+  duration_ms: 14.9902
+  ...
+# Subtest: submission HTTP routes require Owner session and pass verified Relay evidence with exact confirmations
+ok 82 - submission HTTP routes require Owner session and pass verified Relay evidence with exact confirmations
+  ---
+  duration_ms: 367.3569
+  ...
+# Subtest: runtime broadcast-off blocks permission, proof and live transfer routes before any operation
+ok 83 - runtime broadcast-off blocks permission, proof and live transfer routes before any operation
+  ---
+  duration_ms: 179.5679
+  ...
+# (node:27508) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: gateway signed result activates through two exact approvals then executes bounded independent transfer
+ok 84 - gateway signed result activates through two exact approvals then executes bounded independent transfer
+  ---
+  duration_ms: 1275.2713
+  ...
+# Subtest: runtime default off, mismatched transaction, missing approval and wrong Owner never broadcast
+ok 85 - runtime default off, mismatched transaction, missing approval and wrong Owner never broadcast
+  ---
+  duration_ms: 1201.7088
+  ...
+# Subtest: response loss after permission broadcast reconciles receipt without resubmission
+ok 86 - response loss after permission broadcast reconciles receipt without resubmission
+  ---
+  duration_ms: 1281.3335
+  ...
+# Subtest: concurrent permission submissions cannot send twice
+ok 87 - concurrent permission submissions cannot send twice
+  ---
+  duration_ms: 802.0326
+  ...
+# Subtest: grant revocation after signing blocks initial broadcast
+ok 88 - grant revocation after signing blocks initial broadcast
+  ---
+  duration_ms: 345.8878
+  ...
+# Subtest: fresh device consent can authorize the exact proof after the original prompt expires
+ok 89 - fresh device consent can authorize the exact proof after the original prompt expires
+  ---
+  duration_ms: 946.6199
+  ...
+# Subtest: revocation during final transaction validation is rechecked immediately before node submission
+ok 90 - revocation during final transaction validation is rechecked immediately before node submission
+  ---
+  duration_ms: 663.7804
+  ...
+# Subtest: proof response loss completes from its receipt without sending a second proof
+ok 91 - proof response loss completes from its receipt without sending a second proof
+  ---
+  duration_ms: 1044.4415
+  ...
+# (node:26104) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should report a compatible phone only when registration, UV, ES256, PRF and repeated PRF all verify server-side
+ok 92 - should report a compatible phone only when registration, UV, ES256, PRF and repeated PRF all verify server-side
+  ---
+  duration_ms: 266.6679
+  ...
+# Subtest: should mark each failing capability instead of passing it
+    # Subtest: PRF differs between assertions
+    ok 1 - PRF differs between assertions
+      ---
+      duration_ms: 57.6652
+      ...
+    # Subtest: second PRF from another passkey, even with the same input
+    ok 2 - second PRF from another passkey, even with the same input
+      ---
+      duration_ms: 87.3219
+      ...
+    # Subtest: no PRF and no UV
+    ok 3 - no PRF and no UV
+      ---
+      duration_ms: 61.63
+      ...
+    # Subtest: registration from another origin
+    ok 4 - registration from another origin
+      ---
+      duration_ms: 10.8739
+      ...
+    # Subtest: forged assertion and wallet signature from another account
+    ok 5 - forged assertion and wallet signature from another account
+      ---
+      duration_ms: 95.2246
+      ...
+    1..5
+ok 93 - should mark each failing capability instead of passing it
+  ---
+  duration_ms: 323.2934
+  ...
+# Subtest: should refuse raw PRF output, replayed challenges, bad digests and unknown runs
+ok 94 - should refuse raw PRF output, replayed challenges, bad digests and unknown runs
+  ---
+  duration_ms: 51.4689
+  ...
+# Subtest: should record the browser and mint a new challenge after the provider ceremony stops
+ok 95 - should record the browser and mint a new challenge after the provider ceremony stops
+  ---
+  duration_ms: 44.948
+  ...
+# Subtest: should only serve the public host and origin, and run the page end to end in a browser
+ok 96 - should only serve the public host and origin, and run the page end to end in a browser
+  ---
+  duration_ms: 35678.7597
+  ...
+# (node:28988) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R5.35 HTTP: password unlock → DeviceApproval → authorize; reject missing unlock / DeviceApproval / Passkey-only
+ok 97 - R5.35 HTTP: password unlock → DeviceApproval → authorize; reject missing unlock / DeviceApproval / Passkey-only
+  ---
+  duration_ms: 26154.2511
+  ...
+# Subtest: R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+ok 98 - R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+  ---
+  duration_ms: 4274.4632
+  ...
+# Subtest: post-deposit auto-issues InitializeOnly then commits after DeviceApproval
+ok 99 - post-deposit auto-issues InitializeOnly then commits after DeviceApproval
+  ---
+  duration_ms: 139.0809
+  ...
+# Subtest: post-deposit skips when vault already configured
+ok 100 - post-deposit skips when vault already configured
+  ---
+  duration_ms: 1.0445
+  ...
+# (node:5420) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HTTP PRIVATE_KEY deposit: wrong wallet rejected; success writes DPAPI recoverable backup
+ok 101 - HTTP PRIVATE_KEY deposit: wrong wallet rejected; success writes DPAPI recoverable backup
+  ---
+  duration_ms: 12467.2885
+  ...
+# Subtest: HTTP PRIVATE_KEY deposit with r537TaskId bridges OWNER_VERIFIED and returns linked status
+ok 102 - HTTP PRIVATE_KEY deposit with r537TaskId bridges OWNER_VERIFIED and returns linked status
+  ---
+  duration_ms: 9235.0166
+  ...
+# Subtest: real Windows CurrentUser DPAPI seal/unseal roundtrip
+ok 103 - real Windows CurrentUser DPAPI seal/unseal roundtrip
+  ---
+  duration_ms: 3913.7352
+  ...
+# (node:14556) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: public gateway enforces exact routes, sessions, origin, enrollment window and rate limits
+ok 104 - public gateway enforces exact routes, sessions, origin, enrollment window and rate limits
+  ---
+  duration_ms: 302.519
+  ...
+# (node:29616) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R5.2 HTTPS device relay preserves approval binding and rejects deprecated Passkey authorization
+ok 105 - R5.2 HTTPS device relay preserves approval binding and rejects deprecated Passkey authorization
+  ---
+  duration_ms: 18277.9076
+  ...
+# (node:17256) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: createR536LiveDeps marks productionReady only with full live deps; never E2E success
+ok 106 - createR536LiveDeps marks productionReady only with full live deps; never E2E success
+  ---
+  duration_ms: 14.8392
+  ...
+# Subtest: createV25App /api/r536/status exposes live wiring without claiming Nile success
+ok 107 - createV25App /api/r536/status exposes live wiring without claiming Nile success
+  ---
+  duration_ms: 471.644
+  ...
+# Subtest: extensionSignTransfer always requires confirmExtensionSign + DeviceApproval
+ok 108 - extensionSignTransfer always requires confirmExtensionSign + DeviceApproval
+  ---
+  duration_ms: 8.0752
+  ...
+# Subtest: extensionSignTransfer rejects when deviceGate is missing
+ok 109 - extensionSignTransfer rejects when deviceGate is missing
+  ---
+  duration_ms: 2.3055
+  ...
+# Subtest: beginExtensionSignApproval stores pending plan behind deviceRequestId
+ok 110 - beginExtensionSignApproval stores pending plan behind deviceRequestId
+  ---
+  duration_ms: 8.8038
+  ...
+# Subtest: walletCliPermissionShow requires address and works when injected
+ok 111 - walletCliPermissionShow requires address and works when injected
+  ---
+  duration_ms: 10.3216
+  ...
+# Subtest: production Active \#3 bitmap matches the R5.59 contract type 31 bitmap
+ok 112 - production Active \#3 bitmap matches the R5.59 contract type 31 bitmap
+  ---
+  duration_ms: 3.1413
+  ...
+# Subtest: R5.33-A admits Windows dual-file deposit paths and rejects browser keystore upload
+ok 113 - R5.33-A admits Windows dual-file deposit paths and rejects browser keystore upload
+  ---
+  duration_ms: 5.54
+  ...
+# Subtest: R5.33-A iOS intake is TronLink Copy/QR first (Share Extension optional)
+ok 114 - R5.33-A iOS intake is TronLink Copy/QR first (Share Extension optional)
+  ---
+  duration_ms: 4.2299
+  ...
+# Subtest: R5.33-A dual intake tags LOCAL_EXTENSION and IOS_TRONLINK into one writer
+ok 115 - R5.33-A dual intake tags LOCAL_EXTENSION and IOS_TRONLINK into one writer
+  ---
+  duration_ms: 1.38
+  ...
+# Subtest: 429 backs off within each network queue and stops after the third attempt
+ok 116 - 429 backs off within each network queue and stops after the third attempt
+  ---
+  duration_ms: 15.5173
+  ...
+# Subtest: concurrent reads share a successful chain identity check until expiry
+ok 117 - concurrent reads share a successful chain identity check until expiry
+  ---
+  duration_ms: 2.4995
+  ...
+# Subtest: RC2 exposes Witness and Active operations on both verified networks
+ok 118 - RC2 exposes Witness and Active operations on both verified networks
+  ---
+  duration_ms: 22.035
+  ...
+# Subtest: RC2 only defaults omitted permissions and rejects malformed or partial upstream responses
+ok 119 - RC2 only defaults omitted permissions and rejects malformed or partial upstream responses
+  ---
+  duration_ms: 12.2734
+  ...
+# Subtest: RC2 does not read account permissions after a network identity mismatch
+ok 120 - RC2 does not read account permissions after a network identity mismatch
+  ---
+  duration_ms: 1.3497
+  ...
+# Subtest: RC2 account details preserve public quantities and scope reads to verified Mainnet and Nile
+ok 121 - RC2 account details preserve public quantities and scope reads to verified Mainnet and Nile
+  ---
+  duration_ms: 7.5225
+  ...
+# Subtest: RC2 account details distinguish inactive accounts, bad permissions and invalid resource data
+ok 122 - RC2 account details distinguish inactive accounts, bad permissions and invalid resource data
+  ---
+  duration_ms: 8.1117
+  ...
+# Subtest: defensive QR validation rejects mismatched topic, duplicates and expired input
+ok 123 - defensive QR validation rejects mismatched topic, duplicates and expired input
+  ---
+  duration_ms: 6.2189
+  ...
+# Subtest: telemetry is loopback only, opt-in, and projects exact fields
+ok 124 - telemetry is loopback only, opt-in, and projects exact fields
+  ---
+  duration_ms: 10.0387
+  ...
+# Subtest: WalletGuide filters TRON, deduplicates and omits directory links
+ok 125 - WalletGuide filters TRON, deduplicates and omits directory links
+  ---
+  duration_ms: 6.3821
+  ...
+# Subtest: WalletGuide is opt-in, coalesces refreshes and expires stale results
+ok 126 - WalletGuide is opt-in, coalesces refreshes and expires stale results
+  ---
+  duration_ms: 5.2746
+  ...
+# Subtest: desktop RC2 switches to the wallet and restores the approved connection after reload
+ok 127 - desktop RC2 switches to the wallet and restores the approved connection after reload
+  ---
+  duration_ms: 29769.8454
+  ...
+# Subtest: RC2 accepts only the chosen TRON chain and exact decimal amounts
+ok 128 - RC2 accepts only the chosen TRON chain and exact decimal amounts
+  ---
+  duration_ms: 9.9479
+  ...
+# Subtest: private WalletConnect proposals do not share a pairing capability and ignore a cross-chain approval
+ok 129 - private WalletConnect proposals do not share a pairing capability and ignore a cross-chain approval
+  ---
+  duration_ms: 52.8338
+  ...
+# Subtest: RC2 routes scope wallet access and transfer drafts and audit a single dry-run signature
+ok 130 - RC2 routes scope wallet access and transfer drafts and audit a single dry-run signature
+  ---
+  duration_ms: 2064.7746
+  ...
+# Subtest: provider may inject after connection; network and wallet drift are checked
+ok 131 - provider may inject after connection; network and wallet drift are checked
+  ---
+  duration_ms: 7.2947
+  ...
+# Subtest: uses the discovered provider and releases its account and network listeners
+ok 132 - uses the discovered provider and releases its account and network listeners
+  ---
+  duration_ms: 2.0591
+  ...
+# (node:24172) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WebAuthn through the HTTPS gateway, scoped account read, and durable HMAC replay protection
+ok 133 - WebAuthn through the HTTPS gateway, scoped account read, and durable HMAC replay protection
+  ---
+  duration_ms: 17688.5571
+  ...
+# Subtest: resolveAutobindOwnerHex41 prefers autoBindOwner then migrationOwner then unique binding
+ok 134 - resolveAutobindOwnerHex41 prefers autoBindOwner then migrationOwner then unique binding
+  ---
+  duration_ms: 14.8728
+  ...
+# Subtest: autobind writes new deviceId into live mutable deviceOwners and persists config
+ok 135 - autobind writes new deviceId into live mutable deviceOwners and persists config
+  ---
+  duration_ms: 60.5967
+  ...
+# Subtest: autobind never rebinds or shares a device already bound to another Owner
+ok 136 - autobind never rebinds or shares a device already bound to another Owner
+  ---
+  duration_ms: 61.2506
+  ...
+# (node:9856) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V3 keystore binds to the approved plan without allowing legacy Passkey import
+ok 137 - V3 keystore binds to the approved plan without allowing legacy Passkey import
+  ---
+  duration_ms: 4313.4328
+  ...
+# Subtest: V3 keystore for another wallet pauses before a plan exists
+ok 138 - V3 keystore for another wallet pauses before a plan exists
+  ---
+  duration_ms: 1020.1785
+  ...
+# (node:28580) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: serves historical wallet evidence and shared discovery through the existing app
+ok 139 - serves historical wallet evidence and shared discovery through the existing app
+  ---
+  duration_ms: 750.7984
+  ...
+# Subtest: reports approval only for the selected, unexpired account scope and does not infer app launch
+ok 140 - reports approval only for the selected, unexpired account scope and does not infer app launch
+  ---
+  duration_ms: 8.7906
+  ...
+# Subtest: blocks a second connection entry until the first settles and unlocks after failure
+ok 141 - blocks a second connection entry until the first settles and unlocks after failure
+  ---
+  duration_ms: 3.5138
+  ...
+# Subtest: reports an AppKit close, wallet rejection and expiry as separate outcomes
+ok 142 - reports an AppKit close, wallet rejection and expiry as separate outcomes
+  ---
+  duration_ms: 1.783
+  ...
+# Subtest: never reflects SDK details or pairing links in launch status
+ok 143 - never reflects SDK details or pairing links in launch status
+  ---
+  duration_ms: 0.7328
+  ...
+# (node:26944) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:26944) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: browser workflow preserves request ID after response loss; later transfers never call Owner signer
+ok 144 - browser workflow preserves request ID after response loss; later transfers never call Owner signer
+  ---
+  duration_ms: 14623.4176
+  ...
+# (node:23096) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reports a legacy vault but blocks deprecated Passkey session routes
+ok 145 - reports a legacy vault but blocks deprecated Passkey session routes
+  ---
+  duration_ms: 10384.7356
+  ...
+# Subtest: should answer 404 on Owner vault routes when no vault is configured
+ok 146 - should answer 404 on Owner vault routes when no vault is configured
+  ---
+  duration_ms: 1108.2761
+  ...
+# Subtest: should refuse activation over HTTPS without a paired-device approval when the device gate is enabled
+ok 147 - should refuse activation over HTTPS without a paired-device approval when the device gate is enabled
+  ---
+  duration_ms: 2899.1646
+  ...
+# Subtest: should report the device gate as not required by default
+ok 148 - should report the device gate as not required by default
+  ---
+  duration_ms: 679.5105
+  ...
+# Subtest: HTTPS owner session, origin checks, replay defense and default dry-run workflow integration
+ok 149 - HTTPS owner session, origin checks, replay defense and default dry-run workflow integration
+  ---
+  duration_ms: 862.0861
+  ...
+# Subtest: R5.64 live endpoints mount on V2.5 and default to closed
+ok 150 - R5.64 live endpoints mount on V2.5 and default to closed
+  ---
+  duration_ms: 1112.7132
+  ...
+# Subtest: R5.64 live and legacy paths require the V2.5 Owner session and explicit approval
+ok 151 - R5.64 live and legacy paths require the V2.5 Owner session and explicit approval
+  ---
+  duration_ms: 817.4364
+  ...
+# Subtest: R5.64 completes the HTTP workflow with a WalletConnect Nile session and confirmed block evidence
+ok 152 - R5.64 completes the HTTP workflow with a WalletConnect Nile session and confirmed block evidence
+  ---
+  duration_ms: 6834.0789
+  ...
+1..152
+# tests 164
+# suites 0
+# pass 163
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 149084.3554

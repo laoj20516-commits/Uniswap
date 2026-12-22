@@ -1,0 +1,46 @@
+{
+  "id": "L08",
+  "name": "Web Crypto evidence integrity (U09 reuse + R5.48 adapter)",
+  "generatedAt": "2026-12-15T10:46:02.163Z",
+  "U09_REUSED": true,
+  "NEW_CORE_COMPONENTS": 0,
+  "capability": {
+    "environment": "LAB_ONLY",
+    "WebCryptoAPI": "AVAILABLE",
+    "subtlePresent": true,
+    "getRandomValues": true,
+    "node": "v22.13.1",
+    "WEBKIT_BROWSER_CRYPTO": "PENDING",
+    "formalVerified": false,
+    "authorizationGranted": false,
+    "broadcastEnabled": false,
+    "note": "Capability ≠ identity proof ≠ authorization"
+  },
+  "conflictInspect": {
+    "environment": "LAB_ONLY",
+    "snapshotId": "LAB-R548-001",
+    "evidenceHash": "2d7473bf83ff6560811d8ddaf69cd6faa8e58b119b4bd36333b2ae6843ead0bf",
+    "status": "REJECTED",
+    "findings": [
+      "CROSS_MODULE_STATUS_CONFLICT",
+      "SUMMARY_CLAIMS_FORMAL_VERIFIED",
+      "INCONSISTENT_TRUST_STATE"
+    ],
+    "formalVerified": false,
+    "authorizationGranted": false,
+    "broadcastEnabled": false,
+    "depositDeviceReady": true,
+    "depositReady": false,
+    "note": "Lab diagnostic only — no R5.48 authorization writeback"
+  },
+  "WC": "REPORTED_PASS_12/12",
+  "passed": 12,
+  "failed": 0,
+  "exitCode": 0,
+  "DEVICE_TRUST_VERIFIED": false,
+  "DEVICE_TRUST_FIELD_VERIFIED": false,
+  "L08_BROWSER_VERIFIED": false,
+  "PRODUCTION_AUTHORIZATION_WRITEBACK": false,
+  "formalPassAdded": false,
+  "note": "L08 does not configure account KeyVault; SHA-256 ≠ identity/authorization"
+}

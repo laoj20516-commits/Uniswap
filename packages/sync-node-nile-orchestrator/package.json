@@ -1,0 +1,65 @@
+{
+  "name": "@syncnode/nile-orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Explicit-consent Nile orchestration; real broadcast disabled by default; the trial server can relay to the fixed Nile node only with --enable-nile-broadcast and per-transaction confirmations; signatures are verified and stored locally",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./wallet": {
+      "types": "./src/wallet/index.d.ts",
+      "default": "./src/wallet/index.mjs"
+    },
+    "./server-signer": "./src/server-account-signer.mjs",
+    "./kms-signer": "./src/kms-signing-backend.mjs",
+    "./openssl-signature": "./src/openssl-signature.mjs",
+    "./custody": "./src/custody-vault.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.types.json",
+    "demo": "node test/demo.mjs",
+    "probe:readonly": "node test/probe-readonly.mjs",
+    "inspect:wallet": "node tools/serve-wallet-inspector.mjs",
+    "save:wallet-evidence": "node tools/save-wallet-evidence.mjs",
+    "wallet:capabilities": "node ./tools/pinned-wallet-capabilities.mjs",
+    "r542:evidence": "node -e \"import('./src/wallet/pinned-evidence.mjs').then(m=>m.loadPinnedCapabilityEvidence()).then(p=>console.log(JSON.stringify({entryKey:p.entryKey,realSignatureVerified:p.realSignatureVerified,summary:p.summary},null,2)))\"",
+    "trial:wallet": "node tools/serve-nile-transfer-trial.mjs",
+    "build:adapter-bundle": "node tools/build-wallet-adapter-bundle.mjs",
+    "archive:nile-contracts": "node tools/archive-nile-contracts.mjs",
+    "verify:contract-archive": "node tools/verify-nile-contract-archive.mjs",
+    "reproduce:nile-usdt": "node tools/reproduce-nile-usdt.mjs",
+    "verify:nile-usdt-exact": "node tools/reproduce-nile-usdt.mjs --require-full-match",
+    "collect:nile-history": "node tools/collect-nile-history.mjs",
+    "verify:nile-history": "node tools/verify-nile-history.mjs",
+    "verify:usdt-research": "node tools/verify-usdt-research.mjs",
+    "serve:server-signer": "node tools/serve-server-signing.mjs",
+    "demo:server-signer": "node tools/serve-server-signing.mjs --demo",
+    "kms:account": "node tools/kms-account.mjs",
+    "verify:openssl": "node tools/openssl-verify.mjs",
+    "custody:create": "node tools/create-custody-wallet.mjs",
+    "custody:serve": "node tools/serve-custody-wallet.mjs",
+    "custody:demo": "node tools/serve-custody-wallet.mjs --demo",
+    "custody:import": "node tools/import-custody-wallet.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@aws-sdk/client-kms": "3.1161.0",
+    "tronweb": "6.5.1"
+  },
+  "overrides": {
+    "axios": "1.20.0",
+    "tmp": "0.2.7",
+    "@tronweb3/tronwallet-abstract-adapter": {
+      "tronweb": "$tronweb"
+    },
+    "yargs-parser": "5.0.1"
+  },
+  "devDependencies": {
+    "@tronweb3/tronwallet-adapter-tronlink": "1.3.0",
+    "solc": "0.4.25",
+    "typescript": "5.9.3"
+  }
+}

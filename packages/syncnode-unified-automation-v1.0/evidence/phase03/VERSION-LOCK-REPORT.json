@@ -1,0 +1,11 @@
+{
+  "id": "VERSION-LOCK-REPORT",
+  "updatedAt": "2026-12-15T19:01:48.707Z",
+  "versionLocked": 33,
+  "required": 34,
+  "integrityAllAcquiredOk": true,
+  "byStatus": {
+    "VERSION_LOCKED": 33,
+    "METADATA_RECORDED_BLOCKED": 1
+  }
+}

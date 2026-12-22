@@ -1,0 +1,13 @@
+{
+  "name": "syncnode-launcher-lab",
+  "version": "8.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=2 test.mjs server.test.mjs regression.test.mjs compatibility.test.mjs integration.test.mjs platform.test.mjs isolation.test.mjs",
+    "start": "node --permission --allow-fs-read=. start.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "allowance",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "balanceOf",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "evm": {
+    "bytecode": {
+      "object": ""
+    },
+    "deployedBytecode": {
+      "immutableReferences": {},
+      "object": ""
+    }
+  },
+  "metadata": "{\"compiler\":{\"version\":\"0.8.25+commit.77bd169f\"},\"language\":\"Solidity\",\"output\":{\"abi\":[{\"inputs\":[{\"internalType\":\"address\",\"name\":\"\",\"type\":\"address\"},{\"internalType\":\"address\",\"name\":\"\",\"type\":\"address\"}],\"name\":\"allowance\",\"outputs\":[{\"internalType\":\"uint256\",\"name\":\"\",\"type\":\"uint256\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"address\",\"name\":\"\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"internalType\":\"uint256\",\"name\":\"\",\"type\":\"uint256\"}],\"stateMutability\":\"view\",\"type\":\"function\"}],\"devdoc\":{\"kind\":\"dev\",\"methods\":{},\"version\":1},\"userdoc\":{\"kind\":\"user\",\"methods\":{},\"version\":1}},\"settings\":{\"compilationTarget\":{\"src/Permit2PolicySpender.sol\":\"IPolicyToken\"},\"evmVersion\":\"paris\",\"libraries\":{},\"metadata\":{\"bytecodeHash\":\"ipfs\"},\"optimizer\":{\"enabled\":true,\"runs\":200},\"remappings\":[]},\"sources\":{\"src/Permit2PolicySpender.sol\":{\"keccak256\":\"0xc85fca6042ec75f0461d45c6e54ba8783ad8bb01a2ddd3574372656cace81f30\",\"license\":\"MIT\",\"urls\":[\"bzz-raw://49a0485b467b1c7e7c2489a1a136b68e1a8643ffc45ff0cefd90b0f402ef4418\",\"dweb:/ipfs/Qmcz8ieonGZ766D7i44NizfzTjmTAhYSxKXJs6dBaYCwMm\"]}},\"version\":1}",
+  "immutableNames": {
+    "15": "minter",
+    "286": "permit2",
+    "288": "factory",
+    "290": "networkId",
+    "292": "policyHash",
+    "294": "expectedPermit2CodeHash",
+    "1016": "networkId",
+    "1018": "token",
+    "1020": "permit2",
+    "1022": "permit2CodeHash",
+    "1218": "policyHash",
+    "1220": "factory",
+    "1222": "networkId",
+    "1728": "networkId",
+    "1730": "token"
+  }
+}

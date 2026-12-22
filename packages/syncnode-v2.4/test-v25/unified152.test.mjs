@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {approvalEvidence} from '../web/pwa/interaction.js'
+
+test('timeout does not imply host offline, delivery, rejection or approval',()=>{
+  const probe=approvalEvidence()
+  probe.observe({started:{}})
+  probe.observe({state:'pending'})
+  probe.observe({state:'DEVICE_APPROVAL_TIMEOUT'})
+  const view=probe.snapshot()
+  assert.equal(view.host,'在线状态未知')
+  assert.equal(view.delivery,'未知')
+  assert.equal(view.holder,'未知')
+  assert.equal(view.screen,'未知')
+  assert.equal(view.window,'等待窗口结束')
+})
+test('relay failure is retained across retries and server expiry',()=>{
+  const probe=approvalEvidence()
+  probe.observe({started:{labHostApproval:{reason:'NO_LAB_HOST_RECORD'}}})
+  probe.observe({state:'relay-unavailable'})
+  probe.observe({state:'pending'})
+  probe.observe({state:'DEVICE_BINDING_EXPIRED'})
+  probe.observe({state:'DEVICE_APPROVAL_TIMEOUT'})
+  assert.equal(probe.snapshot().communicationFailed,true)
+  assert.equal(probe.snapshot().host,'未配置实验主机')
+  assert.equal(probe.snapshot().window,'服务端确认过期')
+})
+test('unknown reason never exported, new request clears previous evidence',()=>{
+  const probe=approvalEvidence()
+  probe.observe({started:{labHostApproval:{ok:true}}})
+  assert.notEqual(probe.snapshot().binding,'服务端已确认绑定')
+  probe.observe({committed:{bound:true}})
+  assert.equal(probe.snapshot().binding,'服务端已确认绑定')
+  probe.observe({started:{labHostApproval:{reason:'SYNTHETIC_PRIVATE_TEXT'}}})
+  assert.equal(probe.snapshot().binding,'请求已创建')
+  assert.ok(!JSON.stringify(probe.snapshot()).includes('SYNTHETIC_PRIVATE_TEXT'))
+  probe.observe({state:'DEVICE_APPROVAL_REJECTED'})
+  assert.equal(probe.snapshot().holder,'未知')
+  probe.observe({state:'reset'})
+  assert.equal(probe.snapshot().binding,'未核验')
+})

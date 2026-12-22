@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncNode iCTRL 同网设置</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:1.25rem;line-height:1.45;max-width:40rem}
+  h1{font-size:1.35rem}
+  .card{border:1px solid #ddd;border-radius:12px;padding:1rem;margin:.75rem 0}
+  .ok{color:#0a7}
+  .bad{color:#b00}
+  .muted{color:#666;font-size:.92rem}
+  a.btn,button.btn{display:inline-block;margin:.35rem .35rem .35rem 0;padding:.65rem 1rem;border-radius:10px;background:#0b57d0;color:#fff;text-decoration:none;border:0;font:inherit}
+  a.btn.secondary{background:#444}
+  ol{padding-left:1.2rem}
+  code{font-size:.85em}
+</style>
+<main>
+  <h1>iCTRL 同网自动引导</h1>
+  <p class="muted">iOS 不允许网页直接改 Wi‑Fi / 安装 Runner。本页自动检测并给出可点的最短路径：同 Wi‑Fi 或同一 Tailscale → 开 Runner + Remote Access → 上报 IP。</p>
+  <div id="status" class="card">检测中…</div>
+  <div id="actions" class="card" hidden></div>
+  <div id="runner" class="card" hidden></div>
+</main>
+<script type="module">
+import { collectLocalHostIps, announceIctrlHostsToServer } from './ictrl-announce.js';
+
+const status = document.getElementById('status');
+const actions = document.getElementById('actions');
+const runner = document.getElementById('runner');
+
+function el(html) {
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  return d;
+}
+
+async function loadHint() {
+  const res = await fetch('/api/ictrl/network-hint', { headers: { accept: 'application/json' } });
+  return res.json();
+}
+
+async function refresh() {
+  const hint = await loadHint().catch((e) => ({ ok: false, error: String(e.message || e) }));
+  const ips = await collectLocalHostIps({ timeoutMs: 2000 });
+  const onLan = ips.some((ip) => ip.startsWith('192.168.') || ip.startsWith('10.') || /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip));
+  const onTail = ips.some((ip) => /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip));
+
+  if (!hint?.ok) {
+    status.innerHTML = `<p class="bad">无法读取 Windows 网络提示：${hint?.error || 'unknown'}</p>`;
+    return;
+  }
+
+  const ssid = hint.wifi?.ssid || '（未读到 SSID）';
+  status.innerHTML = `
+    <p><b>本机可见 IP：</b> ${ips.length ? ips.join(', ') : '<span class="bad">无（多半仍在 LTE）</span>'}</p>
+    <p><b>Windows Wi‑Fi：</b> <code>${ssid}</code></p>
+    <p><b>Windows Tailscale：</b> <code>${hint.tailscale?.dnsName || '—'}</code>
+      ${hint.tailscale?.tailscaleIpv4 ? `(${hint.tailscale.tailscaleIpv4})` : ''}</p>
+    <p class="${onLan || onTail ? 'ok' : 'bad'}">${onLan || onTail ? '已检测到同网可达地址，可上报给 Windows。' : '尚未同网：请先连 Wi‑Fi 或加入 Tailscale。'}</p>
+  `;
+
+  actions.hidden = false;
+  actions.innerHTML = '';
+  actions.appendChild(el(`<h2 style="margin-top:0;font-size:1.05rem">① 同网（二选一）</h2>`));
+  actions.appendChild(el(`
+    <p><b>方案 A · 同一 Wi‑Fi</b></p>
+    <p>请连接：<code>${ssid}</code></p>
+    <p class="muted">用 iPhone 相机扫描 Windows 终端打印的 WIFI 二维码可一键加入（见下方 Windows 命令）。系统设置无法由网页代点。</p>
+    <a class="btn secondary" href="App-Prefs:root=WIFI">打开 Wi‑Fi 设置</a>
+  `));
+  const ts = hint.tailscale || {};
+  actions.appendChild(el(`
+    <p><b>方案 B · 同一 Tailscale</b></p>
+    <p class="muted">${ts.joinHint || ''}</p>
+    <a class="btn" href="${ts.appStoreIos || 'https://apps.apple.com/app/tailscale/id1470499037'}">安装 Tailscale</a>
+    <a class="btn secondary" href="${ts.openApp || 'https://login.tailscale.com/start'}">打开 Tailscale 登录</a>
+  `));
+
+  runner.hidden = false;
+  const steps = (hint.runner?.steps || []).map((s) => `<li>${s}</li>`).join('');
+  runner.innerHTML = `
+    <h2 style="margin-top:0;font-size:1.05rem">② Runner + Remote Access</h2>
+    <p class="muted">Remote Access <b>不能</b>由网页自动打开，需在通知里点一次。</p>
+    <ol>${steps}</ol>
+    <button class="btn" id="btn-announce" type="button">③ 上报本机 IP 给 Windows</button>
+    <p id="ann-out" class="muted"></p>
+    <p class="muted">Windows 命令：</p>
+    <pre style="white-space:pre-wrap;background:#f4f4f4;padding:.75rem;border-radius:8px">npm run r545:ictrl-wifi-qr
+npm run r545:ictrl-session -- watch --pair</pre>
+  `;
+
+  document.getElementById('btn-announce')?.addEventListener('click', async () => {
+    const outEl = document.getElementById('ann-out');
+    outEl.textContent = '上报中…';
+    const out = await announceIctrlHostsToServer({ source: 'ictrl-setup' });
+    if (out.ok) {
+      outEl.className = 'ok';
+      outEl.textContent = `已上报：${(out.accepted || out.hosts || []).join(', ')}`;
+    } else {
+      outEl.className = 'bad';
+      outEl.textContent = out.hint || out.error || '上报失败：请先完成同网';
+    }
+  });
+
+  if (onLan || onTail) {
+    const out = await announceIctrlHostsToServer({ source: 'ictrl-setup-auto' });
+    const outEl = document.getElementById('ann-out');
+    if (outEl && out.ok) {
+      outEl.className = 'ok';
+      outEl.textContent = `已自动上报：${(out.accepted || out.hosts || []).join(', ')}`;
+    }
+  }
+}
+
+refresh();
+setInterval(refresh, 15000);
+</script>
+</html>

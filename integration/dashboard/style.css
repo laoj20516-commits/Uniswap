@@ -1,0 +1,7 @@
+:root { color-scheme: dark; font: 16px system-ui,sans-serif; background: #111a25; color: #edf3fa; }
+main { max-width: 58rem; margin: 3rem auto; padding: 0 1.2rem; }
+h1 { font-size: clamp(2rem,5vw,3rem); margin-bottom: .2rem; }
+header p { color: #9cb7cb; } section { border: 1px solid #3a5266; border-radius: .7rem; padding: 1rem 1.4rem; margin-top: 1rem; background: #182838; }
+button,input { font: inherit; padding: .55rem; margin: .25rem; border-radius: .3rem; }
+button { border: 0; color: #082226; background: #9be6cb; cursor: pointer; }
+li { padding: .6rem 0; border-bottom: 1px solid #3a5266; overflow-wrap: anywhere; }

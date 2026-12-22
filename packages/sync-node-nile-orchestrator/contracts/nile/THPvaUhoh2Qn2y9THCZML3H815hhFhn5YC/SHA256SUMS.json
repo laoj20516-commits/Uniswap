@@ -1,0 +1,7 @@
+{
+  "account.node.json": "adf2d76f7fe773abcb9a0a73700f203699386ca31c8643330b7e2a2d4463d9cd",
+  "getcontract.fullnode.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+  "getcontractinfo.fullnode.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+  "manifest.json": "f0ac05b165cc811a9b63f703c8b49a9cbd2e77da24d91b8017b1a7544d3f17ea",
+  "references/source.original.sol": "110656688aa73c974b292adeb7664dd1138c90a1eef60e758b372b3b661e1260"
+}

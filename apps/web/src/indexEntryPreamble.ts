@@ -9,6 +9,18 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { matchRecoverableWsInterruptionError } from 'graphql/data/isRecoverableWsInterruptionError'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { isWalletConnectLifecycleError } from 'utils/walletConnectLifecycleErrors'
+import { isWalletConnectRelayWebSocketFailure } from 'utils/walletConnectRelayErrors'
+
+declare global {
+  interface Window {
+    /**
+     * Read by `client.overlay.runtimeErrors` in `craco.config.cjs`. webpack-dev-server's overlay
+     * listener is registered before app code and ignores `event.preventDefault()`.
+     */
+    __UNISWAP_DEV_OVERLAY_RUNTIME_ERROR_FILTER__?: (error: Error) => boolean
+  }
+}
 
 let graphqlWsRecoverableHandlersInstalled = false
 const seenRecoverableInterruptionTags = new Set<string>()
@@ -73,7 +85,54 @@ type RejectionErrorSubkind =
   | 'walletconnect_proposal_expired'
   | 'wallet_provider_connection_closed'
   | 'wallet_preferred_account_types_probe'
+  | 'appkit_api_fetch_failed'
+  | 'injected_wallet_connect_failed'
   | 'generic_unhandled_rejection'
+
+/**
+ * Reown AppKit `ApiController` calls to api.web3modal.org (wallet list, images, analytics config).
+ * Its Lit components call them from `firstUpdated` without a catch; QR pairing does not depend on them.
+ */
+const APPKIT_API_CONTROLLER_STACK_MARKERS = [
+  'fetchWallets',
+  'fetchWalletsByPage',
+  'fetchFeaturedWallets',
+  'fetchRecommendedWallets',
+  'fetchAnalyticsConfig',
+  'fetchWalletImage',
+  'fetchNetworkImage',
+  'fetchConnectorImage',
+] as const
+
+/** Chromium / Safari / Firefox wording for a `fetch()` that never got a response. */
+const FETCH_NETWORK_FAILURE_PATTERN = /failed to fetch|load failed|networkerror when attempting to fetch/i
+
+function isAppKitApiFetchFailure(reason: unknown): boolean {
+  if (!(reason instanceof Error) || !FETCH_NETWORK_FAILURE_PATTERN.test(reason.message)) {
+    return false
+  }
+  const stack = typeof reason.stack === 'string' ? reason.stack : ''
+  return APPKIT_API_CONTROLLER_STACK_MARKERS.some((marker) => stack.includes(marker))
+}
+
+/**
+ * Injected extension wallets (MetaMask, Coinbase, etc.) throw connect failures from their in-page
+ * script (`chrome-extension://.../inpage.js`) when the user has not connected. The page did not
+ * initiate the connection, so these are external wallet noise, not an app fault.
+ */
+const INJECTED_WALLET_CONNECT_FAILURE_PATTERN =
+  /failed to connect to (metamask|coinbase|phantom|rabby|trust|okx|brave|bitget|rainbow)/i
+
+function isInjectedWalletNoiseError(reason: unknown): boolean {
+  if (!(reason instanceof Error)) {
+    return false
+  }
+  if (INJECTED_WALLET_CONNECT_FAILURE_PATTERN.test(reason.message)) {
+    return true
+  }
+  const stack = typeof reason.stack === 'string' ? reason.stack : ''
+  return /(chrome-extension|moz-extension):\/\//i.test(stack) && /inpage\.js/i.test(stack)
+}
 
 export function extractUnhandledRejectionTelemetry(reason: unknown): {
   fingerprint: string
@@ -109,11 +168,15 @@ export function extractUnhandledRejectionTelemetry(reason: unknown): {
     lowerSummary.includes('wallet-sdk') ||
     lowerSummary.includes('walletconnect') ||
     lowerSummary.includes('ethereum provider')
+  const isAppKitApiFetchFailed = isAppKitApiFetchFailure(reason)
+  const isInjectedWalletNoise = isInjectedWalletNoiseError(reason)
   const errorKind: RejectionErrorKind =
     isCoinbase4100 ||
     isUserRejected ||
     isWalletConnectProposalExpired ||
     isPreferredAccountProbe ||
+    isAppKitApiFetchFailed ||
+    isInjectedWalletNoise ||
     (isConnectionClosed && mentionsWalletProvider)
       ? 'external_wallet_noise'
       : 'application_fault_candidate'
@@ -125,9 +188,13 @@ export function extractUnhandledRejectionTelemetry(reason: unknown): {
         ? 'walletconnect_proposal_expired'
         : isPreferredAccountProbe
           ? 'wallet_preferred_account_types_probe'
-          : isConnectionClosed && mentionsWalletProvider
-            ? 'wallet_provider_connection_closed'
-            : 'generic_unhandled_rejection'
+          : isAppKitApiFetchFailed
+            ? 'appkit_api_fetch_failed'
+            : isInjectedWalletNoise
+              ? 'injected_wallet_connect_failed'
+              : isConnectionClosed && mentionsWalletProvider
+                ? 'wallet_provider_connection_closed'
+                : 'generic_unhandled_rejection'
   const fingerprint = [safeCode ?? 'na', errorName ?? 'na', summary].join('::')
   return { fingerprint, summary, code: safeCode, errorName, errorKind, errorSubkind }
 }
@@ -168,6 +235,28 @@ function trackUnhandledRejectionTelemetry(reason: unknown): void {
   }
 
   getLogger().error(new Error(summary), payload)
+}
+
+/**
+ * Dev overlay decision for a runtime error / unhandled rejection: `false` for recoverable transport
+ * interruptions (graphql-ws, WalletConnect relay) and expected wallet SDK noise, which the global
+ * guards already log and the SDKs retry.
+ */
+export function shouldShowDevOverlayRuntimeError(error: unknown): boolean {
+  if (matchRecoverableWsInterruptionError(error).isRecoverable) {
+    return false
+  }
+  if (isWalletConnectLifecycleError(error) || isWalletConnectRelayWebSocketFailure(error)) {
+    return false
+  }
+  return extractUnhandledRejectionTelemetry(error).errorKind !== 'external_wallet_noise'
+}
+
+function installDevOverlayRuntimeErrorFilter(): void {
+  if (typeof window === 'undefined' || !isDevEnv()) {
+    return
+  }
+  window.__UNISWAP_DEV_OVERLAY_RUNTIME_ERROR_FILTER__ = shouldShowDevOverlayRuntimeError
 }
 
 function installRecoverableGraphqlSubscriptionGuards(): void {
@@ -279,5 +368,6 @@ export function configureInterfaceEntryPreamble(): void {
     })
   }
 
+  installDevOverlayRuntimeErrorFilter()
   installRecoverableGraphqlSubscriptionGuards()
 }

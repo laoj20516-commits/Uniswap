@@ -131,7 +131,12 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200
           },
-          viaIR: true // 使用IR优化，可提高性能
+          viaIR: true,
+          outputSelection: {
+            '*': {
+              '*': ['abi', 'evm.bytecode', 'evm.deployedBytecode', 'metadata', 'storageLayout'],
+            },
+          },
         }
       }
     ],
@@ -142,11 +147,16 @@ const config: HardhatUserConfig = {
         settings: {
           optimizer: {
             enabled: true,
-            runs: 1000 // 为核心逻辑合约增加优化次数
+            runs: 1000,
           },
-          viaIR: true
-        }
-      }
+          viaIR: true,
+          outputSelection: {
+            '*': {
+              '*': ['abi', 'evm.bytecode', 'evm.deployedBytecode', 'metadata', 'storageLayout'],
+            },
+          },
+        },
+      },
     }
   },
   networks: {

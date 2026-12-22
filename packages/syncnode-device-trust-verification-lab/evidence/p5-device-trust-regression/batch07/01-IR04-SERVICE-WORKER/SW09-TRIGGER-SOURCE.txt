@@ -1,0 +1,3 @@
+﻿TRIGGER: packages/syncnode-v2.4 terminal session ran: npm run stack:restart:pwa
+→ pwa:vite:build → web/pwa-dist replaced (builtAt 2026-12-17T18:18:04.768Z).
+Local Cursor terminal log reference: terminals/13.txt (operator session; not modified).

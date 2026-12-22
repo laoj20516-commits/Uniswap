@@ -1,0 +1,70 @@
+{
+  "id": "U07",
+  "name": "pytest",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "PROPERTY_AND_TEST",
+  "coreComponent": null,
+  "officialOrganization": "pytest-dev",
+  "maintainers": [
+    "pytest-dev"
+  ],
+  "officialRepository": "https://github.com/pytest-dev/pytest",
+  "officialDocumentation": "https://docs.pytest.org/",
+  "releaseChannel": "https://pypi.org/project/pytest/",
+  "licenseReference": "https://github.com/pytest-dev/pytest/blob/main/LICENSE",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/pytest-dev/pytest",
+      "elapsedMs": 869,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://docs.pytest.org/en/stable/",
+      "elapsedMs": 467,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://pypi.org/project/pytest/",
+      "elapsedMs": 318,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/pytest-dev/pytest/blob/main/LICENSE",
+      "elapsedMs": 619,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U07",
+    "upstream/source-manifest/U07.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:14.740Z"
+}

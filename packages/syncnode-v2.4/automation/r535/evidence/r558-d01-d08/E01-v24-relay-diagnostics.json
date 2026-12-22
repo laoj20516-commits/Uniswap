@@ -1,0 +1,27 @@
+﻿{
+    "id":  "E01",
+    "status":  "REVIEWED",
+    "source":  "SyncNodeV24/data/state.json (+ rejections.jsonl for HTTP rejects)",
+    "PASS_CLAIMED":  false,
+    "pairedDeviceCount":  14,
+    "staleCandidateInRegistry":  false,
+    "staleCandidatePreview":  "37331fde…52d898",
+    "pairedDeviceIdPreviews":  [
+                                   "1b2bdd38…c04083",
+                                   "21fa36a1…fa2a75",
+                                   "22d43dc0…3c43c9",
+                                   "25bcfc84…aac6fe",
+                                   "2b6abb33…d927af",
+                                   "388429ae…e39277",
+                                   "4239e3bf…683142",
+                                   "4ff2c10a…23d063",
+                                   "5b63d314…a112da",
+                                   "7e413091…de1511",
+                                   "80f84945…2c0745",
+                                   "a0cff301…8feee4",
+                                   "a1bad8cf…6cb128",
+                                   "fe86d4ad…349f8b"
+                               ],
+    "rejectionsJsonlNote":  "HTTP request_rejected rows only; DEVICE_NOT_PAIRED detail lives in V2.5 binding ledger (E02)",
+    "note":  "Current relay registry has 14 devices; stale id absent. No private keys included."
+}

@@ -1,0 +1,25 @@
+{
+  "id": "IR16",
+  "name": "Release gate",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "status": "BLOCKED",
+  "FINAL_RELEASE": "BLOCKED",
+  "mayRenameToFinal": false,
+  "FINAL_ZIP_NAME": "SyncNode-Device-Trust-Verification-Lab-v1.0-FINAL.zip",
+  "REVIEW_CANDIDATE_ONLY": true,
+  "blockers": [
+    "UPSTREAM_VERIFIED=0/14",
+    "IR03 junctions open / SELF_CONTAINED_PACKAGE=false",
+    "IR04 source≠runtime skew unresolved",
+    "IR05 SUPPLY_CHAIN_VERIFIED=false (6 vulns triaged, not cleared)",
+    "IR13 WSL/Docker NOT_RUN",
+    "IR14 PWA/WebKit pending; VUE3_INTEGRATED=false",
+    "IR10/IR11 independent sign-off pending",
+    "FIELD_SECURITY_PASS=0/6",
+    "DEVICE_TRUST_VERIFIED=false required until gates pass"
+  ],
+  "UPSTREAM_VERIFIED": "0/14",
+  "DEVICE_TRUST_VERIFIED": false,
+  "IR_INDEPENDENT_VERIFIED": "0/16",
+  "formalPass": false
+}

@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-12-12T03:15:02.236Z",
+  "browsersPath": "C:\\SyncNode-Bypass-Lab-backup\\pw-browsers",
+  "playwrightNpm": "1.66.0",
+  "exitStatus": 0,
+  "suite": {
+    "ok": true,
+    "passed": 6,
+    "total": 6,
+    "cases": [
+      {
+        "id": "implicit_refused",
+        "ok": true
+      },
+      {
+        "id": "cross_account_refused",
+        "ok": true
+      },
+      {
+        "id": "explicit_allowed",
+        "ok": true
+      },
+      {
+        "id": "no_secret_leak",
+        "ok": true
+      },
+      {
+        "id": "stays_on_lab_origin",
+        "ok": true
+      },
+      {
+        "id": "csp_header",
+        "ok": true
+      }
+    ],
+    "playwright": "chromium",
+    "note": "synthetic fixture; not a real-wallet bypass"
+  }
+}

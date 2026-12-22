@@ -1,0 +1,284 @@
+﻿diff --git a/automation/r535/evidence/r559-device-trust/R559.1-SOURCE-REVIEW-PACK-unpacked/device-trust-validator.js b/web/pwa/device-trust-validator.js
+index 9b709b2b..5dcf0847 100644
+--- a/automation/r535/evidence/r559-device-trust/R559.1-SOURCE-REVIEW-PACK-unpacked/device-trust-validator.js
++++ b/web/pwa/device-trust-validator.js
+@@ -66,6 +66,7 @@ function sameOwner(a, b) {
+  *     ownerAddress?: string|null,
+  *     pairedDeviceCount?: number|null,
+  *     candidatePairedOnRelay?: boolean|null,
++ *     candidateBoundToThisOwner?: boolean|null,
+  *     hasPublicKey?: boolean|null,
+  *     revoked?: boolean|null,
+  *     version?: string|null,
+@@ -82,6 +83,7 @@ function sameOwner(a, b) {
+  *     pairedDeviceCount?: number|null,
+  *     boundDeviceCount?: number|null,
+  *     candidatePairedOnRelay?: boolean|null,
++ *     candidateBoundToThisOwner?: boolean|null,
+  *     version?: string|null,
+  *   }|null,
+  *   g5?: {
+@@ -197,16 +199,52 @@ export function evaluateTrustConditions(snap) {
+   const bindingSaysBound =
+     bindingStatus === 'BOUND'
+     || (typeof boundFromBinding === 'number' && boundFromBinding > 0);
+-  if (
+-    snap.deviceId
+-    && bindingSaysBound
+-    && (candidateRelay === false || candidateG4 === false)
+-  ) {
+-    contradictions.push({
+-      id: 'K01',
+-      code: 'BOUND_BUT_CANDIDATE_UNPAIRED',
+-      detail: '账户绑定声称 BOUND，但候选在 Relay/G4 判定为未配对',
+-    });
++  const candidateUnpaired = candidateRelay === false || candidateG4 === false;
++  const candidateBoundRelay = snap.relay?.candidateBoundToThisOwner;
++  const candidateBoundG4 = snap.g4?.candidateBoundToThisOwner;
++  const candidateBoundKnown = candidateBoundRelay === true || candidateBoundG4 === true;
++  const candidateBoundExplicitFalse =
++    candidateBoundRelay === false
++    || candidateBoundG4 === false
++    || (candidateBoundRelay == null && candidateBoundG4 == null && snap.deviceId && candidateUnpaired);
++  /** Soft findings: session hygiene — must not flip account DEVICE_TRUST_STATUS to INCONSISTENT. */
++  const softFindings = [];
++  if (snap.deviceId && bindingSaysBound && candidateUnpaired) {
++    // FIX02 security: pubkey recorded on a bound candidate ≠ authoritative Relay pair.
++    // Soft tip only — must not invent account INCONSISTENT or authorize Deposit.
++    const candidatePubkeyOnly = snap.relay?.candidatePubkeyOnly === true
++      || snap.g4?.candidatePubkeyOnly === true
++      || (
++        (snap.relay?.candidatePairedOnRelay === false || snap.g4?.candidatePairedOnRelay === false)
++        && snap.relay?.candidateHasPublicKey === true
++      );
++    if (candidatePubkeyOnly) {
++      softFindings.push({
++        id: 'K01',
++        code: 'PUBLIC_KEY_NOT_PAIRING_CREDENTIAL',
++        detail: '候选有公钥/绑定痕迹但无 pairedOnRelay 权威凭证；公钥≠配对授权（≠账户孤立绑定）',
++      });
++    } else if (candidateBoundKnown) {
++      // Ledger claims THIS candidate is bound, but Relay/G4 say unpaired → orphan (hard).
++      contradictions.push({
++        id: 'K01',
++        code: 'BOUND_BUT_CANDIDATE_UNPAIRED',
++        detail: '当前候选在账户绑定表中，但 Relay/G4 判定为未配对（孤立绑定）',
++      });
++    } else if (candidateBoundExplicitFalse) {
++      // Browser session remembers an unpaired id while account has other valid binds.
++      softFindings.push({
++        id: 'K01',
++        code: 'STALE_BROWSER_CANDIDATE',
++        detail: '浏览器会话候选未在 Relay 配对；账户级 BOUND 仍可成立（会话过期标识 ≠ 跨模块信任不一致）',
++      });
++    } else {
++      contradictions.push({
++        id: 'K01',
++        code: 'BOUND_BUT_CANDIDATE_UNPAIRED',
++        detail: '账户绑定声称 BOUND，但候选在 Relay/G4 判定为未配对',
++      });
++    }
+   }
+ 
+   const depositBoundClaim = snap.deposit?.deviceBoundClaim === true;
+@@ -271,18 +309,29 @@ export function evaluateTrustConditions(snap) {
+         ? 'deviceId 为 64 位 hex'
+         : 'deviceId 非法',
+   };
++  const hardPairContradiction = contradictions.some(
++    (c) => c.id === 'K01' && (c.code.includes('PAIR') || c.code === 'BOUND_BUT_CANDIDATE_UNPAIRED'),
++  );
++  const staleCandidateOnly = softFindings.some((c) => c.code === 'STALE_BROWSER_CANDIDATE')
++    && !hardPairContradiction;
+   const t02 = {
+     id: 'T02',
+     title: 'Relay 配对记录有效',
+-    pass: contradictions.some((c) => c.id === 'K01' && c.code.includes('PAIR'))
++    pass: hardPairContradiction
+       ? false
+       : pairedCount === null
+         ? null
+-        : pairedCount > 0 && candidateRelay !== false,
+-    detail: contradictions.find((c) => c.id === 'K01')?.detail
+-      || (pairedCount === null
+-        ? '无 Relay/G4 配对快照'
+-        : `pairedCount=${pairedCount} candidatePaired=${candidateRelay ?? 'n/a'}`),
++        : staleCandidateOnly
++          // Account relay inventory can still be valid while browser session id is stale.
++          ? pairedCount > 0
++          : pairedCount > 0 && candidateRelay !== false,
++    detail: hardPairContradiction
++      ? (contradictions.find((c) => c.id === 'K01')?.detail || '配对矛盾')
++      : staleCandidateOnly
++        ? `pairedCount=${pairedCount} · 会话候选未配对（STALE_BROWSER_CANDIDATE；≠ 账户孤立绑定）`
++        : pairedCount === null
++          ? '无 Relay/G4 配对快照'
++          : `pairedCount=${pairedCount} candidatePaired=${candidateRelay ?? 'n/a'}`,
+   };
+   const t03 = {
+     id: 'T03',
+@@ -335,6 +384,7 @@ export function evaluateTrustConditions(snap) {
+   return {
+     checks: [t01, t02, t03, t04, t05, t06, t07],
+     contradictions,
++    softFindings,
+     pairedCount,
+     boundCount,
+     revoked,
+@@ -391,13 +441,29 @@ export function validateDeviceTrust(input = {}) {
+     deviceTrustStatus = DEVICE_TRUST_STATUS.BLOCKED;
+   }
+ 
+-  const deviceTrustVerified = deviceTrustStatus === DEVICE_TRUST_STATUS.TRUST_VERIFIED;
+-  // Deposit readiness for authorization path: never true under inconsistency / unverified trust.
++  // STATUS may be TRUST_VERIFIED (evidence enum: T01–T07 conditions held).
++  // Formal DEVICE_TRUST_VERIFIED stays false unless caller explicitly sets formalVerified
++  // (independent FIELD / lab formal gate). Never infer formal PASS from STATUS alone —
++  // that produced false "可信" summaries while API forced VERIFIED=false.
++  const formalVerifiedRequested = input.formalVerified === true;
++  const deviceTrustVerified =
++    formalVerifiedRequested
++    && deviceTrustStatus === DEVICE_TRUST_STATUS.TRUST_VERIFIED
++    && !hardFail
++    && evaluated.contradictions.length === 0;
++
++  // Vault/device deposit readiness ≠ formal DEVICE_TRUST_VERIFIED.
++  // Require consistent BOUND|TRUST_VERIFIED evidence + claim + integrity; never under INCONSISTENT.
+   const depositReadyClaim = snap.deposit?.depositReadyClaim === true;
+-  const depositReady = deviceTrustVerified
++  const evidenceTrustOk =
++    deviceTrustStatus === DEVICE_TRUST_STATUS.TRUST_VERIFIED
++    || deviceTrustStatus === DEVICE_TRUST_STATUS.BOUND;
++  const depositReady = evidenceTrustOk
+     && depositReadyClaim
+     && snap.deposit?.vaultIntegrityVerified === true
+-    && !hardFail;
++    && !hardFail
++    && deviceTrustStatus !== DEVICE_TRUST_STATUS.INCONSISTENT
++    && deviceTrustStatus !== DEVICE_TRUST_STATUS.REVOKED;
+ 
+   return {
+     ok: !hardFail || deviceTrustStatus === DEVICE_TRUST_STATUS.INCONSISTENT,
+@@ -405,6 +471,7 @@ export function validateDeviceTrust(input = {}) {
+     DEVICE_TRUST_STATUS: deviceTrustStatus,
+     DEVICE_TRUST_VERIFIED: deviceTrustVerified,
+     DEPOSIT_READY: depositReady,
++    /** DeviceApproval still required until formal verified (default). */
+     DEVICE_APPROVAL_REQUIRED: !deviceTrustVerified,
+     BROADCAST_ENABLED: false,
+     PRODUCTION_E2E_SUCCESS: false,
+@@ -415,14 +482,19 @@ export function validateDeviceTrust(input = {}) {
+     boundDeviceCount: evaluated.boundCount,
+     checks: evaluated.checks,
+     contradictions: evaluated.contradictions,
++    softFindings: evaluated.softFindings || [],
+     summaryZh: [
+       `ACCOUNT_BINDING_STATUS=${accountBindingStatus}`,
+       `DEVICE_TRUST_STATUS=${deviceTrustStatus}`,
+       `DEVICE_TRUST_VERIFIED=${deviceTrustVerified}`,
+       `DEPOSIT_READY=${depositReady}`,
+-      evaluated.contradictions.length
+-        ? `矛盾=${evaluated.contradictions.map((c) => c.code).join(',')}`
+-        : '无跨模块矛盾',
++      deviceTrustStatus === DEVICE_TRUST_STATUS.TRUST_VERIFIED && !deviceTrustVerified
++        ? 'STATUS=TRUST_VERIFIED≠正式旗标（须独立验收才可将 VERIFIED 置 true）'
++        : evaluated.contradictions.length
++          ? `矛盾=${evaluated.contradictions.map((c) => c.code).join(',')}`
++          : (evaluated.softFindings || []).length
++            ? `会话提示=${(evaluated.softFindings || []).map((c) => c.code).join(',')}`
++            : '无跨模块矛盾',
+     ].join(' · '),
+   };
+ }
+@@ -458,14 +530,39 @@ export function validateDeviceTrustFromUiSnapshots({
+     ? inventory.filter((d) => d.hasPublicKey === true).length
+     : null;
+   const owner = ownerAddress || handoff?.ownerAddress || null;
++  const candidateId = normalizeDeviceId(deviceId || candidate?.deviceId || null);
++  const candidateBoundFromInventory = candidateId && inventory
++    ? inventory.some(
++      (d) => normalizeDeviceId(d?.deviceId) === candidateId && d?.boundToThisOwner === true,
++    )
++    : null;
++  const candidateBoundToThisOwner = candidate
++    ? (typeof candidate.boundToThisOwner === 'boolean'
++      ? candidate.boundToThisOwner
++      : (candidateBoundFromInventory === true
++        ? true
++        : candidate.pairedOnRelay === false
++          ? false
++          : candidateBoundFromInventory))
++    : null;
+ 
+   return validateDeviceTrust({
+     ownerAddress: owner,
+-    deviceId: deviceId || candidate?.deviceId || null,
++    deviceId: candidateId,
+     relay: {
+       ownerAddress: owner,
+       pairedDeviceCount: pairedRelay == null || !Number.isFinite(pairedRelay) ? null : pairedRelay,
+       candidatePairedOnRelay: candidate ? candidate.pairedOnRelay === true : null,
++      candidateBoundToThisOwner,
++      candidateHasPublicKey: candidate?.credential?.hasPublicKey === true
++        || candidate?.pubkeyOnlyNotAuth === true
++        || candidate?.hasPublicKey === true,
++      candidatePubkeyOnly: candidate?.pubkeyOnlyNotAuth === true
++        || (
++          candidate
++          && candidate.pairedOnRelay !== true
++          && (candidate.credential?.hasPublicKey === true || candidate.hasPublicKey === true)
++        ),
+       hasPublicKey: candidate?.credential?.hasPublicKey === true
+         || (typeof pubkeyCount === 'number' ? pubkeyCount > 0 : null),
+       revoked: false,
+@@ -476,23 +573,36 @@ export function validateDeviceTrustFromUiSnapshots({
+       boundDeviceCount: boundBinding == null || !Number.isFinite(boundBinding) ? null : boundBinding,
+       deviceBindingStatus: handoff?.deviceBindingStatus || null,
+       // Persistence of binding ≠ cryptographic holder proof for TRUST_VERIFIED;
+-      // UI adapter keeps approval evidence false unless caller sets it explicitly.
+-      hasHolderApprovalEvidence: false,
+-      version,
++      // Prefer server handoff evidence when present (same snapshot as P02/handoff).
++      // Ledger boundToThisOwner / boundDeviceCount>0 implies prior holder-approved commit
++      // (FIX01: missing this flag invented K03 PUBKEY_WITHOUT_HOLDER_APPROVAL → false INCONSISTENT).
++      hasHolderApprovalEvidence: handoff?.deviceTrust?.hasHolderApprovalEvidence === true
++        || handoff?.hasHolderApprovalEvidence === true
++        || (Number(handoff?.classification?.validBoundCount) > 0)
++        || (Number.isFinite(boundBinding) && boundBinding > 0)
++        || (Number.isFinite(boundG5) && boundG5 > 0),
++      version: version || handoff?.trustVersion || handoff?.deviceTrust?.trustVersion || null,
+     },
+     g4: {
+       ownerAddress: owner,
+       pairedDeviceCount: pairedG4 == null || !Number.isFinite(pairedG4) ? null : pairedG4,
+       boundDeviceCount: boundG4 == null || !Number.isFinite(boundG4) ? null : boundG4,
+       candidatePairedOnRelay: candidate ? candidate.pairedOnRelay === true : null,
+-      version,
++      candidateBoundToThisOwner,
++      candidatePubkeyOnly: candidate?.pubkeyOnlyNotAuth === true
++        || (
++          candidate
++          && candidate.pairedOnRelay !== true
++          && (candidate.credential?.hasPublicKey === true || candidate.hasPublicKey === true)
++        ),
++      version: version || handoff?.trustVersion || null,
+     },
+     g5: {
+       ownerAddress: owner,
+       pairedDeviceCount: pairedFromInventory,
+       boundDeviceCount: boundG5,
+       hasPublicKeyCount: pubkeyCount,
+-      version,
++      version: version || handoff?.trustVersion || null,
+     },
+     deposit: {
+       ownerAddress: owner,
+@@ -501,7 +611,7 @@ export function validateDeviceTrustFromUiSnapshots({
+       depositReadyClaim: deposit?.depositReadyClaim ?? handoff?.depositReady === true,
+       vaultIntegrityVerified: deposit?.vaultIntegrityVerified
+         ?? handoff?.vaultIntegrityVerified === true,
+-      version,
++      version: version || handoff?.trustVersion || null,
+     },
+   });
+ }

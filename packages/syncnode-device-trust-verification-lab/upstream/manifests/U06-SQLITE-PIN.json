@@ -1,0 +1,13 @@
+{
+  "id": "U06",
+  "name": "SQLite",
+  "sourceVersion": "3.56.0",
+  "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+  "runtimeApi": "node:sqlite",
+  "runtimeSqliteVersion": "3.47.2",
+  "licenseSha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49",
+  "officialSource": "https://sqlite.org/src",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:58:54.863Z"
+}

@@ -1,6 +1,6 @@
 /**
  * Recursively sort object keys so logically identical Trading API `params` produce one React Query key segment.
- * Used by quote, indicative quote, swap, LP calldata, approval, wallet helpers, swappable tokens, etc.
+ * Used by quote, swap, LP calldata, approval, wallet helpers, swappable tokens, etc.
  */
 function sortKeysDeep(value: unknown): unknown {
   if (value === null || typeof value !== 'object') {

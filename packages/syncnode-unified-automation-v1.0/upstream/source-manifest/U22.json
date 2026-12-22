@@ -1,0 +1,70 @@
+{
+  "id": "U22",
+  "name": "Syft",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "SUPPLY_CHAIN",
+  "coreComponent": null,
+  "officialOrganization": "anchore",
+  "maintainers": [
+    "Anchore"
+  ],
+  "officialRepository": "https://github.com/anchore/syft",
+  "officialDocumentation": "https://github.com/anchore/syft#readme",
+  "releaseChannel": "https://github.com/anchore/syft/releases",
+  "licenseReference": "https://github.com/anchore/syft/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/anchore/syft",
+      "elapsedMs": 668,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/anchore/syft",
+      "elapsedMs": 195,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/anchore/syft/releases",
+      "elapsedMs": 1623,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/anchore/syft/blob/main/LICENSE",
+      "elapsedMs": 848,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U22",
+    "upstream/source-manifest/U22.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:53.878Z"
+}

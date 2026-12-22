@@ -420,21 +420,14 @@ function validateAndFixPoolAddress(address: Maybe<string>, poolId: string, proto
 
   const trimmed = address.trim().toLowerCase()
 
-  // V4 pools use 64-character hashes (0x + 62 hex characters)
+  // V4 pools use bytes32 ids (0x + 64 hex). Subgraph / older local rows often omit leading zeros.
   if (protocolVersion === 'V4') {
-    if (/^0x[a-f0-9]{62}$/.test(trimmed)) {
-      return trimmed
+    const hex = trimmed.startsWith('0x') ? trimmed.slice(2) : trimmed
+    if (!/^[a-f0-9]+$/.test(hex) || hex.length === 0 || hex.length > 64) {
+      getLogger().warn(`Invalid V4 pool address format: ${address} (expected bytes32 hex, got ${trimmed.length} chars)`)
+      return null
     }
-    // If it's longer than 64, take first 64 characters
-    if (trimmed.startsWith('0x') && trimmed.length >= 64) {
-      const normalized = trimmed.substring(0, 64)
-      if (/^0x[a-f0-9]{62}$/.test(normalized)) {
-        return normalized
-      }
-    }
-    // If it's shorter but valid hex, it might be truncated (unlikely for V4)
-    getLogger().warn(`Invalid V4 pool address format: ${address} (expected 64 chars, got ${trimmed.length})`)
-    return null
+    return `0x${hex.padStart(64, '0')}`
   }
 
   // V2/V3 pools use standard 42-character Ethereum addresses (0x + 40 hex)
@@ -822,6 +815,9 @@ function transformV4Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
     protocolVersion: 'V4',
     feeTier: feeTier !== null ? feeTier : '3000',
     hook, // V4 pools require hook field (can be null)
+    ...(pool.tickSpacing != null && String(pool.tickSpacing).trim() !== ''
+      ? { tickSpacing: String(pool.tickSpacing) }
+      : {}),
     token0,
     token1,
     token0Supply: pool.totalValueLockedToken0 || '0',
@@ -1431,11 +1427,11 @@ async function fetchPoolsForChain(
       }
 
       /** V4 顶池列表：限制 first 降低 gateway 耗时（最终仍 slice 到 poolsPerChain） */
-      const v4ListFirst = Math.max(10, Math.min(poolsPerChain * 2, 100))
+      const v4ListFirst = Math.max(10, Math.min(poolsPerChain * 2, 1000))
 
       let result: Awaited<ReturnType<typeof chainClient.query>>
       let usedSimpleQuery = false
-      const v4SmallFirst = Math.max(10, Math.min(60, poolsPerChain))
+      const v4SmallFirst = Math.max(10, Math.min(Math.max(poolsPerChain, 60), 200))
       let v4LastQueryFirst = v4ListFirst
       let hadListQueryWarnFailure = false
       let listQueryResolvedSuccessfully = false

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1116">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SyncNode">
+  <link rel="manifest" href="/pwa/manifest.json">
+  <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
+  <title>SyncNode · 链上授权 Active #3</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0e1116; color: #f4f7fb; }
+    main { max-width: 28rem; margin: 0 auto; padding: 1.5rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+    p, li { line-height: 1.5; color: #c5ccd6; }
+    .muted { color: #8b95a5; font-size: .875rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; word-break: break-all; }
+    button, textarea {
+      width: 100%; box-sizing: border-box; margin: .5rem 0; padding: .85rem 1rem;
+      border-radius: .75rem; border: 1px solid #2a3340; background: #171c24; color: inherit; font-size: 1rem;
+    }
+    button.primary { background: #3d7eff; border-color: #3d7eff; font-weight: 600; }
+    button:disabled { opacity: .5; }
+    pre { white-space: pre-wrap; background: #171c24; padding: .75rem; border-radius: .5rem; font-size: .7rem; max-height: 14rem; overflow: auto; }
+    .warn { background: #2a1f14; border: 1px solid #5a3d1a; border-radius: .75rem; padding: .85rem 1rem; margin: .75rem 0; color: #ffd7a0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>SyncNode</h1>
+  <p class="muted">R5.48 · Nile 链上授权（非 V3 Keystore 交接）</p>
+  <p>制定 Active #3 → TronLink 签署 AccountPermissionUpdate → 链上回读后 Signer S 可在策略内自动执行。</p>
+
+  <div class="warn">
+    <strong>重要</strong>
+    <ul style="margin:.35rem 0 0;padding-left:1.1rem">
+      <li>SyncNode 口令不能代替 TronLink 密码学签名</li>
+      <li>Deep Link 回调 ≠ Nile SUCCESS</li>
+      <li>当前默认不广播（SIGNATURE_ADAPTER_PROBE）</li>
+    </ul>
+  </div>
+
+  <p class="muted">钱包 A</p>
+  <p class="mono" id="owner">加载中…</p>
+  <p class="muted" id="health-line">健康检查…</p>
+
+  <p class="muted">可选：粘贴账户权限快照 JSON（含 owner_permission / active_permission）</p>
+  <textarea id="account-json" rows="5" placeholder='{"owner_permission":{...},"active_permission":[...]}'></textarea>
+  <p class="muted">可选：粘贴未签名 AccountPermissionUpdate 交易 JSON（或开启 SYNCNODE_R548_NILE=1 由服务端构建）</p>
+  <textarea id="tx-json" rows="5" placeholder='{"txID":"...","raw_data":{...}}'></textarea>
+
+  <button class="primary" id="btn-start" type="button">开始授权（生成 TronLink Deep Link）</button>
+  <button id="btn-open" type="button" disabled>在 TronLink 中签名</button>
+  <button id="btn-poll" type="button" disabled>刷新状态</button>
+
+  <p id="status" role="status" class="muted"></p>
+  <pre id="out"></pre>
+  <p class="muted"><a href="/pwa/" style="color:#8bb4ff">返回首页</a></p>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+let actionId = null;
+let deepLink = null;
+
+async function j(url, opts) {
+  const r = await fetch(url, {
+    ...opts,
+    headers: { accept: 'application/json', ...(opts?.body ? { 'content-type': 'application/json' } : {}), ...(opts?.headers || {}) },
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.error || body.message || r.statusText), { code: body.code, body });
+  return body;
+}
+
+async function refreshHealth() {
+  try {
+    const h = await j('/api/r548/health');
+    $('owner').textContent = h.owner || '未配置';
+    $('health-line').textContent = `mode=${h.mode} · broadcast=${h.broadcastEnabled} · PRODUCTION_E2E_SUCCESS=${h.PRODUCTION_E2E_SUCCESS}`;
+    return h;
+  } catch (e) {
+    $('health-line').textContent = e.message || String(e);
+    return null;
+  }
+}
+
+function show(obj) {
+  $('out').textContent = JSON.stringify(obj, null, 2);
+}
+
+$('btn-start').onclick = async () => {
+  $('status').textContent = '正在创建授权任务…';
+  $('btn-start').disabled = true;
+  try {
+    let account = undefined;
+    let tx = undefined;
+    const aRaw = $('account-json').value.trim();
+    const tRaw = $('tx-json').value.trim();
+    if (aRaw) account = JSON.parse(aRaw);
+    if (tRaw) tx = JSON.parse(tRaw);
+    const body = {};
+    if (account) body.account = account;
+    if (tx) body.tx = tx;
+    const out = await j('/api/r548/start', { method: 'POST', body: JSON.stringify(body) });
+    actionId = out.actionId;
+    deepLink = out.deepLink;
+    $('btn-open').disabled = !deepLink;
+    $('btn-poll').disabled = !actionId;
+    $('status').textContent = `任务 ${actionId} · AWAITING_TRONLINK（回调仍不算链上成功）`;
+    show(out);
+  } catch (e) {
+    $('status').textContent = e.message || String(e);
+    show(e.body || { error: e.message });
+  } finally {
+    $('btn-start').disabled = false;
+  }
+};
+
+$('btn-open').onclick = () => {
+  if (!deepLink) return;
+  location.href = deepLink;
+};
+
+$('btn-poll').onclick = async () => {
+  if (!actionId) return;
+  try {
+    const st = await j(`/api/r548/status/${encodeURIComponent(actionId)}`);
+    $('status').textContent = `status=${st.status} · chainSuccess=${st.evidence?.chainSuccess} · PRODUCTION_E2E_SUCCESS=${st.PRODUCTION_E2E_SUCCESS}`;
+    show(st);
+  } catch (e) {
+    $('status').textContent = e.message || String(e);
+  }
+};
+
+refreshHealth();
+</script>
+</body>
+</html>

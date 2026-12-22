@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://avalanche-bridge-resources/token_list.schema.json",
+  "title": "Bridge Token List (symbol-keyed)",
+  "description": "Token list keyed by symbol, e.g. avalanche-bridge-resources token_list.json",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["nativeNetwork", "nativeContractAddress", "denomination", "logo", "coingeckoId"],
+    "properties": {
+      "nativeNetwork": { "type": "string" },
+      "nativeContractAddress": { "type": "string", "pattern": "^(0x)?[0-9a-fA-F]{40}$" },
+      "denomination": { "type": "integer", "minimum": 0, "maximum": 255 },
+      "chainlinkFeedAddress": { "type": "string" },
+      "logo": { "type": "string", "format": "uri" },
+      "coingeckoId": { "type": "string" }
+    }
+  }
+}

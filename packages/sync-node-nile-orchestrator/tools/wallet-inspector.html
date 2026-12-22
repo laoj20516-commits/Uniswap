@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SyncNode 钱包能力探测（只读）</title>
+<style>
+  body { font:15px/1.6 system-ui, "Segoe UI", sans-serif; max-width:960px; margin:32px auto; padding:0 16px; color:#1a1a1a }
+  h1 { font-size:22px; margin:0 0 4px }
+  .note { color:#555; font-size:13px }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 }
+  button { padding:9px 14px; border:1px solid #aab4c5; background:#f4f6fa; border-radius:6px; cursor:pointer }
+  button.primary { background:#1d4ed8; color:#fff; border-color:#1d4ed8 }
+  button:disabled { opacity:.5; cursor:not-allowed }
+  select { padding:8px; min-width:280px }
+  table { border-collapse:collapse; width:100%; font-size:13px }
+  th, td { border-bottom:1px solid #e3e7ee; padding:5px 6px; text-align:left; vertical-align:top }
+  .detected, .verified { color:#047857 } .declared, .accessor { color:#92400e } .missing, .absent-layer, .failed { color:#9ca3af }
+  .blocked { color:#b91c1c; font-weight:600 }
+  pre { background:#f4f6fa; padding:12px; white-space:pre-wrap; word-break:break-all; font-size:12px; max-height:260px; overflow:auto }
+</style>
+</head>
+<body>
+<h1>SyncNode 钱包能力探测</h1>
+<p class="note">只读取属性描述符，不调用签名、多签、消息签名或广播。只有「连接」会触发钱包弹窗（eth_requestAccounts）；「读取网络」只查询钱包节点的 0 号区块。</p>
+<div class="bar">
+  <button id="discover" class="primary">发现钱包</button>
+  <select id="wallets" disabled><option>尚未发现</option></select>
+  <button id="connect" disabled>连接（钱包会弹窗）</button>
+  <button id="network" disabled>读取网络（只读）</button>
+  <input id="wallet-version" placeholder="钱包版本，如 4.11.2（chrome://extensions）" style="padding:8px;width:260px">
+  <button id="inspect" disabled>探测能力</button>
+  <button id="export" disabled>导出注册表 JSON</button>
+</div>
+<p id="status" class="note">未开始</p>
+<table><thead><tr><th>能力</th><th>层</th><th>效果</th><th>弹窗</th><th>SyncNode 策略</th><th>状态</th></tr></thead><tbody id="caps"></tbody></table>
+<h2 style="font-size:16px">事件</h2>
+<pre id="events">（连接后显示 accountsChanged / chainChanged / setNode 等）</pre>
+<script type="module">
+import { discoverTronWallets } from '/src/wallet/discovery.mjs';
+import { inspectWallet } from '/src/wallet/inspect.mjs';
+import { readTronWebNetwork } from '/src/wallet/network.mjs';
+import { subscribeWalletEvents } from '/src/wallet/events.mjs';
+import { CapabilityRegistry } from '/src/wallet/registry.mjs';
+import { CAPABILITIES } from '/src/wallet/catalog.mjs';
+
+const $ = id => document.getElementById(id);
+const registry = new CapabilityRegistry();
+const KNOWN = new Set(CAPABILITIES.map(c => c.id));
+// Observations made on this page become verification evidence once the wallet is recorded.
+const observed = new Map();
+const observe = (id, evidence) => { if (KNOWN.has(id) && !observed.has(id)) observed.set(id, evidence); };
+let candidates = [], network = null, lastKey = null, unsubscribe = null, discovery = null;
+let connectionRecord = null;
+const say = text => { $('status').textContent = text; };
+const current = () => candidates[Number($('wallets').value)] ?? null;
+const tronWebOf = w => (w?.provider && typeof w.provider.tronWeb === 'object' && w.provider.tronWeb) || w?.tronWeb || null;
+const guard = fn => async () => { try { await fn(); } catch (e) { say('失败：' + (e?.message ?? e)); } };
+
+function render(report) {
+  $('caps').replaceChildren(...report.capabilities.map(c => {
+    const status = lastKey ? registry.status(lastKey, c.id) : c.detection;
+    const tr = document.createElement('tr');
+    for (const [text, cls] of [[c.id], [c.layer], [c.effect], [c.prompt ? '是' : ''], [c.policy, c.policy === 'blocked' ? 'blocked' : ''], [status, status]]) {
+      const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td);
+    }
+    return tr;
+  }));
+}
+
+$('discover').onclick = guard(async () => {
+  discovery?.abort(); discovery = new AbortController();
+  say('正在发现钱包…');
+  candidates = await discoverTronWallets({ window, timeoutMs:600, signal:discovery.signal });
+  $('wallets').replaceChildren(...(candidates.length ? candidates : [null]).map((w, i) => {
+    const o = document.createElement('option'); o.value = String(i);
+    o.textContent = w ? `${w.info.name}（${w.source}${w.info.rdns ? ' · ' + w.info.rdns : ''}）` : '未发现 TRON 钱包';
+    return o;
+  }));
+  const any = candidates.length > 0;
+  for (const id of ['wallets', 'connect', 'inspect']) $(id).disabled = !any;
+  $('network').disabled = !any;
+  say(any ? `发现 ${candidates.length} 个钱包。可先「探测能力」，或「连接」后再读取网络。` : '未发现钱包：请用装有 TronLink 的 Chrome 打开本页（不是 Cursor 内置浏览器）。');
+});
+
+$('connect').onclick = guard(async () => {
+  const w = current();
+  if (!w?.provider) throw Error('该来源没有 provider，无法发起连接');
+  say('请在钱包弹窗中确认连接…');
+  const isLegacyTronLink = w.source === 'window.tronLink';
+  unsubscribe?.();
+  unsubscribe = subscribeWalletEvents({ provider:w.source === 'window.tronLink' ? null : w.provider, window }, e => {
+    const at = new Date().toISOString();
+    observe(`event.${e.source}.${e.type}`, `observed on inspector page at ${at}`);
+    $('events').textContent = `${at} ${JSON.stringify(e)}\n` + $('events').textContent;
+  });
+  const result = await w.provider.request({ method:isLegacyTronLink ? 'tron_requestAccounts' : 'eth_requestAccounts' });
+  connectionRecord = { uuid:w.info.uuid, source:w.source, at:new Date().toISOString(), result };
+  if (!isLegacyTronLink && Array.isArray(result) && result.length) observe('rpc.eth_requestAccounts', `returned ${JSON.stringify(result)} at ${connectionRecord.at}`);
+  say('连接结果：' + JSON.stringify(result));
+});
+
+$('network').onclick = guard(async () => {
+  const t = tronWebOf(current());
+  if (!t) throw Error('钱包尚未提供 tronWeb，请先连接');
+  network = await readTronWebNetwork(t);
+  say(`网络 ${network.network}（chainId ${network.chainId}，genesis ${network.genesis}）；fullNode ${network.fullNode}；solidityNode ${network.solidityNode}`);
+});
+
+$('inspect').onclick = guard(async () => {
+  const w = current();
+  const report = inspectWallet({ info:w.info, provider:w.provider, tronWeb:tronWebOf(w), source:w.source });
+  const typed = $('wallet-version').value.trim();
+  if (typed && !/^\d+(\.\d+){0,3}$/.test(typed)) throw Error('钱包版本格式应为 4.11.2 这类数字');
+  if (typed) report.wallet.version = typed;
+  lastKey = registry.record(report, { network:network?.network ?? 'unknown' });
+  if (network) observe('tronWeb.trx.getBlockByNumber', `genesis ${network.genesis} via ${network.fullNode}`);
+  for (const [id, evidence] of observed) {
+    if (!['missing', 'absent-layer', 'accessor'].includes(registry.status(lastKey, id))) registry.markVerified(lastKey, id, { passed:true, evidence });
+  }
+  render(report);
+  $('export').disabled = false;
+  say(`已记录 ${lastKey}${network ? '' : '（未读取网络，记为 unknown；连接并读取网络后再探测一次）'}`);
+});
+
+$('export').onclick = () => {
+  const w = current();
+  const t = tronWebOf(w);
+  const accountSnapshot = { uuid:w?.info.uuid ?? null, base58:t?.defaultAddress?.base58 ?? null, hex:t?.defaultAddress?.hex ?? null, at:new Date().toISOString() };
+  const blob = new Blob([JSON.stringify({ registry:registry.toJSON(), network, connectionRecord, accountSnapshot }, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'syncnode-wallet-capabilities.json'; a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+addEventListener('pagehide', () => { discovery?.abort(); unsubscribe?.(); });
+</script>
+</body>
+</html>

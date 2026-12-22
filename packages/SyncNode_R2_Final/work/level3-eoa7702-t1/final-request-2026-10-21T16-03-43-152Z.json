@@ -1,0 +1,68 @@
+{
+  "at": "2026-10-21T16:03:43.152Z",
+  "requestId": "1d242665-76db-464e-aed4-bce0d31e4272",
+  "mode": "sponsor",
+  "scope": "read-only diagnosis before any refusal; no reservation, no signer",
+  "fields": {
+    "nonce": {
+      "hex": "0x01",
+      "decimal": "1"
+    },
+    "callGasLimit": {
+      "hex": "0x0530fc",
+      "decimal": "340220"
+    },
+    "verificationGasLimit": {
+      "hex": "0x011731",
+      "decimal": "71473"
+    },
+    "preVerificationGas": {
+      "hex": "0x0263fc",
+      "decimal": "156668"
+    },
+    "maxFeePerGas": {
+      "hex": "0x4190ab03",
+      "decimal": "1100000003"
+    },
+    "maxPriorityFeePerGas": {
+      "hex": "0x4190aaef",
+      "decimal": "1099999983"
+    },
+    "paymasterVerificationGasLimit": {
+      "hex": "0xea60",
+      "decimal": "60000"
+    },
+    "paymasterPostOpGasLimit": {
+      "hex": "0x0",
+      "decimal": "0"
+    }
+  },
+  "sizes": {
+    "callDataBytes": 1124,
+    "signatureBytes": 0,
+    "paymasterDataBytes": 129,
+    "factoryPresent": false,
+    "paymaster": "0x12071F2D32bBD1D9715af3D6A097FD538b9f68dC"
+  },
+  "authorization": {
+    "present": false
+  },
+  "cost": {
+    "formula": "(preVerificationGas + verificationGasLimit + callGasLimit + paymasterVerificationGasLimit + paymasterPostOpGasLimit) * maxFeePerGas",
+    "totalGas": "628361",
+    "maxCostWei": "691197101885083",
+    "maxCostEth": "0.000691197101885083",
+    "capWei": "2000000000000000"
+  },
+  "baseFeePerGas": "15",
+  "blockNumber": "11963479",
+  "limits": {
+    "maxPreVerificationGas": "200000",
+    "maxOpGas": "2500000",
+    "maxPriorityFeeWei": "3000000000",
+    "baseFeeMultiplier": "3",
+    "paymasterVerificationGasLimit": "60000"
+  },
+  "wouldRefuse": [],
+  "authorizationRequiredForUndelegated": true
+}

@@ -434,9 +434,7 @@ export class OnChainQuoteProvider implements IOnChainQuoteProvider {
       case Protocol.MIXED:
         // we need to retain the fake pool data for the mixed route
         return encodeMixedRouteToPath(
-          route instanceof V2Route
-            ? new MixedRouteSDK(route.pairs, route.input, route.output, true)
-            : route,
+          route instanceof V2Route ? new MixedRouteSDK(route.pairs, route.input, route.output, true) : route,
           mixedRouteContainsV4Pool
         ) as TPath
       default:

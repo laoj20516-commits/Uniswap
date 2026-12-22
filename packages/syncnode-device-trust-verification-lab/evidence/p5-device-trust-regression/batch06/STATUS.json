@@ -1,0 +1,98 @@
+{
+  "batch": "06",
+  "status": "REPORTED_AUTHOR_COMPLETE",
+  "approvedForImplementation": true,
+  "asyncCliRemediationApproved": true,
+  "asyncCliRemediationImplemented": true,
+  "deterministicRegressionRequired": true,
+  "deterministicRegressionCompleted": true,
+  "mutationTestingRequired": true,
+  "mutationTestingCompleted": true,
+  "sourceGuardRequired": true,
+  "sourceGuardCompleted": true,
+  "independentReviewRequired": true,
+  "independentReviewCompleted": false,
+  "P5_R09": "PENDING_INDEPENDENT_REVIEW",
+  "B05_12": "BLOCKED",
+  "fullSuiteStabilityAccepted": false,
+  "finalAcceptance": "BLOCKED",
+  "releaseStatus": "BLOCKED",
+  "batch05": {
+    "authorWorkStatus": "REPORTED_COMPLETE",
+    "independentVerification": false,
+    "finalAcceptance": "BLOCKED"
+  },
+  "at09": {
+    "mechanismStatus": "REPORTED_REPRODUCIBLE",
+    "causalEvidence": "STRONG_CANDIDATE",
+    "historicalRootCauseConfirmed": false,
+    "independentVerificationCompleted": false,
+    "remediationApproved": true,
+    "remediationImplemented": true,
+    "formalRemediationVerified": true,
+    "candidateReportedExecutions": 80,
+    "candidateFailures": 0,
+    "formalStabilityExecutions": 320,
+    "formalStabilityFailures": 0,
+    "note": "formalStabilityExecutions = ST01+ST02+ST03+ST04+ST05 (60+60+60+100+40); same-process concurrent labs; NOT independent across executions in a round",
+    "finalAcceptance": "BLOCKED"
+  },
+  "hypotheses": {
+    "H01": "NOT_SOLE_CAUSE",
+    "H02": "NOT_SUPPORTED_BY_CURRENT_DATA",
+    "H03": "NOT_SUPPORTED_BY_CURRENT_DATA",
+    "H04": "SUPPORTED_CANDIDATE",
+    "H05": "CONTRIBUTING_FACTOR_CANDIDATE",
+    "H06": "NOT_SUPPORTED_BY_CURRENT_DATA",
+    "H07": "SUPPORTED_CANDIDATE_REMEDIATED",
+    "note": "H02/H03/H06 must not be marked permanently excluded; reproducing a mechanism ≠ proof all historical AT09 failures had it"
+  },
+  "constraints": {
+    "preserveConcurrency": true,
+    "automaticRetryAllowed": false,
+    "timeoutRelaxationAllowed": false,
+    "readinessCheckBypassAllowed": false,
+    "securityExpectationChangesAllowed": false,
+    "failClosedRequired": true
+  },
+  "browserDiagnostics": {
+    "coverage": "REPORTED_4_OF_4_PLUS_BF05_01_02",
+    "silentOnPass": "REPORTED_PASS",
+    "controlledFailure": "REPORTED_PASS",
+    "mutation": "REPORTED_17_OF_17_BATCH05_HELPER",
+    "watchChildProcesses": "REPORTED_UNIT_3_OF_3",
+    "originalBrowserFault": "NOT_REPRODUCED",
+    "BC01_BC12": "INSUFFICIENT_DATA",
+    "browserStability": "BLOCKED"
+  },
+  "BF05_01": {
+    "occurrence": 1,
+    "rootCause": "UNKNOWN",
+    "at09CommonCauseConfirmed": false,
+    "status": "DIAGNOSTICS_IMPLEMENTED_NOT_REPRODUCED",
+    "timeoutRelaxationUsed": false
+  },
+  "BF05_02": {
+    "occurrence": 1,
+    "rootCause": "UNKNOWN",
+    "firstNavigationCommonCauseConfirmed": false,
+    "status": "DIAGNOSTICS_IMPLEMENTED_NOT_REPRODUCED",
+    "timeoutRelaxationUsed": false
+  },
+  "gates": {
+    "B06-G01": "PENDING_INDEPENDENT",
+    "B06-G02": "REPORTED_IMPLEMENTED",
+    "B06-G03": "REPORTED_PASS",
+    "B06-G04": "REPORTED_PASS",
+    "B06-G05": "REPORTED_PASS",
+    "B06-G06": "REPORTED_PASS",
+    "B06-G07": "REPORTED_PASS",
+    "B06-G08": "REPORTED_PASS",
+    "B06-G09": "PENDING_INDEPENDENT",
+    "B06-G10": "REPORTED_REGISTERED",
+    "B06-G11": "BLOCKED",
+    "B06-G12": "PENDING_INDEPENDENT",
+    "B06-G13": "PENDING_INDEPENDENT",
+    "B06-G14": "BLOCKED"
+  }
+}

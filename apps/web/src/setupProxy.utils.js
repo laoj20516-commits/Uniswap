@@ -77,6 +77,28 @@ function resolveDevBrowserOrigin(port, rawBackendBase) {
 }
 
 /**
+ * Origin to forward to the backend: the browser's own http(s) Origin (e.g. a Tailscale Funnel host),
+ * else the dev browser origin. Non-web origins (chrome-extension://, missing, malformed) use the fallback.
+ * @param {string | string[] | undefined} incomingOrigin - `req.headers.origin`
+ * @param {string} fallbackOrigin - {@link resolveDevBrowserOrigin}
+ * @returns {string}
+ */
+function resolveForwardedBrowserOrigin(incomingOrigin, fallbackOrigin) {
+  if (typeof incomingOrigin !== 'string' || incomingOrigin.trim() === '') {
+    return fallbackOrigin
+  }
+  try {
+    const u = new URL(incomingOrigin.trim())
+    if (u.protocol === 'http:' || u.protocol === 'https:') {
+      return u.origin
+    }
+  } catch {
+    // malformed Origin → fallback
+  }
+  return fallbackOrigin
+}
+
+/**
  * @param {string | undefined} value - process.env.SETUP_PROXY_SKIP_SSR_META
  * @returns {boolean}
  */
@@ -1197,6 +1219,7 @@ module.exports = {
   resolveAppsWebPublicWebDir,
   resolveConnectRpcV2Target,
   resolveDevBrowserOrigin,
+  resolveForwardedBrowserOrigin,
   shouldSkipSsrMeta,
   shouldProxyExploreSsrMetaSuffixPathname,
   normalizeGraphqlHttpMountPath,

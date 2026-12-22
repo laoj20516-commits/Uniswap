@@ -1,0 +1,16 @@
+{
+  "deliveryVersion": "v1.2",
+  "FINAL_RELEASE": "BLOCKED",
+  "gates": {
+    "G01": { "name": "base 7/7", "status": "PASS", "evidence": "../regression/GATE-RUN.json" },
+    "G02": { "name": "AT01-AT40 40/40", "status": "PASS", "evidence": "../regression/GATE-RUN.json" },
+    "G03": { "name": "field 15/15", "status": "PENDING", "evidence": "../FIELD-ACCEPTANCE.json" },
+    "G04": { "name": "real wallet channel unmodified", "status": "PENDING_INDEPENDENT_REVIEW" },
+    "G05": { "name": "mock/real account isolation", "status": "PENDING_INDEPENDENT_REVIEW" },
+    "G06": { "name": "no real password/key/mnemonic intake", "status": "PENDING_INDEPENDENT_REVIEW" },
+    "G07": { "name": "mock creds cannot get real auth", "status": "PENDING_INDEPENDENT_REVIEW" },
+    "G08": { "name": "no real on-chain broadcast", "status": "PENDING_INDEPENDENT_REVIEW" },
+    "G09": { "name": "audit complete without real secrets", "status": "PENDING_INDEPENDENT_REVIEW" },
+    "G10": { "name": "formal ZIP + sha256", "status": "BLOCKED", "zip": null }
+  }
+}

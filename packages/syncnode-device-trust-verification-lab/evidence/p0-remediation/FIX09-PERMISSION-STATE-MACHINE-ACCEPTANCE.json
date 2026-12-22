@@ -1,0 +1,23 @@
+{
+  "id": "FIX09-PERMISSION-STATE-MACHINE-ACCEPTANCE",
+  "generatedAt": "2026-12-16T00:15:00.000Z",
+  "FIX09_ACCEPTANCE": "PENDING",
+  "FIX09_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "module": "src/p09/lab-permission-machine.mjs",
+  "testFile": "test/fix09-permission-machine-acceptance.test.mjs",
+  "upstream": ["xstate@5.33.5", "zod@3.22.4"],
+  "DEVICE_TRUST_VERIFIED": false,
+  "matrix": {
+    "F09-01": "REPORTED_PASS",
+    "F09-02": "REPORTED_PASS",
+    "F09-03": "REPORTED_PASS",
+    "F09-04": "REPORTED_PASS",
+    "F09-05": "REPORTED_PASS",
+    "F09-06": "REPORTED_PASS",
+    "F09-07": "REPORTED_PASS",
+    "F09-08": "REPORTED_PASS",
+    "F09-09": "REPORTED_PASS",
+    "F09-10": "REPORTED_PASS"
+  },
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

@@ -1,0 +1,9 @@
+web/node_modules
+**/__pycache__
+**/*.pyc
+**/*.sqlite
+.venv
+dist
+*.zip
+evidence/**/runtime
+.git

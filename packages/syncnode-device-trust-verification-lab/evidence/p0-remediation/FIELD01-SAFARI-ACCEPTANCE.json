@@ -1,0 +1,106 @@
+{
+  "id": "FIELD01-SAFARI-ACCEPTANCE",
+  "generatedAt": "2026-12-16T07:33:00.000Z",
+  "mapsTo": "F10-03",
+  "status": "FIELD_PENDING",
+  "result": null,
+  "FIELD_DEVICE_STATE_CONSISTENCY": "POSITIVE_REOBSERVED_PENDING_NEGATIVE",
+  "LOADED_PWA_REV_VERIFIED": true,
+  "EXPECTED_PWA_REV": "r559.1-p01-r05-inv-override",
+  "P01_POSITIVE_CONSISTENCY": "REOBSERVED",
+  "P01_POSITIVE_OBSERVATIONS": 3,
+  "P01_NEGATIVE_REGRESSION": "LAB_REPORTED_PASS_10/10",
+  "P01_NEGATIVE_FIELD": "PENDING",
+  "P01_FIELD_VALIDATED": false,
+  "R05_FAIL_CLOSED_VERIFIED": false,
+  "R05_FAIL_CLOSED_LAB": "REPORTED_PASS",
+  "positiveEvidence": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY.json",
+  "positiveReobserveEvidence": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-0745-R05-POSITIVE-REOBSERVED.json",
+  "positiveReobserveEvidence0750": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-0750-R05-POSITIVE-REOBSERVED.json",
+  "negativeLabEvidence": "evidence/p0-remediation/P01-NEGATIVE-REJECT-LAB.json",
+  "fnRunbook": "evidence/p0-remediation/FIELD01-FN01-FN08-SAFARI-NEGATIVE-RUNBOOK.json",
+  "priorRegressionEvidence": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-0725-POST-HOTFIX-REGRESSION.json",
+  "deployVerify": "evidence/p0-remediation/DEP01-DEP10-PWA-DEPLOY-VERIFY.json",
+  "latestFieldObservation": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-0750-R05-POSITIVE-REOBSERVED.json",
+  "judgmentMatrix": "evidence/p0-remediation/DEP01-DEP10-PWA-DEPLOY-VERIFY.json#nextFieldJudgmentMatrix",
+  "STEP01": "STEP01_B_SAFARI_PENDING",
+  "STEP01_HOST_EVIDENCE": "REPORTED_COMPLETE_8/8",
+  "STEP01_SAFARI_EVIDENCE": "PENDING_0/8",
+  "fnEvidence": "evidence/p0-remediation/FIELD01-FN01-FN08-EVIDENCE.json",
+  "0745_not_fn_negative": true,
+  "requiredBeforePass": [
+    "pwaRev=r559.1-p01-r05-inv-override",
+    "Positive path x3 (0732/0745/0750) — not FN negative",
+    "Host FN 8/8 REPORTED — does NOT close FIELD01",
+    "STEP01-B: fill safariObserved FN01–FN08 (lab account, synthetic only)",
+    "Do not re-run host sim; do not repeat positive connect; do not upload real V3"
+  ],
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "operator": "",
+  "device": {
+    "model": "",
+    "iosVersion": "",
+    "safariVersion": "",
+    "network": ""
+  },
+  "labAccountOnly": true,
+  "accountUsed": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "urlOpened": "",
+  "checklist": {
+    "hardRefresh": {
+      "required": true,
+      "observed": true,
+      "notes": "0732/0745/0750 loaded r559.1-p01-r05-inv-override"
+    },
+    "closeTabReopen": {
+      "required": true,
+      "observed": null,
+      "notes": ""
+    },
+    "g4G5P02SameSnapshot": {
+      "required": true,
+      "observed": true,
+      "notes": "positive path x3 (0732/0745/0750); FN negative still pending"
+    },
+    "historicalCandidateNoAuth": {
+      "required": true,
+      "observed": "LAB_ONLY",
+      "notes": "N06 lab PASS; Safari FIELD pending"
+    },
+    "expiredOrRevokedStillRejected": {
+      "required": true,
+      "observed": "LAB_ONLY",
+      "notes": "N03/N04 lab PASS; Safari FIELD pending"
+    },
+    "switchLabAccountIsolation": {
+      "required": true,
+      "observed": null,
+      "notes": ""
+    },
+    "pageMatchesServerState": {
+      "required": true,
+      "observed": null,
+      "notes": ""
+    },
+    "noRealV3OrPasswordUploaded": {
+      "required": true,
+      "observed": true,
+      "notes": "still ACCOUNT_V3_DEPOSIT_REQUIRED"
+    }
+  },
+  "artifacts": {
+    "screenshots": [],
+    "g4JsonRedacted": "",
+    "g5JsonRedacted": "",
+    "p02HandoffRedacted": "",
+    "consoleNotes": "0732/0745/0750 positive x3; KeyVault/DeviceApproval still blocked; not FN01–FN08"
+  },
+  "gatesAfterRun": {
+    "DEVICE_TRUST_VERIFIED": false,
+    "DEVICE_APPROVAL_ISSUED": false,
+    "PRODUCTION_E2E_SUCCESS": false
+  },
+  "passCriteria": "Positive + negative reject paths + no real V3 + formal gates remain false unless independently accepted",
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

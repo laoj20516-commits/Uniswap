@@ -1,0 +1,47 @@
+{
+  "id": "FIELD-TZGYY-2026-12-16-G4-P02-DIVERGENCE",
+  "generatedAt": "2026-12-16T00:15:00.000Z",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "FIELD01": "PENDING",
+  "FIELD02": "PENDING",
+  "FIELD_DEVICE_STATE_CONSISTENCY": "PENDING_REVIEW",
+  "observed": {
+    "G4-05": "STALE_BROWSER_CANDIDATE · relay 未配对 · DEPOSIT_DEVICE_READY 可因其他设备成立 ≠ 本会话候选",
+    "P02_deposit-device": "浏览器设备已绑定本账户且 Relay 配对有效（同 deviceId 388429ae…e39277）",
+    "autoCandidateCount": 0,
+    "DEPOSIT_DEVICE_READY": true,
+    "suggestedDeviceId": "388429ae2622048ca0688c8afd0e99af7f913b24585261cb48cfd7129fe39277",
+    "contradictions": [],
+    "ACCOUNT_BINDING_STATUS": "BOUND",
+    "boundDeviceCount": 2,
+    "pairedDeviceCount": 14,
+    "vaultConfigured": false,
+    "deviceApproval": "KEYVAULT_INIT_BLOCKED",
+    "blockedReason": "ACCOUNT_V3_DEPOSIT_REQUIRED",
+    "DEVICE_APPROVAL_ISSUED": false,
+    "DEVICE_TRUST_VERIFIED": false,
+    "PRODUCTION_E2E_SUCCESS": false
+  },
+  "rootCause": {
+    "code": "DEPOSIT_FORCED_serverCandidateMatches_TRUE",
+    "detail": "ensureBrowserDeviceBoundForDeposit 曾强制 serverCandidateMatches:true，可在 inventory 未配对时仍采信未对齐身份的 candidate.pairedOnRelay；G4-05 使用 preview 身份匹配。另 inventory 查找曾大小写敏感。",
+    "remediation": [
+      "serverCandidateMatchesSession(deviceId, candidate) 同源谓词",
+      "deposit 与 G4 共用该谓词；禁止 force-match",
+      "findInventoryDeviceRow 大小写不敏感",
+      "账户 DEPOSIT_DEVICE_READY ≠ 本会话候选时 deposit 抛 STALE_BROWSER_CANDIDATE，不宣称配对有效",
+      "PWA rev=r559.1-g4-p02-same-snap"
+    ],
+    "labRegression": "device-binding-ui.test.mjs FIX02 field same-snapshot cases"
+  },
+  "blockersStillOpen": [
+    "P01 FIELD_DEVICE_STATE_CONSISTENCY — 须 Safari 硬刷新加载新 rev 后同快照复测",
+    "P02 ACCOUNT_V3_DEPOSIT_REQUIRED — 仅实验账户 Lab KeyVault；禁止真实 V3",
+    "P03 DeviceApproval 尚未发起 — readyForDeviceApproval=false"
+  ],
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

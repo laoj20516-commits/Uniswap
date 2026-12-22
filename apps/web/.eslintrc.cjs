@@ -258,6 +258,17 @@ module.exports = {
       parserOptions: { ecmaVersion: 2022, sourceType: 'script' },
     },
     {
+      // CommonJS tooling (craco / jest / hardhat / webpack configs) runs in Node, never in the browser bundle.
+      files: ['**/*.cjs'],
+      env: { node: true, browser: false },
+      parserOptions: { ecmaVersion: 2022, sourceType: 'script' },
+    },
+    {
+      files: ['hardhat.config.js', 'webpack.analyze.js'],
+      env: { node: true, browser: false },
+      parserOptions: { ecmaVersion: 2022, sourceType: 'module' },
+    },
+    {
       files: ['scripts/**/*.js'],
       excludedFiles: ['scripts/copy-token-logos.js'],
       env: { node: true, browser: false },

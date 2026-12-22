@@ -1,0 +1,41 @@
+{
+  "id": "IR06",
+  "name": "Independent build",
+  "generatedAt": "2026-12-15T08:51:42.431Z",
+  "status": "LAB_SANDBOX_BUILD_REPORTED",
+  "sandbox": "D:/tmp-zod-jest/dtlab-ir06-rWAtow",
+  "copiedWithoutUpstreamTrees": true,
+  "junctionIndependentForJsTests": true,
+  "nodeTests": {
+    "exitCode": 0,
+    "tests": 62,
+    "pass": 62,
+    "fail": 0
+  },
+  "log": [
+    "COPIED package.json",
+    "COPIED package-lock.json",
+    "COPIED vitest.config.mjs",
+    "COPIED STATUS.json",
+    "COPIED src",
+    "COPIED test",
+    "COPIED vitest",
+    "COPIED policies",
+    "COPIED formal",
+    "COPIED web",
+    "COPIED tools",
+    "COPIED upstream/openbao-bin/bao.exe (no trees/junctions)",
+    "COPIED OPENSSL_CLI_PATH.txt",
+    "npm ci exit=0",
+    "npm test exit=0 pass=62 fail=0",
+    "sandbox cleaned"
+  ],
+  "notes": [
+    "Sandbox excludes upstream/trees junctions — npm deps + Lab JS sources only",
+    "Native OpenBao/OpenSSL CLI / TLC jar / OPA exe still require host acquire paths",
+    "Not a claim of full offline self-contained package"
+  ],
+  "SELF_CONTAINED_PACKAGE": false,
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false
+}

@@ -1,0 +1,16 @@
+{
+  "id": "U05",
+  "name": "Zod",
+  "version": "3.22.4",
+  "tag": "v3.22.4",
+  "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+  "expectedCommit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+  "commitMatchesPin": true,
+  "npmTarballSha256": "223589510fcb008fea6ae0f22bf3003b11df5525cf60309f6f371a5b7cca4bf4",
+  "licenseSha256": "49f641c71bdfecaec4653547de3536f5706781d7a8549273972e1a2da6dca939",
+  "packageJsonSha256": "36269731342a42c36867cef5bee9731d75e0a00ff2bd22b219c0e517405b683f",
+  "officialSource": "https://github.com/colinhacks/zod",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T06:41:29.448Z"
+}

@@ -1,0 +1,1472 @@
+{
+  "id": "OFFICIAL-ORIGIN-CHECK",
+  "updatedAt": "2026-12-15T18:52:35.604Z",
+  "results": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "officialOrganization": "statelyai",
+      "maintainers": [
+        "David Khourshid / Stately"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/statelyai/xstate",
+          "elapsedMs": 1311,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://stately.ai/docs",
+          "elapsedMs": 523,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/xstate",
+          "elapsedMs": 223,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/statelyai/xstate/license",
+          "elapsedMs": 479,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U02",
+      "name": "Hypothesis",
+      "officialOrganization": "HypothesisWorks",
+      "maintainers": [
+        "HypothesisWorks"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/HypothesisWorks/hypothesis",
+          "elapsedMs": 689,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://hypothesis.readthedocs.io/en/latest/",
+          "elapsedMs": 659,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://pypi.org/project/hypothesis/",
+          "elapsedMs": 369,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/HypothesisWorks/hypothesis/license",
+          "elapsedMs": 453,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U03",
+      "name": "Python Cryptography",
+      "officialOrganization": "pyca",
+      "maintainers": [
+        "Python Cryptographic Authority"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/pyca/cryptography",
+          "elapsedMs": 984,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://cryptography.io/en/latest/",
+          "elapsedMs": 569,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://pypi.org/project/cryptography/",
+          "elapsedMs": 313,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/pyca/cryptography/blob/main/LICENSE",
+          "elapsedMs": 912,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U04",
+      "name": "OpenSSL",
+      "officialOrganization": "openssl",
+      "maintainers": [
+        "OpenSSL Project"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/openssl/openssl",
+          "elapsedMs": 938,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://docs.openssl.org/",
+          "elapsedMs": 985,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://openssl-library.org/source/",
+          "elapsedMs": 810,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/openssl/openssl/blob/master/LICENSE.txt",
+          "elapsedMs": 959,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U05",
+      "name": "Open Policy Agent",
+      "officialOrganization": "open-policy-agent",
+      "maintainers": [
+        "CNCF / Open Policy Agent"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/open-policy-agent/opa",
+          "elapsedMs": 1072,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.openpolicyagent.org/docs",
+          "elapsedMs": 234,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/open-policy-agent/opa/releases",
+          "elapsedMs": 1036,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/open-policy-agent/opa/blob/main/LICENSE",
+          "elapsedMs": 616,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "officialOrganization": "SQLite Consortium",
+      "maintainers": [
+        "D. Richard Hipp / SQLite"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/sqlite/sqlite",
+          "elapsedMs": 703,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.sqlite.org/docs.html",
+          "elapsedMs": 1096,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.sqlite.org/download.html",
+          "elapsedMs": 728,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.sqlite.org/copyright.html",
+          "elapsedMs": 1010,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U07",
+      "name": "pytest",
+      "officialOrganization": "pytest-dev",
+      "maintainers": [
+        "pytest-dev"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/pytest-dev/pytest",
+          "elapsedMs": 869,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://docs.pytest.org/en/stable/",
+          "elapsedMs": 467,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://pypi.org/project/pytest/",
+          "elapsedMs": 318,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/pytest-dev/pytest/blob/main/LICENSE",
+          "elapsedMs": 619,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U08",
+      "name": "JOSE",
+      "officialOrganization": "panva",
+      "maintainers": [
+        "Filip Skokan (panva)"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/panva/jose",
+          "elapsedMs": 727,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/panva/jose",
+          "elapsedMs": 185,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/jose",
+          "elapsedMs": 222,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/panva/jose/license",
+          "elapsedMs": 478,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U09",
+      "name": "SimpleWebAuthn",
+      "officialOrganization": "MasterKale",
+      "maintainers": [
+        "Matthew Miller (MasterKale)"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/MasterKale/SimpleWebAuthn",
+          "elapsedMs": 664,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://simplewebauthn.dev/",
+          "elapsedMs": 1165,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/@simplewebauthn/server",
+          "elapsedMs": 193,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/MasterKale/SimpleWebAuthn/license",
+          "elapsedMs": 520,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U10",
+      "name": "OpenBao",
+      "officialOrganization": "openbao",
+      "maintainers": [
+        "OpenBao Project (LF)"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/openbao/openbao",
+          "elapsedMs": 739,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://openbao.org/docs/",
+          "elapsedMs": 620,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/openbao/openbao/releases",
+          "elapsedMs": 1631,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/openbao/openbao/blob/main/LICENSE",
+          "elapsedMs": 757,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U11",
+      "name": "Zod",
+      "officialOrganization": "colinhacks",
+      "maintainers": [
+        "Colin McDonnell"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/colinhacks/zod",
+          "elapsedMs": 706,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://zod.dev/",
+          "elapsedMs": 360,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/zod",
+          "elapsedMs": 187,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/colinhacks/zod/license",
+          "elapsedMs": 549,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U12",
+      "name": "JSON Schema",
+      "officialOrganization": "json-schema-org",
+      "maintainers": [
+        "JSON Schema Org"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/json-schema-org/json-schema-spec",
+          "elapsedMs": 726,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://json-schema.org/specification",
+          "elapsedMs": 313,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://json-schema.org/specification",
+          "elapsedMs": 235,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE",
+          "elapsedMs": 1080,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U13",
+      "name": "FastAPI",
+      "officialOrganization": "fastapi",
+      "maintainers": [
+        "Sebastián Ramírez / FastAPI"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/fastapi/fastapi",
+          "elapsedMs": 1262,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://fastapi.tiangolo.com/",
+          "elapsedMs": 330,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://pypi.org/project/fastapi/",
+          "elapsedMs": 175,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/fastapi/fastapi/blob/master/LICENSE",
+          "elapsedMs": 1471,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U14",
+      "name": "Vue 3",
+      "officialOrganization": "vuejs",
+      "maintainers": [
+        "Evan You / Vue.js"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/vuejs/core",
+          "elapsedMs": 655,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://vuejs.org/guide/introduction.html",
+          "elapsedMs": 201,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/vue",
+          "elapsedMs": 184,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/vuejs/core/license",
+          "elapsedMs": 467,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U15",
+      "name": "Vite",
+      "officialOrganization": "vitejs",
+      "maintainers": [
+        "Vite / VoidZero"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/vitejs/vite",
+          "elapsedMs": 741,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://vite.dev/",
+          "elapsedMs": 504,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/vite",
+          "elapsedMs": 183,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/vitejs/vite/license",
+          "elapsedMs": 478,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U16",
+      "name": "Playwright",
+      "officialOrganization": "microsoft",
+      "maintainers": [
+        "Microsoft"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/microsoft/playwright",
+          "elapsedMs": 1327,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://playwright.dev/",
+          "elapsedMs": 411,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/@playwright/test",
+          "elapsedMs": 196,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/microsoft/playwright/license",
+          "elapsedMs": 453,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U17",
+      "name": "Mock Service Worker",
+      "officialOrganization": "mswjs",
+      "maintainers": [
+        "Artem Zakharchenko / MSW"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/mswjs/msw",
+          "elapsedMs": 800,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://mswjs.io/",
+          "elapsedMs": 279,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/msw",
+          "elapsedMs": 196,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/mswjs/msw/license",
+          "elapsedMs": 448,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U18",
+      "name": "OpenTelemetry",
+      "officialOrganization": "open-telemetry",
+      "maintainers": [
+        "CNCF OpenTelemetry"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/open-telemetry/opentelemetry-js",
+          "elapsedMs": 888,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://opentelemetry.io/docs/",
+          "elapsedMs": 429,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/@opentelemetry/api",
+          "elapsedMs": 589,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/open-telemetry/opentelemetry-js/license",
+          "elapsedMs": 585,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U19",
+      "name": "Docker Compose",
+      "officialOrganization": "docker",
+      "maintainers": [
+        "Docker Inc."
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/docker/compose",
+          "elapsedMs": 762,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://docs.docker.com/compose/",
+          "elapsedMs": 265,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/docker/compose/releases",
+          "elapsedMs": 1468,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/docker/compose/blob/main/LICENSE",
+          "elapsedMs": 666,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U20",
+      "name": "Moby",
+      "officialOrganization": "moby",
+      "maintainers": [
+        "Moby Project"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/moby/moby",
+          "elapsedMs": 1076,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://mobyproject.org/",
+          "elapsedMs": 454,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/moby/moby/releases",
+          "elapsedMs": 1243,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/moby/moby/blob/master/LICENSE",
+          "elapsedMs": 682,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U21",
+      "name": "BuildKit",
+      "officialOrganization": "moby",
+      "maintainers": [
+        "Moby / Docker Build"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/moby/buildkit",
+          "elapsedMs": 755,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://docs.docker.com/build/buildkit/",
+          "elapsedMs": 197,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/moby/buildkit/releases",
+          "elapsedMs": 1363,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/moby/buildkit/blob/master/LICENSE",
+          "elapsedMs": 1519,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U22",
+      "name": "Syft",
+      "officialOrganization": "anchore",
+      "maintainers": [
+        "Anchore"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/anchore/syft",
+          "elapsedMs": 668,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/anchore/syft",
+          "elapsedMs": 195,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/anchore/syft/releases",
+          "elapsedMs": 1623,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/anchore/syft/blob/main/LICENSE",
+          "elapsedMs": 848,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U23",
+      "name": "OSV Scanner",
+      "officialOrganization": "google",
+      "maintainers": [
+        "Google OSV"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/google/osv-scanner",
+          "elapsedMs": 1049,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://google.github.io/osv-scanner/",
+          "elapsedMs": 551,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/google/osv-scanner/releases",
+          "elapsedMs": 1501,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/google/osv-scanner/blob/main/LICENSE",
+          "elapsedMs": 697,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U24",
+      "name": "OpenSSF Scorecard",
+      "officialOrganization": "ossf",
+      "maintainers": [
+        "OpenSSF"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/ossf/scorecard",
+          "elapsedMs": 923,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://scorecard.dev/",
+          "elapsedMs": 724,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/ossf/scorecard/releases",
+          "elapsedMs": 1517,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/ossf/scorecard/blob/main/LICENSE",
+          "elapsedMs": 1352,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U25",
+      "name": "Sigstore",
+      "officialOrganization": "sigstore",
+      "maintainers": [
+        "Sigstore / OpenSSF"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/sigstore/sigstore",
+          "elapsedMs": 1012,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://docs.sigstore.dev/",
+          "elapsedMs": 927,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/sigstore/sigstore/releases",
+          "elapsedMs": 1098,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/sigstore/sigstore/blob/main/LICENSE",
+          "elapsedMs": 1200,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U26",
+      "name": "OWASP ASVS",
+      "officialOrganization": "OWASP",
+      "maintainers": [
+        "OWASP"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/OWASP/ASVS",
+          "elapsedMs": 676,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://asvs.owasp.org/",
+          "elapsedMs": 1601,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/OWASP/ASVS/releases",
+          "elapsedMs": 907,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/OWASP/ASVS/license",
+          "elapsedMs": 508,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U27",
+      "name": "OWASP MASVS",
+      "officialOrganization": "OWASP",
+      "maintainers": [
+        "OWASP"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/OWASP/masvs",
+          "elapsedMs": 1792,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://mas.owasp.org/MASVS/",
+          "elapsedMs": 675,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/OWASP/masvs/releases",
+          "elapsedMs": 4014,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repositories/67674352/license",
+          "elapsedMs": 1125,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U28",
+      "name": "Apple Platform Security",
+      "officialOrganization": "Apple Inc.",
+      "maintainers": [
+        "Apple"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": null,
+          "finalUrl": null,
+          "elapsedMs": 0,
+          "error": null,
+          "skipped": true,
+          "reason": "NO_FOSS_REPOSITORY_EXPECTED"
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://support.apple.com/guide/security/welcome/web",
+          "elapsedMs": 82,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://support.apple.com/guide/security/welcome/web",
+          "elapsedMs": 328,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.apple.com/legal/intellectual-property/",
+          "elapsedMs": 70,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U29",
+      "name": "XCTest",
+      "officialOrganization": "Apple Inc.",
+      "maintainers": [
+        "Apple"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": null,
+          "finalUrl": null,
+          "elapsedMs": 0,
+          "error": null,
+          "skipped": true,
+          "reason": "NO_FOSS_REPOSITORY_EXPECTED"
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://developer.apple.com/documentation/xctest",
+          "elapsedMs": 668,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://developer.apple.com/xcode/",
+          "elapsedMs": 346,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.apple.com/legal/sla/",
+          "elapsedMs": 859,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U30",
+      "name": "Swift",
+      "officialOrganization": "swiftlang",
+      "maintainers": [
+        "Apple / Swift project"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/swiftlang/swift",
+          "elapsedMs": 1214,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.swift.org/documentation/",
+          "elapsedMs": 652,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.swift.org/download/",
+          "elapsedMs": 586,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/swiftlang/swift/blob/main/LICENSE.txt",
+          "elapsedMs": 824,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U31",
+      "name": "TLA+",
+      "officialOrganization": "tlaplus",
+      "maintainers": [
+        "Leslie Lamport / TLA+ community"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/tlaplus/tlaplus",
+          "elapsedMs": 787,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://lamport.azurewebsites.net/tla/tla.html",
+          "elapsedMs": 968,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/tlaplus/tlaplus/releases",
+          "elapsedMs": 1488,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/tlaplus/tlaplus/blob/master/LICENSE",
+          "elapsedMs": 824,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U32",
+      "name": "fast-check",
+      "officialOrganization": "dubzzz",
+      "maintainers": [
+        "Nicolas DUBIEN"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/dubzzz/fast-check",
+          "elapsedMs": 791,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://fast-check.dev/",
+          "elapsedMs": 1555,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/fast-check",
+          "elapsedMs": 201,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/dubzzz/fast-check/license",
+          "elapsedMs": 514,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U33",
+      "name": "Vitest",
+      "officialOrganization": "vitest-dev",
+      "maintainers": [
+        "Vitest / VoidZero"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/vitest-dev/vitest",
+          "elapsedMs": 883,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://vitest.dev/",
+          "elapsedMs": 799,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://registry.npmjs.org/vitest",
+          "elapsedMs": 510,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://api.github.com/repos/vitest-dev/vitest/license",
+          "elapsedMs": 511,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "U34",
+      "name": "Web Crypto API",
+      "officialOrganization": "W3C",
+      "maintainers": [
+        "W3C Web Cryptography Working Group"
+      ],
+      "repositoryOwnershipVerified": true,
+      "documentationVerified": true,
+      "releaseChannelVerified": true,
+      "licenseVerified": true,
+      "sourceVerification": "SOURCE_VERIFIED",
+      "probes": {
+        "repository": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://github.com/w3c/webcrypto",
+          "elapsedMs": 1096,
+          "error": null
+        },
+        "documentation": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.w3.org/TR/webcrypto/",
+          "elapsedMs": 690,
+          "error": null
+        },
+        "releaseChannel": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.w3.org/TR/webcrypto/",
+          "elapsedMs": 404,
+          "error": null
+        },
+        "licenseReference": {
+          "ok": true,
+          "status": 200,
+          "finalUrl": "https://www.w3.org/copyright/software-license-2023/",
+          "elapsedMs": 195,
+          "error": null
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: unsupported lock manager preserves local flow and does not infer approval
+ok 1 - unsupported lock manager preserves local flow and does not infer approval
+  ---
+  duration_ms: 11.0943
+  ...
+# Subtest: Windows Chromium: worker upgrade, concurrent tabs, reload and real shell without provider
+ok 2 - Windows Chromium: worker upgrade, concurrent tabs, reload and real shell without provider
+  ---
+  duration_ms: 9267.7488
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14595.8821

@@ -1,0 +1,60 @@
+{
+  "project": "SyncNode Security Lab",
+  "version": "2.0",
+  "timestamp": "2026-11-03T10:13:19.941Z",
+  "simulation": {
+    "status": "BLOCKED",
+    "signatureType": "MOCK_ONLY",
+    "signature": null,
+    "broadcasted": false,
+    "detection": {
+      "mismatch": true,
+      "actual": {
+        "action": "ACCOUNT_PERMISSION_UPDATE",
+        "type": "AccountPermissionUpdateContract"
+      },
+      "displayedAction": "USDT_PAYMENT",
+      "signatureAllowed": false,
+      "broadcastAllowed": false,
+      "reason": "DISPLAYED_ACTION_DIFFERS_FROM_ACTUAL_ACTION"
+    }
+  },
+  "wallet": {
+    "connected": false,
+    "network": "TRON_NILE",
+    "networkVerified": false,
+    "verificationSource": "SERVER_NILE_READBACK; wallet identity requires its native signature"
+  },
+  "permission": {
+    "ownerChecked": false,
+    "activeChecked": false,
+    "keysChecked": false,
+    "weightChecked": false,
+    "thresholdChecked": false,
+    "operationsChecked": false
+  },
+  "blockchain": {
+    "broadcasted": false,
+    "included": false,
+    "solidified": false,
+    "receiptVerified": false
+  },
+  "overallStatus": "PENDING_VALIDATION",
+  "mode": "SIMULATION",
+  "rawEvidence": {
+    "mode": "SIMULATION",
+    "stage": "IDLE",
+    "blockchain": {
+      "broadcasted": false,
+      "included": false,
+      "solidified": false,
+      "receiptVerified": false
+    }
+  },
+  "localTests": {
+    "success": true,
+    "passed": 26,
+    "failed": 0,
+    "source": "local Vitest; not real-wallet validation"
+  }
+}

@@ -31,9 +31,7 @@ function abiDecodedAs<TReturn>(decoded: AbiDecodedResult): TReturn {
   return decoded as TReturn
 }
 
-type DecodeAttempt<TReturn> =
-  | { ok: true; result: TReturn }
-  | { ok: false }
+type DecodeAttempt<TReturn> = { ok: true; result: TReturn } | { ok: false }
 
 function tryDecodeFunctionResult<TReturn>(
   contractInterface: Interface,
@@ -73,10 +71,7 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
     this.multicallContract = UniswapInterfaceMulticall__factory.connect(multicallAddress, this.provider)
   }
 
-  public async callSameFunctionOnMultipleContracts<
-    TFunctionParams extends unknown[] | undefined,
-    TReturn = unknown
-  >(
+  public async callSameFunctionOnMultipleContracts<TFunctionParams extends unknown[] | undefined, TReturn = unknown>(
     params: CallSameFunctionOnMultipleContractsParams<TFunctionParams>
   ): Promise<{
     blockNumber: BigNumber
@@ -146,10 +141,7 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
     return { blockNumber, results }
   }
 
-  public async callSameFunctionOnContractWithMultipleParams<
-    TFunctionParams extends unknown[] | undefined,
-    TReturn
-  >(
+  public async callSameFunctionOnContractWithMultipleParams<TFunctionParams extends unknown[] | undefined, TReturn>(
     params: CallSameFunctionOnContractWithMultipleParams<TFunctionParams, UniswapMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber

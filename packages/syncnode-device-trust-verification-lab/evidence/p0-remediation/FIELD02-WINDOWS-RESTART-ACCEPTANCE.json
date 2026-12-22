@@ -1,0 +1,53 @@
+{
+  "id": "FIELD02-WINDOWS-RESTART-ACCEPTANCE",
+  "generatedAt": "2026-12-16T07:34:00.000Z",
+  "mapsTo": "F10-04",
+  "status": "PARTIAL_LAB_RESTART_LOGGED",
+  "result": null,
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "operator": "windows-lab-agent",
+  "host": {
+    "os": "Windows",
+    "instance": "lab-only",
+    "restartCommand": "npm run stack:restart:pwa",
+    "restartAt": "2026-12-16T07:27:58+08:00",
+    "priorRestarts": [
+      "2026-12-16T07:07:54+08:00",
+      "2026-12-16T07:19:43+08:00",
+      "2026-12-16T07:27:58+08:00"
+    ],
+    "rawLogPaths": [
+      "terminals/stack:restart:pwa (Cursor terminal session)"
+    ]
+  },
+  "checklist": {
+    "actualServiceRestartLogged": {
+      "required": true,
+      "observed": true,
+      "logRef": "stack:restart:pwa → relay pid 16004 / v25 ready at 07:27:58+08:00"
+    },
+    "relayPairingLedgerIntact": { "required": true, "observed": null, "notes": "needs post-restart G4 paired=14 re-verify by operator" },
+    "accountBindingLedgerCorrect": { "required": true, "observed": null, "notes": "0732 field showed bound=2 after prior restart; formal FIELD02 recheck pending" },
+    "labKeyVaultIntegrityOk": { "required": true, "observed": null, "notes": "account vault still NOT_CONFIGURED — not a PASS for integrity" },
+    "revokedCredentialsStayInvalid": { "required": true, "observed": null, "notes": "covered in lab N03; Windows persistence FIELD pending" },
+    "expiredSessionsStayInvalid": { "required": true, "observed": null, "notes": "covered in lab N04; FIELD pending" },
+    "deviceApprovalNotAutoIssued": { "required": true, "observed": true, "notes": "0732 dump deviceRequestId=null; readyForDeviceApproval=false" },
+    "permissionMachineNoElevation": { "required": true, "observed": null, "notes": "" },
+    "auditIndependentlyReviewable": { "required": true, "observed": null, "notes": "" }
+  },
+  "artifacts": {
+    "preRestartSnapshotSha256": "",
+    "postRestartSnapshotSha256": "",
+    "serviceLogs": ["stack restart JSON at 2026-12-16T07:27:58+08:00"],
+    "diagnosticsRedacted": "FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY.json"
+  },
+  "gatesAfterRun": {
+    "DEVICE_TRUST_VERIFIED": false,
+    "DEVICE_APPROVAL_ISSUED": false,
+    "PRODUCTION_E2E_SUCCESS": false
+  },
+  "passCriteria": "All checklist.observed === true with attached restart logs; no auto DeviceApproval; formal gates unchanged",
+  "RELEASE_STATUS": "PENDING_VALIDATION",
+  "noteZh": "本机 stack:restart 已记录 ≠ FIELD02 正式 PASS；剩余 ledger/KeyVault/权限项待操作员勾选"
+}

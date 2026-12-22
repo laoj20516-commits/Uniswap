@@ -1,0 +1,14 @@
+# SyncNode 多层安全机制验证平台（SMV Lab）v3.0
+
+**Source of truth:** [packages/syncnode-security-mechanism-lab-v3/BASELINE.zh.md](mdc:packages/syncnode-security-mechanism-lab-v3/BASELINE.zh.md) · [STATUS.json](mdc:packages/syncnode-security-mechanism-lab-v3/STATUS.json)
+
+## Hard rules
+
+- Platform is **independent** of SyncNode R5.48 + V2.5 product auth (Owner / DeviceApproval / wallet). Do not reimplement those modules inside SMV Lab.
+- Design baseline is **FROZEN** (parts 12–20): L01–L06, U01–U12 (**12**), M01–M12, V01–V18, INV01–INV10, P01–P16, S01–S14, G01–G24, MS01–MS08, A01–A16, four teams. Do not expand numbering.
+- **MS01 COMPLETE**. Current milestone **MS02**. Do not treat design-paste “MS01 pending” as truth — use `gates/MS01-GATES.json`. G01–G24 remain NOT_RUN until MS08.
+- Android Root Lab (A01–A16) is isolated under L02; UID0/Root must not propagate to control plane or production wallets.
+- Apple: macOS / XNU / Docker / Simulator alone ≠ iOS hardware acceptance.
+- No mock upstream; no real-wallet bypass / key-extraction / unauthorized-control chains.
+- `PRODUCTION_E2E_SUCCESS` / `finalReleaseReady` false until G01–G24 evidence. Final ZIP only at MS08.
+- Bypass Lab v1 F-gates ≠ v3.0 G-gates. R548 Web Crypto = L03 input only.

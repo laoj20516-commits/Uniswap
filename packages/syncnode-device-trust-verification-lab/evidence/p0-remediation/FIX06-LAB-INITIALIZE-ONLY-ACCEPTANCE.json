@@ -1,0 +1,32 @@
+{
+  "id": "FIX06-LAB-INITIALIZE-ONLY-ACCEPTANCE",
+  "generatedAt": "2026-12-15T23:50:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate",
+  "FIX06_ACCEPTANCE": "PENDING",
+  "FIX06_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "module": "packages/syncnode-device-trust-verification-lab/src/p09/lab-initialize-only.mjs",
+  "testFile": "packages/syncnode-device-trust-verification-lab/test/fix06-lab-initialize-only-acceptance.test.mjs",
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "matrix": {
+    "F06-01": { "result": "REPORTED_PASS", "name": "lab InitializeOnly" },
+    "F06-02": { "result": "REPORTED_PASS", "name": "wrong owner reject" },
+    "F06-03": { "result": "REPORTED_PASS", "name": "invalid structure reject" },
+    "F06-04": { "result": "REPORTED_PASS", "name": "integrity hash recorded" },
+    "F06-05": { "result": "REPORTED_PASS", "name": "idempotent re-init" },
+    "F06-06": { "result": "REPORTED_PASS", "name": "concurrent single-flight" },
+    "F06-07": { "result": "REPORTED_PASS", "name": "interrupt then recover" },
+    "F06-08": { "result": "REPORTED_PASS", "name": "expired credential reject" },
+    "F06-09": { "result": "REPORTED_PASS", "name": "init ≠ trade auth / DeviceApproval" },
+    "F06-10": { "result": "REPORTED_PASS", "name": "audit evidence" }
+  },
+  "notClaimed": [
+    "Product /api/account-vault InitializeOnly for field Owner",
+    "DEVICE_APPROVAL_ISSUED",
+    "DEVICE_TRUST_VERIFIED",
+    "PRODUCTION_E2E_SUCCESS"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "DEVICE_APPROVAL_ISSUED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

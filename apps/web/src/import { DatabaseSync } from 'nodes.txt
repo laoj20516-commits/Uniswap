@@ -1,0 +1,25 @@
+import { DatabaseSync } from 'node:sqlite';
+
+const [, , file, backup] = process.argv;
+const AUDIT = ['lw_service_runs', 'lw_unlock_events', 'lw_unlock_failures', 'lw_sign_attempts'];
+
+function describe(path) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    const tables = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`).all().map((r) => r.name);
+    const counts = Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT COUNT(*) AS n FROM "${t}"`).get().n]));
+    const claimCols = tables.includes('lw_sign_claims') ? db.prepare('PRAGMA table_info(lw_sign_claims)').all().map((c) => c.name) : null;
+    return { tables, counts, claimCols };
+  } finally {
+    db.close();
+  }
+}
+
+const now = describe(file);
+const old = describe(backup);
+console.log(JSON.stringify({
+  auditTablesNow: Object.fromEntries(AUDIT.map((t) => [t, now.tables.includes(t) ? `${now.counts[t]} rows` : 'absent'])),
+  claimColumnsNow: now.claimCols,
+  tablesAddedSinceBackup20261027: now.tables.filter((t) => !old.tables.includes(t)),
+  rowCountsNow: now.counts,
+}, null, 2));

@@ -1,0 +1,17 @@
+{
+  "title": "PWA_V07_INDEPENDENT_REVIEW",
+  "status": "PENDING",
+  "scope": [
+    "Read V07-01-chromium.json / V07-02-webkit.json raw evidence (not agent summary alone)",
+    "Verify SHA256SUMS matches files on disk",
+    "Confirm V07-03..08 FIELD packages before elevating PWA-V07",
+    "Confirm product evidence not counted toward SMV Lab"
+  ],
+  "CHROMIUM_VERIFIED": "REPORTED_PASS",
+  "WEBKIT_DESKTOP_VERIFIED": "REPORTED_PASS",
+  "IOS_SAFARI_FIELD_VERIFIED": false,
+  "reviewer": "",
+  "reviewedAt": null,
+  "findings": [],
+  "note": "Chromium/WebKit results are implementation-reported until this file is completed."
+}

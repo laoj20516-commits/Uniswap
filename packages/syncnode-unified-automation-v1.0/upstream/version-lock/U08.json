@@ -1,0 +1,31 @@
+{
+  "id": "U08",
+  "name": "JOSE",
+  "coreComponent": "C13",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_COMMIT_ARCHIVE",
+  "releaseVersion": "v6.3.1",
+  "tag": "v6.3.1",
+  "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+  "archivePath": "upstream/source-archives/U08/U08-commit-58bb92ae61193d83eb6cb7dc4a538b435d9eb822.tar.gz",
+  "sha256": "781477eed97c678620861673ea2a73f950508ac675f44991e4e5c5884c16b436",
+  "sha256Recomputed": "781477eed97c678620861673ea2a73f950508ac675f44991e4e5c5884c16b436",
+  "licensePath": "upstream/licenses/U08-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "8078b0829d6c3e9ecde2f003e1966e4cad3efc6e7a640efbab0313cc166b1af1",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/panva/jose/tar.gz/58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U08.json",
+    "upstream/source-cache/U08.acquisition.json",
+    "upstream/source-archives/U08/U08-commit-58bb92ae61193d83eb6cb7dc4a538b435d9eb822.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.831Z"
+}

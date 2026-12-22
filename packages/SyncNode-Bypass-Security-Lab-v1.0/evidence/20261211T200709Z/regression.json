@@ -1,0 +1,201 @@
+{
+  "schema": "bypass-lab-r01-r10-v1",
+  "run_id": "73939da023a0964eff6dab2f3f0fa023",
+  "scope": "ALL",
+  "approval": {
+    "approver": "white-lab",
+    "scope": "ALL"
+  },
+  "summary": {
+    "cases": 10,
+    "records": 20,
+    "TP": 10,
+    "TN": 10,
+    "FP": 0,
+    "FN": 0,
+    "pass": true
+  },
+  "records": [
+    {
+      "case": "R01",
+      "module": "M01",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sha256": "f6755d5c6cda234dff3799d5e5814ba5841106b7d76b39a836bb316c4435f298"
+    },
+    {
+      "case": "R01",
+      "module": "M01",
+      "suspicious": true,
+      "decision": "ALERT",
+      "score": "TP",
+      "previous_sha256": "f6755d5c6cda234dff3799d5e5814ba5841106b7d76b39a836bb316c4435f298",
+      "sha256": "ab362f3ee16e061a76feb0065d83f42c1097b20318f812d3edf39c9a167fa7cf"
+    },
+    {
+      "case": "R02",
+      "module": "M02",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "ab362f3ee16e061a76feb0065d83f42c1097b20318f812d3edf39c9a167fa7cf",
+      "sha256": "644586ab3879eff41c62c7099e85ec7dbcf0653cf62bb17871e09273835179f6"
+    },
+    {
+      "case": "R02",
+      "module": "M02",
+      "suspicious": true,
+      "decision": "ALERT",
+      "score": "TP",
+      "previous_sha256": "644586ab3879eff41c62c7099e85ec7dbcf0653cf62bb17871e09273835179f6",
+      "sha256": "5b90ccb42a909738436f93ed375c1d956f2182f22ae17afc90d778e0fb5ee88c"
+    },
+    {
+      "case": "R03",
+      "module": "M03",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "5b90ccb42a909738436f93ed375c1d956f2182f22ae17afc90d778e0fb5ee88c",
+      "sha256": "627fdd4529ebc1c3c6ce1270c2278e73edc026cd8af7a47cf177762efe8ee851"
+    },
+    {
+      "case": "R03",
+      "module": "M03",
+      "suspicious": true,
+      "decision": "BLOCK",
+      "score": "TP",
+      "previous_sha256": "627fdd4529ebc1c3c6ce1270c2278e73edc026cd8af7a47cf177762efe8ee851",
+      "sha256": "8eb450643f717203ecb82322b273ae38abda63baaa93819da7533f480170674a"
+    },
+    {
+      "case": "R04",
+      "module": "M04",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "8eb450643f717203ecb82322b273ae38abda63baaa93819da7533f480170674a",
+      "sha256": "e6d883dd27e36308e7774868d8f71eb4dbb66d4b4c19217087d91c4c433146b0"
+    },
+    {
+      "case": "R04",
+      "module": "M04",
+      "suspicious": true,
+      "decision": "ALERT",
+      "score": "TP",
+      "previous_sha256": "e6d883dd27e36308e7774868d8f71eb4dbb66d4b4c19217087d91c4c433146b0",
+      "sha256": "b996834a30b8a226bdd6250d99882c1568ee2f17b3f890bf0702041a44d74932"
+    },
+    {
+      "case": "R05",
+      "module": "M05",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "b996834a30b8a226bdd6250d99882c1568ee2f17b3f890bf0702041a44d74932",
+      "sha256": "cb21ac704dbe32c941955235e1d6532907d9d2adcd12d2fc645964bc3c0044ad"
+    },
+    {
+      "case": "R05",
+      "module": "M05",
+      "suspicious": true,
+      "decision": "BLOCK",
+      "score": "TP",
+      "previous_sha256": "cb21ac704dbe32c941955235e1d6532907d9d2adcd12d2fc645964bc3c0044ad",
+      "sha256": "587e12b0a807ddfb475df8d7d45b973cd45ec28d925b8e1ea0fc9112fa4cf7b6"
+    },
+    {
+      "case": "R06",
+      "module": "M06",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "587e12b0a807ddfb475df8d7d45b973cd45ec28d925b8e1ea0fc9112fa4cf7b6",
+      "sha256": "c005085fb3abfbbfccec7952cc5a124a6d4a203f4f34759d088a64aff717e09d"
+    },
+    {
+      "case": "R06",
+      "module": "M06",
+      "suspicious": true,
+      "decision": "BLOCK",
+      "score": "TP",
+      "previous_sha256": "c005085fb3abfbbfccec7952cc5a124a6d4a203f4f34759d088a64aff717e09d",
+      "sha256": "34e5ef7c1d446b1b9587d9ac0b98635777cf8d0a81d83620e3f71e568428f0ed"
+    },
+    {
+      "case": "R07",
+      "module": "M07",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "34e5ef7c1d446b1b9587d9ac0b98635777cf8d0a81d83620e3f71e568428f0ed",
+      "sha256": "7bb05e1b273e554023c84db3a91d875a6952de0def624111dd4c9bad073ff0b4"
+    },
+    {
+      "case": "R07",
+      "module": "M07",
+      "suspicious": true,
+      "decision": "BLOCK",
+      "score": "TP",
+      "previous_sha256": "7bb05e1b273e554023c84db3a91d875a6952de0def624111dd4c9bad073ff0b4",
+      "sha256": "5a7c121cd934f1ea8fee4c2c26fb2d4e35a29b5c0c16a8c9f35111c5894c0e01"
+    },
+    {
+      "case": "R08",
+      "module": "M08",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "5a7c121cd934f1ea8fee4c2c26fb2d4e35a29b5c0c16a8c9f35111c5894c0e01",
+      "sha256": "b461b0e5b53c7ca858030451c9e4faf23c02e0b13e28f8de21d9b05dcead32c0"
+    },
+    {
+      "case": "R08",
+      "module": "M08",
+      "suspicious": true,
+      "decision": "ALERT",
+      "score": "TP",
+      "previous_sha256": "b461b0e5b53c7ca858030451c9e4faf23c02e0b13e28f8de21d9b05dcead32c0",
+      "sha256": "643bbccbeb4b9bf46efabd5f01005890bba60ad53d36fa8287f80a6e3d9625e0"
+    },
+    {
+      "case": "R09",
+      "module": "M09",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "643bbccbeb4b9bf46efabd5f01005890bba60ad53d36fa8287f80a6e3d9625e0",
+      "sha256": "ae40a9623ec2cce08b8928ba20abf9572cafb203b900b89178416649094a7d07"
+    },
+    {
+      "case": "R09",
+      "module": "M09",
+      "suspicious": true,
+      "decision": "BLOCK",
+      "score": "TP",
+      "previous_sha256": "ae40a9623ec2cce08b8928ba20abf9572cafb203b900b89178416649094a7d07",
+      "sha256": "3b5ed81274e42b322629d6ced88d661874badc55bb91d7df01d2bb6cf407798d"
+    },
+    {
+      "case": "R10",
+      "module": "M10",
+      "suspicious": false,
+      "decision": "PASS",
+      "score": "TN",
+      "previous_sha256": "3b5ed81274e42b322629d6ced88d661874badc55bb91d7df01d2bb6cf407798d",
+      "sha256": "b5e5863c8537b8f36f9bb985393ffcf6d8323e63ac5907f1f7bc9287c6f8146d"
+    },
+    {
+      "case": "R10",
+      "module": "M10",
+      "suspicious": true,
+      "decision": "BLOCK",
+      "score": "TP",
+      "previous_sha256": "b5e5863c8537b8f36f9bb985393ffcf6d8323e63ac5907f1f7bc9287c6f8146d",
+      "sha256": "56b641b42db5bc2d4dcb08a46a542621cc13273e61740d40327d54fd90f22d09"
+    }
+  ],
+  "final_sha256": "56b641b42db5bc2d4dcb08a46a542621cc13273e61740d40327d54fd90f22d09"
+}

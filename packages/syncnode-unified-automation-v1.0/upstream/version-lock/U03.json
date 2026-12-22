@@ -1,0 +1,31 @@
+{
+  "id": "U03",
+  "name": "Python Cryptography",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "PYPI_SDIST",
+  "releaseVersion": "44.0.2",
+  "tag": null,
+  "commit": null,
+  "archivePath": "upstream/source-archives/U03/cryptography-44.0.2.tar.gz",
+  "sha256": "c63454aa261a0cf0c5b4718349629793e9e634993538db841165b3df74f37ec0",
+  "sha256Recomputed": "c63454aa261a0cf0c5b4718349629793e9e634993538db841165b3df74f37ec0",
+  "licensePath": null,
+  "licenseSpdx": "Apache-2.0 OR BSD-3-Clause",
+  "licenseSha256": null,
+  "lockfilePath": null,
+  "downloadUrl": "https://files.pythonhosted.org/packages/cd/25/4ce80c78963834b8a9fd1cc1266be5ed8d1840785c0f2e1b73b8d128d505/cryptography-44.0.2.tar.gz",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U03.json",
+    "upstream/source-cache/U03.acquisition.json",
+    "upstream/source-archives/U03/cryptography-44.0.2.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.695Z"
+}

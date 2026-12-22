@@ -1,0 +1,246 @@
+{
+  "id": "LICENSE-REPORT",
+  "updatedAt": "2026-12-15T19:18:38.811Z",
+  "recorded": 31,
+  "total": 34,
+  "items": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "licensePath": "upstream/licenses/U01-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U02",
+      "name": "Hypothesis",
+      "licensePath": null,
+      "licenseSpdx": "MPL-2.0",
+      "present": true
+    },
+    {
+      "id": "U03",
+      "name": "Python Cryptography",
+      "licensePath": null,
+      "licenseSpdx": "Apache-2.0 OR BSD-3-Clause",
+      "present": true
+    },
+    {
+      "id": "U04",
+      "name": "OpenSSL",
+      "licensePath": "upstream/licenses/U04-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U05",
+      "name": "Open Policy Agent",
+      "licensePath": "upstream/licenses/U05-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "licensePath": "upstream/licenses/U06-LICENSE.txt",
+      "licenseSpdx": "NOASSERTION",
+      "present": true
+    },
+    {
+      "id": "U07",
+      "name": "pytest",
+      "licensePath": null,
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U08",
+      "name": "JOSE",
+      "licensePath": "upstream/licenses/U08-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U09",
+      "name": "SimpleWebAuthn",
+      "licensePath": "upstream/licenses/U09-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U10",
+      "name": "OpenBao",
+      "licensePath": "upstream/licenses/U10-LICENSE.txt",
+      "licenseSpdx": "MPL-2.0",
+      "present": true
+    },
+    {
+      "id": "U11",
+      "name": "Zod",
+      "licensePath": "upstream/licenses/U11-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U12",
+      "name": "JSON Schema",
+      "licensePath": "upstream/licenses/U12-LICENSE.txt",
+      "licenseSpdx": "NOASSERTION",
+      "present": true
+    },
+    {
+      "id": "U13",
+      "name": "FastAPI",
+      "licensePath": null,
+      "licenseSpdx": null,
+      "present": false
+    },
+    {
+      "id": "U14",
+      "name": "Vue 3",
+      "licensePath": "upstream/licenses/U14-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U15",
+      "name": "Vite",
+      "licensePath": "upstream/licenses/U15-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U16",
+      "name": "Playwright",
+      "licensePath": "upstream/licenses/U16-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U17",
+      "name": "Mock Service Worker",
+      "licensePath": "upstream/licenses/U17-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U18",
+      "name": "OpenTelemetry",
+      "licensePath": "upstream/licenses/U18-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U19",
+      "name": "Docker Compose",
+      "licensePath": "upstream/licenses/U19-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U20",
+      "name": "Moby",
+      "licensePath": "upstream/licenses/U20-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U21",
+      "name": "BuildKit",
+      "licensePath": "upstream/licenses/U21-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U22",
+      "name": "Syft",
+      "licensePath": "upstream/licenses/U22-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U23",
+      "name": "OSV Scanner",
+      "licensePath": "upstream/licenses/U23-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U24",
+      "name": "OpenSSF Scorecard",
+      "licensePath": "upstream/licenses/U24-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U25",
+      "name": "Sigstore",
+      "licensePath": "upstream/licenses/U25-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U26",
+      "name": "OWASP ASVS",
+      "licensePath": "upstream/licenses/U26-LICENSE.txt",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "present": true
+    },
+    {
+      "id": "U27",
+      "name": "OWASP MASVS",
+      "licensePath": "upstream/licenses/U27-LICENSE.txt",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "present": true
+    },
+    {
+      "id": "U28",
+      "name": "Apple Platform Security",
+      "licensePath": null,
+      "licenseSpdx": null,
+      "present": false
+    },
+    {
+      "id": "U29",
+      "name": "XCTest",
+      "licensePath": null,
+      "licenseSpdx": null,
+      "present": false
+    },
+    {
+      "id": "U30",
+      "name": "Swift",
+      "licensePath": "upstream/licenses/U30-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "present": true
+    },
+    {
+      "id": "U31",
+      "name": "TLA+",
+      "licensePath": "upstream/licenses/U31-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U32",
+      "name": "fast-check",
+      "licensePath": "upstream/licenses/U32-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U33",
+      "name": "Vitest",
+      "licensePath": "upstream/licenses/U33-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "present": true
+    },
+    {
+      "id": "U34",
+      "name": "Web Crypto API",
+      "licensePath": "upstream/licenses/U34-LICENSE.txt",
+      "licenseSpdx": "NOASSERTION",
+      "present": true
+    }
+  ]
+}

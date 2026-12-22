@@ -175,7 +175,6 @@ export const uniswapUrls = {
   gasServicePath: '/v1/gas-fee',
   tradingApiPaths: {
     quote: `${tradingApiVersionPrefix}/quote`,
-    indicativeQuote: `${tradingApiVersionPrefix}/indicative_quote`,
     approval: `${tradingApiVersionPrefix}/check_approval`,
     swap: `${tradingApiVersionPrefix}/swap`,
     swap5792: `${tradingApiVersionPrefix}/swap_5792`,

@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { digest, execute, validatePlan } from '../src/core.js';
+const plan = {owner:'A',network:'nile',action:'TRANSFER',recipient:'B',amount:1};
+const approval = {owner:'A',network:'nile',planHash:digest(plan),permissionId:2,expiresAt:Date.now()+60000};
+const deps = {plan,approval,identity:async()=> 'A',permissionReader:async()=>({authorized:true,permissionId:2})};
+test('approved plan validates',()=>assert.equal(validatePlan(plan,approval),true));
+test('amount mutation fails',()=>assert.throws(()=>validatePlan({...plan,amount:2},approval)));
+test('recipient mutation fails',()=>assert.throws(()=>validatePlan({...plan,recipient:'C'},approval)));
+test('expired approval fails',()=>assert.throws(()=>validatePlan(plan,{...approval,expiresAt:0})));
+test('wrong network fails',()=>assert.throws(()=>validatePlan({...plan,network:'mainnet'},approval)));
+test('dry run does not sign',async()=>assert.equal((await execute({...deps,signer:()=>{throw Error('called')}})).status,'DRY_RUN'));
+test('wrong session fails',async()=>assert.equal((await execute({...deps,identity:async()=> 'B'})).status,'FAILED'));
+test('permission mismatch fails',async()=>assert.equal((await execute({...deps,permissionReader:async()=>({authorized:true,permissionId:3})})).status,'FAILED'));
+test('mock success verifies receipt',async()=>assert.equal((await execute({...deps,dryRun:false,signer:async()=>({txID:'tx1',signedTransaction:{}}),broadcaster:async()=>({result:true}),receiptReader:async()=>({id:'tx1',result:'SUCCESS'})})).status,'VERIFIED'));
+test('rejected broadcast fails',async()=>assert.equal((await execute({...deps,dryRun:false,signer:async()=>({txID:'tx1',signedTransaction:{}}),broadcaster:async()=>({result:false})})).status,'FAILED'));

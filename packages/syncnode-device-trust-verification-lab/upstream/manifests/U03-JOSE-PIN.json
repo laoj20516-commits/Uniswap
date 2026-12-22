@@ -1,0 +1,12 @@
+{
+  "id": "U03",
+  "name": "JOSE",
+  "version": "6.3.1",
+  "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+  "npmTarballSha256": "02f2a6868ce73e86add2805a1dc0d2e427499ae7fdb9578fe57d723c1842effb",
+  "licenseSha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e",
+  "officialSource": "https://github.com/panva/jose",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:55:24.323Z"
+}

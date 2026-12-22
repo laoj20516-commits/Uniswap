@@ -1,0 +1,2 @@
+﻿D FreeGB=9.72 UsedGB=140.28
+C FreeGB=0.14

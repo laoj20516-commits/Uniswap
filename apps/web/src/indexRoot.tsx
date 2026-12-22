@@ -35,6 +35,7 @@ import { StatsigProviderWrapper } from 'uniswap/src/features/gating/StatsigProvi
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { StatsigUser, useStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
+import { syncStatsigUser } from 'uniswap/src/features/gating/sdk/syncStatsigUser'
 import { LocalizationContextProvider } from 'uniswap/src/features/language/LocalizationContext'
 import i18n from 'uniswap/src/i18n'
 import { initializeDatadog } from 'uniswap/src/utils/datadog'
@@ -96,8 +97,9 @@ function StatsigWebContextSync() {
     if (!client) {
       return undefined
     }
-    client.updateUserAsync(statsigUser).catch(() => undefined)
-    return undefined
+    const controller = new AbortController()
+    syncStatsigUser({ client, user: statsigUser, signal: controller.signal }).catch(() => undefined)
+    return () => controller.abort()
   }, [client, statsigUser])
 
   useEffect(() => {

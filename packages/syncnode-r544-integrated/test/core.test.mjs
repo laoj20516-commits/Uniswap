@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {newPlan,hashPlan,requireAuthorization,requireMigration,MemoryExecutionLedger,executeApproved} from '../src/core.mjs';
+const p=newPlan({deviceId:'device',kind:'READ_ONLY'});
+const a=()=>({approved:true,owner:p.owner,deviceId:p.deviceId,planHash:hashPlan(p),nonce:'nonce',expiresAt:Date.now()+30000,deviceProofVerified:true});
+const m=()=>({status:'MIGRATION_READY',owner:p.owner,addressVerified:true,ownerProofVerified:true,vaultReadbackVerified:true});
+test('valid authorization',()=>assert.equal(requireAuthorization(a(),p),true));
+test('reject absent approval',()=>assert.throws(()=>requireAuthorization(null,p),/AUTH_REQUIRED/));
+test('reject plan tampering',()=>assert.throws(()=>requireAuthorization({...a(),planHash:'bad'},p),/PLAN_MISMATCH/));
+test('reject device mismatch',()=>assert.throws(()=>requireAuthorization({...a(),deviceId:'other'},p),/IDENTITY_MISMATCH/));
+test('reject expired',()=>assert.throws(()=>requireAuthorization({...a(),expiresAt:0},p),/AUTH_EXPIRED/));
+test('reject missing device proof',()=>assert.throws(()=>requireAuthorization({...a(),deviceProofVerified:false},p),/DEVICE_PROOF_REQUIRED/));
+test('migration ready',()=>assert.equal(requireMigration(m(),p.owner),true));
+test('migration not verified',()=>assert.throws(()=>requireMigration({...m(),vaultReadbackVerified:false},p.owner),/MIGRATION_NOT_VERIFIED/));
+test('ledger rejects duplicate',()=>{const l=new MemoryExecutionLedger();l.begin('a');assert.throws(()=>l.begin('a'),/DUPLICATE_EXECUTION/);});
+test('read only demo',async()=>{const r=await executeApproved({plan:p,authorization:a(),migration:m(),ledger:new MemoryExecutionLedger(),adapter:{readAccount:async()=>({ok:true})}});assert.deepEqual(r,{ok:true});});
+test('broadcast disabled',async()=>{const q=newPlan({deviceId:'device',kind:'TRX_TRANSFER',recipient:'TXYZ',amountSun:1});const b={...a(),planHash:hashPlan(q)};const r=await executeApproved({plan:q,authorization:b,migration:m(),ledger:new MemoryExecutionLedger(),adapter:{}});assert.equal(r.status,'BLOCKED_BROADCAST_DISABLED');});

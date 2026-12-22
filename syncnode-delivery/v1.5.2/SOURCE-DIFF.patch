@@ -1,0 +1,1414 @@
+diff --git b/Start-LAB-152.cmd b/Start-LAB-152.cmd
+new file mode 100644
+index 0000000..96ee849
+--- /dev/null
++++ b/Start-LAB-152.cmd
+@@ -0,0 +1,15 @@
++@echo off
++setlocal
++cd /d "%~dp0automation\offline-lab152"
++set "PORT=18783"
++set "LAB_DB=:memory:"
++set "LAB_TEST_CLOCK="
++node ..\..\..\..\node_modules\typescript\bin\tsc -p tsconfig.json
++if errorlevel 1 goto fail
++echo Offline LAB only. Open http://127.0.0.1:18783/
++node dist/server.js
++if not errorlevel 1 exit /b 0
++:fail
++echo Offline LAB stopped. Check the error above.
++pause
++exit /b 1
+diff --git b/Test-LAB-152.cmd b/Test-LAB-152.cmd
+new file mode 100644
+index 0000000..a63b403
+--- /dev/null
++++ b/Test-LAB-152.cmd
+@@ -0,0 +1,7 @@
++@echo off
++setlocal
++cd /d "%~dp0automation\offline-lab152"
++node ..\..\..\..\node_modules\typescript\bin\tsc -p tsconfig.json
++if errorlevel 1 exit /b 1
++node verify.mjs
++exit /b %errorlevel%
+diff --git b/automation/offline-lab152/README.md b/automation/offline-lab152/README.md
+new file mode 100644
+index 0000000..f9fecc6
+--- /dev/null
++++ b/automation/offline-lab152/README.md
+@@ -0,0 +1,8 @@
++# SyncNode v1.0 RC2
++
++仅本地虚拟积分实验。Node 22.16.0。运行 `node dist/server.js`，浏览器访问 127.0.0.1:8080。重新构建：`npm install` 后 `npm test`。
++
++RC2 新增会话恢复接口、授权计划过期、重新认证时撤销旧权限、HTTP 输入检查及回归测试。实际 44/44（含 8 项 HTTP 测试），目标 100。Docker、Windows、Playwright 未验收。身份仍为模拟，Owner 仍为内部 HMAC 演示。未完成独立十模块拆分、真实 WebAuthn、自动任务调度。审计哈希链不能防止整体重写。Docker 无网络模式不能从宿主浏览器访问。
++
++## RC3 增量
++将会话校验、权限有效期、积分金额、挑战校验、审计验证拆为五个实际调用的 TypeScript 模块。新增20项边界测试，Node Test 64/64。Python Playwright 浏览器尝试被环境管理员策略阻断，未通过浏览器验收。Docker 和 Windows 未运行；真实 WebAuthn、独立 Owner 签名及自动调度未实现。仅限本地合成积分，不得用于真实钱包。运行 `npm test` 复验，或 `node dist/server.js` 启动。浏览器测试脚本为 `tests/browser/smoke.py`，需 Python Playwright 和 Chromium（可通过 CHROMIUM_PATH 指定）。
+diff --git b/automation/offline-lab152/fixtures/chain.mjs b/automation/offline-lab152/fixtures/chain.mjs
+new file mode 100644
+index 0000000..3c46bfc
+--- /dev/null
++++ b/automation/offline-lab152/fixtures/chain.mjs
+@@ -0,0 +1,19 @@
++// Public block metadata only; no account or transaction operations.
++const hosts=Object.freeze({Mainnet:'https://api.trongrid.io',Nile:'https://nile.trongrid.io'});
++export async function probe(network, transport=fetch){
++ if(!Object.hasOwn(hosts,network)) throw new TypeError('UNKNOWN_NETWORK');
++ try {
++ const r=await transport(hosts[network]+'/wallet/getnowblock',{method:'POST',body:'{}',redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json','Content-Type':'application/json'}});
++ if(!r.ok)return {network,status:'HTTP_ERROR',httpStatus:r.status};
++ let v; try {v=await r.json();} catch{return {network,status:'INVALID_RESPONSE'};}
++ const n=v?.block_header?.raw_data?.number,t=v?.block_header?.raw_data?.timestamp;
++ if(v?.Error||v?.error||v?.success===false||!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(t)||t<=0)return {network,status:'INVALID_RESPONSE'};
++ return {network,status:'RESPONSE_VALID',height:n,timestamp:t,chainIdentityVerified:false};
++ } catch(e){
++ const code=e?.cause?.code ?? e?.code;
++ const known=['EAI_AGAIN','ENOTFOUND','ECONNREFUSED','ECONNRESET','ENETUNREACH','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','CERT_HAS_EXPIRED','UNABLE_TO_VERIFY_LEAF_SIGNATURE','SELF_SIGNED_CERT_IN_CHAIN'];
++ const diagnostic=known.includes(code)?code:'UNKNOWN';
++ return {network,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'TIMEOUT':'NETWORK_ERROR',diagnostic};
++ }
++
++}
+diff --git b/automation/offline-lab152/fixtures/compat.mjs b/automation/offline-lab152/fixtures/compat.mjs
+new file mode 100644
+index 0000000..860efb5
+--- /dev/null
++++ b/automation/offline-lab152/fixtures/compat.mjs
+@@ -0,0 +1,3 @@
++import {catalog,fixture,diagnose} from './core.mjs';
++export function matrix(now=1000){return catalog.flatMap(wallet=>['Mainnet','Nile'].flatMap(network=>['approved','unsupported_network','rejected','pending'].map(response=>({wallet:wallet.name,network,response,...diagnose(fixture(network,response,now),now),live:'NOT_VERIFIED'}))));}
++export function summary(rows=matrix()){return {total:rows.length,connected:rows.filter(r=>r.status==='SIMULATED_CONNECTED').length,rejected:rows.filter(r=>r.status==='REJECT').length,waiting:rows.filter(r=>r.status==='WAITING').length,liveVerified:0};}
+diff --git b/automation/offline-lab152/fixtures/core.mjs b/automation/offline-lab152/fixtures/core.mjs
+new file mode 100644
+index 0000000..e331363
+--- /dev/null
++++ b/automation/offline-lab152/fixtures/core.mjs
+@@ -0,0 +1,16 @@
++export const networks = Object.freeze({Mainnet:'tron:0x2b6653dc',Nile:'tron:0xcd8690dc'});
++export const catalog = Object.freeze([
++ ['TronLink','官方适配器；浏览器及钱包内置浏览器'],['imToken','官方声明支持 TRON WalletConnect；当前 iOS 扫码兼容性未验证'],['TokenPocket','官方适配器'],['OKX Wallet','官方适配器'],['Bitget Wallet','官方适配器'],['Bybit Wallet','官方适配器'],['Trust Wallet','上游发布记录：注入式提供者'],['GateWallet','官方适配器'],['OneKey','上游发布记录'],['FoxWallet','上游发布记录'],['Binance Wallet','上游发布记录'],['Backpack','上游发布记录'],['Guarda','上游发布记录'],['TomoWallet','上游发布记录'],['MetaMask TRON','上游发布记录']
++].map(([name,evidence])=>Object.freeze({name,evidence,qr:'NOT_VERIFIED',source:'TRON docs / adapter releases'})));
++export function diagnose(f, now=Date.now()/1000){
++ if (!f || f.synthetic!==true) return {status:'REJECT',reason:'SYNTHETIC_ONLY'};
++ if (!Object.values(networks).includes(f.network)) return {status:'REJECT',reason:'UNKNOWN_NETWORK'};
++ if(f.response==='unsupported_network') return {status:'REJECT',reason:'WALLET_NETWORK_UNSUPPORTED'};
++ if(f.response==='rejected') return {status:'REJECT',reason:'USER_REJECTED'};
++ if(f.response!=='approved') return {status:'WAITING',reason:'NO_APPROVAL'};
++ if(!Number.isFinite(f.expiry)||f.expiry<=now) return {status:'REJECT',reason:'EXPIRED'};
++ if(f.approvedNetwork!==f.network) return {status:'REJECT',reason:'NETWORK_MISMATCH'};
++ if(!Array.isArray(f.methods)||!f.methods.every(x=>typeof x==='string')||!Array.isArray(f.events)||!f.events.every(x=>typeof x==='string')) return {status:'REJECT',reason:'INVALID_METADATA'};
++ return {status:'SIMULATED_CONNECTED',reason:'FIXTURE_ONLY',methods:[...new Set(f.methods)],events:[...new Set(f.events)],broadcast:false,signing:false};
++}
++export function fixture(network='Mainnet',response='approved',now=Date.now()/1000){return {synthetic:true,network:networks[network],approvedNetwork:networks[network],response,expiry:now+300,methods:['tron_signMessage','tron_signTransaction'],events:[]};}
+diff --git b/automation/offline-lab152/fixtures/rc3.mjs b/automation/offline-lab152/fixtures/rc3.mjs
+new file mode 100644
+index 0000000..e331363
+--- /dev/null
++++ b/automation/offline-lab152/fixtures/rc3.mjs
+@@ -0,0 +1,16 @@
++export const networks = Object.freeze({Mainnet:'tron:0x2b6653dc',Nile:'tron:0xcd8690dc'});
++export const catalog = Object.freeze([
++ ['TronLink','官方适配器；浏览器及钱包内置浏览器'],['imToken','官方声明支持 TRON WalletConnect；当前 iOS 扫码兼容性未验证'],['TokenPocket','官方适配器'],['OKX Wallet','官方适配器'],['Bitget Wallet','官方适配器'],['Bybit Wallet','官方适配器'],['Trust Wallet','上游发布记录：注入式提供者'],['GateWallet','官方适配器'],['OneKey','上游发布记录'],['FoxWallet','上游发布记录'],['Binance Wallet','上游发布记录'],['Backpack','上游发布记录'],['Guarda','上游发布记录'],['TomoWallet','上游发布记录'],['MetaMask TRON','上游发布记录']
++].map(([name,evidence])=>Object.freeze({name,evidence,qr:'NOT_VERIFIED',source:'TRON docs / adapter releases'})));
++export function diagnose(f, now=Date.now()/1000){
++ if (!f || f.synthetic!==true) return {status:'REJECT',reason:'SYNTHETIC_ONLY'};
++ if (!Object.values(networks).includes(f.network)) return {status:'REJECT',reason:'UNKNOWN_NETWORK'};
++ if(f.response==='unsupported_network') return {status:'REJECT',reason:'WALLET_NETWORK_UNSUPPORTED'};
++ if(f.response==='rejected') return {status:'REJECT',reason:'USER_REJECTED'};
++ if(f.response!=='approved') return {status:'WAITING',reason:'NO_APPROVAL'};
++ if(!Number.isFinite(f.expiry)||f.expiry<=now) return {status:'REJECT',reason:'EXPIRED'};
++ if(f.approvedNetwork!==f.network) return {status:'REJECT',reason:'NETWORK_MISMATCH'};
++ if(!Array.isArray(f.methods)||!f.methods.every(x=>typeof x==='string')||!Array.isArray(f.events)||!f.events.every(x=>typeof x==='string')) return {status:'REJECT',reason:'INVALID_METADATA'};
++ return {status:'SIMULATED_CONNECTED',reason:'FIXTURE_ONLY',methods:[...new Set(f.methods)],events:[...new Set(f.events)],broadcast:false,signing:false};
++}
++export function fixture(network='Mainnet',response='approved',now=Date.now()/1000){return {synthetic:true,network:networks[network],approvedNetwork:networks[network],response,expiry:now+300,methods:['tron_signMessage','tron_signTransaction'],events:[]};}
+diff --git b/automation/offline-lab152/package.json b/automation/offline-lab152/package.json
+new file mode 100644
+index 0000000..13a8512
+--- /dev/null
++++ b/automation/offline-lab152/package.json
+@@ -0,0 +1,16 @@
++{
++  "name": "syncnode-unified-authorization-lab",
++  "version": "1.5.2",
++  "type": "module",
++  "scripts": {
++    "build": "tsc",
++    "start": "node dist/server.js",
++    "test": "npm run build && node --test tests/*.test.mjs",
++    "e2e": "playwright test"
++  },
++  "devDependencies": {
++    "typescript": "5.8.3",
++    "@types/node": "22.15.3",
++    "@playwright/test": "1.51.1"
++  }
++}
+diff --git b/automation/offline-lab152/playwright.config.ts b/automation/offline-lab152/playwright.config.ts
+new file mode 100644
+index 0000000..3e2c89d
+--- /dev/null
++++ b/automation/offline-lab152/playwright.config.ts
+@@ -0,0 +1,2 @@
++import {defineConfig} from '@playwright/test';
++export default defineConfig({testDir:'./tests/e2e',webServer:{command:'node dist/server.js',url:'http://127.0.0.1:18782',env:{PORT:'18782',LAB_DB:':memory:',LAB_TEST_CLOCK:'1'}},workers:1,use:{baseURL:'http://127.0.0.1:18782'}});
+diff --git b/automation/offline-lab152/runtime.d.mts b/automation/offline-lab152/runtime.d.mts
+new file mode 100644
+index 0000000..5f41c67
+--- /dev/null
++++ b/automation/offline-lab152/runtime.d.mts
+@@ -0,0 +1,16 @@
++export interface Report {
++  scope: 'LAB_ONLY'
++  id: string
++  stage: string
++  balance: number
++  active: boolean
++  auditValid: boolean
++  realBlockchain: false
++  history: {stage:string; at:number}[]
++}
++export function createRun(now?:()=>number, ttl?:number): {
++  report(): Report
++  act(action:string, expected:string): Report
++  close():void
++}
++export function compatibility():Promise<{rc3:string;rc31:{total:number};rc42:string;transport:string}>
+diff --git b/automation/offline-lab152/runtime.mjs b/automation/offline-lab152/runtime.mjs
+new file mode 100644
+index 0000000..7d9ebfb
+--- /dev/null
++++ b/automation/offline-lab152/runtime.mjs
+@@ -0,0 +1,89 @@
++import { Lab } from './dist/lab.js'
++import { createMockLabService } from '../../server/lab/mock-lab-service.mjs'
++import { summary } from './fixtures/compat.mjs'
++import { diagnose, fixture } from './fixtures/rc3.mjs'
++import { probe } from './fixtures/chain.mjs'
++import { randomUUID } from 'node:crypto'
++
++export async function compatibility() {
++  const sample = diagnose(fixture('Nile','approved',1000),1000)
++  const block = await probe('Nile', async () => Response.json({block_header:{raw_data:{number:1,timestamp:1000}}}))
++  return {rc3:sample.status,rc31:summary(),rc42:block.status,transport:'FIXTURE_ONLY'}
++}
++
++// The two ledgers and their credentials never leave this in-memory instance.
++export function createRun(now = Date.now, ttl = 60000) {
++  const lab = new Lab(':memory:')
++  const mock = createMockLabService()
++  const id = randomUUID()
++  const history = []
++  let session, auth, plan, deadline, stage = 'IDLE'
++  function transition(value) {
++    stage = value
++    history.push({stage,at:now()})
++  }
++  function expire() {
++    if (stage === 'WAITING' && now() >= deadline) {
++      mock.approval(auth,{decision:'timeout',requestId:id})
++      lab.disconnect()
++      transition('EXPIRED')
++    }
++  }
++  function report() {
++    expire()
++    const status=lab.status()
++    return {scope:'LAB_ONLY',id,stage,history:history.slice(),balance:status.balance,
++      active:status.active,auditValid:lab.audit().valid,realBlockchain:status.realBlockchain}
++  }
++  function act(action,expected) {
++    expire()
++    if (id!==expected) throw Error('STALE_RUN')
++    if (action==='start' && stage==='IDLE') {
++      session=lab.connect()
++      auth='Bearer '+mock.login({accountId:'LAB-001'}).token
++      if (!mock.connect(auth).connected) throw Error('CONNECTION_FAILED')
++      transition('CONNECTED')
++      lab.authenticate(session,lab.begin(session),true)
++      if (!lab.resume(session).authenticated) throw Error('IDENTITY_REQUIRED')
++      transition('MOCK_OWNER')
++      plan=lab.prepare(session)
++      deadline=now()+ttl
++      transition('WAITING')
++    } else if (stage==='WAITING' && action==='disconnect') {
++      mock.disconnect(auth)
++      lab.disconnect()
++      transition('DISCONNECTED')
++    } else if (stage==='WAITING' && action==='reject') {
++      mock.approval(auth,{decision:'reject',requestId:id})
++      lab.disconnect()
++      transition('REJECTED')
++    } else if (stage==='WAITING' && action==='approve') {
++      transition('PROCESSING')
++      try {
++        if (!mock.bindDevice(auth,{deviceId:'LAB-DEVICE-001'}).bound) throw Error('BIND_FAILED')
++        transition('BOUND_LAB')
++        const vault=mock.keyVault(auth)
++        if (!vault?.configured || !vault.integrityVerified) throw Error('VAULT_INVALID')
++        transition('MOCK_VAULT_VERIFIED')
++        const result=mock.approval(auth,{decision:'approve',requestId:id})
++        if (result.status!=='APPROVED_LAB') throw Error('APPROVAL_FAILED')
++        transition(result.status)
++        lab.approve(session,plan,true)
++        for (const state of ['ACTIVE3','SIGNER_S']) {
++          if (mock.setPermission(auth,{state}).to!==state) throw Error('PERMISSION_FAILED')
++          transition(state)
++        }
++        const tx=mock.simulate(auth,{amount:'10'})
++        if (tx.broadcast!==false || tx.ledger!=='VIRTUAL' || Number(tx.before)-Number(tx.after)!==10) throw Error('LEDGER_INVALID')
++        const before=lab.balance()
++        if (lab.transact(session,10)!==before-10 || !lab.audit().valid) throw Error('AUDIT_INVALID')
++        transition('COMPLETED')
++      } catch {
++        lab.disconnect()
++        transition('FAILED')
++      }
++    } else throw Error('DUPLICATE_OR_INVALID')
++    return report()
++  }
++  return {report,act,close:()=>lab.db.close()}
++}
+diff --git b/automation/offline-lab152/src/lab.ts b/automation/offline-lab152/src/lab.ts
+new file mode 100644
+index 0000000..45e616d
+--- /dev/null
++++ b/automation/offline-lab152/src/lab.ts
+@@ -0,0 +1,33 @@
++import { DatabaseSync } from 'node:sqlite';
++import { randomUUID, randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
++import {hash,verifyRows} from './m10-audit/index.js';
++import {validSession} from './m01-connection/index.js';
++import {isActive} from './m03-permission/index.js';
++import {validAmount} from './m05-transaction/index.js';
++import {validChallenge} from './m07-security/index.js';
++export class Lab {
++ db:DatabaseSync; private key=randomBytes(32); session=''; authenticated=false; challenge=''; expires=0; pending=''; pendingUntil=0; active=false; until=0;
++ constructor(path=':memory:'){this.db=new DatabaseSync(path);this.db.exec('CREATE TABLE IF NOT EXISTS account(id INTEGER PRIMARY KEY, balance INTEGER NOT NULL); INSERT OR IGNORE INTO account VALUES(1,1000); CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL);');this.log('START_FAIL_CLOSED');}
++ log(event:string){const last=this.db.prepare('SELECT digest FROM audit ORDER BY seq DESC LIMIT 1').get() as {digest:string}|undefined;const body=JSON.stringify({event,at:new Date().toISOString(),previous:last?.digest??'GENESIS'});this.db.prepare('INSERT INTO audit(body,digest) VALUES(?,?)').run(body,hash(body));}
++ reject(reason:string):never{this.log(reason);throw new Error(reason);}
++ connect(){this.disconnect();this.session=randomUUID();this.log('MOCK_CONNECTED');return this.session;}
++ disconnect(){this.session='';this.authenticated=false;this.challenge='';this.pending='';this.active=false;this.until=0;this.log('DISCONNECTED');}
++ check(s:string){if(!validSession(this.session,s))this.reject('SESSION_DENIED');}
++ begin(s:string){this.check(s);this.authenticated=false;this.active=false;this.pending='';this.challenge=randomUUID();this.expires=Date.now()+60000;this.log('MOCK_CHALLENGE');return this.challenge;}
++ // Synthetic identity only: deliberately not WebAuthn. Explicit local user action.
++ authenticate(s:string,c:string,confirmed:boolean){this.check(s);if(!confirmed||!validChallenge(this.challenge,c,this.expires))this.reject('MOCK_AUTH_DENIED');this.challenge='';this.authenticated=true;this.log('MOCK_AUTHENTICATED');}
++ prepare(s:string){this.check(s);if(!this.authenticated)this.reject('IDENTITY_REQUIRED');this.pending=randomUUID();this.pendingUntil=Date.now()+60000;this.log('OWNER_PENDING');return this.pending;}
++ approve(s:string,p:string,confirmed:boolean){this.check(s);if(!confirmed||!this.authenticated||!this.pending||p!==this.pending||Date.now()>=this.pendingUntil)this.reject('OWNER_DENIED');const message=JSON.stringify(['VIRTUAL_ONLY',s,p]);const proof=createHmac('sha256',this.key).update(message).digest();const expected=createHmac('sha256',this.key).update(message).digest();if(!timingSafeEqual(proof,expected))this.reject('PROOF_DENIED');this.pending='';this.active=true;this.until=Date.now()+300000;this.log('VIRTUAL_OWNER_APPROVED');}
++ resume(s:string){this.check(s);return this.status();}
++ balance(){
++  const row=this.db.prepare('SELECT balance FROM account WHERE id=1').get();
++  if(!row || typeof row!=='object' || !('balance' in row) || typeof row.balance!=='number') throw new Error('LAB_BALANCE_INVALID');
++  return row.balance;
++ }
++ status(){return {connected:!!this.session,authenticated:this.authenticated,active:isActive(this.active,this.until),balance:this.balance(),asset:'LAB_POINTS',identity:'MOCK_ONLY',realWallet:false,realBlockchain:false};}
++ transact(s:string,n:number){this.check(s);if(!this.status().active)this.reject('PERMISSION_REQUIRED');if(!validAmount(n,this.balance()))this.reject('INVALID_AMOUNT');this.db.exec('BEGIN');try{this.db.prepare('UPDATE account SET balance=balance-? WHERE id=1').run(n);this.log('VIRTUAL_POINTS_SPENT');this.db.exec('COMMIT');}catch(e){this.db.exec('ROLLBACK');throw e;}return this.balance();}
++ revoke(s:string){this.check(s);this.active=false;this.pending='';this.log('REVOKED');}
++ audit(){const rows=this.db.prepare('SELECT * FROM audit ORDER BY seq').all() as {seq:number,body:string,digest:string}[];const valid=verifyRows(rows);return {valid,rows};}
++}
++
++
+diff --git b/automation/offline-lab152/src/m01-connection/index.ts b/automation/offline-lab152/src/m01-connection/index.ts
+new file mode 100644
+index 0000000..5e46c14
+--- /dev/null
++++ b/automation/offline-lab152/src/m01-connection/index.ts
+@@ -0,0 +1 @@
++export const validSession=(current:string, supplied:unknown)=>current!==''&&current===supplied;
+diff --git b/automation/offline-lab152/src/m03-permission/index.ts b/automation/offline-lab152/src/m03-permission/index.ts
+new file mode 100644
+index 0000000..3b3fe69
+--- /dev/null
++++ b/automation/offline-lab152/src/m03-permission/index.ts
+@@ -0,0 +1 @@
++export const isActive=(active:boolean,until:number,now=Date.now())=>active&&now<until;
+diff --git b/automation/offline-lab152/src/m05-transaction/index.ts b/automation/offline-lab152/src/m05-transaction/index.ts
+new file mode 100644
+index 0000000..a112205
+--- /dev/null
++++ b/automation/offline-lab152/src/m05-transaction/index.ts
+@@ -0,0 +1 @@
++export const validAmount=(n:number,balance:number)=>Number.isSafeInteger(n)&&n>0&&n<=balance;
+diff --git b/automation/offline-lab152/src/m07-security/index.ts b/automation/offline-lab152/src/m07-security/index.ts
+new file mode 100644
+index 0000000..bdfa920
+--- /dev/null
++++ b/automation/offline-lab152/src/m07-security/index.ts
+@@ -0,0 +1 @@
++export const validChallenge=(expected:string,actual:string,until:number,now=Date.now())=>expected!==''&&expected===actual&&now<until;
+diff --git b/automation/offline-lab152/src/m10-audit/index.ts b/automation/offline-lab152/src/m10-audit/index.ts
+new file mode 100644
+index 0000000..8e580ea
+--- /dev/null
++++ b/automation/offline-lab152/src/m10-audit/index.ts
+@@ -0,0 +1,3 @@
++import {createHash} from 'node:crypto';
++export const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
++export function verifyRows(rows:{seq:number,body:string,digest:string}[]){let previous='GENESIS';let valid=true;for(const [i,r] of rows.entries()){try{valid=valid&&r.seq===i+1&&JSON.parse(r.body).previous===previous&&hash(r.body)===r.digest;}catch{valid=false;}previous=r.digest;}return valid;}
+diff --git b/automation/offline-lab152/src/server.ts b/automation/offline-lab152/src/server.ts
+new file mode 100644
+index 0000000..97b1d0a
+--- /dev/null
++++ b/automation/offline-lab152/src/server.ts
+@@ -0,0 +1,23 @@
++import {createRun,compatibility} from '../runtime.mjs'
++const ttl=process.env.LAB_TEST_CLOCK==='1' ? 1500 : 60000
++let run=createRun(Date.now,ttl)
++const compatibilityReport=await compatibility()
++import {createServer} from 'node:http';import {readFileSync} from 'node:fs';import {Lab} from './lab.js';
++const lab=new Lab(process.env.LAB_DB||':memory:');const port=Number(process.env.PORT||8080);const host='127.0.0.1';
++createServer(async(req,res)=>{res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; frame-ancestors 'none'; connect-src 'self'");res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const json=(v:unknown,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};try{const url=req.url||'';
++if(url==='/simulation'){
++  if(req.headers.host!=='127.0.0.1:'+port) return json({error:'INVALID_HOST'},403)
++  if(req.method==='GET')return json({...run.report(),compatibility:compatibilityReport})
++  if(req.headers.origin!=='http://127.0.0.1:'+port)return json({error:'ORIGIN_DENIED'},403)
++}
++if(req.method==='GET'){const files:Record<string,string>={'/':'index.html','/app.js':'app.js','/simulation.js':'simulation.js','/style.css':'style.css'};if(files[url]){res.setHeader('Content-Type',url==='/'?'text/html; charset=utf-8':url.endsWith('.js')?'text/javascript':'text/css');res.end(readFileSync('web/'+files[url]));return;}if(url==='/api/status')return json(lab.status());if(url==='/api/audit')return json(lab.audit());return json({error:'NOT_FOUND'},404);}if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return json({error:'BAD_REQUEST'},400);if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`)return json({error:'ORIGIN_DENIED'},403);let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>8192)return json({error:'TOO_LARGE'},413);}const b=JSON.parse(raw);if(!b||typeof b!=='object'||Array.isArray(b))return json({error:'BAD_BODY'},400);if(url==='/simulation'){
++  if(b.action==='restart'){
++    const current=run.report()
++    if(b.id!==current.id || current.stage==='WAITING')return json({error:'STALE_OR_PENDING'},409)
++    run.close()
++    run=createRun(Date.now,ttl)
++    return json(run.report())
++  }
++  return json(run.act(b.action,b.id))
++}
++const s=b.session;let result:unknown;switch(url){case '/api/connect':result=lab.connect();break;case '/api/resume':result=lab.resume(s);break;case '/api/challenge':result=lab.begin(s);break;case '/api/authenticate':lab.authenticate(s,b.challenge,b.confirmed===true);break;case '/api/prepare':result=lab.prepare(s);break;case '/api/approve':lab.approve(s,b.plan,b.confirmed===true);break;case '/api/transact':result=lab.transact(s,b.amount);break;case '/api/revoke':lab.revoke(s);break;case '/api/disconnect':lab.check(s);lab.disconnect();break;default:return json({error:'NOT_FOUND'},404);}json({result,status:lab.status()});}catch(e){json({error:e instanceof Error?e.message:'ERROR'},400);}}).listen(port,host,()=>console.log(`Virtual-only lab: http://${host}:${port}`));
+diff --git b/automation/offline-lab152/tests/application-crash.test.mjs b/automation/offline-lab152/tests/application-crash.test.mjs
+new file mode 100644
+index 0000000..cd57ff1
+--- /dev/null
++++ b/automation/offline-lab152/tests/application-crash.test.mjs
+@@ -0,0 +1,28 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {mkdtempSync,rmSync} from 'node:fs';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {spawnSync} from 'node:child_process';
++import {Lab} from '../dist/lab.js';
++const moduleUrl=new URL('../dist/lab.js',import.meta.url).href;
++for(const commit of [false,true]) test(`application ledger crash recovery: committed=${commit}`,()=>{
++ const dir=mkdtempSync(join(tmpdir(),'lab-app-crash-')); const path=join(dir,'lab.sqlite');
++ try {
++  const initial=new Lab(path);initial.db.close();
++  const script=`import {Lab} from ${JSON.stringify(moduleUrl)}; const lab=new Lab(process.argv[1]); lab.db.exec('BEGIN'); lab.db.prepare('UPDATE account SET balance=975 WHERE id=1').run(); lab.log('SYNTHETIC_CRASH_FIXTURE'); ${commit?"lab.db.exec('COMMIT');":''} import {writeSync} from 'node:fs'; writeSync(1,'AT_CRASH'); process.kill(process.pid,'SIGKILL');`;
++  const child=spawnSync(process.execPath,['--input-type=module','-e',script,path],{timeout:10000});
++  assert.ifError(child.error);
++  assert.equal(child.stdout.toString(),'AT_CRASH');
++  if (process.platform==='win32') assert.equal(child.status,1,child.stderr.toString());
++  else assert.equal(child.signal,'SIGKILL');
++  const lab=new Lab(path);try {
++   assert.equal(lab.balance(),commit?975:1000);
++   assert.equal(lab.audit().valid,true);
++   assert.equal(lab.audit().rows.filter(r=>JSON.parse(r.body).event==='SYNTHETIC_CRASH_FIXTURE').length,commit?1:0);
++   assert.equal(lab.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++   assert.equal(lab.status().connected,false);assert.equal(lab.status().authenticated,false);assert.equal(lab.status().active,false);
++  }finally{lab.db.close();}
++ }finally{rmSync(dir,{recursive:true,force:true});}
++});
++
+diff --git b/automation/offline-lab152/tests/e2e/integrated.spec.ts b/automation/offline-lab152/tests/e2e/integrated.spec.ts
+new file mode 100644
+index 0000000..429db2d
+--- /dev/null
++++ b/automation/offline-lab152/tests/e2e/integrated.spec.ts
+@@ -0,0 +1,54 @@
++import {test,expect} from '@playwright/test'
++import {readFile} from 'node:fs/promises'
++
++test.beforeEach(async ({page})=>{
++  await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:18782'
++    ? route.continue() : route.abort())
++  await page.goto('/')
++  const reset=page.locator('[data-act=restart]')
++  await expect(page.locator('#result')).not.toBeEmpty()
++  if (await reset.isEnabled()) await reset.click()
++  await expect(page.locator('[data-act=start]')).toBeEnabled()
++})
++
++for (const [action,expected] of [['approve','COMPLETED'],['reject','REJECTED'],['disconnect','DISCONNECTED'],['timeout','EXPIRED']]) {
++  test('LAB '+action,async ({page})=>{
++    await page.locator('[data-act=start]').click()
++    await expect(page.locator('#result')).toContainText('等待')
++    if (action==='approve') await page.reload()
++    if (action!=='timeout') await page.locator('[data-act='+action+']').click()
++    await expect(page.locator('#trace')).toContainText(expected)
++    const download=page.waitForEvent('download')
++    await page.locator('#export').click()
++    const data=JSON.parse(await readFile(await (await download).path(),'utf8'))
++    expect(data.stage).toBe(expected)
++    expect(data.scope).toBe('LAB_ONLY')
++    expect(data.balance).toBe(action==='approve'?990:1000)
++    expect(data.realBlockchain).toBe(false)
++    expect(data.auditValid).toBe(true)
++    expect(data).not.toHaveProperty('id')
++    if(action==='approve') expect(data.history.map((row:{stage:string})=>row.stage)).toEqual(
++      ['CONNECTED','MOCK_OWNER','WAITING','PROCESSING','BOUND_LAB','MOCK_VAULT_VERIFIED','APPROVED_LAB','ACTIVE3','SIGNER_S','COMPLETED'])
++  })
++}
++test('service interruption and manual recovery',async({page})=>{
++  await page.route('**/simulation',route=>route.abort())
++  await page.locator('#recover').click()
++  await expect(page.locator('#result')).toContainText('中断')
++  await page.unroute('**/simulation')
++  await page.locator('#recover').click()
++  await expect(page.locator('#result')).toContainText('可启动')
++})
++test('duplicate decision and stale run rejected',async({page})=>{
++  const result=await page.evaluate(async()=>{
++    const read=async()=> (await fetch('/simulation')).json()
++    const {id}=await read()
++    const post=async(action:string)=>(await fetch('/simulation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id})})).status
++    await post('start')
++    const codes=await Promise.all([post('approve'),post('approve')])
++    const {balance}=await read()
++    await post('restart')
++    return {codes:codes.sort(),balance,old:await post('approve')}
++  })
++  expect(result).toEqual({codes:[200,400],balance:990,old:400})
++})
+diff --git b/automation/offline-lab152/tests/e2e/lab.spec.ts b/automation/offline-lab152/tests/e2e/lab.spec.ts
+new file mode 100644
+index 0000000..226a18f
+--- /dev/null
++++ b/automation/offline-lab152/tests/e2e/lab.spec.ts
+@@ -0,0 +1,2 @@
++import {test,expect} from '@playwright/test';
++test('virtual lifecycle',async({page})=>{page.on('dialog',d=>d.accept());await page.goto('/');await page.locator('#connect').click();await expect(page.locator('#status')).toContainText('"connected": true');await page.locator('#auth').click();await expect(page.locator('#status')).toContainText('"authenticated": true');await page.locator('#prepare').click();await expect(page.locator('#output')).toContainText('尚未授权');await page.locator('#approve').click();await expect(page.locator('#status')).toContainText('"active": true');await page.locator('#spend').click();await expect(page.locator('#status')).toContainText('990');await page.locator('#revoke').click();await expect(page.locator('#status')).toContainText('"active": false');await page.locator('#spend').click();await expect(page.locator('#output')).toContainText('PERMISSION_REQUIRED');});
+diff --git b/automation/offline-lab152/tests/http.test.mjs b/automation/offline-lab152/tests/http.test.mjs
+new file mode 100644
+index 0000000..2cffa01
+--- /dev/null
++++ b/automation/offline-lab152/tests/http.test.mjs
+@@ -0,0 +1,12 @@
++import {test,before,after} from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {once} from 'node:events';
++let proc;const base='http://127.0.0.1:18781';
++before(async()=>{proc=spawn(process.execPath,['dist/server.js'],{env:{...process.env,PORT:'18781',HOST:'127.0.0.1',LAB_DB:':memory:'}});await once(proc.stdout,'data');});after(()=>proc.kill());
++async function post(path,data,headers={}){return fetch(base+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});}
++test('HTTP full virtual lifecycle and resume',async()=>{const s=(await (await post('connect',{})).json()).result;assert.equal((await post('resume',{session:s})).status,200);assert.equal((await post('transact',{session:s,amount:1})).status,400);const c=(await (await post('challenge',{session:s})).json()).result;assert.equal((await post('authenticate',{session:s,challenge:c,confirmed:true})).status,200);const p=(await (await post('prepare',{session:s})).json()).result;assert.equal((await post('approve',{session:s,plan:p,confirmed:true})).status,200);assert.equal((await (await post('transact',{session:s,amount:10})).json()).result,990);assert.equal((await post('revoke',{session:s})).status,200);assert.equal((await post('transact',{session:s,amount:1})).status,400);});
++test('foreign origin denied',async()=>assert.equal((await post('connect',{}, {Origin:'https://invalid.example'})).status,403));
++test('null body denied',async()=>assert.equal((await post('connect',null)).status,400));
++test('array body denied',async()=>assert.equal((await post('connect',[])).status,400));
++test('unknown endpoint denied',async()=>assert.equal((await post('unknown',{})).status,404));
++test('oversized body denied',async()=>assert.equal((await post('connect',{padding:'x'.repeat(9000)})).status,413));
++test('dashboard CSP',async()=>assert.match((await fetch(base)).headers.get('content-security-policy'),/frame-ancestors 'none'/));
++test('audit endpoint integrity',async()=>assert.equal((await (await fetch(base+'/api/audit')).json()).valid,true));
+diff --git b/automation/offline-lab152/tests/lab.test.mjs b/automation/offline-lab152/tests/lab.test.mjs
+new file mode 100644
+index 0000000..a469eed
+--- /dev/null
++++ b/automation/offline-lab152/tests/lab.test.mjs
+@@ -0,0 +1,32 @@
++import {test} from 'node:test';import assert from 'node:assert/strict';import {Lab} from '../dist/lab.js';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
++const setup=()=>{const l=new Lab();const s=l.connect();return {l,s};};const auth=()=>{const {l,s}=setup();l.authenticate(s,l.begin(s),true);return {l,s};};const approved=()=>{const {l,s}=auth();l.approve(s,l.prepare(s),true);return {l,s};};
++test('connection is not permission',()=>{const {l,s}=setup();assert.throws(()=>l.transact(s,1));});
++test('invalid session',()=>{const {l}=setup();assert.throws(()=>l.begin('bad'));});
++test('challenge replay',()=>{const {l,s}=setup();const c=l.begin(s);l.authenticate(s,c,true);assert.throws(()=>l.authenticate(s,c,true));});
++test('challenge expires',()=>{const {l,s}=setup();const c=l.begin(s);l.expires=0;assert.throws(()=>l.authenticate(s,c,true));});
++test('identity confirmation required',()=>{const {l,s}=setup();assert.throws(()=>l.authenticate(s,l.begin(s),false));});
++test('identity not permission',()=>{const {l,s}=auth();assert.throws(()=>l.transact(s,1));});
++test('owner requires identity',()=>{const {l,s}=setup();assert.throws(()=>l.prepare(s));});
++test('owner confirmation required',()=>{const {l,s}=auth();assert.throws(()=>l.approve(s,l.prepare(s),false));});
++test('owner plan replay',()=>{const {l,s}=auth();const p=l.prepare(s);l.approve(s,p,true);assert.throws(()=>l.approve(s,p,true));});
++test('points execution',()=>{const {l,s}=approved();assert.equal(l.transact(s,10),990);});
++for(const n of [0,-1,0.5,1001,NaN,Infinity,'1'])test('invalid amount '+String(n),()=>{const {l,s}=approved();assert.throws(()=>l.transact(s,n));assert.equal(l.balance(),1000);});
++test('revoke blocks',()=>{const {l,s}=approved();l.revoke(s);assert.throws(()=>l.transact(s,1));});
++test('expiry blocks',()=>{const {l,s}=approved();l.until=0;assert.throws(()=>l.transact(s,1));});
++test('disconnect blocks',()=>{const {l,s}=approved();l.disconnect();assert.throws(()=>l.transact(s,1));});
++test('new session invalidates old',()=>{const {l,s}=approved();l.connect();assert.throws(()=>l.transact(s,1));});
++test('audit valid',()=>{const {l,s}=approved();l.transact(s,1);assert.equal(l.audit().valid,true);});
++test('audit detects modification',()=>{const {l}=approved();l.db.exec("UPDATE audit SET body='{}' WHERE seq=1");assert.equal(l.audit().valid,false);});
++test('sqlite restart persists points but not authority',()=>{const dir=mkdtempSync(join(tmpdir(),'syncnode-'));try{const p=join(dir,'lab.sqlite');const l=new Lab(p);const s=l.connect();l.authenticate(s,l.begin(s),true);l.approve(s,l.prepare(s),true);l.transact(s,15);l.db.close();const next=new Lab(p);assert.equal(next.balance(),985);assert.equal(next.status().active,false);assert.equal(next.audit().valid,true);next.db.close();}finally{rmSync(dir,{recursive:true,force:true});}});
++test('resume preserves current session without granting authority',()=>{const {l,s}=setup();assert.equal(l.resume(s).active,false);});
++test('resume rejects stale session',()=>{const {l,s}=setup();l.connect();assert.throws(()=>l.resume(s));});
++test('owner plan expires',()=>{const {l,s}=auth();const p=l.prepare(s);l.pendingUntil=0;assert.throws(()=>l.approve(s,p,true));assert.equal(l.status().active,false);});
++test('new identity challenge clears pending owner plan',()=>{const {l,s}=auth();const p=l.prepare(s);l.begin(s);assert.throws(()=>l.approve(s,p,true));});
++test('new identity challenge revokes existing permission',()=>{const {l,s}=approved();l.begin(s);assert.throws(()=>l.transact(s,1));});
++test('new challenge invalidates prior challenge',()=>{const {l,s}=setup();const c=l.begin(s);l.begin(s);assert.throws(()=>l.authenticate(s,c,true));});
++test('new owner plan invalidates prior plan',()=>{const {l,s}=auth();const p=l.prepare(s);l.prepare(s);assert.throws(()=>l.approve(s,p,true));});
++test('revoke clears pending plan',()=>{const {l,s}=auth();const p=l.prepare(s);l.revoke(s);assert.throws(()=>l.approve(s,p,true));});
++test('exact balance allowed and further spend blocked',()=>{const {l,s}=approved();assert.equal(l.transact(s,1000),0);assert.throws(()=>l.transact(s,1));});
++test('audit detects digest corruption',()=>{const {l}=setup();l.db.exec("UPDATE audit SET digest='bad' WHERE seq=1");assert.equal(l.audit().valid,false);});
++test('audit detects interior deletion',()=>{const {l}=approved();l.db.exec('DELETE FROM audit WHERE seq=2');assert.equal(l.audit().valid,false);});
++test('audit does not expose session token',()=>{const {l,s}=approved();assert.ok(!JSON.stringify(l.audit()).includes(s));});
+diff --git b/automation/offline-lab152/tests/module.test.mjs b/automation/offline-lab152/tests/module.test.mjs
+new file mode 100644
+index 0000000..3823ea1
+--- /dev/null
++++ b/automation/offline-lab152/tests/module.test.mjs
+@@ -0,0 +1,8 @@
++import {test} from 'node:test';import assert from 'node:assert/strict';
++import {validSession} from '../dist/m01-connection/index.js';import {isActive} from '../dist/m03-permission/index.js';import {validAmount} from '../dist/m05-transaction/index.js';import {validChallenge} from '../dist/m07-security/index.js';import {hash,verifyRows} from '../dist/m10-audit/index.js';
++for(const [a,b,w] of [['','',false],['x','x',true],['x',null,false],['x','X',false],['x',1,false]])test('session boundary '+JSON.stringify([a,b]),()=>assert.equal(validSession(a,b),w));
++for(const [a,u,n,w] of [[true,10,9,true],[true,10,10,false],[true,10,11,false],[false,10,9,false]])test('permission boundary '+JSON.stringify([a,u,n]),()=>assert.equal(isActive(a,u,n),w));
++for(const [a,b,w] of [[1,1,true],[1,0,false],[2,1,false],[Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER,true],[Number.MAX_SAFE_INTEGER+1,Infinity,false]])test('amount boundary '+a+'/'+b,()=>assert.equal(validAmount(a,b),w));
++for(const [a,b,u,n,w] of [['x','x',10,9,true],['x','x',10,10,false],['','',10,9,false],['x','y',10,9,false]])test('challenge boundary '+JSON.stringify([a,b,u,n]),()=>assert.equal(validChallenge(a,b,u,n),w));
++test('audit rejects malformed JSON',()=>assert.equal(verifyRows([{seq:1,body:'{',digest:hash('{')}]),false));
++test('audit rejects wrong genesis',()=>{const body=JSON.stringify({previous:'wrong'});assert.equal(verifyRows([{seq:1,body,digest:hash(body)}]),false);});
+diff --git b/automation/offline-lab152/tests/recovery-audit.test.mjs b/automation/offline-lab152/tests/recovery-audit.test.mjs
+new file mode 100644
+index 0000000..f95f724
+--- /dev/null
++++ b/automation/offline-lab152/tests/recovery-audit.test.mjs
+@@ -0,0 +1,12 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {mkdtempSync,rmSync} from 'node:fs';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {Lab} from '../dist/lab.js';
++import {hash,verifyRows} from '../dist/m10-audit/index.js';
++test('reopen preserves virtual ledger and fails closed',()=>{const dir=mkdtempSync(join(tmpdir(),'lab-recovery-'));try{const p=join(dir,'lab.sqlite');const a=new Lab(p);a.db.prepare('UPDATE account SET balance=? WHERE id=1').run(975);a.log('SYNTHETIC_TEST_FIXTURE');a.db.close();const b=new Lab(p);try{assert.equal(b.balance(),975);assert.equal(b.status().active,false);assert.equal(b.status().authenticated,false);assert.equal(b.audit().valid,true);}finally{b.db.close();}}finally{rmSync(dir,{recursive:true,force:true});}});
++const body=JSON.stringify({previous:'GENESIS',event:'SYNTHETIC'});const row={seq:1,body,digest:hash(body)};
++test('audit detects altered digest',()=>assert.equal(verifyRows([{...row,digest:'0'.repeat(64)}]),false));
++test('audit detects altered sequence',()=>assert.equal(verifyRows([{...row,seq:2}]),false));
++test('audit detects altered event',()=>assert.equal(verifyRows([{...row,body:body.replace('SYNTHETIC','ALTERED')}]),false));
+diff --git b/automation/offline-lab152/tests/recovery-boundary.test.mjs b/automation/offline-lab152/tests/recovery-boundary.test.mjs
+new file mode 100644
+index 0000000..5e71466
+--- /dev/null
++++ b/automation/offline-lab152/tests/recovery-boundary.test.mjs
+@@ -0,0 +1,10 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {mkdtempSync,rmSync} from 'node:fs';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {Lab} from '../dist/lab.js';
++import {hash,verifyRows} from '../dist/m10-audit/index.js';
++test('uncommitted synthetic ledger update rolls back on close',()=>{const dir=mkdtempSync(join(tmpdir(),'lab-boundary-'));try{const p=join(dir,'lab.sqlite');const a=new Lab(p);a.db.exec('BEGIN; UPDATE account SET balance=1 WHERE id=1');a.db.close();const b=new Lab(p);try{assert.equal(b.balance(),1000);assert.equal(b.status().active,false);assert.equal(b.audit().valid,true);}finally{b.db.close();}}finally{rmSync(dir,{recursive:true,force:true});}});
++test('audit rejects malformed JSON even with matching digest',()=>{const body='{';assert.equal(verifyRows([{seq:1,body,digest:hash(body)}]),false);});
++test('audit rejects broken predecessor link even with matching digest',()=>{const a=JSON.stringify({previous:'GENESIS'});const b=JSON.stringify({previous:'wrong'});assert.equal(verifyRows([{seq:1,body:a,digest:hash(a)},{seq:2,body:b,digest:hash(b)}]),false);});
+diff --git b/automation/offline-lab152/tests/sqlite-crash.test.mjs b/automation/offline-lab152/tests/sqlite-crash.test.mjs
+new file mode 100644
+index 0000000..edf91d6
+--- /dev/null
++++ b/automation/offline-lab152/tests/sqlite-crash.test.mjs
+@@ -0,0 +1,20 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {mkdtempSync,rmSync} from 'node:fs';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {spawnSync} from 'node:child_process';
++import {DatabaseSync} from 'node:sqlite';
++for (const commit of [false,true]) test(`synthetic database abrupt exit: committed=${commit}`,()=>{
++ const dir=mkdtempSync(join(tmpdir(),'sqlite-crash-')); const path=join(dir,'fixture.sqlite');
++ try {
++  const db=new DatabaseSync(path);db.exec('CREATE TABLE fixture(value INTEGER); INSERT INTO fixture VALUES(1)');db.close();
++  const child=spawnSync(process.execPath,['--input-type=module','-e',`import {DatabaseSync} from 'node:sqlite'; const db=new DatabaseSync(process.argv[1]); db.exec('BEGIN; UPDATE fixture SET value=2; ${commit?'COMMIT;':''}'); import {writeSync} from 'node:fs'; writeSync(1,'AT_CRASH'); process.kill(process.pid,'SIGKILL');`,path],{timeout:10000});
++  assert.ifError(child.error);
++  assert.equal(child.stdout.toString(),'AT_CRASH');
++  if (process.platform==='win32') assert.equal(child.status,1,child.stderr.toString());
++  else assert.equal(child.signal,'SIGKILL');
++  const reopened=new DatabaseSync(path);try{assert.equal(reopened.prepare('SELECT value FROM fixture').get().value,commit?2:1);assert.equal(reopened.prepare('PRAGMA integrity_check').get().integrity_check,'ok');}finally{reopened.close();}
++ }finally{rmSync(dir,{recursive:true,force:true});}
++});
++
+diff --git b/automation/offline-lab152/tsconfig.json b/automation/offline-lab152/tsconfig.json
+new file mode 100644
+index 0000000..8fdea34
+--- /dev/null
++++ b/automation/offline-lab152/tsconfig.json
+@@ -0,0 +1 @@
++{"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","outDir":"dist","rootDir":"src","strict":true,"skipLibCheck":true,"types":["node"]},"include":["src/**/*.ts"]}
+diff --git b/automation/offline-lab152/verify.mjs b/automation/offline-lab152/verify.mjs
+new file mode 100644
+index 0000000..95f9d3f
+--- /dev/null
++++ b/automation/offline-lab152/verify.mjs
+@@ -0,0 +1,40 @@
++import {createRun,compatibility} from './runtime.mjs'
++import {writeFileSync} from 'node:fs'
++import assert from 'node:assert/strict'
++import {spawnSync} from 'node:child_process'
++
++const results=[]
++for(const scenario of ['approve','reject','timeout','disconnect']) {
++  let now=0
++  const run=createRun(()=>now,1000)
++  try {
++    const {id}=run.report()
++    run.act('start',id)
++    assert.throws(()=>run.act('start',id),/DUPLICATE/)
++    now=scenario==='timeout'?1000:500
++    if(scenario!=='timeout')run.act(scenario,id)
++    assert.throws(()=>run.act('approve',id),/DUPLICATE/)
++    const {id:ignored,...report}=run.report()
++    assert.equal(report.stage,({approve:'COMPLETED',reject:'REJECTED',timeout:'EXPIRED',disconnect:'DISCONNECTED'})[scenario])
++    assert.equal(report.balance,scenario==='approve'?990:1000)
++    assert.ok(report.auditValid)
++    assert.equal(report.realBlockchain,false)
++    results.push({scenario,...report})
++  } finally {run.close()}
++}
++const matrix=await compatibility()
++assert.equal(matrix.rc3,'SIMULATED_CONNECTED')
++assert.equal(matrix.rc31.liveVerified,0)
++assert.equal(matrix.rc42,'RESPONSE_VALID')
++const checks=[]
++for(const [name,args] of [
++  ['archive',['--test','tests/*.test.mjs']],
++  ['browser',['../../../../node_modules/@playwright/test/cli.js','test','--reporter=list']]
++]){
++  const child=spawnSync(process.execPath,args,{encoding:'utf8',timeout:180000})
++  process.stdout.write(child.stdout||'')
++  process.stderr.write(child.stderr||'')
++  checks.push({name,exit:child.status,signal:child.signal})
++  if(child.status!==0)process.exitCode=1
++}
++writeFileSync('LAB-152-REPORT.json',JSON.stringify({scope:'LAB_ONLY',matrix,results,checks},null,2))
+diff --git b/automation/offline-lab152/web/app.js b/automation/offline-lab152/web/app.js
+new file mode 100644
+index 0000000..3826e0a
+--- /dev/null
++++ b/automation/offline-lab152/web/app.js
+@@ -0,0 +1 @@
++let session=sessionStorage.getItem('labSession')||'',plan='';const $=id=>document.getElementById(id);async function api(path,data){const r=await fetch('/api/'+path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session,...data})});const j=await r.json();if(!r.ok)throw Error(j.error);return j;}async function refresh(){$('status').textContent=JSON.stringify(await api('status'),null,2);}function bind(id,fn){$(id).onclick=async()=>{try{$('output').textContent=JSON.stringify(await fn()??'OK',null,2);}catch(e){$('output').textContent=e.message;}await refresh();};}bind('connect',async()=>{session=(await api('connect',{})).result;sessionStorage.setItem('labSession',session);plan='';});bind('auth',async()=>{if(!confirm('确认模拟身份认证？不是真实 Passkey。'))return;const c=(await api('challenge',{})).result;return api('authenticate',{challenge:c,confirmed:true});});bind('prepare',async()=>{plan=(await api('prepare',{})).result;return '计划已创建，尚未授权';});bind('approve',()=>{if(confirm('明确批准本地虚拟积分权限，有效期五分钟？'))return api('approve',{plan,confirmed:true});});bind('spend',()=>api('transact',{amount:10}));bind('revoke',()=>api('revoke',{}));bind('disconnect',async()=>{await api('disconnect',{});session='';sessionStorage.removeItem('labSession');plan='';});bind('audit',()=>api('audit'));refresh();
+diff --git b/automation/offline-lab152/web/index.html b/automation/offline-lab152/web/index.html
+new file mode 100644
+index 0000000..9f5bd22
+--- /dev/null
++++ b/automation/offline-lab152/web/index.html
+@@ -0,0 +1,15 @@
++<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SyncNode Lab</title><link rel="stylesheet" href="/style.css"><main><header>SYNCNODE / UNIFIED AUTHORIZATION LAB <small>v1.0 · OFFLINE SIMULATION</small></header><h1>统一授权实验控制台</h1><p>仅虚拟积分 · 无真实钱包 · 身份认证为模拟</p>
++<h2>设备批准实验 · v1.5.2</h2>
++<p>仅 LAB-001 和虚拟设备。等待时请选择模拟持有人操作，60 秒后自动过期。下方原版手动控制台使用独立会话。</p>
++<section id="simulation">
++<button data-act="start">启动模拟流程</button>
++<button data-act="approve">模拟持有人批准</button>
++<button data-act="reject">模拟拒绝</button>
++<button data-act="disconnect">模拟断开</button>
++<button data-act="restart">新一轮实验</button>
++<button id="recover">刷新实验状态</button>
++<button id="export">导出脱敏报告</button>
++</section>
++<p id="result" role="status"></p><pre id="trace"></pre>
++<script type="module" src="/simulation.js"></script>
++<h2>原版手动控制台</h2><section id="actions"><button id="connect">M01 连接</button><button id="auth">M02 模拟身份确认</button><button id="prepare">M03 创建授权计划</button><button id="approve">M04 明确批准虚拟权限</button><button id="spend">M05 消耗 10 积分</button><button id="revoke">M06 撤销权限</button><button id="disconnect">断开连接</button><button id="audit">M10 查看审计</button></section><h2>实时状态</h2><pre id="status"></pre><h2>执行结果 / 安全事件</h2><pre id="output" aria-live="polite"></pre><p>M08 Docker 与 M09 回归结果见发布报告，不预设 PASS。</p></main><script src="/app.js"></script></html>
+diff --git b/automation/offline-lab152/web/simulation.js b/automation/offline-lab152/web/simulation.js
+new file mode 100644
+index 0000000..518bcef
+--- /dev/null
++++ b/automation/offline-lab152/web/simulation.js
+@@ -0,0 +1,50 @@
++const panel = document.querySelector('#simulation')
++const result = document.querySelector('#result')
++const labels = {
++  IDLE:'可启动', WAITING:'等待模拟持有人确认', REJECTED:'模拟拒绝', EXPIRED:'模拟请求已过期',
++  COMPLETED:'虚拟交易已验证', DISCONNECTED:'实验已断开', FAILED:'实验异常，请新建一轮'
++}
++let current, busy=false, timer
++async function sync(action) {
++  if (busy) return
++  busy=true
++  clearTimeout(timer)
++  for (const button of panel.querySelectorAll('button')) button.disabled=true
++  try {
++    if (action) {
++      const response=await fetch('/simulation',{method:'POST',headers:{'Content-Type':'application/json'},
++        body:JSON.stringify({action,id:current.id})})
++      if (!response.ok) throw Error('conflict')
++    }
++    const response=await fetch('/simulation',{cache:'no-store'})
++    if (!response.ok) throw Error('offline')
++    current=await response.json()
++    result.textContent=labels[current.stage] || '状态未知'
++    const {id,...safe}=current
++    document.querySelector('#trace').textContent=JSON.stringify(safe,null,2)
++    const allowed=current.stage==='WAITING' ? ['approve','reject','disconnect'] :
++      current.stage==='IDLE' ? ['start'] : ['restart']
++    for (const button of panel.querySelectorAll('[data-act]')) button.disabled=!allowed.includes(button.dataset.act)
++    document.querySelector('#export').disabled=false
++    if (current.stage==='WAITING') timer=setTimeout(()=>sync(),350)
++  } catch {
++    current=null
++    document.querySelector('#trace').textContent=''
++    result.textContent='实验服务中断或请求冲突，请刷新实验状态。'
++  } finally {
++    busy=false
++    document.querySelector('#recover').disabled=false
++  }
++}
++panel.addEventListener('click',event=>{
++  const button=event.target
++  if (button.id==='export' && current) {
++    const {id,...safe}=current
++    const link=document.createElement('a')
++    link.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:'application/json'}))
++    link.download='LAB-152.json'
++    link.click()
++    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
++  } else if (button.tagName==='BUTTON') void sync(button.dataset.act)
++})
++void sync()
+diff --git b/automation/offline-lab152/web/style.css b/automation/offline-lab152/web/style.css
+new file mode 100644
+index 0000000..7dbc048
+--- /dev/null
++++ b/automation/offline-lab152/web/style.css
+@@ -0,0 +1 @@
++body{background:#101827;color:#dbeafe;font:16px system-ui;margin:0}main{max-width:960px;margin:auto;padding:32px}header{color:#7dd3fc;letter-spacing:2px}small{display:block;margin-top:8px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}button{padding:16px;background:#203852;color:white;border:1px solid #426581;border-radius:8px;cursor:pointer}button:hover{background:#30577a}pre{background:#172438;padding:20px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}h2{font-size:20px}
+diff --git a/server/pwa-static.mjs b/server/pwa-static.mjs
+index 9ca7cf2..dac66cd 100644
+--- a/server/pwa-static.mjs
++++ b/server/pwa-static.mjs
+@@ -24,7 +24,7 @@ export function mountPwaStatic(app) {
+   const { useVite, viteDist: dist, classicPwa: classic } = resolvePwaStaticRoots();
+   const opts = { index: 'index.html', dotfiles: 'deny' };
+   app.get('/pwa/release.json', (_req, res) => {
+-    res.set('Cache-Control', 'no-store').json({ revision: 'r548-v1.5.1' });
++    res.set('Cache-Control', 'no-store').json({ revision: 'r548-v1.5.2' });
+   });
+   // Serve the executor and its module graph from one tree even with a stale Vite build.
+   const source = express.static(classic, { ...opts, cacheControl: false,
+diff --git a/test-v25/unified151.test.mjs b/test-v25/unified151.test.mjs
+index 686aa44..866e9ca 100644
+--- a/test-v25/unified151.test.mjs
++++ b/test-v25/unified151.test.mjs
+@@ -1,121 +1,121 @@
+-import test from 'node:test';
+-import assert from 'node:assert/strict';
+-import express from 'express';
+-import {chromium} from 'playwright';
+-import {mountPwaStatic} from '../server/pwa-static.mjs';
+-import {approvalJournal,withPageLock} from '../web/pwa/interaction.js';
+-
+-test('unsupported lock manager preserves local flow and does not infer approval',async()=>{
+-  const journal=approvalJournal(()=>{});
+-  await withPageLock(undefined,async()=>journal.note('DEVICE_APPROVAL_REVOKED'),()=>assert.fail());
+-  journal.note('RESTORED');
+-  assert.deepEqual(journal.snapshot().map(x=>x.code),['DEVICE_APPROVAL_REVOKED','RESTORED']);
+-});
+-
+-test('Windows Chromium: worker upgrade, concurrent tabs, reload and real shell without provider', {timeout:60000}, async t=>{
+-  const app=express();
+-  app.get('/pwa/test',(_,res)=>res.send('<title>Offline test</title>'));
+-  app.use('/api',(_,res)=>res.status(503).json({code:'LAB_OFFLINE'}));
+-  mountPwaStatic(app);
+-  const server=app.listen(0,'127.0.0.1');
+-  t.after(()=>server.close());
+-  await new Promise(resolve=>server.once('listening',resolve));
+-  const base='http://127.0.0.1:'+server.address().port;
+-  const browser=await chromium.launch({headless:true});
+-  t.after(()=>browser.close());
+-  const context=await browser.newContext();
+-  await context.route('**/*',route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+-  const a=await context.newPage(),b=await context.newPage();
+-  await Promise.all([a,b].map(p=>p.goto(base+'/pwa/test')));
+-  await a.evaluate(async()=>{
+-    await caches.open('syncnode-device-pwa-v59-r548-v1.5.0');
+-    await caches.open('unrelated');
+-    await navigator.serviceWorker.register('/pwa/service-worker.js');
+-    await navigator.serviceWorker.ready;
+-  });
+-  await a.waitForFunction(async()=>!(await caches.has('syncnode-device-pwa-v59-r548-v1.5.0')));
+-  assert.deepEqual((await a.evaluate(()=>caches.keys())).sort(),['syncnode-device-pwa-v59-r548-v1.5.1','unrelated']);
+-  await a.evaluate(async()=>{
+-    const {withPageLock}=await import('/pwa/interaction.js');
+-    window.done=withPageLock(navigator.locks,()=>new Promise(resolve=>window.finish=resolve),()=>{throw Error('busy')});
+-  });
+-  await a.waitForFunction(()=>!!window.finish);
+-  const attempt=()=>b.evaluate(async()=>{
+-    const {withPageLock}=await import('/pwa/interaction.js');
+-    let value='';
+-    await withPageLock(navigator.locks,async()=>{value='entered'},()=>{value='blocked'});
+-    return value;
+-  });
+-  assert.equal(await attempt(),'blocked');
+-  await a.evaluate(()=>{window.finish();return window.done});
+-  assert.equal(await attempt(),'entered');
+-  const errors=[];
+-  b.on('pageerror',e=>errors.push(e.name));
+-  await b.evaluate(()=>sessionStorage.setItem('syncnode.r548.interrupted','1'));
+-  await b.goto(base+'/pwa/tronlink-migration-ready.html?autorun=0');
+-  await b.reload();
+-  await b.waitForFunction(()=>window.__r548ModuleReady===true);
+-  await b.waitForFunction(()=>document.querySelector('#approval-live')?.textContent.includes('历史页面'));
+-  assert.equal(await b.locator('#btn-run').count(),1);
+-  assert.equal(await b.locator('#g3-commit-bind').isDisabled(),true);
+-  assert.deepEqual(errors,[]);
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import express from 'express';
++import {chromium} from 'playwright';
++import {mountPwaStatic} from '../server/pwa-static.mjs';
++import {approvalJournal,withPageLock} from '../web/pwa/interaction.js';
++
++test('unsupported lock manager preserves local flow and does not infer approval',async()=>{
++  const journal=approvalJournal(()=>{});
++  await withPageLock(undefined,async()=>journal.note('DEVICE_APPROVAL_REVOKED'),()=>assert.fail());
++  journal.note('RESTORED');
++  assert.deepEqual(journal.snapshot().map(x=>x.code),['DEVICE_APPROVAL_REVOKED','RESTORED']);
+ });
+-
+-import {summarizeDeviceBindingStatus} from '../web/pwa/device-binding-ui.js';
+-test('revocation overrides previous ready flags and positive device counts',()=>{
+-  const row=summarizeDeviceBindingStatus({DEVICE_TRUST_STATUS:'REVOKED',boundDeviceCount:1,
+-    pairedDeviceCount:1,deviceBindingStatus:'BOUND',depositReady:true,DEPOSIT_DEVICE_READY:true},
+-    {readyForDeviceApproval:true});
+-  assert.equal(row.DEVICE_TRUST_STATUS,'REVOKED');
+-  assert.equal(row.layers.deviceBound,false);
+-  assert.equal(row.readyForDeviceApproval,false);
+-  assert.equal(row.depositReady,false);
+-  assert.equal(row.DEPOSIT_DEVICE_READY,false);
+-});
+-
+-import {createRequire} from 'node:module';
+-import {JSDOM} from 'jsdom';
+-import fs from 'node:fs';
+-
+-test('React ignores old account and unmounted probes, coalesces synchronous chain events',async t=>{
+-  const base=new URL('../automation/tron-wallet-adapter/',import.meta.url);
+-  const local=createRequire(new URL('package.json',base));
+-  const dom=new JSDOM('<div id="root"></div>');
+-  global.window=dom.window;
+-  global.document=dom.window.document;
+-  t.after(()=>{dom.window.close();delete global.window;delete global.document});
+-  const React=local('react');
+-  const {flushSync}=local('react-dom');
+-  const root=local('react-dom/client').createRoot(document.getElementById('root'));
+-  const source=fs.readFileSync(new URL('src/main.jsx',base),'utf8');
+-  const fragment=source.slice(source.indexOf('function Account'),source.indexOf('function App'));
+-  const js=local('esbuild').transformSync(fragment,{loader:'jsx'}).code;
+-  const probes=[],events=[],listeners=new Set();
+-  const adapter={
+-    network:()=>new Promise(resolve=>probes.push(resolve)),
+-    on:(_,fn)=>listeners.add(fn),off:(_,fn)=>listeners.delete(fn),
+-  };
+-  const state={wallet:{adapter},connected:true,address:'LAB-A'};
+-  const Account=Function('React','useWallet','WalletActionButton','TronWeb','assessConnection',
+-    'const {useState,useEffect}=React;'+js+';return Account')(React,()=>state,()=>null,{isAddress:()=>false},()=> 'invalid-account');
+-  const event=label=>events.push(label);
+-  const render=()=>flushSync(()=>root.render(React.createElement(Account,{event,network:'LAB'})));
+-  render();
+-  state.address='LAB-B';
+-  render();
+-  assert.equal(probes.length,2);
+-  probes[0]();
+-  await new Promise(resolve=>setImmediate(resolve));
+-  assert.deepEqual(events,[]);
+-  probes[1]();
+-  await new Promise(resolve=>setImmediate(resolve));
+-  assert.equal(events.length,1);
+-  for(const notify of listeners){notify();notify();notify()}
+-  for(let i=0;i<30 && probes.length<3;i++)await new Promise(resolve=>setTimeout(resolve,10));
+-  assert.equal(probes.length,3);
+-  root.unmount();
+-  assert.equal(listeners.size,0);
+-  probes[2]();
+-  await new Promise(resolve=>setImmediate(resolve));
+-  assert.equal(events.length,1);
++
++test('Windows Chromium: worker upgrade, concurrent tabs, reload and real shell without provider', {timeout:60000}, async t=>{
++  const app=express();
++  app.get('/pwa/test',(_,res)=>res.send('<title>Offline test</title>'));
++  app.use('/api',(_,res)=>res.status(503).json({code:'LAB_OFFLINE'}));
++  mountPwaStatic(app);
++  const server=app.listen(0,'127.0.0.1');
++  t.after(()=>server.close());
++  await new Promise(resolve=>server.once('listening',resolve));
++  const base='http://127.0.0.1:'+server.address().port;
++  const browser=await chromium.launch({headless:true});
++  t.after(()=>browser.close());
++  const context=await browser.newContext();
++  await context.route('**/*',route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
++  const a=await context.newPage(),b=await context.newPage();
++  await Promise.all([a,b].map(p=>p.goto(base+'/pwa/test')));
++  await a.evaluate(async()=>{
++    await caches.open('syncnode-device-pwa-v59-r548-v1.5.1');
++    await caches.open('unrelated');
++    await navigator.serviceWorker.register('/pwa/service-worker.js');
++    await navigator.serviceWorker.ready;
++  });
++  await a.waitForFunction(async()=>!(await caches.has('syncnode-device-pwa-v59-r548-v1.5.1')));
++  assert.deepEqual((await a.evaluate(()=>caches.keys())).sort(),['syncnode-device-pwa-v59-r548-v1.5.2','unrelated']);
++  await a.evaluate(async()=>{
++    const {withPageLock}=await import('/pwa/interaction.js');
++    window.done=withPageLock(navigator.locks,()=>new Promise(resolve=>window.finish=resolve),()=>{throw Error('busy')});
++  });
++  await a.waitForFunction(()=>!!window.finish);
++  const attempt=()=>b.evaluate(async()=>{
++    const {withPageLock}=await import('/pwa/interaction.js');
++    let value='';
++    await withPageLock(navigator.locks,async()=>{value='entered'},()=>{value='blocked'});
++    return value;
++  });
++  assert.equal(await attempt(),'blocked');
++  await a.evaluate(()=>{window.finish();return window.done});
++  assert.equal(await attempt(),'entered');
++  const errors=[];
++  b.on('pageerror',e=>errors.push(e.name));
++  await b.evaluate(()=>sessionStorage.setItem('syncnode.r548.interrupted','1'));
++  await b.goto(base+'/pwa/tronlink-migration-ready.html?autorun=0');
++  await b.reload();
++  await b.waitForFunction(()=>window.__r548ModuleReady===true);
++  await b.waitForFunction(()=>document.querySelector('#approval-live')?.textContent.includes('历史页面'));
++  assert.equal(await b.locator('#btn-run').count(),1);
++  assert.equal(await b.locator('#g3-commit-bind').isDisabled(),true);
++  assert.deepEqual(errors,[]);
++});
++
++import {summarizeDeviceBindingStatus} from '../web/pwa/device-binding-ui.js';
++test('revocation overrides previous ready flags and positive device counts',()=>{
++  const row=summarizeDeviceBindingStatus({DEVICE_TRUST_STATUS:'REVOKED',boundDeviceCount:1,
++    pairedDeviceCount:1,deviceBindingStatus:'BOUND',depositReady:true,DEPOSIT_DEVICE_READY:true},
++    {readyForDeviceApproval:true});
++  assert.equal(row.DEVICE_TRUST_STATUS,'REVOKED');
++  assert.equal(row.layers.deviceBound,false);
++  assert.equal(row.readyForDeviceApproval,false);
++  assert.equal(row.depositReady,false);
++  assert.equal(row.DEPOSIT_DEVICE_READY,false);
++});
++
++import {createRequire} from 'node:module';
++import {JSDOM} from 'jsdom';
++import fs from 'node:fs';
++
++test('React ignores old account and unmounted probes, coalesces synchronous chain events',async t=>{
++  const base=new URL('../automation/tron-wallet-adapter/',import.meta.url);
++  const local=createRequire(new URL('package.json',base));
++  const dom=new JSDOM('<div id="root"></div>');
++  global.window=dom.window;
++  global.document=dom.window.document;
++  t.after(()=>{dom.window.close();delete global.window;delete global.document});
++  const React=local('react');
++  const {flushSync}=local('react-dom');
++  const root=local('react-dom/client').createRoot(document.getElementById('root'));
++  const source=fs.readFileSync(new URL('src/main.jsx',base),'utf8');
++  const fragment=source.slice(source.indexOf('function Account'),source.indexOf('function App'));
++  const js=local('esbuild').transformSync(fragment,{loader:'jsx'}).code;
++  const probes=[],events=[],listeners=new Set();
++  const adapter={
++    network:()=>new Promise(resolve=>probes.push(resolve)),
++    on:(_,fn)=>listeners.add(fn),off:(_,fn)=>listeners.delete(fn),
++  };
++  const state={wallet:{adapter},connected:true,address:'LAB-A'};
++  const Account=Function('React','useWallet','WalletActionButton','TronWeb','assessConnection',
++    'const {useState,useEffect}=React;'+js+';return Account')(React,()=>state,()=>null,{isAddress:()=>false},()=> 'invalid-account');
++  const event=label=>events.push(label);
++  const render=()=>flushSync(()=>root.render(React.createElement(Account,{event,network:'LAB'})));
++  render();
++  state.address='LAB-B';
++  render();
++  assert.equal(probes.length,2);
++  probes[0]();
++  await new Promise(resolve=>setImmediate(resolve));
++  assert.deepEqual(events,[]);
++  probes[1]();
++  await new Promise(resolve=>setImmediate(resolve));
++  assert.equal(events.length,1);
++  for(const notify of listeners){notify();notify();notify()}
++  for(let i=0;i<30 && probes.length<3;i++)await new Promise(resolve=>setTimeout(resolve,10));
++  assert.equal(probes.length,3);
++  root.unmount();
++  assert.equal(listeners.size,0);
++  probes[2]();
++  await new Promise(resolve=>setImmediate(resolve));
++  assert.equal(events.length,1);
+ });
+diff --git b/test-v25/unified152.test.mjs b/test-v25/unified152.test.mjs
+new file mode 100644
+index 0000000..8794b3d
+--- /dev/null
++++ b/test-v25/unified152.test.mjs
+@@ -0,0 +1,41 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {approvalEvidence} from '../web/pwa/interaction.js'
++
++test('timeout does not imply host offline, delivery, rejection or approval',()=>{
++  const probe=approvalEvidence()
++  probe.observe({started:{}})
++  probe.observe({state:'pending'})
++  probe.observe({state:'DEVICE_APPROVAL_TIMEOUT'})
++  const view=probe.snapshot()
++  assert.equal(view.host,'在线状态未知')
++  assert.equal(view.delivery,'未知')
++  assert.equal(view.holder,'未知')
++  assert.equal(view.screen,'未知')
++  assert.equal(view.window,'等待窗口结束')
++})
++test('relay failure is retained across retries and server expiry',()=>{
++  const probe=approvalEvidence()
++  probe.observe({started:{labHostApproval:{reason:'NO_LAB_HOST_RECORD'}}})
++  probe.observe({state:'relay-unavailable'})
++  probe.observe({state:'pending'})
++  probe.observe({state:'DEVICE_BINDING_EXPIRED'})
++  probe.observe({state:'DEVICE_APPROVAL_TIMEOUT'})
++  assert.equal(probe.snapshot().communicationFailed,true)
++  assert.equal(probe.snapshot().host,'未配置实验主机')
++  assert.equal(probe.snapshot().window,'服务端确认过期')
++})
++test('unknown reason never exported, new request clears previous evidence',()=>{
++  const probe=approvalEvidence()
++  probe.observe({started:{labHostApproval:{ok:true}}})
++  assert.notEqual(probe.snapshot().binding,'服务端已确认绑定')
++  probe.observe({committed:{bound:true}})
++  assert.equal(probe.snapshot().binding,'服务端已确认绑定')
++  probe.observe({started:{labHostApproval:{reason:'SYNTHETIC_PRIVATE_TEXT'}}})
++  assert.equal(probe.snapshot().binding,'请求已创建')
++  assert.ok(!JSON.stringify(probe.snapshot()).includes('SYNTHETIC_PRIVATE_TEXT'))
++  probe.observe({state:'DEVICE_APPROVAL_REJECTED'})
++  assert.equal(probe.snapshot().holder,'未知')
++  probe.observe({state:'reset'})
++  assert.equal(probe.snapshot().binding,'未核验')
++})
+diff --git a/web/pwa/device-binding-ui.js b/web/pwa/device-binding-ui.js
+index 21d9a61..8aa995c 100644
+--- a/web/pwa/device-binding-ui.js
++++ b/web/pwa/device-binding-ui.js
+@@ -1,4 +1,4 @@
+-﻿/**
++/**
+  * G3 — explicit device→Owner binding UI helpers (PWA).
+  * Does not auto-start binding; does not bypass DeviceApproval; does not broadcast.
+  */
+@@ -8,7 +8,7 @@ import {
+   validateDeviceTrustFromUiSnapshots,
+   DEVICE_TRUST_STATUS,
+   ACCOUNT_BINDING_STATUS,
+-} from './device-trust-validator.js?rev=r548-v1.5.1';
++} from './device-trust-validator.js?rev=r548-v1.5.2';
+ 
+ export const DEVICE_ID_RE = /^[0-9a-f]{64}$/i;
+ export {
+@@ -1210,7 +1210,7 @@ export function describeAutoBindFailure(error) {
+       code: 'DEVICE_APPROVAL_TIMEOUT',
+       stage: 'HOLDER_APPROVAL_WAIT',
+       userMessage:
+-        '自动绑定失败：DEVICE_APPROVAL_TIMEOUT（已发起绑定请求，服务端有效期内等待持有人批准超时；≠ 未配对。DeviceApproval 未跳过）。',
++        '自动绑定失败：DEVICE_APPROVAL_TIMEOUT（已发起绑定请求，等待持有人批准超时，送达情况未知；≠ 未配对。DeviceApproval 未跳过）。',
+     };
+   }
+   if (resolved === 'DEVICE_RELAY_UNAVAILABLE') {
+@@ -1301,7 +1301,7 @@ export async function runAutoDeviceBindFlow({
+     phase: 'bind-start',
+     state: 'ok',
+     message: started.labHostApproval?.ok
+-      ? '已发起绑定；Windows lab host 已对本机设备明确签署 DeviceApproval'
++      ? '已发起绑定，实验主机返回处理结果，等待服务端核验'
+       : '已发起绑定；等待配对设备持有人批准…',
+     started,
+   });
+@@ -1364,6 +1364,7 @@ export async function runAutoDeviceBindFlow({
+       }
+       // G3-F07: the server already retired this plan — authoritative expiry, stop waiting now.
+       if (e?.code === 'DEVICE_BINDING_EXPIRED' || e?.body?.code === 'DEVICE_BINDING_EXPIRED') {
++        onStatus({phase:'bind-commit',state:'DEVICE_BINDING_EXPIRED',message:'服务端确认绑定已过期'});
+         serverExpired = true;
+         break;
+       }
+@@ -1376,7 +1377,7 @@ export async function runAutoDeviceBindFlow({
+     onStatus({
+       phase: 'bind-commit',
+       state: 'expired',
+-      message: '服务端绑定请求已过期（持有人未在有效期内批准）',
++      message: '绑定有效期已结束，未核实送达或持有人决定',
+     });
+     throw Object.assign(
+       new Error(lastError?.message || 'Timed out waiting for DeviceApproval'),
+diff --git a/web/pwa/index.html b/web/pwa/index.html
+index 9c56f92..edf8a44 100644
+--- a/web/pwa/index.html
++++ b/web/pwa/index.html
+@@ -50,7 +50,7 @@
+     <p class="mono" id="wallet-a-display" style="font-size:1.1rem;margin:.35rem 0 1rem">加载中…</p>
+     <button class="primary" id="btn-r548-authorize" type="button">打开 TronLink 并继续</button>
+     <p id="r548-status" role="status" class="muted">在 Safari 中，按 iOS 提示点「打开」后进入授权页。</p>
+-    <p class="muted"><a href="/pwa/tronlink-migration-ready.html?autorun=0&amp;rev=r548-v1.5.1" style="color:#8bb4ff">已在 TronLink 内？直接进入授权页</a></p>
++    <p class="muted"><a href="/pwa/tronlink-migration-ready.html?autorun=0&amp;rev=r548-v1.5.2" style="color:#8bb4ff">已在 TronLink 内？直接进入授权页</a></p>
+     <p><a href="/pwa/native-wallet">打开 V2.5 官方钱包连接</a></p>
+     <div style="margin:1rem 0;padding:.85rem 1rem;border:1px solid #2a3340;border-radius:.75rem;background:#171c24">
+       <p style="margin:0 0 .35rem;font-weight:600;color:#7dffb3">运行模式</p>
+@@ -154,7 +154,7 @@
+ 
+   <p id="status"></p>
+ </main>
+-<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.1"></script>
++<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.2"></script>
+ <script type="module" src="/pwa/onboarding-app.js?rev=r550-phone-oneclick-v6"></script>
+ </body>
+ </html>
+diff --git a/web/pwa/interaction.js b/web/pwa/interaction.js
+index b9ddc1f..09e8654 100644
+--- a/web/pwa/interaction.js
++++ b/web/pwa/interaction.js
+@@ -7,7 +7,7 @@ const labels = {
+   START: '正在读取当前账户状态',
+   DEVICE_BINDING_REQUIRED: '需要绑定本账户的批准设备',
+   DEVICE_APPROVAL_BLOCKED: '设备批准受阻，请重新核验绑定',
+-  DEVICE_APPROVAL_TIMEOUT: '服务端请求超时，请刷新后再试',
++  DEVICE_APPROVAL_TIMEOUT: '等待超时，送达与批准结果未核实，请刷新状态',
+   DEVICE_APPROVAL_REJECTED: '批准被拒绝或未通过校验',
+   HOLDER_APPROVAL_WAIT: '等待持有人确认，送达尚未核实',
+   CLIENT_WAIT_ELAPSED: '本地等待结束，服务端结果待核验',
+@@ -52,3 +52,48 @@ export async function withPageLock(locks, action, blocked) {
+     await action();
+   });
+ }
++
++/** Only observations from the current operation. No device, account or challenge identifiers. */
++export function approvalEvidence() {
++  const initial = () => ({host:'未知',delivery:'未知',screen:'未知',holder:'未知',
++    relay:'未核验',binding:'未核验',window:'未知',communicationFailed:false})
++  let view=initial()
++  /** @type {Record<string,string>} */
++  const hostNotes={
++    NO_LAB_HOST_RECORD:'未配置实验主机', NOT_LAB_HOST_DEVICE:'非实验主机设备',
++    PENDING_ROW_MISSING:'主机未找到待办', APPROVAL_RESULT_FAILED:'主机回传失败',
++  }
++  return {
++    /** @param {{state?:string,started?:{labHostApproval?:{ok?:boolean,reason?:string}},committed?:{bound?:boolean}}} event */
++    observe(event) {
++      if (event.state==='reset' || event.started) view=initial()
++      if (event.started) {
++        const host=event.started.labHostApproval
++        const reason=host?.reason
++        view.host=host?.ok===true ? '实验主机已返回结果' :
++          reason && Object.hasOwn(hostNotes,reason) ? hostNotes[reason] : '在线状态未知'
++        view.binding='请求已创建'
++        view.window='等待中'
++      }
++      switch(event.state) {
++        case 'pending': case 'DEVICE_APPROVAL_REQUIRED': view.relay='等待批准'; break
++        case 'relay-unavailable': case 'DEVICE_RELAY_UNAVAILABLE':
++          view.relay='通信失败'; view.communicationFailed=true; break
++        case 'DEVICE_APPROVAL_REVOKED': view.binding='已撤销'; break
++        case 'DEVICE_APPROVAL_REJECTED': view.binding='批准校验被拒绝'; break
++        case 'DEVICE_BINDING_EXPIRED': view.window='服务端确认过期'; break
++        case 'CLIENT_WAIT_ELAPSED': view.window='本地停止等待'; break
++        case 'expired': case 'DEVICE_APPROVAL_TIMEOUT':
++          if(view.window!=='服务端确认过期') view.window='等待窗口结束'
++          break
++      }
++      if (event.committed?.bound===true) {
++        view.binding='服务端已确认绑定'
++        view.window='已结束'
++      }
++      return {summary:'Windows 主机：'+view.host+' · 送达：'+view.delivery+' · 批准界面：'+view.screen+
++        ' · 持有人决定：'+view.holder+' · 中继：'+view.relay+' · 绑定：'+view.binding+' · '+view.window}
++    },
++    snapshot:()=>({...view}),
++  }
++}
+diff --git a/web/pwa/r548-executor-boot.js b/web/pwa/r548-executor-boot.js
+index b104d62..a200c2b 100644
+--- a/web/pwa/r548-executor-boot.js
++++ b/web/pwa/r548-executor-boot.js
+@@ -5,7 +5,7 @@
+  */
+ (function r548ExecutorBoot(global) {
+   var TARGET_WALLET_A = null;
+-  var REV = global.__executorBootRev = 'r548-v1.5.1';
++  var REV = global.__executorBootRev = 'r548-v1.5.2';
+   global.__r548BootShell = true;
+   global.__r548Gen = (global.__r548Gen || 0) + 1;
+   global.__r548UiGen = global.__r548Gen;
+diff --git a/web/pwa/r548-executor-page.js b/web/pwa/r548-executor-page.js
+index 310747d..ccf14c0 100644
+--- a/web/pwa/r548-executor-page.js
++++ b/web/pwa/r548-executor-page.js
+@@ -43,15 +43,15 @@ import {
+   refreshHandoffStatus,
+   createBrowserFetchApi,
+   DEVICE_ID_RE,
+-} from './device-binding-ui.js?rev=r548-v1.5.1';
++} from './device-binding-ui.js?rev=r548-v1.5.2';
+ 
+-import { approvalJournal, pendingValid, sameRelease, withPageLock } from './interaction.js?rev=r548-v1.5.1';
++import { approvalEvidence, approvalJournal, pendingValid, sameRelease, withPageLock } from './interaction.js?rev=r548-v1.5.2';
+ window.__r548ModuleReady = true;
+ import { consumePhoneLaunch } from './phone-launch.js?rev=r556-disclosure-clarify';
+ window.__r548Booted = true;
+ 
+ /** FIELD01 / DEP06 — must appear in every JSON dump so Safari load can be proven. */
+-const PWA_REV = 'r548-v1.5.1';
++const PWA_REV = 'r548-v1.5.2';
+ window.__r548PwaRev = PWA_REV;
+ 
+ const TARGET_FALLBACK = null;
+@@ -187,6 +187,11 @@ let flowGen = 0;
+ /** Last Owner session from a completed probe — required for G3 bind/unbind APIs. */
+ let lastOwnerSession = null;
+ let pendingBinding = null;
++const evidence = approvalEvidence()
++function renderEvidence(event) {
++  const view=evidence.observe(event)
++  paint('approval-evidence', view.summary, 'muted')
++}
+ const journal = approvalJournal(message => paint('approval-live', message, 'muted'));
+ // A tab-local marker is historical only. Never persist credentials or approval.
+ const marker = 'syncnode.r548.interrupted';
+@@ -217,7 +222,7 @@ function setPending(request) {
+   pendingBinding = request;
+   if (!request) {
+     $('g3-commit-bind').disabled = true;
+-    try { if (!busy && !auxiliaryBusy) sessionStorage.removeItem(marker); } catch {}
++    try { if (!busy && !auxiliaryBusy) sessionStorage.removeItem(marker); } catch {}
+     paint('g3-pending', '当前页面没有待提交的绑定。', 'muted');
+     return;
+   }
+@@ -304,7 +309,7 @@ function paintG3(summary, message, opts = {}) {
+     for (const id of ['g3-layer-wallet','g3-layer-device','g3-layer-trade','g3-deposit-status','g3-vault-status','g3-address']) {
+       paint(id, '待重新核验', 'muted');
+     }
+-    $('g3-unbind').disabled = true;
++    $('g3-unbind').disabled = true;
+     $('g3-v3-consent').checked = false;
+     showAccountDepositPanel(false);
+     return;
+@@ -686,6 +691,7 @@ async function runCurrentFlow() {
+   if (!await releaseCheck || busy || auxiliaryBusy) return;
+   if (pendingValid(pendingBinding)) return journal.note('HOLDER_APPROVAL_WAIT');
+   setPending(null);
++  renderEvidence({state:'reset'});
+   journal.note('START');
+   launchRequested = false;
+   busy = true;
+@@ -967,6 +973,7 @@ async function runCurrentFlow() {
+       } else {
+         const bindStatus = (ev) => {
+           if (myFlow !== flowGen) return;
++          renderEvidence(ev);
+           if (ev.started) journal.note('HOLDER_APPROVAL_WAIT');
+           paint('status', ev.message || '', ev.state === 'ok' ? 'ok' : 'muted');
+           paint('g3-msg', ev.message || '', 'muted');
+@@ -990,6 +997,7 @@ async function runCurrentFlow() {
+         } catch (e) {
+           const fail = describeAutoBindFailure(e);
+           if (e.serverRequestStillValid && e.started) setPending(e.started);
++          renderEvidence({state:fail.code});
+           journal.note(fail.code);
+           if (fail.code === 'DEVICE_NOT_PAIRED') {
+             clearCandidateDeviceId();
+@@ -1006,7 +1014,7 @@ async function runCurrentFlow() {
+             autoBindError: {
+               code: fail.code,
+               stage: fail.stage,
+-              message: e.message,
++              evidence: evidence.snapshot(),
+               lifecycle: journal.snapshot(),
+             },
+             PRODUCTION_E2E_SUCCESS: false,
+@@ -1288,6 +1296,7 @@ exclusive('g3-start-bind', async () => {
+       token: lastOwnerSession.token,
+       deviceId,
+     });
++    renderEvidence({started});
+     setPending({
+       bindingId: started.bindingId,
+       deviceRequestId: started.deviceRequestId,
+@@ -1334,6 +1343,7 @@ exclusive('g3-commit-bind', async () => {
+     }, { address: committed.ownerAddress || lastOwnerSession.address });
+     paintG3(summary, '设备绑定已提交。请再点「连接并授权」复测 handoff；P02/P03（KeyVault）仍可能未过。');
+     paint('status', '设备绑定完成。尚未进入 Active #3；请重新跑完整流程探测下一步。', 'ok');
++    renderEvidence({committed});
+     show({ g3Committed: committed, handoff, PRODUCTION_E2E_SUCCESS: false });
+   } catch (e) {
+     paint(
+@@ -1345,6 +1355,7 @@ exclusive('g3-commit-bind', async () => {
+     );
+     if (['DEVICE_APPROVAL_REVOKED','DEVICE_APPROVAL_REJECTED','DEVICE_APPROVAL_TIMEOUT','DEVICE_BINDING_EXPIRED'].includes(e.code)) setPending(null);
+     journal.note(e.code === 'DEVICE_APPROVAL_REQUIRED' ? 'HOLDER_APPROVAL_WAIT' : e.code);
++    renderEvidence({state:e.code});
+     show({ g3CommitError: { code: e.code, message: e.message, body: e.body || null } });
+   }
+ });
+diff --git a/web/pwa/service-worker.js b/web/pwa/service-worker.js
+index 68119ca..9a9be65 100644
+--- a/web/pwa/service-worker.js
++++ b/web/pwa/service-worker.js
+@@ -1,8 +1,8 @@
+-const CACHE = 'syncnode-device-pwa-v59-r548-v1.5.1';
++const CACHE = 'syncnode-device-pwa-v59-r548-v1.5.2';
+ const FILES = [
+-  '/pwa/interaction.js?rev=r548-v1.5.1',
+-  '/pwa/device-binding-ui.js?rev=r548-v1.5.1',
+-  '/pwa/device-trust-validator.js?rev=r548-v1.5.1',
++  '/pwa/interaction.js?rev=r548-v1.5.2',
++  '/pwa/device-binding-ui.js?rev=r548-v1.5.2',
++  '/pwa/device-trust-validator.js?rev=r548-v1.5.2',
+   '/pwa/v3-file.js',
+   '/pwa/phone-launch.js?rev=r550-phone-oneclick-v6',
+   '/pwa/',
+@@ -10,14 +10,14 @@ const FILES = [
+   '/pwa/manifest.json',
+   '/pwa/apple-touch-icon.png',
+   '/pwa/vendor/vue.esm-browser.prod.js',
+-  '/pwa/vue-shell-app.js?rev=r548-v1.5.1',
++  '/pwa/vue-shell-app.js?rev=r548-v1.5.2',
+   '/pwa/onboarding-app.js?rev=r550-phone-oneclick-v6',
+   '/pwa/r547-migration-client.js',
+   '/pwa/tronlink-open.js?rev=r550-phone-oneclick-v6',
+   '/pwa/r548-task-runner.js?rev=r556-disclosure-clarify',
+   '/pwa/r548-diagnostics.js?rev=r556-disclosure-clarify',
+-  '/pwa/r548-executor-boot.js?rev=r548-v1.5.1',
+-  '/pwa/r548-executor-page.js?rev=r548-v1.5.1',
++  '/pwa/r548-executor-boot.js?rev=r548-v1.5.2',
++  '/pwa/r548-executor-page.js?rev=r548-v1.5.2',
+   '/pwa/ictrl-announce.js',
+   '/pwa/ictrl-setup.html',
+   '/pwa/tronlink-migration-ready.html',
+diff --git a/web/pwa/tronlink-migration-ready.html b/web/pwa/tronlink-migration-ready.html
+index fa98768..20a08f8 100644
+--- a/web/pwa/tronlink-migration-ready.html
++++ b/web/pwa/tronlink-migration-ready.html
+@@ -1,4 +1,4 @@
+-﻿<!doctype html>
++<!doctype html>
+ <html lang="zh-CN">
+ <head>
+   <meta charset="utf-8">
+@@ -77,17 +77,18 @@
+   </ul>
+ 
+   <section aria-label="当前请求">
++    <p id="approval-evidence" class="muted"></p>
+     <p id="approval-live" role="status">历史记录不代表当前批准，请重新连接核验。</p>
+     <details><summary>G3 / G4 / G5 当前状态</summary><p id="combined-state"></p></details>
+     <button hidden id="reload-version" type="button">刷新版本</button>
+   </section>
+-  <button class="primary" id="btn-run" data-revision="r548-v1.5.1" type="button">连接并授权当前账户（完整流程）</button>
++  <button class="primary" id="btn-run" data-revision="r548-v1.5.2" type="button">连接并授权当前账户（完整流程）</button>
+   <button id="r548-run-diagnostics" type="button">检查连接与脚本</button>
+ 
+   <!-- G3: explicit device→Owner binding (does not auto-start) -->
+   <section class="panel" id="g3-device-binding" hidden aria-label="设备绑定管理">
+     <h2>设备绑定管理（G3）</h2>
+-    <p class="muted">主流程会<strong>自动发起并提交</strong>设备绑定，并在绑定后自动尝试本账户 KeyVault InitializeOnly（候选 id 来自清单/lab host）。持有人 DeviceApproval 仍须完成（Windows lab host 对本机设备明确签名）；不会跳过批准、不会用全局金库冒充本账户、不会用 Owner 登录代替。</p>
++    <p class="muted">主流程会<strong>自动发起并提交</strong>设备绑定，并在绑定后自动尝试本账户 KeyVault InitializeOnly（候选 id 来自清单/lab host）。仍需持有人明确批准。设备配对、主机返回结果和 Owner 登录均不能证明已批准。未收到批准界面时，请检查批准设备的连接和待办，并刷新绑定状态。</p>
+     <ul class="layer-list" id="g3-layers">
+       <li id="g3-layer-wallet" class="off">钱包连接：未知</li>
+       <li id="g3-layer-device" class="off">设备绑定：未知</li>
+@@ -132,11 +133,11 @@
+   <p id="status" class="muted" role="status">正在装载壳层…</p>
+   <pre id="out"></pre>
+   <pre id="r548-diagnostics-output" class="muted" hidden></pre>
+-  <p class="muted"><a href="/pwa/?rev=r548-v1.5.1" style="color:#8bb4ff">返回首页</a></p>
++  <p class="muted"><a href="/pwa/?rev=r548-v1.5.2" style="color:#8bb4ff">返回首页</a></p>
+ </main>
+ <!-- Classic boot first (CSP-safe), then ES module controller. No inline scripts. -->
+-<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.1"></script>
+-<script src="/pwa/r548-executor-boot.js?rev=r548-v1.5.1"></script>
++<script type="module" src="/pwa/vue-shell-app.js?rev=r548-v1.5.2"></script>
++<script src="/pwa/r548-executor-boot.js?rev=r548-v1.5.2"></script>
+ <noscript><p>当前浏览器未启用 JavaScript，无法连接钱包。请检查 TronLink 浏览器设置。</p></noscript>
+ </body>
+ </html>
+diff --git a/web/pwa/vue-shell-app.js b/web/pwa/vue-shell-app.js
+index ffbe147..2826e82 100644
+--- a/web/pwa/vue-shell-app.js
++++ b/web/pwa/vue-shell-app.js
+@@ -24,7 +24,7 @@ const NAV_LINKS = [
+   { href: '/pwa/', label: '授权入口' },
+   { href: '/pwa/lab/', label: 'Lab 模拟' },
+   { href: '/pwa/lab/login.html', label: 'Mock Login' },
+-  { href: '/pwa/tronlink-migration-ready.html?autorun=0&rev=r548-v1.5.1', label: '迁移等待页' },
++  { href: '/pwa/tronlink-migration-ready.html?autorun=0&rev=r548-v1.5.2', label: '迁移等待页' },
+   { href: '/pwa/wc-nile.html?autorun=1&rev=wc-nile-v13', label: 'WC Nile' },
+   { href: '/pwa/ictrl-setup.html', label: 'iCTRL 设置' },
+   { href: '/pwa/native-wallet', label: 'V2.5 钱包' },

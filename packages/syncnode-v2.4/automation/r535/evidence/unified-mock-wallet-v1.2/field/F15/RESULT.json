@@ -1,0 +1,14 @@
+﻿{
+    "id":  "F15",
+    "notes":  "Place screenshots/logs/JSON in this folder; do not overwrite P11 regression.",
+    "operation":  "Export JSON audit",
+    "operator":  null,
+    "observedAt":  null,
+    "status":  "PENDING",
+    "passCriteria":  "Complete events; no real secrets",
+    "evidence":  {
+                     "screenshot":  null,
+                     "log":  null,
+                     "json":  null
+                 }
+}

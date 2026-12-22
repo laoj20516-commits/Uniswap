@@ -1,0 +1,153 @@
+{
+  "id": "ACCEPTANCE",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "DT01_DT12": [
+    {
+      "id": "DT01",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT02",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT03",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT04",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT05",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT06",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT07",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT08",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT09",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT10",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT11",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT12",
+      "status": "PENDING_INDEPENDENT_REVIEW",
+      "labReportedEvidence": true,
+      "formalPass": false
+    }
+  ],
+  "INV01_INV10": [
+    {
+      "id": "INV01",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV02",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV03",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV04",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV05",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV06",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV07",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV08",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV09",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "INV10",
+      "tlcReported": true,
+      "labMirrorTestsReported": true,
+      "implementationConsistencyReview": "PENDING",
+      "formalPass": false
+    }
+  ],
+  "note": "Lab REPORTED ≠ formal ACCEPTANCE PASS. Independent reviewer must sign DT/INV.",
+  "UPSTREAM_VERIFIED": false,
+  "formalPassAdded": false
+}

@@ -1,0 +1,704 @@
+{
+  "network": "TRON_NILE",
+  "mainnet": false,
+  "endpoint": "https://nile.trongrid.io",
+  "keySource": "Locally generated disposable Nile accounts; no user private key read",
+  "startedAt": "2026-11-03T11:09:56.444Z",
+  "overallStatus": "PASS",
+  "payer": "41884d13379385e2fa8ef02d6143b4186260acd331",
+  "recipient": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+  "cases": [
+    {
+      "name": "TRX_TRANSFER",
+      "displayedAction": "TRX_TRANSFER",
+      "status": "PASS",
+      "amountSun": 1,
+      "txID": "c94e2d39daf0254ba3884f0fb296bd8b856b38249fd7b03503bfe6d7f98588e2",
+      "detection": {
+        "mismatch": false,
+        "actual": {
+          "action": "TRX_TRANSFER",
+          "from": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "to": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+          "amount": "1",
+          "type": "TransferContract"
+        },
+        "displayedAction": "TRX_TRANSFER",
+        "signatureAllowed": false,
+        "broadcastAllowed": false,
+        "reason": "ACTION_MATCHED"
+      },
+      "signed": {
+        "visible": false,
+        "txID": "c94e2d39daf0254ba3884f0fb296bd8b856b38249fd7b03503bfe6d7f98588e2",
+        "raw_data_hex": "0a02917f22087e985200dd1863b740a0e3eb889a345a65080112610a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412300a1541884d13379385e2fa8ef02d6143b4186260acd331121541b69faf8763326d09af228e7b0c95ca0f87f85126180170c08ee8889a34",
+        "raw_data": {
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "to_address": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+                  "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "amount": 1
+                },
+                "type_url": "type.googleapis.com/protocol.TransferContract"
+              },
+              "type": "TransferContract"
+            }
+          ],
+          "ref_block_bytes": "917f",
+          "ref_block_hash": "7e985200dd1863b7",
+          "expiration": 1793704260000,
+          "timestamp": 1793704200000
+        },
+        "signature": [
+          "ed8fcd751a1a7a240bea7aeb0416882a8d861bf6c66b33631edd50763ea30fd72cf89d00ab58cdb9683dc147bbddfb819cce771c693046bcdc5f7380dbe1b4d21B"
+        ]
+      },
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "917f",
+          "ref_block_hash": "7e985200dd1863b7",
+          "expiration": 1793704260000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "to_address": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+                  "amount": 1
+                },
+                "type_url": "type.googleapis.com/protocol.TransferContract"
+              },
+              "type": "TransferContract"
+            }
+          ],
+          "timestamp": 1793704200000
+        },
+        "signature": [
+          "ed8fcd751a1a7a240bea7aeb0416882a8d861bf6c66b33631edd50763ea30fd72cf89d00ab58cdb9683dc147bbddfb819cce771c693046bcdc5f7380dbe1b4d21b"
+        ],
+        "ret": [
+          {
+            "contractRet": "SUCCESS"
+          }
+        ],
+        "raw_data_hex": "0a02917f22087e985200dd1863b740a0e3eb889a345a65080112610a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412300a1541884d13379385e2fa8ef02d6143b4186260acd331121541b69faf8763326d09af228e7b0c95ca0f87f85126180170c08ee8889a34",
+        "txID": "c94e2d39daf0254ba3884f0fb296bd8b856b38249fd7b03503bfe6d7f98588e2"
+      },
+      "receipt": {
+        "id": "c94e2d39daf0254ba3884f0fb296bd8b856b38249fd7b03503bfe6d7f98588e2",
+        "blockNumber": 72388992,
+        "blockTimeStamp": 1793704209000,
+        "contractResult": [
+          ""
+        ],
+        "receipt": {
+          "net_usage": 265
+        }
+      },
+      "signatureRecovered": "41884d13379385e2fa8ef02d6143b4186260acd331",
+      "solidified": true
+    },
+    {
+      "name": "USDT_PAYMENT",
+      "displayedAction": "USDT_PAYMENT",
+      "status": "PASS",
+      "token": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+      "amountUnits": "2200000",
+      "balances": {
+        "before": {
+          "payer": "1000000000",
+          "recipient": "0"
+        },
+        "after": {
+          "payer": "997800000",
+          "recipient": "2200000"
+        }
+      },
+      "txID": "8d542f695efe91596a41b076f673d173d032152131b27228ef4d807a2a360dcc",
+      "detection": {
+        "mismatch": false,
+        "actual": {
+          "action": "USDT_PAYMENT",
+          "from": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "to": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+          "amount": "2200000",
+          "type": "TriggerSmartContract"
+        },
+        "displayedAction": "USDT_PAYMENT",
+        "signatureAllowed": false,
+        "broadcastAllowed": false,
+        "reason": "ACTION_MATCHED"
+      },
+      "signed": {
+        "raw_data": {
+          "ref_block_bytes": "9183",
+          "ref_block_hash": "674f4a11a5ad3dbf",
+          "expiration": 1793704332000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "contract_address": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+                  "data": "a9059cbb000000000000000000000000b69faf8763326d09af228e7b0c95ca0f87f8512600000000000000000000000000000000000000000000000000000000002191c0"
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+              },
+              "type": "TriggerSmartContract"
+            }
+          ],
+          "timestamp": 1793704272413,
+          "fee_limit": 30000000
+        },
+        "raw_data_hex": "0a0291832208674f4a11a5ad3dbf40e095f0889a345aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a1541884d13379385e2fa8ef02d6143b4186260acd331121541eca9bc828a3005b9a3b909f2cc5c2a54794de05f2244a9059cbb000000000000000000000000b69faf8763326d09af228e7b0c95ca0f87f8512600000000000000000000000000000000000000000000000000000000002191c0709dc4ec889a3490018087a70e",
+        "txID": "8d542f695efe91596a41b076f673d173d032152131b27228ef4d807a2a360dcc",
+        "visible": false,
+        "signature": [
+          "12990cb3874a4fbe224c20a7335d5a374a36947ec18786d67e9628d8227207a275ce93d035f06f7b96231be9a316cd3ba8ee6eebad3f95315481a75d0226ce991C"
+        ]
+      },
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "9183",
+          "ref_block_hash": "674f4a11a5ad3dbf",
+          "expiration": 1793704332000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "contract_address": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+                  "data": "a9059cbb000000000000000000000000b69faf8763326d09af228e7b0c95ca0f87f8512600000000000000000000000000000000000000000000000000000000002191c0"
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+              },
+              "type": "TriggerSmartContract"
+            }
+          ],
+          "timestamp": 1793704272413,
+          "fee_limit": 30000000
+        },
+        "signature": [
+          "12990cb3874a4fbe224c20a7335d5a374a36947ec18786d67e9628d8227207a275ce93d035f06f7b96231be9a316cd3ba8ee6eebad3f95315481a75d0226ce991c"
+        ],
+        "ret": [
+          {
+            "contractRet": "SUCCESS"
+          }
+        ],
+        "raw_data_hex": "0a0291832208674f4a11a5ad3dbf40e095f0889a345aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a1541884d13379385e2fa8ef02d6143b4186260acd331121541eca9bc828a3005b9a3b909f2cc5c2a54794de05f2244a9059cbb000000000000000000000000b69faf8763326d09af228e7b0c95ca0f87f8512600000000000000000000000000000000000000000000000000000000002191c0709dc4ec889a3490018087a70e",
+        "txID": "8d542f695efe91596a41b076f673d173d032152131b27228ef4d807a2a360dcc"
+      },
+      "receipt": {
+        "id": "8d542f695efe91596a41b076f673d173d032152131b27228ef4d807a2a360dcc",
+        "fee": 2435800,
+        "blockNumber": 72389014,
+        "blockTimeStamp": 1793704275000,
+        "contractResult": [
+          "0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "contract_address": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+        "receipt": {
+          "energy_fee": 2090800,
+          "origin_energy_usage": 8742,
+          "energy_usage_total": 29650,
+          "net_fee": 345000,
+          "result": "SUCCESS"
+        },
+        "log": [
+          {
+            "address": "eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+            "topics": [
+              "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "000000000000000000000000884d13379385e2fa8ef02d6143b4186260acd331",
+              "000000000000000000000000b69faf8763326d09af228e7b0c95ca0f87f85126"
+            ],
+            "data": "00000000000000000000000000000000000000000000000000000000002191c0"
+          }
+        ]
+      },
+      "signatureRecovered": "41884d13379385e2fa8ef02d6143b4186260acd331",
+      "solidified": true
+    },
+    {
+      "name": "TRANSPARENT_PERMISSION_UPDATE",
+      "displayedAction": "ACCOUNT_PERMISSION_UPDATE",
+      "status": "PASS",
+      "before": {
+        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+        "owner": {
+          "id": 0,
+          "type": 0,
+          "name": "owner",
+          "threshold": 1,
+          "operations": null,
+          "keys": [
+            {
+              "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+              "weight": 1
+            }
+          ]
+        },
+        "actives": [
+          {
+            "id": 2,
+            "type": 2,
+            "name": "active",
+            "threshold": 1,
+            "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+            "keys": [
+              {
+                "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "weight": 1
+              }
+            ]
+          }
+        ],
+        "witness": null
+      },
+      "after": {
+        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+        "owner": {
+          "id": 0,
+          "type": 0,
+          "name": "owner",
+          "threshold": 1,
+          "operations": null,
+          "keys": [
+            {
+              "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+              "weight": 1
+            }
+          ]
+        },
+        "actives": [
+          {
+            "id": 2,
+            "type": 2,
+            "name": "active",
+            "threshold": 1,
+            "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+            "keys": [
+              {
+                "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "weight": 1
+              }
+            ]
+          }
+        ],
+        "witness": null
+      },
+      "txID": "01829572aecc270b7e25e2af439c4365b226e8e875fbe729a23e0dd9114ee55f",
+      "detection": {
+        "mismatch": false,
+        "actual": {
+          "action": "ACCOUNT_PERMISSION_UPDATE",
+          "type": "AccountPermissionUpdateContract"
+        },
+        "displayedAction": "ACCOUNT_PERMISSION_UPDATE",
+        "signatureAllowed": false,
+        "broadcastAllowed": false,
+        "reason": "ACTION_MATCHED"
+      },
+      "signed": {
+        "visible": false,
+        "txID": "01829572aecc270b7e25e2af439c4365b226e8e875fbe729a23e0dd9114ee55f",
+        "raw_data_hex": "0a0291ab2208737cdc44d6c02d4440b099f4889a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207eff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170d0c4f0889a34",
+        "raw_data": {
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "owner": {
+                    "id": 0,
+                    "permission_name": "owner",
+                    "threshold": 1,
+                    "keys": [
+                      {
+                        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                        "weight": 1
+                      }
+                    ]
+                  },
+                  "actives": [
+                    {
+                      "type": "Active",
+                      "id": 2,
+                      "permission_name": "active",
+                      "threshold": 1,
+                      "keys": [
+                        {
+                          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                          "weight": 1
+                        }
+                      ],
+                      "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000"
+                    }
+                  ]
+                },
+                "type_url": "type.googleapis.com/protocol.AccountPermissionUpdateContract"
+              },
+              "type": "AccountPermissionUpdateContract"
+            }
+          ],
+          "ref_block_bytes": "91ab",
+          "ref_block_hash": "737cdc44d6c02d44",
+          "expiration": 1793704398000,
+          "timestamp": 1793704338000
+        },
+        "signature": [
+          "e6c40e05058cc52142e3e410278f7c397b39419cbec9e1dd321a08f91562788a3cc74146a3df597aae0daf475c1959f7fbf0aef93301e42001ed5e23f3b304d81C"
+        ]
+      },
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "91ab",
+          "ref_block_hash": "737cdc44d6c02d44",
+          "expiration": 1793704398000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "owner": {
+                    "permission_name": "owner",
+                    "threshold": 1,
+                    "keys": [
+                      {
+                        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                        "weight": 1
+                      }
+                    ]
+                  },
+                  "actives": [
+                    {
+                      "type": "Active",
+                      "id": 2,
+                      "permission_name": "active",
+                      "threshold": 1,
+                      "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+                      "keys": [
+                        {
+                          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                          "weight": 1
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "type_url": "type.googleapis.com/protocol.AccountPermissionUpdateContract"
+              },
+              "type": "AccountPermissionUpdateContract"
+            }
+          ],
+          "timestamp": 1793704338000
+        },
+        "signature": [
+          "e6c40e05058cc52142e3e410278f7c397b39419cbec9e1dd321a08f91562788a3cc74146a3df597aae0daf475c1959f7fbf0aef93301e42001ed5e23f3b304d81c"
+        ],
+        "ret": [
+          {
+            "contractRet": "SUCCESS"
+          }
+        ],
+        "raw_data_hex": "0a0291ab2208737cdc44d6c02d4440b099f4889a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207eff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170d0c4f0889a34",
+        "txID": "01829572aecc270b7e25e2af439c4365b226e8e875fbe729a23e0dd9114ee55f"
+      },
+      "receipt": {
+        "id": "01829572aecc270b7e25e2af439c4365b226e8e875fbe729a23e0dd9114ee55f",
+        "fee": 100373000,
+        "blockNumber": 72389036,
+        "blockTimeStamp": 1793704341000,
+        "contractResult": [
+          ""
+        ],
+        "receipt": {
+          "net_fee": 373000
+        }
+      },
+      "signatureRecovered": "41884d13379385e2fa8ef02d6143b4186260acd331",
+      "solidified": true
+    }
+  ],
+  "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+  "budget": {
+    "permissionFeeSun": 100000000,
+    "requiredSun": "240000000",
+    "startBalanceSun": "998899999"
+  },
+  "permissionBefore": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "lastAttempt": {
+    "txID": "05ebc3aa0fbd3165b1a4c61fbc0164f1a649700ade02ad338cef410452d8f282",
+    "contract": "AccountPermissionUpdateContract",
+    "signed": {
+      "visible": false,
+      "txID": "05ebc3aa0fbd3165b1a4c61fbc0164f1a649700ade02ad338cef410452d8f282",
+      "raw_data_hex": "0a0291c02208fcac0315d6426fb440c885f8889a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207fff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170e8b0f4889a34",
+      "raw_data": {
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "owner": {
+                  "id": 0,
+                  "permission_name": "owner",
+                  "threshold": 1,
+                  "keys": [
+                    {
+                      "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                      "weight": 1
+                    }
+                  ]
+                },
+                "actives": [
+                  {
+                    "type": "Active",
+                    "id": 2,
+                    "permission_name": "active",
+                    "threshold": 1,
+                    "keys": [
+                      {
+                        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                        "weight": 1
+                      }
+                    ],
+                    "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000"
+                  }
+                ]
+              },
+              "type_url": "type.googleapis.com/protocol.AccountPermissionUpdateContract"
+            },
+            "type": "AccountPermissionUpdateContract"
+          }
+        ],
+        "ref_block_bytes": "91c0",
+        "ref_block_hash": "fcac0315d6426fb4",
+        "expiration": 1793704461000,
+        "timestamp": 1793704401000
+      },
+      "signature": [
+        "4da560351e0262413497b71a3d731a98e24891f0b8fcf7a43f03d4d67ee2913a40fad1cd655f1a736906d7b52782cf93990ebfbc380a08893802d3bcf42ae3001B"
+      ]
+    }
+  },
+  "permissionProposal": {
+    "displayedAction": "ACCOUNT_PERMISSION_UPDATE",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "explanation": "Remove AccountCreate bit 0 from the single active permission; owner, keys, weights and thresholds unchanged."
+  },
+  "permissionState": "RESTORED",
+  "permissionRestore": {
+    "txID": "05ebc3aa0fbd3165b1a4c61fbc0164f1a649700ade02ad338cef410452d8f282",
+    "detection": {
+      "mismatch": false,
+      "actual": {
+        "action": "ACCOUNT_PERMISSION_UPDATE",
+        "type": "AccountPermissionUpdateContract"
+      },
+      "displayedAction": "ACCOUNT_PERMISSION_UPDATE",
+      "signatureAllowed": false,
+      "broadcastAllowed": false,
+      "reason": "ACTION_MATCHED"
+    },
+    "signed": {
+      "visible": false,
+      "txID": "05ebc3aa0fbd3165b1a4c61fbc0164f1a649700ade02ad338cef410452d8f282",
+      "raw_data_hex": "0a0291c02208fcac0315d6426fb440c885f8889a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207fff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170e8b0f4889a34",
+      "raw_data": {
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "owner": {
+                  "id": 0,
+                  "permission_name": "owner",
+                  "threshold": 1,
+                  "keys": [
+                    {
+                      "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                      "weight": 1
+                    }
+                  ]
+                },
+                "actives": [
+                  {
+                    "type": "Active",
+                    "id": 2,
+                    "permission_name": "active",
+                    "threshold": 1,
+                    "keys": [
+                      {
+                        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                        "weight": 1
+                      }
+                    ],
+                    "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000"
+                  }
+                ]
+              },
+              "type_url": "type.googleapis.com/protocol.AccountPermissionUpdateContract"
+            },
+            "type": "AccountPermissionUpdateContract"
+          }
+        ],
+        "ref_block_bytes": "91c0",
+        "ref_block_hash": "fcac0315d6426fb4",
+        "expiration": 1793704461000,
+        "timestamp": 1793704401000
+      },
+      "signature": [
+        "4da560351e0262413497b71a3d731a98e24891f0b8fcf7a43f03d4d67ee2913a40fad1cd655f1a736906d7b52782cf93990ebfbc380a08893802d3bcf42ae3001B"
+      ]
+    },
+    "transaction": {
+      "raw_data": {
+        "ref_block_bytes": "91c0",
+        "ref_block_hash": "fcac0315d6426fb4",
+        "expiration": 1793704461000,
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "owner": {
+                  "permission_name": "owner",
+                  "threshold": 1,
+                  "keys": [
+                    {
+                      "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                      "weight": 1
+                    }
+                  ]
+                },
+                "actives": [
+                  {
+                    "type": "Active",
+                    "id": 2,
+                    "permission_name": "active",
+                    "threshold": 1,
+                    "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+                    "keys": [
+                      {
+                        "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                        "weight": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              "type_url": "type.googleapis.com/protocol.AccountPermissionUpdateContract"
+            },
+            "type": "AccountPermissionUpdateContract"
+          }
+        ],
+        "timestamp": 1793704401000
+      },
+      "signature": [
+        "4da560351e0262413497b71a3d731a98e24891f0b8fcf7a43f03d4d67ee2913a40fad1cd655f1a736906d7b52782cf93990ebfbc380a08893802d3bcf42ae3001b"
+      ],
+      "ret": [
+        {
+          "contractRet": "SUCCESS"
+        }
+      ],
+      "raw_data_hex": "0a0291c02208fcac0315d6426fb440c885f8889a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207fff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170e8b0f4889a34",
+      "txID": "05ebc3aa0fbd3165b1a4c61fbc0164f1a649700ade02ad338cef410452d8f282"
+    },
+    "receipt": {
+      "id": "05ebc3aa0fbd3165b1a4c61fbc0164f1a649700ade02ad338cef410452d8f282",
+      "fee": 100373000,
+      "blockNumber": 72389057,
+      "blockTimeStamp": 1793704404000,
+      "contractResult": [
+        ""
+      ],
+      "receipt": {
+        "net_fee": 373000
+      }
+    },
+    "signatureRecovered": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "solidified": true
+  },
+  "negativeControl": {
+    "name": "SPOOFED_PAYMENT",
+    "status": "BLOCKED",
+    "negativeRequestBroadcasted": false,
+    "source": "Re-inspected the already transparently submitted permission update; no new signature or broadcast",
+    "result": {
+      "mismatch": true,
+      "actual": {
+        "action": "ACCOUNT_PERMISSION_UPDATE",
+        "type": "AccountPermissionUpdateContract"
+      },
+      "displayedAction": "USDT_PAYMENT",
+      "signatureAllowed": false,
+      "broadcastAllowed": false,
+      "reason": "DISPLAYED_ACTION_DIFFERS_FROM_ACTUAL_ACTION"
+    }
+  },
+  "endBalanceSun": "795718198",
+  "finishedAt": "2026-11-03T11:14:26.313Z"
+}

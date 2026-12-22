@@ -1,0 +1,37 @@
+{
+  "id": "U09",
+  "name": "Web Crypto API",
+  "officialSource": "https://github.com/w3c/webcrypto",
+  "obtainedAt": "2026-12-15T08:21:18.974Z",
+  "acquireMethod": "shallow-clone+runtime-probe",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+    "tagUsed": "main",
+    "path": "upstream/trees/webcrypto",
+    "error": null
+  },
+  "runtime": {
+    "node": "v22.13.1",
+    "hasSubtle": true,
+    "algorithmsProbe": [
+      "SHA-256",
+      "AES-GCM",
+      "ECDSA",
+      "HMAC",
+      "RSA-OAEP"
+    ]
+  },
+  "license": {
+    "path": "upstream/trees/webcrypto/LICENSE.md",
+    "sha256": "2a1a04e2a98dbf5b4bd84763cccbbf7e87048d21010b403174ddce11d4c45908"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "WEBKIT_BROWSER_CRYPTO": "PENDING",
+  "NATIVE_TEST": "NOT_RUN",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "Lab exercises Node SubtleCrypto; WebKit/PWA browser crypto remains PENDING."
+}

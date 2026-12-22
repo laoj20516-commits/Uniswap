@@ -1,0 +1,24 @@
+{
+  "id": "U29",
+  "name": "XCTest",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "BLOCKED",
+  "releaseVersion": null,
+  "tag": null,
+  "commit": null,
+  "archivePath": "upstream/sdk-metadata/U29-XCTest.json",
+  "sha256": "1934ff10d790c317cde633cf26bf6f933bc183ef1bf0eca887e8f8f96013b5f7",
+  "blockReason": "SDK_REQUIRES_MACOS_XCODE",
+  "mode": "SDK_METADATA",
+  "notes": "Metadata recorded; FOSS source tree not applicable.",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 7967068160,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U29"
+  ],
+  "updatedAt": "2026-12-15T18:59:25.609Z"
+}

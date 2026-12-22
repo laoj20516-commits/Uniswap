@@ -16,7 +16,7 @@ This document describes how **subgraph (GraphQL) tick data** relates to **on-cha
 ## Subgraph vs RPC / app.uniswap.org (manual B checklist)
 
 | Check | How |
-|--------|-----|
+| -------- | ----- |
 | Current tick | Compare PDP pool price / tick with **Etherscan** pool contract `slot0()` tick (or Basescan, etc.). |
 | Initialized ticks | Spot-check a few **liquidityNet** values vs **chain `ticks(tick)`** for the same pool (heavy for spacing 1; sample around current price). |
 | TVL shape | Compare **liquidity chart silhouette** with **app.uniswap.org** for the same pool + chain (qualitative). |

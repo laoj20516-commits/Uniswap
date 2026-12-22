@@ -1,0 +1,70 @@
+{
+  "id": "U05",
+  "name": "Open Policy Agent",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "POLICY_AND_DATA",
+  "coreComponent": "C14",
+  "officialOrganization": "open-policy-agent",
+  "maintainers": [
+    "CNCF / Open Policy Agent"
+  ],
+  "officialRepository": "https://github.com/open-policy-agent/opa",
+  "officialDocumentation": "https://www.openpolicyagent.org/docs",
+  "releaseChannel": "https://github.com/open-policy-agent/opa/releases",
+  "licenseReference": "https://github.com/open-policy-agent/opa/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/open-policy-agent/opa",
+      "elapsedMs": 1072,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.openpolicyagent.org/docs",
+      "elapsedMs": 234,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/open-policy-agent/opa/releases",
+      "elapsedMs": 1036,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/open-policy-agent/opa/blob/main/LICENSE",
+      "elapsedMs": 616,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U05",
+    "upstream/source-manifest/U05.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:08.923Z"
+}

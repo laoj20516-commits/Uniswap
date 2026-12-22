@@ -1,0 +1,975 @@
+{
+  "capturedUtc": "2026-12-05T21:39:46.7260037+00:00",
+  "containers": [
+    {
+      "name": "/syncnode-r16-frozen",
+      "id": "3e093410d1d2f0249a11410f897ee7cab3d3a44a499415e25c40f3dfd8ec29f4",
+      "image": "sha256:8b7303682aa538f7f6285d4d53734ae8dfb4927b634774707c49da7a0bc1d913",
+      "imageReference": "sha256:8b7303682aa538f7f6285d4d53734ae8dfb4927b634774707c49da7a0bc1d913",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:24.969914493Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "node",
+      "readonlyRootfs": true,
+      "ports": {
+        "8799/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8816"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "/syncnode-r14-candidate",
+      "id": "0a294572239f4a32dca4b7c73d7efffe01d5723c0e728eaab1f892880e51c703",
+      "image": "sha256:3ed5c66a5e81efda05338d268f8b590ad959346d2000993053887ff71d07e2a4",
+      "imageReference": "syncnode-r14-candidate",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:24.233927609Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "node",
+      "readonlyRootfs": true,
+      "ports": {
+        "8799/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8814"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "/syncnode-r13-candidate",
+      "id": "be0afe6a8767e09a1a877023c128509567e0e5bb39731ace02547f80714abdcd",
+      "image": "sha256:afb3482687cf863faba5cd439eb7f5d2a07d6ea46b6958632d732b4fdd51aac5",
+      "imageReference": "syncnode-r13-candidate",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:23.483329319Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "node",
+      "readonlyRootfs": true,
+      "ports": {
+        "8799/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8813"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "/syncnode-r12-candidate",
+      "id": "8ff82272cca55bdaad1981db17c26795d89cd7f9aa78a8fac9b720eb5ed988cd",
+      "image": "sha256:7bcd342d6ab8dae110845507f24fb9611f9d8741b3b0f4e57afcd11231a57cb7",
+      "imageReference": "syncnode-r12-candidate",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:22.949827862Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "node",
+      "readonlyRootfs": true,
+      "ports": {
+        "8799/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8812"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "/syncnode-r11-acceptance-lab-1",
+      "id": "a5c26bdb8430f755fe9de829f57d1469ed48459de059a47d61a14404a6f84771",
+      "image": "sha256:d4e9458cbc157cd34624c81dc91dd8ce4d69cbf684848f830d0772f83628e160",
+      "imageReference": "syncnode-r11-acceptance-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:22.199834095Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "node",
+      "readonlyRootfs": true,
+      "ports": {
+        "8799/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8809"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "/syncnode-r8-acceptance-lab-1",
+      "id": "1059beed3fcf56fa1546a884b2f9710351d7d55759cbe15c6f94a10cffa773c8",
+      "image": "sha256:fd7359fc51b232916464a721a48db8fe305d64fc6f93be33565372a88e71f451",
+      "imageReference": "syncnode-r8-acceptance-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:21.53852645Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "node",
+      "readonlyRootfs": true,
+      "ports": {
+        "8799/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8799"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "/syncnode-wc-acceptance-event-gateway-1",
+      "id": "4beff10e9c75a7535dcbb3291da8fd1b06c1cbbb6d5721a045a70e8355f2e5f5",
+      "image": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "imageReference": "syncnode-wc-acceptance-isolated-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:31:26.056346511Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "24000:24000",
+      "readonlyRootfs": true,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/run/desktop/mnt/host/d/my-uniswap-interface-main/integration",
+          "Destination": "/integration",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-state",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-state/_data",
+          "Destination": "/state",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-ipc",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+          "Destination": "/team-ipc",
+          "Driver": "local",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-wc-acceptance-purple-1",
+      "id": "d7edddbd3f93887f2e93fadf281d9ab25831c79858e3bba48f53bf5a7f8ac079",
+      "image": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "imageReference": "syncnode-wc-acceptance-isolated-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:30:48.292754248Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "on-failure",
+        "MaximumRetryCount": 3
+      },
+      "user": "24004:24004",
+      "readonlyRootfs": true,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-ipc",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+          "Destination": "/team-ipc",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-wc-acceptance-white-1",
+      "id": "37ed64057835a3a26e663ecdef2dced2c213e1ab44d62ec69d3bc26150a41498",
+      "image": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "imageReference": "syncnode-wc-acceptance-isolated-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:30:48.31745181Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "on-failure",
+        "MaximumRetryCount": 3
+      },
+      "user": "24001:24001",
+      "readonlyRootfs": true,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-ipc",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+          "Destination": "/team-ipc",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-wc-acceptance-red-1",
+      "id": "3ef7af2bf3ee9f4fd3158b5a1c44216a3d8d90b405ee90ae12234063f5b74869",
+      "image": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "imageReference": "syncnode-wc-acceptance-isolated-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:30:48.344469Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "on-failure",
+        "MaximumRetryCount": 3
+      },
+      "user": "24002:24002",
+      "readonlyRootfs": true,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-ipc",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+          "Destination": "/team-ipc",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-wc-acceptance-blue-1",
+      "id": "3e1c2bf1b04c1ff7dc9c7527395f2b2a7dd519fd70f49cd80d0e9980adb027e1",
+      "image": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "imageReference": "syncnode-wc-acceptance-isolated-lab",
+      "state": "running",
+      "startedAt": "2026-12-05T21:30:48.300346861Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "on-failure",
+        "MaximumRetryCount": 3
+      },
+      "user": "24003:24003",
+      "readonlyRootfs": true,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-ipc",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+          "Destination": "/team-ipc",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-wc-acceptance-ipc-init-1",
+      "id": "7f2fafe3e2fc0b7bfa593dbeb6b9ae87abfa114b04de6dd23225ebaee3f9a366",
+      "image": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "imageReference": "syncnode-wc-acceptance-isolated-lab",
+      "state": "exited",
+      "startedAt": "2026-12-05T10:45:05.414831054Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "0:0",
+      "readonlyRootfs": true,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-state",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-state/_data",
+          "Destination": "/state",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Name": "syncnode-wc-acceptance_team-ipc",
+          "Source": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+          "Destination": "/team-ipc",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/buildx_buildkit_default",
+      "id": "6fe387161decbbb7fceb2a71aa24657bd31922669b937ba286b49f260df1ec8c",
+      "image": "sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c",
+      "imageReference": "moby/buildkit:buildx-stable-1",
+      "state": "running",
+      "startedAt": "2026-12-05T21:30:48.350605981Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "unless-stopped",
+        "MaximumRetryCount": 0
+      },
+      "user": "",
+      "readonlyRootfs": false,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "buildx_buildkit_default_state",
+          "Source": "/var/lib/docker/volumes/buildx_buildkit_default_state/_data",
+          "Destination": "/var/lib/buildkit",
+          "Driver": "local",
+          "Mode": "z",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-security-tre-gateway",
+      "id": "fcb1c69e6691817bfa16d9a9c6c6011e5634814f1bb35c16b3e9d17a6c2801a4",
+      "image": "sha256:0e52bd054126cdc040b1276c0af347aeb02a41b9cfe305d6094767ac30e97949",
+      "imageReference": "nginx:stable-alpine",
+      "state": "exited",
+      "startedAt": "2026-11-03T10:29:32.504211682Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "",
+      "readonlyRootfs": false,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "D:\\my-uniswap-interface-main\\packages\\syncnode-security-lab\\docker\\nginx.conf",
+          "Destination": "/etc/nginx/conf.d/default.conf",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        }
+      ]
+    },
+    {
+      "name": "/syncnode-security-tre",
+      "id": "00df3144537be2b19d6f063df989b362bf342ad4641ff72f51d473481ce79fec",
+      "image": "sha256:f4332e11df12a9f360639a4546fd046593909630fda48af00b30410c144342f0",
+      "imageReference": "tronbox/tre:2.0.0",
+      "state": "exited",
+      "startedAt": "2026-11-03T10:29:32.306995758Z",
+      "restartCount": 0,
+      "restartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "user": "",
+      "readonlyRootfs": false,
+      "ports": {},
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "syncnode-local-security-lab_tre-config",
+          "Source": "/var/lib/docker/volumes/syncnode-local-security-lab_tre-config/_data",
+          "Destination": "/config",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 05:31:49 +0800 CST",
+      "CreatedSince": "7 minutes ago",
+      "Digest": "sha256:0470d5fc0100c85cf1e34381c5ecba6775767a3b8e6fae20ce42a735465ab1e3",
+      "ID": "sha256:0470d5fc0100c85cf1e34381c5ecba6775767a3b8e6fae20ce42a735465ab1e3",
+      "Repository": "syncnode-storage-write-check",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 05:23:19 +0800 CST",
+      "CreatedSince": "16 minutes ago",
+      "Digest": "sha256:ebbc1d7f764a2466ec9cf80e2801ae6c77648754ee01855d8e097bff55162b4d",
+      "ID": "sha256:ebbc1d7f764a2466ec9cf80e2801ae6c77648754ee01855d8e097bff55162b4d",
+      "Repository": "syncnode-zod4-install-candidate",
+      "SharedSize": "N/A",
+      "Size": "295MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-12-06 04:55:31 +0800 CST",
+      "CreatedSince": "44 minutes ago",
+      "Digest": "sha256:8b7303682aa538f7f6285d4d53734ae8dfb4927b634774707c49da7a0bc1d913",
+      "ID": "sha256:8b7303682aa538f7f6285d4d53734ae8dfb4927b634774707c49da7a0bc1d913",
+      "Repository": "syncnode-r15-candidate",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-12-06 04:53:46 +0800 CST",
+      "CreatedSince": "46 minutes ago",
+      "Digest": "sha256:3ed5c66a5e81efda05338d268f8b590ad959346d2000993053887ff71d07e2a4",
+      "ID": "sha256:3ed5c66a5e81efda05338d268f8b590ad959346d2000993053887ff71d07e2a4",
+      "Repository": "syncnode-r14-candidate",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-12-06 04:51:08 +0800 CST",
+      "CreatedSince": "48 minutes ago",
+      "Digest": "sha256:afb3482687cf863faba5cd439eb7f5d2a07d6ea46b6958632d732b4fdd51aac5",
+      "ID": "sha256:afb3482687cf863faba5cd439eb7f5d2a07d6ea46b6958632d732b4fdd51aac5",
+      "Repository": "syncnode-r13-candidate",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-12-06 04:45:37 +0800 CST",
+      "CreatedSince": "54 minutes ago",
+      "Digest": "sha256:d4e9458cbc157cd34624c81dc91dd8ce4d69cbf684848f830d0772f83628e160",
+      "ID": "sha256:d4e9458cbc157cd34624c81dc91dd8ce4d69cbf684848f830d0772f83628e160",
+      "Repository": "syncnode-r11-acceptance-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-12-06 04:45:37 +0800 CST",
+      "CreatedSince": "54 minutes ago",
+      "Digest": "sha256:7bcd342d6ab8dae110845507f24fb9611f9d8741b3b0f4e57afcd11231a57cb7",
+      "ID": "sha256:7bcd342d6ab8dae110845507f24fb9611f9d8741b3b0f4e57afcd11231a57cb7",
+      "Repository": "syncnode-r12-candidate",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 04:40:03 +0800 CST",
+      "CreatedSince": "59 minutes ago",
+      "Digest": "sha256:0ec80c13393c2a0aa790d4a5dd262ce38d78582abbedfcf6ace00a2a661da78a",
+      "ID": "sha256:0ec80c13393c2a0aa790d4a5dd262ce38d78582abbedfcf6ace00a2a661da78a",
+      "Repository": "syncnode-r9-verify-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-12-06 04:36:13 +0800 CST",
+      "CreatedSince": "About an hour ago",
+      "Digest": "sha256:fd7359fc51b232916464a721a48db8fe305d64fc6f93be33565372a88e71f451",
+      "ID": "sha256:fd7359fc51b232916464a721a48db8fe305d64fc6f93be33565372a88e71f451",
+      "Repository": "syncnode-r8-acceptance-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 04:34:03 +0800 CST",
+      "CreatedSince": "About an hour ago",
+      "Digest": "sha256:304c8bea707fcbcba60ce7e961e360f0aa7790b7818f3f042252de798b49628f",
+      "ID": "sha256:304c8bea707fcbcba60ce7e961e360f0aa7790b7818f3f042252de798b49628f",
+      "Repository": "syncnode-r7-verify-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 04:32:10 +0800 CST",
+      "CreatedSince": "About an hour ago",
+      "Digest": "sha256:9b8707aec2205399ac9475f99a98da44495b85349698d1efddff6966cc64297a",
+      "ID": "sha256:9b8707aec2205399ac9475f99a98da44495b85349698d1efddff6966cc64297a",
+      "Repository": "syncnode-r6-verify-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 04:28:51 +0800 CST",
+      "CreatedSince": "About an hour ago",
+      "Digest": "sha256:9a86c36f5613944aa1c7f3afff74df6d97054a438f0f63c9564a9c6fd67c7947",
+      "ID": "sha256:9a86c36f5613944aa1c7f3afff74df6d97054a438f0f63c9564a9c6fd67c7947",
+      "Repository": "syncnode-r5-verify-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-06 04:26:29 +0800 CST",
+      "CreatedSince": "About an hour ago",
+      "Digest": "sha256:519528af28dcdbf96f6796f0dbb0ebb08f9d39fdbcb6b566ebe32d4910907fab",
+      "ID": "sha256:519528af28dcdbf96f6796f0dbb0ebb08f9d39fdbcb6b566ebe32d4910907fab",
+      "Repository": "syncnode-r4-verify-lab",
+      "SharedSize": "N/A",
+      "Size": "326MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:42:13 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:901cd9cfd407f2e8dec9878b87e704138accd69a48379722eb8315ec384b86da",
+      "ID": "sha256:901cd9cfd407f2e8dec9878b87e704138accd69a48379722eb8315ec384b86da",
+      "Repository": "syncnode-v22-soak-b991ac7001f9-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:42:13 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:9af5accee50ea3b1b69985305345d43eadeaa259b89beaaae80596d579b26fa3",
+      "ID": "sha256:9af5accee50ea3b1b69985305345d43eadeaa259b89beaaae80596d579b26fa3",
+      "Repository": "syncnode-v25-livecheck-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:42:13 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:eea716dd10df74d4102c7ac68bf3e2231c8215fbee89a713d91d59fbdbfc1fbd",
+      "ID": "sha256:eea716dd10df74d4102c7ac68bf3e2231c8215fbee89a713d91d59fbdbfc1fbd",
+      "Repository": "syncnode-soak01-9248d30313-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "6",
+      "CreatedAt": "2026-12-05 16:42:13 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "ID": "sha256:ac58136895d8a184a61e9a1486626b8395bc907cb341d6957f5699ffb148c716",
+      "Repository": "syncnode-wc-acceptance-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:37:09 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:b35d7e8b08430d3652c514fe0a534f310006a44ff8b1244ee1a16d849229beea",
+      "ID": "sha256:b35d7e8b08430d3652c514fe0a534f310006a44ff8b1244ee1a16d849229beea",
+      "Repository": "syncnode-accounts-e7839cd3f4d14450931fea9c0e65830a-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:37:09 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:c0e646db6ff571f177502813e839e5044f182afff48d54d2eaa0bbd4e908e525",
+      "ID": "sha256:c0e646db6ff571f177502813e839e5044f182afff48d54d2eaa0bbd4e908e525",
+      "Repository": "syncnode-lab-2b9bb8692ef1410895da3cd7927184bf-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:37:09 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:b7c1a5f192f0cb30cd4301662b49d2370d8991ee88cabbc4a5a826309a73a2cd",
+      "ID": "sha256:b7c1a5f192f0cb30cd4301662b49d2370d8991ee88cabbc4a5a826309a73a2cd",
+      "Repository": "syncnode-accounts-38150d2dd7c54ff5a664abf0a1dfbf5d-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:37:09 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:e9ca884e11caf5c556b617230869b23959032e34d7b59fbaa21140e86352fba3",
+      "ID": "sha256:e9ca884e11caf5c556b617230869b23959032e34d7b59fbaa21140e86352fba3",
+      "Repository": "syncnode-lab-d85a2bc600c945419aeda95350c83bb1-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:36:06 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:f91601301268b62319e7a8a4548ecb696563a5c938e3377592448dfab7683091",
+      "ID": "sha256:f91601301268b62319e7a8a4548ecb696563a5c938e3377592448dfab7683091",
+      "Repository": "syncnode-accounts-5460177aaae34c93b536d26b84611aa5-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:35:47 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:f8e3efe2b5ad2201821d414662b83479e2b5d1a6bbb2f927cb6addd12b917cfe",
+      "ID": "sha256:f8e3efe2b5ad2201821d414662b83479e2b5d1a6bbb2f927cb6addd12b917cfe",
+      "Repository": "syncnode-accounts-2395b900bbfa493f8486773fa82d5769-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:34:54 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:5dbb790cfb39d210a4cc9c073832dc0a10326ab3bc4d44985145d117ae9a95f5",
+      "ID": "sha256:5dbb790cfb39d210a4cc9c073832dc0a10326ab3bc4d44985145d117ae9a95f5",
+      "Repository": "syncnode-v22-uidcheck-isolated-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:30:51 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:a6f3fb3e77fdca10cc4f38cce02f51c84648df2cf9e0596f14539999e0c0179e",
+      "ID": "sha256:a6f3fb3e77fdca10cc4f38cce02f51c84648df2cf9e0596f14539999e0c0179e",
+      "Repository": "syncnode-lab-bf9de9de0ee64d94aa7b731c4cc563f8-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:26:13 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:4d667bb345a41b0286d4c84ed3e78dd7c6a676095ad112175a503871ddc807d4",
+      "ID": "sha256:4d667bb345a41b0286d4c84ed3e78dd7c6a676095ad112175a503871ddc807d4",
+      "Repository": "syncnode-lab-b3cf75f5b7ae4540948a88a682b94384-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:25:05 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:051dcad1d9256ecf5b2ee908e9c6485a5d54cac0b228d2a3cf48130023a3f8b0",
+      "ID": "sha256:051dcad1d9256ecf5b2ee908e9c6485a5d54cac0b228d2a3cf48130023a3f8b0",
+      "Repository": "syncnode-lab-2a41d1f65c924c04a56b89f95d84aa5b-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:22:47 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:842d1d3cf853a69b3b2a3925583703fe3139b96e949a4592f92fc4e80cd2703a",
+      "ID": "sha256:842d1d3cf853a69b3b2a3925583703fe3139b96e949a4592f92fc4e80cd2703a",
+      "Repository": "syncnode-lab-b7254238c3e24aa3a46775243e009fce-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:22:26 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:cb6b8cde8f60c24781fa29e74ce8ad2843bee18733b0703c7a6e814b9e2c879b",
+      "ID": "sha256:cb6b8cde8f60c24781fa29e74ce8ad2843bee18733b0703c7a6e814b9e2c879b",
+      "Repository": "syncnode-lab-b39fa8dcaf7e4350a67c83146d3fd9d2-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 16:22:26 +0800 CST",
+      "CreatedSince": "13 hours ago",
+      "Digest": "sha256:614eb484b20845044c6a3e57ba66dbb200bf6bdac8dc47840e412f01637f6b41",
+      "ID": "sha256:614eb484b20845044c6a3e57ba66dbb200bf6bdac8dc47840e412f01637f6b41",
+      "Repository": "syncnode-lab-2b4fb2be3d9c48c1b7c341a9ea79f612-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 15:44:03 +0800 CST",
+      "CreatedSince": "14 hours ago",
+      "Digest": "sha256:49c34a948ea7cbe33e721a548f20b59743a6f6331a6ca6e948425f28059d1bee",
+      "ID": "sha256:49c34a948ea7cbe33e721a548f20b59743a6f6331a6ca6e948425f28059d1bee",
+      "Repository": "syncnode-lab-fb34f229ce334658bc8e3c63d3448c07-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 15:44:03 +0800 CST",
+      "CreatedSince": "14 hours ago",
+      "Digest": "sha256:6d2afccb561f2ce2683685072cc5e2c1df972ceeeec929ca50b442fd25aea56e",
+      "ID": "sha256:6d2afccb561f2ce2683685072cc5e2c1df972ceeeec929ca50b442fd25aea56e",
+      "Repository": "syncnode-lab-893699af18044ae3bb7a600f8e1f382c-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 15:44:03 +0800 CST",
+      "CreatedSince": "14 hours ago",
+      "Digest": "sha256:4dd9c927b475aebfbea734da0978516e03762aab41f325a34e3f483982deb71d",
+      "ID": "sha256:4dd9c927b475aebfbea734da0978516e03762aab41f325a34e3f483982deb71d",
+      "Repository": "syncnode-lab-456f2d14a7fa4cf08d6b571eb9d4614e-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 15:44:03 +0800 CST",
+      "CreatedSince": "14 hours ago",
+      "Digest": "sha256:009763f4647ccce022310d0936ac0d7fad0195487685b5c9c7e06faf57978e05",
+      "ID": "sha256:009763f4647ccce022310d0936ac0d7fad0195487685b5c9c7e06faf57978e05",
+      "Repository": "syncnode-lab-a463ed81bd1145719af0d20195b9b54c-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-12-05 15:42:02 +0800 CST",
+      "CreatedSince": "14 hours ago",
+      "Digest": "sha256:4d7513d3f1e9323b54f096007656f3f1400724b0187f5e30e1487888fae49105",
+      "ID": "sha256:4d7513d3f1e9323b54f096007656f3f1400724b0187f5e30e1487888fae49105",
+      "Repository": "syncnode-lab-4e11e1418dae4eca95b8f02282451619-lab",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-11-24 13:03:50 +0800 CST",
+      "CreatedSince": "11 days ago",
+      "Digest": "<none>",
+      "ID": "sha256:2d1da5f1657d077d2c8824a009ef90dbdc99bc91e64d57312ab7263cc4f97943",
+      "Repository": "python",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "3.13-slim",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-11-24 13:03:50 +0800 CST",
+      "CreatedSince": "11 days ago",
+      "Digest": "sha256:2d1da5f1657d077d2c8824a009ef90dbdc99bc91e64d57312ab7263cc4f97943",
+      "ID": "sha256:2d1da5f1657d077d2c8824a009ef90dbdc99bc91e64d57312ab7263cc4f97943",
+      "Repository": "syncnode-v21-acceptance-base",
+      "SharedSize": "N/A",
+      "Size": "176MB",
+      "Tag": "verified",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-11-24 13:03:50 +0800 CST",
+      "CreatedSince": "11 days ago",
+      "Digest": "sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+      "ID": "sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+      "Repository": "mirror.gcr.io/library/python",
+      "SharedSize": "N/A",
+      "Size": "178MB",
+      "Tag": "<none>",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-11-20 04:09:13 +0800 CST",
+      "CreatedSince": "2 weeks ago",
+      "Digest": "sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c",
+      "ID": "sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c",
+      "Repository": "moby/buildkit",
+      "SharedSize": "N/A",
+      "Size": "366MB",
+      "Tag": "buildx-stable-1",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2026-11-09 20:18:06 +0800 CST",
+      "CreatedSince": "3 weeks ago",
+      "Digest": "sha256:d7bc6397b053a4d803075198e984df68b0f4a18c9be74bda887992f125be5316",
+      "ID": "sha256:d7bc6397b053a4d803075198e984df68b0f4a18c9be74bda887992f125be5316",
+      "Repository": "syncnode-migration-a-lab-tests",
+      "SharedSize": "N/A",
+      "Size": "387MB",
+      "Tag": "latest",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-10-22 07:23:59 +0800 CST",
+      "CreatedSince": "6 weeks ago",
+      "Digest": "sha256:0e52bd054126cdc040b1276c0af347aeb02a41b9cfe305d6094767ac30e97949",
+      "ID": "sha256:0e52bd054126cdc040b1276c0af347aeb02a41b9cfe305d6094767ac30e97949",
+      "Repository": "nginx",
+      "SharedSize": "N/A",
+      "Size": "93.5MB",
+      "Tag": "stable-alpine",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "1",
+      "CreatedAt": "2026-07-23 14:49:15 +0800 CST",
+      "CreatedSince": "4 months ago",
+      "Digest": "sha256:f4332e11df12a9f360639a4546fd046593909630fda48af00b30410c144342f0",
+      "ID": "sha256:f4332e11df12a9f360639a4546fd046593909630fda48af00b30410c144342f0",
+      "Repository": "tronbox/tre",
+      "SharedSize": "N/A",
+      "Size": "484MB",
+      "Tag": "2.0.0",
+      "UniqueSize": "N/A"
+    },
+    {
+      "Containers": "0",
+      "CreatedAt": "2025-01-22 10:33:10 +0800 CST",
+      "CreatedSince": "22 months ago",
+      "Digest": "sha256:83fdfa2a4de32d7f8d79829ea259bd6a4821f8b2d123204ac467fbe3966450fc",
+      "ID": "sha256:83fdfa2a4de32d7f8d79829ea259bd6a4821f8b2d123204ac467fbe3966450fc",
+      "Repository": "node",
+      "SharedSize": "N/A",
+      "Size": "324MB",
+      "Tag": "22.13.1-bookworm-slim",
+      "UniqueSize": "N/A"
+    }
+  ],
+  "volumes": [
+    {
+      "Name": "buildx_buildkit_default_state",
+      "Driver": "local",
+      "Mountpoint": "/var/lib/docker/volumes/buildx_buildkit_default_state/_data",
+      "Scope": "local",
+      "CreatedAt": "2026-12-05T08:24:12Z"
+    },
+    {
+      "Name": "syncnode-local-security-lab_tre-config",
+      "Driver": "local",
+      "Mountpoint": "/var/lib/docker/volumes/syncnode-local-security-lab_tre-config/_data",
+      "Scope": "local",
+      "CreatedAt": "2026-11-03T10:27:47Z"
+    },
+    {
+      "Name": "syncnode-wc-acceptance_team-ipc",
+      "Driver": "local",
+      "Mountpoint": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-ipc/_data",
+      "Scope": "local",
+      "CreatedAt": "2026-12-05T10:45:04Z"
+    },
+    {
+      "Name": "syncnode-wc-acceptance_team-state",
+      "Driver": "local",
+      "Mountpoint": "/var/lib/docker/volumes/syncnode-wc-acceptance_team-state/_data",
+      "Scope": "local",
+      "CreatedAt": "2026-12-05T10:45:04Z"
+    }
+  ]
+}

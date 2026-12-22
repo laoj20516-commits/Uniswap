@@ -1,0 +1,11 @@
+﻿{
+  "v1": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+  "codeBytes": 7643,
+  "codeHash": "0x3b8158aa053f0ef91fc9411339f2836e3e0cfd59496511fbe85794209c2cb37a",
+  "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+  "policyHashOccurrences": 4,
+  "domainSeparator": "0x9b66ff850123f288bc05a7f5ca353159d30a463c04c78f52f442a79b779c7e97",
+  "domainMatchesComputed": true,
+  "domainOccurrences": 1,
+  "templateHash": "0x7d7ce81f4ef0ae4e306645ded753f6a42155cc3bb6387556aca44fae879e6dfd"
+}

@@ -1,0 +1,16 @@
+{
+  "version": "SyncNode V2.5-R5.2",
+  "date": "2026-11-07",
+  "timezone": "Asia/Shanghai",
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "productionAcceptance": "PENDING",
+  "realNileBroadcasts": 0,
+  "realPermissionUpdate": "PENDING_SEPARATE_APPROVAL",
+  "realSignerProof": "PENDING",
+  "broadcastDefault": "OFF",
+  "realPermissionReadback": "PENDING",
+  "permissionId": 3,
+  "publicRpcPreflightThisTurn": "NOT_RUN",
+  "network": "TRON_NILE",
+  "fixture": "PASS"
+}

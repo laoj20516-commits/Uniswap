@@ -1,0 +1,60 @@
+﻿{
+    "id":  "E02",
+    "status":  "REVIEWED",
+    "source":  "SyncNodeV25/ledger/device-owner-binding.jsonl",
+    "PASS_CLAIMED":  false,
+    "ownerPreview":  "TURkt1Dr…XmUtg",
+    "fieldWindowRejectCount":  7,
+    "fieldWindowRejects":  [
+                               {
+                                   "ts":  "2026-12-13T19:54:00.617Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "2efa928e…06436d",
+                                   "action":  "bind"
+                               },
+                               {
+                                   "ts":  "2026-12-13T19:57:12.268Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "ce47ea26…caa073",
+                                   "action":  "bind"
+                               },
+                               {
+                                   "ts":  "2026-12-13T20:00:49.455Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "40de5315…dc2fb4",
+                                   "action":  "bind"
+                               },
+                               {
+                                   "ts":  "2026-12-13T20:03:20.822Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "66e0468d…9361a1",
+                                   "action":  "bind"
+                               },
+                               {
+                                   "ts":  "2026-12-13T20:06:32.687Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "5d65bb27…acc856",
+                                   "action":  "bind"
+                               },
+                               {
+                                   "ts":  "2026-12-13T20:08:49.917Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "4af138e8…b9747f",
+                                   "action":  "bind"
+                               },
+                               {
+                                   "ts":  "2026-12-13T20:11:39.773Z",
+                                   "code":  "DEVICE_NOT_PAIRED",
+                                   "deviceIdPreview":  "37331fde…52d898",
+                                   "sessionIdPreview":  "bae2012e…fcd91b",
+                                   "action":  "bind"
+                               }
+                           ],
+    "note":  "Server-side DEVICE_NOT_PAIRED for stale candidate during 7 field runs. Tokens omitted."
+}

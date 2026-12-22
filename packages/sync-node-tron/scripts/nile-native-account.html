@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncNode TRON 原地址：原生权限多签 + Permit2 链上授权（Nile）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 900px; line-height: 1.5; }
+  button, select { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  .warn { font-size: 13px; color: #8a1c1c; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>原地址：TRON 原生权限多签 + Permit2 链上授权</h3>
+<p class="note">只用于 Nile。资产和授权都留在原地址。私钥只在 TronLink 内；服务端只构建未签名交易、用链上 getsignweight 核对每个签名、权重达到门槛后发送一次。页面在每次签名前用本地规则重新核对交易与计划哈希。广播后只查链，结果不明时不要重复操作。</p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">连接 TronLink 并检查 Nile</button>
+  <pre id="wallet">未连接。在 TronLink 切换账户后请重新点击连接。</pre>
+  <button id="refresh">刷新链上状态</button>
+  <pre id="state">尚未读取。</pre>
+</section>
+
+<section>
+  <h4>第 1 步：原地址把自己的 Owner 与 Active 权限改为配置的加权多签（只需一次）</h4>
+  <p class="warn">这笔 AccountPermissionUpdate 由原地址自己签名。生效后原私钥单独不能再发起任何链上交易，Owner 与 Active 都需要配置中的签名人权重达到门槛；Active 只允许调用合约。之后再改权限也需要多签。手续费见上方 fees.permissionUpdate。</p>
+  <button id="build-permission" disabled>构建权限变更（用原地址连接）</button><br>
+  <label><input id="permission-reviewed" type="checkbox" disabled> 我已核对：签名人、权重、门槛与配置一致，Active 只允许调用合约</label><br>
+  <button id="sign-permission" disabled>用原地址签名</button>
+  <p class="warn">恢复默认：把 Owner / Active 改回「只有原地址、门槛 1」。当前已是配置的多签时，需要配置中任意达到门槛的签名人按 Owner（Permission_id 0）联署。TronLink 仍会弹出权限变更风险提示。</p>
+  <button id="build-restore" disabled>构建恢复默认权限</button>
+  <button id="cosign-restore" disabled>用当前钱包联署恢复（Owner）</button>
+</section>
+
+<section>
+  <h4>第 2 步：授权计划（每一步是原地址的一笔交易，Permission_id 2，签名人联署）</h4>
+  <p class="note">授权：USDT.approve(Permit2, 精确额度) → Permit2.approve(USDT, 节点, 额度, 到期)。撤销：USDT.approve(Permit2, 0) → Permit2.lockdown。不使用 Permit2 离线签名（它只认原私钥，不受多签约束）。</p>
+  <button id="plan-grant" disabled>新建授权计划</button>
+  <button id="plan-revoke" disabled>新建撤销计划</button>
+  <button id="abandon-plan" disabled>放弃当前计划</button>
+  <pre id="plan">（无计划）</pre>
+  <button id="build-step" disabled>构建下一步</button><br>
+  <label><input id="step-reviewed" type="checkbox" disabled> 我已核对：发送方是原地址、调用对象与调用内容就是计划中的这一步、计划哈希一致</label><br>
+  <button id="cosign" disabled>用当前钱包联署</button>
+</section>
+
+<section>
+  <h4>待签交易</h4>
+  <pre id="pending">（无）</pre>
+  <button id="broadcast" disabled>广播（只发送一次）</button>
+  <button id="receipt" disabled>查回执</button>
+  <button id="discard" disabled>放弃未发送的交易</button>
+  <pre id="receipt-result">（无）</pre>
+</section>
+
+<div id="status">尚未开始。</div>
+
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-native-account.mjs"></script>
+</body>
+</html>

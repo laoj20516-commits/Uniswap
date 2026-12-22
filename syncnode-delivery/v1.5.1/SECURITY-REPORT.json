@@ -1,0 +1,7 @@
+{
+  "credentialsCollected": false,
+  "realTransactionExecuted": false,
+  "realApprovalExecuted": false,
+  "browserTest": "Chromium loopback, API 503, no provider",
+  "packaging": "explicit allowlist"
+}

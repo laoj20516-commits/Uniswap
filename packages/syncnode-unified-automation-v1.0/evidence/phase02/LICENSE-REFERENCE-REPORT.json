@@ -1,0 +1,279 @@
+{
+  "id": "LICENSE-REFERENCE-REPORT",
+  "updatedAt": "2026-12-15T18:52:35.605Z",
+  "note": "License *reference URL* reachability only — full SPDX text archive is Phase 03/04.",
+  "items": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "licenseReference": "https://api.github.com/repos/statelyai/xstate/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U02",
+      "name": "Hypothesis",
+      "licenseReference": "https://api.github.com/repos/HypothesisWorks/hypothesis/license",
+      "expectedLicenseFamily": "MPL-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U03",
+      "name": "Python Cryptography",
+      "licenseReference": "https://github.com/pyca/cryptography/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0 OR BSD-3-Clause",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U04",
+      "name": "OpenSSL",
+      "licenseReference": "https://github.com/openssl/openssl/blob/master/LICENSE.txt",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U05",
+      "name": "Open Policy Agent",
+      "licenseReference": "https://github.com/open-policy-agent/opa/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "licenseReference": "https://www.sqlite.org/copyright.html",
+      "expectedLicenseFamily": "Public Domain",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U07",
+      "name": "pytest",
+      "licenseReference": "https://github.com/pytest-dev/pytest/blob/main/LICENSE",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U08",
+      "name": "JOSE",
+      "licenseReference": "https://api.github.com/repos/panva/jose/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U09",
+      "name": "SimpleWebAuthn",
+      "licenseReference": "https://api.github.com/repos/MasterKale/SimpleWebAuthn/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U10",
+      "name": "OpenBao",
+      "licenseReference": "https://github.com/openbao/openbao/blob/main/LICENSE",
+      "expectedLicenseFamily": "MPL-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U11",
+      "name": "Zod",
+      "licenseReference": "https://api.github.com/repos/colinhacks/zod/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U12",
+      "name": "JSON Schema",
+      "licenseReference": "https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0 / BSD-ish (spec repo)",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U13",
+      "name": "FastAPI",
+      "licenseReference": "https://github.com/fastapi/fastapi/blob/master/LICENSE",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U14",
+      "name": "Vue 3",
+      "licenseReference": "https://api.github.com/repos/vuejs/core/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U15",
+      "name": "Vite",
+      "licenseReference": "https://api.github.com/repos/vitejs/vite/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U16",
+      "name": "Playwright",
+      "licenseReference": "https://api.github.com/repos/microsoft/playwright/license",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U17",
+      "name": "Mock Service Worker",
+      "licenseReference": "https://api.github.com/repos/mswjs/msw/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U18",
+      "name": "OpenTelemetry",
+      "licenseReference": "https://api.github.com/repos/open-telemetry/opentelemetry-js/license",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U19",
+      "name": "Docker Compose",
+      "licenseReference": "https://github.com/docker/compose/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U20",
+      "name": "Moby",
+      "licenseReference": "https://github.com/moby/moby/blob/master/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U21",
+      "name": "BuildKit",
+      "licenseReference": "https://github.com/moby/buildkit/blob/master/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U22",
+      "name": "Syft",
+      "licenseReference": "https://github.com/anchore/syft/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U23",
+      "name": "OSV Scanner",
+      "licenseReference": "https://github.com/google/osv-scanner/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U24",
+      "name": "OpenSSF Scorecard",
+      "licenseReference": "https://github.com/ossf/scorecard/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U25",
+      "name": "Sigstore",
+      "licenseReference": "https://github.com/sigstore/sigstore/blob/main/LICENSE",
+      "expectedLicenseFamily": "Apache-2.0",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U26",
+      "name": "OWASP ASVS",
+      "licenseReference": "https://api.github.com/repos/OWASP/ASVS/license",
+      "expectedLicenseFamily": "CC-BY-SA-4.0 / Creative Commons",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U27",
+      "name": "OWASP MASVS",
+      "licenseReference": "https://api.github.com/repos/OWASP/owasp-masvs/license",
+      "expectedLicenseFamily": "CC",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U28",
+      "name": "Apple Platform Security",
+      "licenseReference": "https://www.apple.com/legal/intellectual-property/",
+      "expectedLicenseFamily": "Proprietary documentation (Apple)",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U29",
+      "name": "XCTest",
+      "licenseReference": "https://www.apple.com/legal/sla/",
+      "expectedLicenseFamily": "Apple SDK / proprietary",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U30",
+      "name": "Swift",
+      "licenseReference": "https://github.com/swiftlang/swift/blob/main/LICENSE.txt",
+      "expectedLicenseFamily": "Apache-2.0 WITH Swift-exception",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U31",
+      "name": "TLA+",
+      "licenseReference": "https://github.com/tlaplus/tlaplus/blob/master/LICENSE",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U32",
+      "name": "fast-check",
+      "licenseReference": "https://api.github.com/repos/dubzzz/fast-check/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U33",
+      "name": "Vitest",
+      "licenseReference": "https://api.github.com/repos/vitest-dev/vitest/license",
+      "expectedLicenseFamily": "MIT",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    },
+    {
+      "id": "U34",
+      "name": "Web Crypto API",
+      "licenseReference": "https://www.w3.org/copyright/software-license-2023/",
+      "expectedLicenseFamily": "W3C Software and Document License",
+      "licenseReferenceReachable": true,
+      "licenseTextArchived": false
+    }
+  ]
+}

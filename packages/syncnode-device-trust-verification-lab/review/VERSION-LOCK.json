@@ -1,0 +1,102 @@
+{
+  "id": "VERSION-LOCK",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "labPackage": {
+    "name": "syncnode-device-trust-verification-lab",
+    "version": "1.0.0"
+  },
+  "node": "v22.13.1",
+  "platform": "win32-x64",
+  "dependencies": {
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/resources": "2.12.1",
+    "@opentelemetry/sdk-metrics": "2.12.1",
+    "@opentelemetry/sdk-trace-base": "2.12.1",
+    "@opentelemetry/sdk-trace-node": "2.12.1",
+    "@simplewebauthn/server": "14.2.0",
+    "fast-check": "4.11.0",
+    "jose": "6.3.1",
+    "playwright": "1.66.0",
+    "vitest": "3.2.7",
+    "vue": "3.5.47",
+    "xstate": "5.33.5",
+    "zod": "3.22.4"
+  },
+  "runtimeNotes": {
+    "nodeOpenSsl": "3.0.15+quic",
+    "sqlite": "node:sqlite (bundled; see U06 skew)"
+  },
+  "componentCommits": {
+    "U01": {
+      "name": "XState",
+      "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+      "version": "5.33.5"
+    },
+    "U02": {
+      "name": "SimpleWebAuthn",
+      "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "version": "14.2.0"
+    },
+    "U03": {
+      "name": "JOSE",
+      "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+      "version": "6.3.1"
+    },
+    "U04": {
+      "name": "OPA",
+      "commit": null,
+      "version": null
+    },
+    "U05": {
+      "name": "Zod",
+      "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+      "version": "3.22.4"
+    },
+    "U06": {
+      "name": "SQLite",
+      "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "version": "3.56.0"
+    },
+    "U07": {
+      "name": "OpenBao",
+      "commit": "0439ef5812538733afb277b4445a54706edc1db7",
+      "version": "2.7.3"
+    },
+    "U08": {
+      "name": "OpenSSL",
+      "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "version": "4.2.0-dev"
+    },
+    "U09": {
+      "name": "Web Crypto API",
+      "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+      "version": null
+    },
+    "U10": {
+      "name": "TLA+",
+      "commit": "5e4bb0c6d36f18541dce9c5b22bc077b8445d5ff",
+      "version": "1.8.0"
+    },
+    "U11": {
+      "name": "Playwright",
+      "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+      "version": "1.66.0"
+    },
+    "U12": {
+      "name": "Vitest",
+      "commit": "c666d149a4516761bae92ca56ce1336d2fd352c3",
+      "version": "3.2.7"
+    },
+    "U13": {
+      "name": "OpenTelemetry",
+      "commit": "8795a06d2c025d5dc454d85cec785849844cc5d9",
+      "version": "2.12.1"
+    },
+    "U14": {
+      "name": "fast-check",
+      "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+      "version": "4.11.0"
+    }
+  },
+  "UPSTREAM_VERIFIED": false
+}

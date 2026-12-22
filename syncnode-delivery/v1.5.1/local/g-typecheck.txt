@@ -1,0 +1,330 @@
+turbo 2.5.4
+
+• Packages in scope: @laotl5342/across-contracts, @laotl5342/axios, @laotl5342/default-token-list, @laotl5342/ethers-lib-utils, @laotl5342/ethers-rs-mobile, @laotl5342/ethers-v6-lib-utils, @laotl5342/lib, @laotl5342/merkle-distributor, @laotl5342/permit2, @laotl5342/permit2-sdk, @laotl5342/router-sdk, @laotl5342/sdk-core, @laotl5342/snapshot-gas-cost, @laotl5342/subgraph-client, @laotl5342/subgraph-math, @laotl5342/swap-router-contracts, @laotl5342/token-list-bridge-utils, @laotl5342/token-lists, @laotl5342/uniswap-data-api-meta-queries, @laotl5342/uniswapx-sdk, @laotl5342/universal-router, @laotl5342/universal-router-sdk, @laotl5342/v2-core, @laotl5342/v2-sdk, @laotl5342/v3-core, @laotl5342/v3-periphery, @laotl5342/v3-sdk, @laotl5342/v3-staker, @laotl5342/v4-sdk, @uniswap/eslint-config, @uniswap/extension, @uniswap/interface, @uniswap/mobile, @uniswap/permit2-spender, @uniswap/routing-api, @uniswap/smart-order-router, @uniswap/trading-api-route-types, @uniswap/v3-hardhat-network, @uniswap/v4-periphery, backend, config-toolchain, data-sync-utils, jest-presets, tsconfig, ui, uniswap, uniswap-v2-subgraph, uniswap-v3-subgraph, uniswap-v4-subgraph, uniswapx-integration, utilities, volume-subgraphs, wallet
+• Running typecheck in 53 packages
+• Remote caching disabled
+@laotl5342/snapshot-gas-cost:prepare: cache miss, executing 6315487e653833e1
+@laotl5342/v2-core:compile: cache miss, executing 4ab19ce27f35f576
+@laotl5342/lib:compile: cache miss, executing 71056e62a062d6f8
+@uniswap/v4-periphery:build: cache miss, executing 2f4fdb200714511f
+@laotl5342/token-lists:build: cache miss, executing 9cf55cfecb1a2a83
+uniswap:contracts: cache miss, executing e89acdcb7c0c3827
+@laotl5342/lib:prepare: cache miss, executing e2b203836ad526a0
+@laotl5342/permit2:build: cache miss, executing 2e6ecc831e710fb7
+@laotl5342/v3-core:compile: cache miss, executing 25697e895c9c1333
+@laotl5342/snapshot-gas-cost:build: cache miss, executing aea38e3599d0031b
+uniswap-v3-subgraph:build: cache miss, executing 03adfdf63294e887
+@laotl5342/v2-core:build: cache miss, executing d235298309bc3eff
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Using tsconfig: tsconfig.json
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\snapshot-gas-cost\tsup.config.ts
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Target: es2020
+@laotl5342/snapshot-gas-cost:build: [34mCLI[39m Cleaning output folder
+@laotl5342/snapshot-gas-cost:build: [34mCJS[39m Build start
+@laotl5342/snapshot-gas-cost:build: [34mESM[39m Build start
+@laotl5342/v2-core:compile: Nothing to compile
+@laotl5342/snapshot-gas-cost:build: [32mCJS[39m [1mdist\index.cjs     [22m[32m2.26 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mCJS[39m [1mdist\index.cjs.map [22m[32m6.47 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mCJS[39m ⚡️ Build success in 1311ms
+@laotl5342/snapshot-gas-cost:build: [32mESM[39m [1mdist\index.mjs     [22m[32m2.24 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mESM[39m [1mdist\index.mjs.map [22m[32m6.47 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mESM[39m ⚡️ Build success in 1298ms
+@laotl5342/v2-core:compile: [v2-core] wrote build/ ERC20.json
+@laotl5342/v2-core:compile: [v2-core] wrote build/ UniswapV2Factory.json
+@laotl5342/v2-core:compile: [v2-core] wrote build/ UniswapV2Pair.json
+@laotl5342/v2-core:compile: [v2-core] wrote build/ IUniswapV2Pair.json
+@laotl5342/universal-router:compile: cache miss, executing 40ed05fc6c1e5391
+@laotl5342/snapshot-gas-cost:build: [34mDTS[39m Build start
+@laotl5342/v3-core:compile: Nothing to compile
+@laotl5342/v3-core:compile: No need to generate any newer typings.
+uniswap-v2-subgraph:build: cache miss, executing 1b013898529f706c
+@laotl5342/permit2:build: permit2: forge build finished (see .forge-build.log)
+@laotl5342/permit2:build: permit2: forge build complete
+@laotl5342/v3-staker:compile: cache miss, executing 277927bf40d07951
+@laotl5342/token-lists:build: Wrote src\tokenlist.schema.gen.ts
+@laotl5342/snapshot-gas-cost:prepare: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/snapshot-gas-cost:prepare: [34mCLI[39m Using tsconfig: tsconfig.json
+@laotl5342/snapshot-gas-cost:prepare: [34mCLI[39m tsup v8.5.0
+@laotl5342/snapshot-gas-cost:prepare: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\snapshot-gas-cost\tsup.config.ts
+@laotl5342/snapshot-gas-cost:prepare: [34mCLI[39m Target: es2020
+@laotl5342/snapshot-gas-cost:prepare: [34mCLI[39m Cleaning output folder
+@laotl5342/snapshot-gas-cost:prepare: [34mCJS[39m Build start
+@laotl5342/snapshot-gas-cost:prepare: [34mESM[39m Build start
+@laotl5342/snapshot-gas-cost:prepare: [32mESM[39m [1mdist\index.mjs     [22m[32m2.24 KB[39m
+@laotl5342/snapshot-gas-cost:prepare: [32mESM[39m [1mdist\index.mjs.map [22m[32m6.47 KB[39m
+@laotl5342/snapshot-gas-cost:prepare: [32mESM[39m ⚡️ Build success in 848ms
+@laotl5342/snapshot-gas-cost:prepare: [32mCJS[39m [1mdist\index.cjs     [22m[32m2.26 KB[39m
+@laotl5342/snapshot-gas-cost:prepare: [32mCJS[39m [1mdist\index.cjs.map [22m[32m6.47 KB[39m
+@laotl5342/snapshot-gas-cost:prepare: [32mCJS[39m ⚡️ Build success in 853ms
+@laotl5342/token-lists:build: [36m
+@laotl5342/token-lists:build: [1msrc/index.ts[22m → [1mdist/index.js, dist/index.mjs[22m...[39m
+@laotl5342/snapshot-gas-cost:prepare: [34mDTS[39m Build start
+@laotl5342/snapshot-gas-cost:build: [32mDTS[39m ⚡️ Build success in 7492ms
+@laotl5342/snapshot-gas-cost:build: [32mDTS[39m [1mdist\index.d.ts  [22m[32m1.43 KB[39m
+@laotl5342/snapshot-gas-cost:build: [32mDTS[39m [1mdist\index.d.mts [22m[32m1.43 KB[39m
+@laotl5342/sdk-core:build: cache miss, executing c1a8324fe6a2ad51
+@laotl5342/universal-router:compile: [write-remappings] wrote remappings.txt (13 entries)
+@laotl5342/universal-router:compile: [sync-foundry-optimizer] track=upstream (already applied)
+@laotl5342/snapshot-gas-cost:prepare: [32mDTS[39m ⚡️ Build success in 7503ms
+@laotl5342/snapshot-gas-cost:prepare: [32mDTS[39m [1mdist\index.d.ts  [22m[32m1.43 KB[39m
+@laotl5342/snapshot-gas-cost:prepare: [32mDTS[39m [1mdist\index.d.mts [22m[32m1.43 KB[39m
+@uniswap/v4-periphery:build: [copy-permit2-artifact] Permit2.sol:Permit2 from lib/permit2 → foundry-out/
+@uniswap/v4-periphery:build: v4-periphery: forge build complete
+uniswap:graphql:generate: cache bypass, force executing c9a2f7dab51d5190
+@laotl5342/ethers-lib-utils:build: cache miss, executing e16dcc681f18af7e
+uniswap-v2-subgraph:build: Building subgraph for ethereum
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build:  Copying constants & templates for ethereum 
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build: preparing config for ethereum v2 subgraph
+uniswap-v2-subgraph:build: chain constants path: D:\my-uniswap-interface-main\packages\uniswap-v2-subgraph\config\ethereum\chain.ts  to: D:\my-uniswap-interface-main\packages\uniswap-v2-subgraph\src\common\chain.ts
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build:  Generating manifest for ethereum v2 subgraph 
+uniswap-v2-subgraph:build: 
+uniswap:contracts: Successfully generated 29 typings!
+@laotl5342/v2-core:build: [v2-core] full-compile-build: yarn compile（Hardhat + sync-artifacts，含 precompile clean）…
+@laotl5342/sdk-core:build: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/sdk-core:build: [34mCLI[39m Using tsconfig: tsconfig.build.json
+@laotl5342/sdk-core:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/sdk-core:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\sdk-core\tsup.config.ts
+@laotl5342/sdk-core:build: [34mCLI[39m Target: es2020
+@laotl5342/v3-staker:compile: Nothing to compile
+@laotl5342/v3-staker:compile: No need to generate any newer typings.
+@laotl5342/sdk-core:build: [34mCLI[39m Cleaning output folder
+@laotl5342/sdk-core:build: [34mCJS[39m Build start
+@laotl5342/sdk-core:build: [34mESM[39m Build start
+@laotl5342/permit2-sdk:build: cache miss, executing 416b73114be17664
+@laotl5342/sdk-core:build: [34mDTS[39m Build start
+@laotl5342/sdk-core:build: [32mCJS[39m [1mdist\index.cjs     [22m[32m159.39 KB[39m
+@laotl5342/sdk-core:build: [32mCJS[39m [1mdist\index.cjs.map [22m[32m359.12 KB[39m
+@laotl5342/sdk-core:build: [32mCJS[39m ⚡️ Build success in 5520ms
+@laotl5342/sdk-core:build: [32mESM[39m [1mdist\index.js     [22m[32m156.32 KB[39m
+@laotl5342/sdk-core:build: [32mESM[39m [1mdist\index.js.map [22m[32m358.90 KB[39m
+@laotl5342/sdk-core:build: [32mESM[39m ⚡️ Build success in 5519ms
+@laotl5342/universal-router:compile: [resolve-hardhat-env] outbound proxy http://127.0.0.1:7897
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Building entry: src/index.ts
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Using tsconfig: tsconfig.build.json
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\ethers-lib-utils\tsup.config.ts
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Target: es2020
+@laotl5342/ethers-lib-utils:build: [34mCLI[39m Cleaning output folder
+@laotl5342/ethers-lib-utils:build: [34mCJS[39m Build start
+@laotl5342/ethers-lib-utils:build: [34mESM[39m Build start
+@laotl5342/ethers-lib-utils:build: [32mCJS[39m [1mdist\index.cjs     [22m[32m5.54 KB[39m
+@laotl5342/ethers-lib-utils:build: [32mCJS[39m [1mdist\index.cjs.map [22m[32m90.00 B[39m
+@laotl5342/ethers-lib-utils:build: [32mCJS[39m ⚡️ Build success in 319ms
+@laotl5342/ethers-lib-utils:build: [32mESM[39m [1mdist\index.js     [22m[32m1.12 KB[39m
+@laotl5342/ethers-lib-utils:build: [32mESM[39m [1mdist\index.js.map [22m[32m89.00 B[39m
+@laotl5342/ethers-lib-utils:build: [32mESM[39m ⚡️ Build success in 319ms
+@laotl5342/ethers-lib-utils:build: [34mDTS[39m Build start
+@laotl5342/v2-core:build: Nothing to compile
+@laotl5342/v2-core:build: [v2-core] wrote build/ ERC20.json
+@laotl5342/v2-core:build: [v2-core] wrote build/ UniswapV2Factory.json
+@laotl5342/v2-core:build: [v2-core] wrote build/ UniswapV2Pair.json
+@laotl5342/v2-core:build: [v2-core] wrote build/ IUniswapV2Pair.json
+@laotl5342/v2-core:build: [v2-core] build 目录 JSON 文件数: 4
+@laotl5342/v2-core:build: [v2-core] 已同步 abis/IUniswapV2Pair.json（abi 条目数: 33 ）
+@laotl5342/v2-core:build: [v2-core] full-compile-build 完成。
+uniswap-v2-subgraph:build: 
+uniswap-v2-subgraph:build:  Building WASM for v2 subgraph 
+uniswap-v2-subgraph:build: 
+@laotl5342/v2-core:build: [34mCLI[39m Building entry: test/UniswapV2ERC20.spec.ts, test/UniswapV2Factory.spec.ts, test/UniswapV2Pair.spec.ts, test/shared/fixtures.ts, test/shared/utilities.ts
+@laotl5342/v2-core:build: [34mCLI[39m Using tsconfig: tsconfig.json
+@laotl5342/v2-core:build: [34mCLI[39m tsup v8.5.0
+@laotl5342/v2-core:build: [34mCLI[39m Using tsup config: D:\my-uniswap-interface-main\packages\v2-core\tsup.config.ts
+@laotl5342/v2-core:build: [34mCLI[39m Target: es2020
+@laotl5342/v2-core:build: [34mCLI[39m Cleaning output folder
+@laotl5342/v2-core:build: [34mCJS[39m Build start
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\UniswapV2Pair.spec.js    [22m[32m56.40 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\UniswapV2Factory.spec.js [22m[32m161.18 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\shared\fixtures.js       [22m[32m43.55 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\UniswapV2ERC20.spec.js   [22m[32m196.72 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m [1mdist\shared\utilities.js      [22m[32m199.00 KB[39m
+@laotl5342/v2-core:build: [32mCJS[39m ⚡️ Build success in 1741ms
+uniswap:tradingapi:generate:openapi: cache bypass, force executing 3f10328865fee9bf
+@laotl5342/ethers-lib-utils:build: [32mDTS[39m ⚡️ Build success in 18913ms
+@laotl5342/ethers-lib-utils:build: [32mDTS[39m [1mdist\index.d.cts [22m[32m1.06 KB[39m
+@laotl5342/ethers-lib-utils:build: [32mDTS[39m [1mdist\index.d.ts  [22m[32m1.06 KB[39m
+@uniswap/trading-api-route-types:build: cache miss, executing 98633e67a943fd7a
+uniswap:graphql:generate: [STARTED] Parse Configuration
+uniswap:graphql:generate: [SUCCESS] Parse Configuration
+uniswap:graphql:generate: [STARTED] Generate outputs
+uniswap:graphql:generate: [STARTED] Generate to src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts
+uniswap:graphql:generate: [STARTED] Load GraphQL schemas
+@laotl5342/sdk-core:build: [32mDTS[39m ⚡️ Build success in 24890ms
+@laotl5342/sdk-core:build: [32mDTS[39m [1mdist\index.d.cts [22m[32m21.34 KB[39m
+@laotl5342/sdk-core:build: [32mDTS[39m [1mdist\index.d.ts  [22m[32m21.34 KB[39m
+uniswap:graphql:generate: [SUCCESS] Load GraphQL schemas
+uniswap:graphql:generate: [STARTED] Load GraphQL documents
+uniswap:graphql:generate: [SUCCESS] Load GraphQL documents
+uniswap:graphql:generate: [STARTED] Generate
+@laotl5342/sdk-core:build: ✅ sdk-core dist: CJS + ESM loadable, ChainId present
+@laotl5342/ethers-v6-lib-utils:typecheck: cache miss, executing 52ab26389663ff84
+@laotl5342/universal-router:compile: [resolve-hardhat-env] FORK_URL=https://eth-mainnet.g.alchemy.com/v*/*** @ block 24661102
+uniswap:tradingapi:generate:openapi: Restored hand file → src\data\tradingApi\__generated__\initOpenAPI.ts
+uniswap:tradingapi:generate:openapi: Restored hand file → src\data\tradingApi\__generated__\serviceWrapper.ts
+uniswap:tradingapi:generate:openapi: Restored hand file → src\data\tradingApi\__generated__\initOpenAPI.smoke.test.ts
+@laotl5342/ethers-lib-utils:typecheck: cache miss, executing 2b2eef2f7458b911
+uniswap:graphql:generate: [SUCCESS] Generate
+uniswap:graphql:generate: [SUCCESS] Generate to src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts
+uniswap:graphql:generate: [SUCCESS] Generate outputs
+@laotl5342/permit2-sdk:typecheck: cache miss, executing e582789e9f47bd4e
+@laotl5342/token-lists:build: [32mcreated [1mdist/index.js, dist/index.mjs[22m in [1m54.3s[22m[39m
+@uniswap/trading-api-route-types:typecheck: cache miss, executing 89535467c29f09fd
+@laotl5342/permit2:typecheck: cache miss, executing 1da7c02eb4fbee82
+@laotl5342/universal-router-sdk:typecheck: cache miss, executing d0a2fdbb9c649427
+@laotl5342/subgraph-client:typecheck: cache miss, executing 9f7ad0b7ed9d969d
+@laotl5342/token-lists:typecheck: cache miss, executing 3ec32d6e066dc681
+@laotl5342/permit2:typecheck: permit2: typecheck 1/2 — forge build --skip test (contracts only; output → .forge-typecheck-contracts.log)…
+@laotl5342/permit2:typecheck: permit2: forge build --skip test finished (see .forge-typecheck-contracts.log)
+@laotl5342/permit2:typecheck: permit2: forge build --skip test complete
+@laotl5342/permit2:typecheck: permit2: typecheck 2/2 — forge build (contracts + tests; via_ir can take several minutes; output → .forge-build.log)…
+uniswap-v3-subgraph:build: Building subgraph for ethereum
+uniswap-v3-subgraph:build: 
+uniswap-v3-subgraph:build:  Copying constants & templates for ethereum 
+uniswap-v3-subgraph:build: 
+uniswap-v3-subgraph:build: preparing config for ethereum v3-tokens subgraph
+uniswap-v3-subgraph:build: chain constants path: D:\my-uniswap-interface-main\packages\uniswap-v3-subgraph\config\ethereum\chain.ts  to: D:\my-uniswap-interface-main\packages\uniswap-v3-subgraph\src\common\chain.ts
+uniswap-v3-subgraph:build: 
+uniswap-v3-subgraph:build:  Generating manifest for ethereum v3-tokens subgraph 
+uniswap-v3-subgraph:build: 
+@laotl5342/permit2:typecheck: permit2: forge build finished (see .forge-build.log)
+@laotl5342/permit2:typecheck: permit2: forge build complete
+@laotl5342/permit2:typecheck: permit2: typecheck (contracts + tests) complete
+@laotl5342/lib:build: cache miss, executing 2e57577a4b61057d
+uniswap:contracts: Successfully generated 395 typings!
+@laotl5342/v2-core:generate-types: cache miss, executing 341cfe9829db00e5
+@laotl5342/subgraph-math:typecheck: cache miss, executing ab77955c643d3129
+@laotl5342/v3-core:generate-types: cache miss, executing 46ac7bc471af4f5a
+uniswap-v3-subgraph:build: [32m[39m
+uniswap-v3-subgraph:build: [32mTypes generated successfully[39m
+uniswap-v3-subgraph:build: [32m[39m
+uniswap-v3-subgraph:build: 
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump mapping apiVersion from 0.0.1 to 0.0.2[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump mapping apiVersion from 0.0.2 to 0.0.3[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump mapping apiVersion from 0.0.3 to 0.0.4[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump mapping apiVersion from 0.0.4 to 0.0.5[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump mapping apiVersion from 0.0.5 to 0.0.6[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump manifest specVersion from 0.0.1 to 0.0.2[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build:   [90mSkip migration: Bump manifest specVersion from 0.0.2 to 0.0.4[39m
+uniswap-v3-subgraph:build: - Apply migrations
+uniswap-v3-subgraph:build: √ Apply migrations
+uniswap-v3-subgraph:build: - Load subgraph from v3-tokens-subgraph.yaml
+uniswap-v3-subgraph:build: √ Load subgraph from v3-tokens-subgraph.yaml
+uniswap-v3-subgraph:build: - Load contract ABIs
+uniswap-v3-subgraph:build:   [90mLoad contract ABI from abis\factory.json[39m
+uniswap-v3-subgraph:build: - Load contract ABIs
+uniswap-v3-subgraph:build:   [90mLoad contract ABI from abis\ERC20.json[39m
+uniswap-v3-subgraph:build: - Load contract ABIs
+uniswap-v3-subgraph:build:   [90mLoad contract ABI from abis\ERC20SymbolBytes.json[39m
+uniswap-v3-subgraph:build: - Load contract ABIs
+uniswap-v3-subgraph:build:   [90mLoad contract ABI from abis\ERC20NameBytes.json[39m
+uniswap-v3-subgraph:build: - Load contract ABIs
+uniswap-v3-subgraph:build:   [90mLoad contract ABI from abis\pool.json[39m
+uniswap-v3-subgraph:build: - Load contract ABIs
+uniswap-v3-subgraph:build: √ Load contract ABIs
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for contract ABI: Factory (abis\factory.json)[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for contract ABI: ERC20 (abis\ERC20.json)[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for contract ABI: ERC20SymbolBytes (abis\ERC20SymbolBytes.json)[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for contract ABI: ERC20NameBytes (abis\ERC20NameBytes.json)[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for contract ABI: Pool (abis\pool.json)[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\Factory\ERC20SymbolBytes.ts[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\Factory\ERC20NameBytes.ts[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\Factory\Factory.ts[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\Factory\ERC20.ts[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\Factory\Pool.ts[39m
+uniswap-v3-subgraph:build: - Generate types for contract ABIs
+uniswap-v3-subgraph:build: √ Generate types for contract ABIs
+uniswap-v3-subgraph:build: - Generate types for data source templates
+uniswap-v3-subgraph:build:   [90mGenerate types for data source template Pool[39m
+uniswap-v3-subgraph:build: - Generate types for data source templates
+uniswap-v3-subgraph:build:   [90mWrite types for templates to generated\templates.ts[39m
+uniswap-v3-subgraph:build: - Generate types for data source templates
+uniswap-v3-subgraph:build: √ Generate types for data source templates
+uniswap-v3-subgraph:build: - Load data source template ABIs
+uniswap-v3-subgraph:build:   [90mLoad data source template ABI from abis\pool.json[39m
+uniswap-v3-subgraph:build: - Load data source template ABIs
+uniswap-v3-subgraph:build:   [90mLoad data source template ABI from abis\NonfungiblePositionManager.json[39m
+uniswap-v3-subgraph:build: - Load data source template ABIs
+uniswap-v3-subgraph:build:   [90mLoad data source template ABI from abis\factory.json[39m
+uniswap-v3-subgraph:build: - Load data source template ABIs
+uniswap-v3-subgraph:build:   [90mLoad data source template ABI from abis\ERC20.json[39m
+uniswap-v3-subgraph:build: - Load data source template ABIs
+uniswap-v3-subgraph:build: √ Load data source template ABIs
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for data source template ABI: Pool > Pool (abis\pool.json)[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for data source template ABI: Pool > NonfungiblePositionManager (abis\NonfungiblePositionManager.json)[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for data source template ABI: Pool > Factory (abis\factory.json)[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mGenerate types for data source template ABI: Pool > ERC20 (abis\ERC20.json)[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\templates\Pool\Pool.ts[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\templates\Pool\NonfungiblePositionManager.ts[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\templates\Pool\Factory.ts[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build:   [90mWrite types to generated\templates\Pool\ERC20.ts[39m
+uniswap-v3-subgraph:build: - Generate types for data source template ABIs
+uniswap-v3-subgraph:build: √ Generate types for data source template ABIs
+uniswap-v3-subgraph:build: - Load GraphQL schema from src\v3\schema.graphql
+uniswap-v3-subgraph:build: √ Load GraphQL schema from src\v3\schema.graphql
+uniswap-v3-subgraph:build: - Generate types for GraphQL schema
+uniswap-v3-subgraph:build:   [90mWrite types to generated\schema.ts[39m
+uniswap-v3-subgraph:build: - Generate types for GraphQL schema
+uniswap-v3-subgraph:build: √ Generate types for GraphQL schema
+uniswap-v3-subgraph:build: 
+uniswap-v3-subgraph:build: npm notice
+uniswap-v3-subgraph:build: npm notice New major version of npm available! 10.9.2 -> 12.2.3
+uniswap-v3-subgraph:build: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+uniswap-v3-subgraph:build: npm notice To update run: npm install -g npm@12.2.3
+uniswap-v3-subgraph:build: npm notice
+@laotl5342/v3-periphery:compile: cache miss, executing f5dd4ae45b03312c
+@laotl5342/universal-router-sdk:typecheck: src/entities/actions/unwrapWETH.ts(20,17): error TS2339: Property 'details' does not exist on type 'Permit2Permit'.
+@laotl5342/universal-router-sdk:typecheck: src/entities/actions/unwrapWETH.ts(23,25): error TS2339: Property 'details' does not exist on type 'Permit2Permit'.
+@laotl5342/universal-router-sdk:typecheck: src/utils/inputTokens.ts(1,30): error TS7016: Could not find a declaration file for module '@uniswap/permit2-sdk'. 'D:/my-uniswap-interface-main/packages/permit2-sdk/dist/cjs/src/index.js' implicitly has an 'any' type.
+@laotl5342/universal-router-sdk:typecheck:   There are types at 'D:/my-uniswap-interface-main/node_modules/@uniswap/permit2-sdk/dist/esm/src/index.d.ts', but this result could not be resolved under your current 'moduleResolution' setting. Consider updating to 'node16', 'nodenext', or 'bundler'.
+@laotl5342/universal-router-sdk:typecheck: src/utils/inputTokens.ts(66,75): error TS2339: Property 'details' does not exist on type 'Permit2Permit'.
+@laotl5342/universal-router-sdk:typecheck: src/utils/validateEncodeSwaps.ts(249,29): error TS2339: Property 'details' does not exist on type 'Permit2Permit'.
+@laotl5342/universal-router-sdk:typecheck: src/utils/validateEncodeSwaps.ts(250,44): error TS2339: Property 'details' does not exist on type 'Permit2Permit'.
+@laotl5342/universal-router-sdk:typecheck: ERROR: command finished with error: command (D:\my-uniswap-interface-main\packages\universal-router-sdk) C:\Users\ADMINI~1\AppData\Local\Temp\xfs-f9f8be5d\yarn.cmd run typecheck exited (2)
+data-sync-utils:typecheck: cache miss, executing 98ab2f90b2c81486
+@laotl5342/uniswap-data-api-meta-queries:typecheck: cache miss, executing 098ed3fa9831a83e
+@laotl5342/sdk-core:typecheck: cache miss, executing 72f3bdaf42988b01
+@laotl5342/v3-core:build: cache miss, executing b10bf60e84686671
+@laotl5342/snapshot-gas-cost:typecheck: cache miss, executing d7341036b683bdde
+@laotl5342/across-contracts:build: cache miss, executing e41ef16a87b729bc
+@laotl5342/v2-sdk:build: cache miss, executing 75dabf61cd25fe11
+uniswap:tradingapi:add-local-types: cache bypass, force executing d975e66b93a2f9fc
+utilities:build: cache miss, executing cd8ed96d7e78af12
+@laotl5342/across-contracts:typecheck: cache miss, executing d09a18975a84f096
+@laotl5342/ethers-rs-mobile:typecheck: cache miss, executing 52618cd277890bfe
+@laotl5342/universal-router-sdk#typecheck: command (D:\my-uniswap-interface-main\packages\universal-router-sdk) C:\Users\ADMINI~1\AppData\Local\Temp\xfs-f9f8be5d\yarn.cmd run typecheck exited (2)
+
+ Tasks:    24 successful, 45 total
+Cached:    0 cached, 45 total
+  Time:    2m41.695s 
+Failed:    @laotl5342/universal-router-sdk#typecheck
+
+ WARNING  no output files found for task @laotl5342/permit2#build. Please check your `outputs` key in `turbo.json`
+ ERROR  run failed: command  exited (2)

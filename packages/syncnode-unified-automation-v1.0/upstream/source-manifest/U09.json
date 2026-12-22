@@ -1,0 +1,70 @@
+{
+  "id": "U09",
+  "name": "SimpleWebAuthn",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "CRYPTO_AND_IDENTITY",
+  "coreComponent": "C12",
+  "officialOrganization": "MasterKale",
+  "maintainers": [
+    "Matthew Miller (MasterKale)"
+  ],
+  "officialRepository": "https://github.com/MasterKale/SimpleWebAuthn",
+  "officialDocumentation": "https://simplewebauthn.dev/",
+  "releaseChannel": "https://registry.npmjs.org/@simplewebauthn/server",
+  "licenseReference": "https://api.github.com/repos/MasterKale/SimpleWebAuthn/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/MasterKale/SimpleWebAuthn",
+      "elapsedMs": 664,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://simplewebauthn.dev/",
+      "elapsedMs": 1165,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/@simplewebauthn/server",
+      "elapsedMs": 193,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/MasterKale/SimpleWebAuthn/license",
+      "elapsedMs": 520,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U09",
+    "upstream/source-manifest/U09.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:18.901Z"
+}

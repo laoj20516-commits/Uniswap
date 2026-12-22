@@ -1,0 +1,31 @@
+{
+  "id": "U29",
+  "name": "XCTest",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "BLOCKED",
+  "lockStatus": "METADATA_RECORDED_BLOCKED",
+  "mode": "SDK_METADATA",
+  "releaseVersion": null,
+  "tag": null,
+  "commit": null,
+  "archivePath": "upstream/sdk-metadata/U29-XCTest.json",
+  "sha256": "1934ff10d790c317cde633cf26bf6f933bc183ef1bf0eca887e8f8f96013b5f7",
+  "sha256Recomputed": "1934ff10d790c317cde633cf26bf6f933bc183ef1bf0eca887e8f8f96013b5f7",
+  "licensePath": null,
+  "licenseSpdx": null,
+  "licenseSha256": null,
+  "lockfilePath": null,
+  "downloadUrl": null,
+  "blockReason": "SDK_REQUIRES_MACOS_XCODE",
+  "versionLocked": false,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U29.json",
+    "upstream/source-cache/U29.acquisition.json",
+    "upstream/sdk-metadata/U29-XCTest.json"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.449Z"
+}

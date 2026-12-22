@@ -200,6 +200,16 @@ function localV2PoolsJsonPathFromEnv(): string | undefined {
   const p = process.env.UNISWAP_V2_POOLS_JSON_PATH?.trim()
   return p || undefined
 }
+
+function localV3PoolsJsonPathFromEnv(): string | undefined {
+  const p = process.env.UNISWAP_V3_POOLS_JSON_PATH?.trim()
+  return p || undefined
+}
+
+function localV4PoolsJsonPathFromEnv(): string | undefined {
+  const p = process.env.UNISWAP_V4_POOLS_JSON_PATH?.trim()
+  return p || undefined
+}
 /** Lazy cache: stablecoin addresses per chainId (aligned with STABLECOIN_ADDRESSES / tokens.ts). */
 const stablecoinAddressSetByChainId = new Map<number, Set<string>>()
 
@@ -264,6 +274,8 @@ function getAlphaRouter(chainId: number, gasPriceWeiOverride?: string): AlphaRou
   }
   if (!entry) {
     const localV2PoolsJsonPath = localV2PoolsJsonPathFromEnv()
+    const localV3PoolsJsonPath = localV3PoolsJsonPathFromEnv()
+    const localV4PoolsJsonPath = localV4PoolsJsonPathFromEnv()
     const routeCachingProvider = getBackendRouteCachingProvider()
     const onChainQuoteProvider =
       shouldUseAnvilE2eQuoteBatchThrottling() && chainId === ChainId.MAINNET
@@ -273,6 +285,8 @@ function getAlphaRouter(chainId: number, gasPriceWeiOverride?: string): AlphaRou
       chainId: chainId as ChainId,
       provider,
       ...(localV2PoolsJsonPath ? { localV2PoolsJsonPath } : {}),
+      ...(localV3PoolsJsonPath ? { localV3PoolsJsonPath } : {}),
+      ...(localV4PoolsJsonPath ? { localV4PoolsJsonPath } : {}),
       ...(gasBn ? { gasPriceProvider: new StaticGasPriceProvider(gasBn) } : {}),
       ...(routeCachingProvider ? { routeCachingProvider } : {}),
       ...(onChainQuoteProvider ? { onChainQuoteProvider } : {}),

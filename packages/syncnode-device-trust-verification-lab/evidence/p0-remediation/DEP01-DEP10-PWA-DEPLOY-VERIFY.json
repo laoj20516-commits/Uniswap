@@ -1,0 +1,136 @@
+{
+  "id": "DEP01-DEP10-PWA-DEPLOY-VERIFY",
+  "generatedAt": "2026-12-16T07:21:30.000Z",
+  "supersedes": "2026-12-16T07:20:00.000Z",
+  "fieldLogRefPreRebuild": "TZGYY 2026-12-15T23:16:03Z / 北京 2026-12-16 07:16",
+  "EXPECTED_PWA_REV": "r559.1-g4-p02-same-snap",
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "NO_FURTHER_BINDING_CORE_CHANGES": true,
+  "NOTE": "Deploy/load verification only. Do not expand device-binding core logic while DEP06–DEP10 pending field.",
+  "timeline": {
+    "stackRestartPwaBeforeHotfix": "2026-12-16T07:07:54+08:00",
+    "fieldLogPreRebuild": "2026-12-16T07:16+08:00 — still showed G4 STALE vs deposit-device Relay-ok; NO pwaRev in dump",
+    "stackRestartPwaAfterHotfix": "2026-12-16T07:19:43+08:00 — Vite rebuild + SW precache + pwaRev surface",
+    "fieldLogPreRebuildValidity": "INCONCLUSIVE_FOR_POST_0719_DEPLOY — 07:16 precedes 07:19 rebuild; must not judge hotfix effect or assert Safari-cache root cause from that dump alone"
+  },
+  "checks": {
+    "DEP01_source_rev": {
+      "status": "REPORTED_PASS",
+      "detail": "web/pwa: serverCandidateMatchesSession; no deposit force-match; REV=r559.1-g4-p02-same-snap"
+    },
+    "DEP02_pwa_sha256": {
+      "status": "REPORTED_PASS",
+      "device-binding-ui.js": "03185ce1ae340b046eef24bc5febf388a1b211fae2df641c8580a3b34cd42a77",
+      "r548-executor-page.js": "6fdd564d8966b9d4b6a87e16c54b2bbd67753de4c6bcc87727f381ce08040135",
+      "r548-executor-boot.js": "7ed2b90d85f0bc79b03fb780c743593819414b9c42345b4e9d5b55fef210e740",
+      "artifact": "evidence/p0-remediation/DEP-PWA-SHA256.json"
+    },
+    "DEP03_pwa_dist_sha256": {
+      "status": "REPORTED_PASS",
+      "detail": "web/pwa-dist hashes match web/pwa for binding/boot/page after vite rebuild"
+    },
+    "DEP04_windows_deploy_roots": {
+      "status": "REPORTED_PASS",
+      "detail": "server/pwa-static.mjs prefers web/pwa-dist then web/pwa; stack relay restarted 07:19:43"
+    },
+    "DEP05_http_served": {
+      "status": "REPORTED_PASS",
+      "probes": {
+        "https://127.0.0.1:8443/pwa/*": {
+          "bootRev": "r559.1-g4-p02-same-snap",
+          "hasSessionMatch": true,
+          "hasForcedTrue": false,
+          "hasStaleThrow": true,
+          "pageHasPwaRevConst": true
+        },
+        "https://127.0.0.1:8785/pwa/*": {
+          "bootRev": "r559.1-g4-p02-same-snap",
+          "hasSessionMatch": true,
+          "hasForcedTrue": false,
+          "hasStaleThrow": true,
+          "pageHasPwaRevConst": true
+        }
+      }
+    },
+    "DEP06_safari_loaded_rev": {
+      "status": "UNVERIFIED",
+      "gate": "Next field JSON MUST include pwaRev=r559.1-g4-p02-same-snap (else evidence insufficient)"
+    },
+    "DEP07_service_worker": {
+      "status": "REBUILT_CLIENT_ACTIVATION_PENDING",
+      "SERVICE_WORKER_REBUILT": true,
+      "CLIENT_SW_ACTIVATION_VERIFIED": false
+    },
+    "DEP08_g4_p02_same_snapshot": {
+      "status": "POSITIVE_CONSISTENCY_OBSERVED",
+      "at": "2026-12-16T07:32+08:00",
+      "evidence": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY.json",
+      "detail": "Under r559.1-p01-r05-inv-override, G4-05 and deposit-device both report inventory.pairedOnRelay=true; not P01_PASS"
+    },
+    "DEP09_historical_diag": {
+      "status": "LAB_REPORTED_PASS",
+      "lab": "PASS (N06 + F02-07)",
+      "field": "Safari historical isolation still pending",
+      "evidence": "evidence/p0-remediation/P01-NEGATIVE-REJECT-LAB.json"
+    },
+    "DEP10_invalid_candidate_reject": {
+      "status": "LAB_REPORTED_PASS",
+      "lab": "10/10 PASS (N01–N10)",
+      "field": "PENDING — Safari synthetic STALE/revoke",
+      "evidence": "evidence/p0-remediation/P01-NEGATIVE-REJECT-LAB.json"
+    }
+  },
+  "nextFieldJudgmentMatrix": {
+    "prerequisite": { "pwaRev": "r559.1-g4-p02-same-snap" },
+    "rows": [
+      { "safariRev": "unconfirmed", "g4": "any", "p02": "any", "verdict": "INSUFFICIENT_EVIDENCE" },
+      { "safariRev": "expected", "g4": "STALE", "p02": "reject_invalid_candidate", "verdict": "CONSISTENCY_EXPECTED" },
+      { "safariRev": "expected", "g4": "STALE", "p02": "claims_same_candidate_relay_ok", "verdict": "DEFECT_REMAINS" },
+      { "safariRev": "expected", "g4": "valid", "p02": "reject", "verdict": "REVIEW_REJECT_REASON" },
+      { "safariRev": "expected", "g4": "valid", "p02": "valid", "verdict": "STILL_REQUIRES_INDEPENDENT_CREDENTIAL_CHECK" }
+    ],
+    "noteZh": "G4 与 P02 同时拒绝无效候选是正确的安全结果；不要求通过授权才能证明一致性修复成功。"
+  },
+  "focusFieldsNextDump": [
+    "pwaRev",
+    "G4-05",
+    "deposit-device",
+    "autoCandidateCount",
+    "DEPOSIT_DEVICE_READY",
+    "DEVICE_TRUST_VERIFIED"
+  ],
+  "field07_16_interpretation": {
+    "usableForPost0719HotfixEffect": false,
+    "P01_FIELD_DIVERGENCE_PRESENT_AT_0716": true,
+    "LOADED_PWA_REV_VERIFIED": false,
+    "doNotConclude": [
+      "That Safari cache is proven root cause",
+      "That post-07:19 deploy failed",
+      "That hotfix is field-verified"
+    ],
+    "windowsServerAfter0719": "REPORTED_PASS (DEP01–DEP05)"
+  },
+  "operatorNext": [
+    "Safari reload experimental page (hard refresh / clear site data if needed)",
+    "Confirm pwaRev=r559.1-g4-p02-same-snap in JSON",
+    "Apply nextFieldJudgmentMatrix to G4-05 vs deposit-device",
+    "Then FIELD01 → FIELD02 → SA01–SA10 → F10-10",
+    "No real V3; no early formal PASS"
+  ],
+  "LAB_REPORTED_TESTS": "147/150",
+  "P01_EXTRA_REGRESSION": "3/3 REPORTED_PASS (held in UI suite; total device-binding-ui 51/51)",
+  "SERVER_DEPLOYMENT": "REPORTED_PASS",
+  "SERVICE_WORKER_REBUILT": true,
+  "CLIENT_SW_ACTIVATION_VERIFIED": false,
+  "LOADED_PWA_REV_VERIFIED": false,
+  "FIELD_DEVICE_STATE_CONSISTENCY": "PENDING_REVIEW",
+  "FIELD01": "PENDING",
+  "FIELD02": "PENDING",
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_V3_DEPOSIT_REQUIRED": true,
+  "DEVICE_APPROVAL_ISSUED": false,
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

@@ -1,0 +1,24 @@
+{
+  "name": "smv-lab-v3-dashboard",
+  "version": "3.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "description": "SMV Lab v3.0 read-only Vue PWA console (STATUS / MS gates / evidence)",
+  "scripts": {
+    "icons": "node scripts/make-icons.mjs",
+    "sync-data": "node scripts/sync-readonly-data.mjs",
+    "predev": "node scripts/make-icons.mjs && node scripts/sync-readonly-data.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/make-icons.mjs && node scripts/sync-readonly-data.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^6.0.7",
+    "vite-plugin-pwa": "^0.21.1"
+  }
+}

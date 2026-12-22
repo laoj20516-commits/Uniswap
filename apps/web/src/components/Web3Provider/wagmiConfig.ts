@@ -4,6 +4,7 @@ import { createPlaywrightMockConnector } from 'components/Web3Provider/playwrigh
 import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { injectedWithFallback } from 'components/Web3Provider/injectedWithFallback'
 import { WC_PARAMS } from 'components/Web3Provider/walletConnect'
+import { walletConnectWithDeferredRelay } from 'components/Web3Provider/walletConnectDeferredRelay'
 import { embeddedWallet } from 'connection/EmbeddedWalletConnector'
 import { getTheme } from 'theme/index'
 import { applyInterfaceThemeToWalletConnectModal } from 'theme/walletConnectModalTheme'
@@ -17,7 +18,7 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { type Chain, type Client, type Transport } from 'viem'
 import { createClient, fallback, http } from 'viem'
 import { createConfig, type CreateConnectorFn } from 'wagmi'
-import { coinbaseWallet, safe, walletConnect } from 'wagmi/connectors'
+import { coinbaseWallet, safe } from 'wagmi/connectors'
 
 declare module 'wagmi' {
   interface LocalRegister {
@@ -58,7 +59,7 @@ const registerPlaywrightMockConnector =
 function resolveWagmiConnectors(): CreateConnectorFn[] {
   const connectors: CreateConnectorFn[] = [
     injectedWithFallback(),
-    walletConnect(WC_PARAMS),
+    walletConnectWithDeferredRelay(WC_PARAMS),
     embeddedWallet(),
     coinbaseWallet({
       appName: 'Uniswap',

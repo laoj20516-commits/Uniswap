@@ -1,5 +1,5 @@
 import { ApolloLink } from '@apollo/client';
-import { datadogRum } from '@datadog/browser-rum';
+import { getBrowserDatadogRum } from 'utilities/src/logger/datadog/browserDatadogSdkLazy';
 import { getOperationName, getOperationType } from 'utilities/src/logger/datadog/datadogLinkUtils';
 const DATADOG_CUSTOM_HEADER_PREFIX = '_dd-custom-header';
 const DATADOG_GRAPH_QL_OPERATION_NAME_HEADER = `${DATADOG_CUSTOM_HEADER_PREFIX}-graph-ql-operation-name`;
@@ -28,7 +28,7 @@ class DatadogLink extends ApolloLink {
                 };
             });
             // Track the operation in Datadog RUM
-            datadogRum.addAction('graphql_operation', {
+            getBrowserDatadogRum()?.addAction('graphql_operation', {
                 operationType,
                 operationName,
             });

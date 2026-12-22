@@ -1,0 +1,9 @@
+{
+  "id": "U29",
+  "kind": "xctest",
+  "platform": "win32",
+  "recordedAt": "2026-12-15T18:59:25.083Z",
+  "xcodebuild": null,
+  "swift": null,
+  "note": "Platform SDK — no FOSS tree; record host toolchain or BLOCKED on Windows."
+}

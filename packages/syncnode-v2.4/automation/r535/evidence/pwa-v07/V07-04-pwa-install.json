@@ -1,0 +1,15 @@
+{
+  "id": "V07-04",
+  "status": "NOT_RUN",
+  "device": "",
+  "criteria": {
+    "addToHomeScreen": false,
+    "firstLaunchOk": false,
+    "closeAndRelaunchOk": false,
+    "standaloneDisplay": false
+  },
+  "screenshots": [],
+  "operator": "",
+  "testedAt": null,
+  "note": "Requires real iPhone home-screen install evidence."
+}

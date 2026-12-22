@@ -47,7 +47,7 @@ Use with [lifecycle-testing-ci-parity.mdc](mdc:.cursor/rules/lifecycle-testing-c
 **Prerequisites** ([playwright.config.ts](mdc:apps/web/playwright.config.ts) `webServer`):
 
 | Layer | Script | Relevant env |
-|---|---|---|
+| --- | --- | --- |
 | Backend | [start-backend-e2e.mjs](mdc:apps/web/playwright/start-backend-e2e.mjs) | `UNITAGS_USE_LOCAL=true`; fresh stub store via `EMBEDDED_WALLET_LOCAL_STUB_STORE_PATH` → `backend/.local/embedded-wallet-playwright-stub.json`; fresh unitags persist via `UNITAGS_LOCAL_PERSIST_FILE` → `backend/.local/unitags-playwright-local.json` |
 | Frontend | [start-frontend-e2e.mjs](mdc:apps/web/playwright/start-frontend-e2e.mjs) | Same-origin ConnectRPC: `API_BASE_URL_V2_OVERRIDE=/v2`; local gating/Statsig proxy |
 | Inherited | root [.env.defaults](mdc:.env.defaults) | `EMBEDDED_WALLET_LOCAL_STUB=true` (backend local WebAuthn stub) |
@@ -62,7 +62,7 @@ yarn playwright:test passkeyManagement.localStub.e2e.test.ts --workers=1 --trace
 ### Test patterns
 
 | Do | Don't |
-|---|---|
+| --- | --- |
 | `page.waitForResponse(...)` **once**, register **before** the click, **outside** `toPass` (see RegisterNewAuthenticator in [passkeyManagement.localStub.e2e.test.ts](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/passkeyManagement.localStub.e2e.test.ts)) | `waitForResponse` **inside** `expect(async () => …).toPass()` — retry adds a second listener; first attempt may succeed, second waits forever |
 | [domClick](mdc:apps/web/src/playwright/utils/domClick.ts) for Tamagui `TouchableArea` / SVG icons | raw `element.click()` when `onPress` does not fire |
 | `getByRole('heading', { name: 'Your recovery phrase' })` for modal title | `getByText('Your recovery phrase')` — strict mode also matches warning subtext |
@@ -105,7 +105,7 @@ If the unpacked Extension ID ≠ `TRUSTED_CHROME_EXTENSION_IDS.local`, override 
 ## Infra vs product when triaging failures
 
 | Signal | Likely layer |
-|---|---|
+| --- | --- |
 | `failed to fetch network chain ID`, Anvil fork-url 403, `prepareAnvilTestWallets failed` | Local RPC / Anvil — not passkey UI |
 | ListAuthenticators 200 but skeleton rows | StrictMode + list fetch / atom (product) |
 | Passkey 2 missing, no `RegisterNewAuthenticator` | Missing verify credential or modal state lost on remount |

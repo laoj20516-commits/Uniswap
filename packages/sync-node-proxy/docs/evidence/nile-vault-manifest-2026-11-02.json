@@ -1,0 +1,247 @@
+{
+  "network": "nile",
+  "chainId": 3448148188,
+  "buildId": "0.8.26-cancun-ir-126ca90df568",
+  "token": {
+    "decimals": 6,
+    "hex41": "41775780427085f169254eb44004d67fe937fcdbd0",
+    "base58": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU",
+    "isTestToken": true,
+    "warning": "TEST token (SyncNodeNileTestUSDT); not USDT, not evidence of real USDT compatibility"
+  },
+  "owners": [
+    "TSAxmhf1ZeJR7zWFcUh75fvrRjXAxAfzbj",
+    "TFG5z9zM1Ec4pdTs3MY12ZFMkEf8FPCYX8",
+    "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg"
+  ],
+  "ownersHex41": [
+    "41b1bb200ef3cde57a88712d38a541314f24000e8f",
+    "413a09d80e0b6942269d36691fdc0164067ae6b96a",
+    "41ca77b0995eaa4fa83b3c64e62c9993fde2308c70"
+  ],
+  "operator": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+  "operatorHex41": "416d29ee05c891c880b9348c9998cd97cd948de6a9",
+  "maxBatchItems": 10,
+  "maxBatchTotal": "100000000",
+  "fingerprint": {
+    "genesisBlockId": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+    "checkpointHeight": 72339934,
+    "checkpointBlockId": "00000000044fd1de74d6238501208c69de9fca9cb80414177066430ce2585941",
+    "deploymentDomain": "0x5c6a94e309d33e51555e2d5b5b6cf4c29c1a8ac4b386d5d04a93c3011c3755f8"
+  },
+  "hex41": {
+    "vault": "41c1600f87ba57808841e81b860bbf52ff63913006",
+    "deployer": "416d29ee05c891c880b9348c9998cd97cd948de6a9",
+    "token": "41775780427085f169254eb44004d67fe937fcdbd0"
+  },
+  "base58": {
+    "vault": "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd",
+    "deployer": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+    "token": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU"
+  },
+  "runtimeHashes": {
+    "vault": "0xaaeb207c891c2d2001b6ebd984f5b2b2334f8a49902e0e0eeb3eab800e4e7418"
+  },
+  "deployment": {
+    "txID": "d4fd74325de863e5ede55490ead6316a06285a6688559af567b672b06680e8c6",
+    "blockNumber": 72345918,
+    "energy": 1825549,
+    "feeSun": 196434800,
+    "feeLimit": 273832400
+  },
+  "solidReceipt": {
+    "txID": "d4fd74325de863e5ede55490ead6316a06285a6688559af567b672b06680e8c6",
+    "blockNumber": 72345918,
+    "solidHeightAtCheck": 72345918,
+    "energy": 1825549,
+    "feeSun": 196434800
+  },
+  "preflightSolidHeadEvidence": {
+    "height": 72345896,
+    "blockId": "00000000044fe92896b5a171b33816d393c4eb4e16914c1103e793f3de5636ac"
+  },
+  "checks": [
+    {
+      "name": "node is Nile",
+      "pass": true,
+      "detail": "3448148188"
+    },
+    {
+      "name": "solid genesis is the pinned Nile genesis",
+      "pass": true,
+      "detail": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc"
+    },
+    {
+      "name": "config checkpoint is solidified and matches walletsolidity",
+      "pass": true,
+      "detail": "#72339934 00000000044fd1de74d6238501208c69de9fca9cb80414177066430ce2585941"
+    },
+    {
+      "name": "deployer is not a vault owner",
+      "pass": true,
+      "detail": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD"
+    },
+    {
+      "name": "token has runtime code (constructor requires it)",
+      "pass": true,
+      "detail": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU"
+    },
+    {
+      "name": "manifest token is the expectedTestToken full address",
+      "pass": true,
+      "detail": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU"
+    },
+    {
+      "name": "manifest deployment txID is the expectedTestToken deploymentTxID",
+      "pass": true,
+      "detail": "d7359b006c6539e0346c8deca392af483c949a6a25d31316fd561a9a9dd5a6f9"
+    },
+    {
+      "name": "expectedTestToken deployment is solidified CreateSmartContract (live walletsolidity)",
+      "pass": true,
+      "detail": "d7359b006c6539e0346c8deca392af483c949a6a25d31316fd561a9a9dd5a6f9 → 41775780427085f169254eb44004d67fe937fcdbd0 block 72340515"
+    },
+    {
+      "name": "on-chain token runtime hash matches test-token manifest",
+      "pass": true,
+      "detail": "0x3be8b8aa2423635c53456584975759f133bb56bc4cc18cde81f5d9d703b1150f"
+    },
+    {
+      "name": "on-chain token runtime matches build-tvm SyncNodeNileTestUSDT (immutables masked)",
+      "pass": true,
+      "detail": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU"
+    },
+    {
+      "name": "token decimals match config (maxBatchTotal units)",
+      "pass": true,
+      "detail": "on-chain 6, config 6"
+    },
+    {
+      "name": "deployer holds ≥1 token unit to probe transfer returndata",
+      "pass": true,
+      "detail": "1000000000"
+    },
+    {
+      "name": "token transfer returndata is empty or true (vault rejects explicit false / malformed / revert)",
+      "pass": true,
+      "detail": "classified=ok; scoped to TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU only"
+    },
+    {
+      "name": "deploymentDomain is non-zero",
+      "pass": true,
+      "detail": "0x5c6a94e309d33e51555e2d5b5b6cf4c29c1a8ac4b386d5d04a93c3011c3755f8"
+    },
+    {
+      "name": "deployment domain uses config checkpoint, not solid head",
+      "pass": true,
+      "detail": "domain checkpoint #72339934"
+    },
+    {
+      "name": "encoded constructor decodes back to config (token, owners, domain, limits)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "creation simulates successfully",
+      "pass": true,
+      "detail": "energy 1825549"
+    },
+    {
+      "name": "deployer can pay for the deployment (estimate only — not a success guarantee)",
+      "pass": true,
+      "detail": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD: balance 5605.286 TRX, staked energy 8669, estimate ~229 TRX (2190659 energy at 100 sun), fee_limit 273.8324 TRX"
+    },
+    {
+      "name": "SyncNodeMultiSigVault deployment SUCCESS (full node)",
+      "pass": true,
+      "detail": "d4fd74325de863e5ede55490ead6316a06285a6688559af567b672b06680e8c6 block 72345918 energy 1825549 fee 196.4348 TRX"
+    },
+    {
+      "name": "deployment receipt is solidified (walletsolidity, SUCCESS, CreateSmartContract)",
+      "pass": true,
+      "detail": "block 72345918 ≤ solid head 72345918"
+    },
+    {
+      "name": "solidified contract address = full-node contract address",
+      "pass": true,
+      "detail": "41c1600f87ba57808841e81b860bbf52ff63913006"
+    },
+    {
+      "name": "vault runtime = build-tvm SyncNodeMultiSigVault (immutables masked)",
+      "pass": true,
+      "detail": "0xaaeb207c891c2d2001b6ebd984f5b2b2334f8a49902e0e0eeb3eab800e4e7418"
+    },
+    {
+      "name": "token matches config",
+      "pass": true,
+      "detail": "0x775780427085F169254Eb44004D67fE937fcdbD0"
+    },
+    {
+      "name": "deploymentDomain matches fingerprint",
+      "pass": true,
+      "detail": "0x5c6a94e309d33e51555e2d5b5b6cf4c29c1a8ac4b386d5d04a93c3011c3755f8"
+    },
+    {
+      "name": "maxBatchItems matches config",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "name": "maxBatchTotal matches config",
+      "pass": true,
+      "detail": "100000000"
+    },
+    {
+      "name": "governanceEpoch starts at 0",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "vault is not paused",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "owners(0) is config owner 1",
+      "pass": true,
+      "detail": "0xb1BB200ef3CDE57A88712D38A541314F24000e8F"
+    },
+    {
+      "name": "owners(1) is config owner 2",
+      "pass": true,
+      "detail": "0x3a09d80E0b6942269d36691FDC0164067Ae6b96a"
+    },
+    {
+      "name": "owners(2) is config owner 3",
+      "pass": true,
+      "detail": "0xcA77B0995eaA4fa83b3c64e62c9993FDe2308c70"
+    },
+    {
+      "name": "deployer is not an owner",
+      "pass": true,
+      "detail": "416d29ee05c891c880b9348c9998cd97cd948de6a9"
+    },
+    {
+      "name": "operator is not yet an on-chain owner",
+      "pass": true,
+      "detail": "416d29ee05c891c880b9348c9998cd97cd948de6a9"
+    },
+    {
+      "name": "isOwner(owner 1)",
+      "pass": true,
+      "detail": "TSAxmhf1ZeJR7zWFcUh75fvrRjXAxAfzbj"
+    },
+    {
+      "name": "isOwner(owner 2)",
+      "pass": true,
+      "detail": "TFG5z9zM1Ec4pdTs3MY12ZFMkEf8FPCYX8"
+    },
+    {
+      "name": "isOwner(owner 3)",
+      "pass": true,
+      "detail": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg"
+    }
+  ],
+  "writtenAt": "2026-11-01T23:09:58.353Z",
+  "note": "setCollectionPolicy (2/3) does not replace each V owner approve(vault). Route A needs both."
+}

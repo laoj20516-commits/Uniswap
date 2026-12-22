@@ -1,0 +1,1 @@
+var coomonTool={getMobileType:function(){var e=navigator.userAgent.toLocaleLowerCase();return/iphone|ipad|ipod/.test(e)?"IOS":"ANDROID"},getLanguage:function(){var e=window.location.href;return-1!==e.indexOf("cn")?"CN":-1!==e.indexOf("tw")?"TW":"EN"}};

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TronLink Open Wallet 诊断</title>
+<main>
+<h1>TronLink Open Wallet 诊断</h1>
+<p>适用于 iOS 4.23.0（Build 2）。每次只点一个链接，观察 TronLink 是否弹出「外部请求错误」，再返回 Safari 测试另一个。</p>
+<ul>
+<li><a href="tronlinkoutside://pull.activity?param=%7B%22action%22%3A%22open%22%2C%22protocol%22%3A%22TronLink%22%2C%22version%22%3A%221.0%22%7D">A · 新版文档（TronLink）</a></li>
+<li><a href="tronlinkoutside://pull.activity?param=%7B%22action%22%3A%22open%22%2C%22protocol%22%3A%22tronlink%22%2C%22version%22%3A%221.0%22%7D">B · 旧版文档（tronlink）</a></li>
+<li><a href="tronlinkoutside://pull.activity?param=%7B%22url%22%3A%22https%3A%2F%2Fwww.tronlink.org%2F%22%2C%22action%22%3A%22open%22%2C%22protocol%22%3A%22TronLink%22%2C%22version%22%3A%221.0%22%7D">C · 官方 Open DApp 示例（打开 TronLink 官网）</a></li>
+<li><a href="tronlinkoutside://pull.activity?param=%7B%22version%22%3A%221.0%22%2C%22action%22%3A%22open%22%2C%22url%22%3A%22https%3A%2F%2Fsyncnode.tail99c1b6.ts.net%3A8443%2Fpwa%2Ftronlink-open-check.html%3Frev%3Dsyncnode-origin%22%2C%22protocol%22%3A%22TronLink%22%7D">D · 在 TronLink 中打开 SyncNode 诊断页</a></li>
+<li><a href="tronlinkoutside://pull.activity?param=%7B%22url%22%3A%22https%3A%2F%2Fsyncnode.tail99c1b6.ts.net%3A8443%2Fpwa%2Fwc-nile.html%3Fautorun%3D1%26inTronLink%3D1%26rev%3Dwc-nile-v13%26workflowOrigin%3Dhttps%253A%252F%252Fsyncnode.tail99c1b6.ts.net%253A8443%22%2C%22action%22%3A%22open%22%2C%22protocol%22%3A%22TronLink%22%2C%22version%22%3A%221.0%22%7D">E · 在 TronLink 中打开 WalletConnect Nile（官方 Open DApp）</a></li>
+</ul>
+<p>A、B 只请求打开钱包。C 请求在钱包内浏览器打开 TronLink 官网。D 只打开本诊断页。E 打开 WC Nile（与 migration-ready 同信封）。以上请求均不创建迁移任务或请求签名。</p>
+</main>
+</html>

@@ -28,7 +28,7 @@ export function generateQuoteId(requestId: string): string {
 }
 ```
 
-**说明**: 
+**说明**:
 
 - `requestId`: 标识整个请求，在 `generateQuote` 函数开始时生成
 - `quoteId`: 标识特定的报价实例，每个报价都有独立的 `quoteId`
@@ -146,7 +146,7 @@ return {
 
 **位置**: `server/src/services/quoteService.orderUtils.ts` (Line 1348-1354)
 
-**优化内容**: 
+**优化内容**:
 
 - ✅ 生成独立的 `quoteId` 和 `requestId`
 - ✅ 更新 `WrapUnwrapQuoteData` 类型定义，添加 `quoteId` 字段
@@ -216,8 +216,8 @@ export interface WrapUnwrapQuoteData {
 }
 ```
 
-
 **修复后**:
+
 ```typescript
 export interface WrapUnwrapQuoteData {
   requestId?: string
@@ -252,56 +252,56 @@ logger.info('quoteService', 'generateQuote', 'Quote generated', {
 ### ClassicQuoteData
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateQuote` 函数开始 | ✅ 已设置 |
 | `quoteId` | `buildClassicQuoteData` 之前生成 | ✅ 已设置 |
 
 ### DutchOrderQuoteData (DUTCH_LIMIT)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateDutchV1Quote` 函数内 | ✅ 已设置 |
 | `quoteId` | `generateDutchV1Quote` 函数内 | ✅ 已设置 |
 
 ### DutchOrderV2QuoteData (DUTCH_V2)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateDutchV2Quote` 函数内 | ✅ 已设置 |
 | `quoteId` | `generateDutchV2Quote` 函数内 | ✅ 已设置 |
 
 ### DutchOrderV3QuoteData (DUTCH_V3)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateDutchV3Quote` 函数内 | ✅ 已设置 |
 | `quoteId` | `generateDutchV3Quote` 函数内 | ✅ 已设置 |
 
 ### PriorityOrderQuoteData (PRIORITY)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generatePriorityQuote` 函数内 | ✅ 已设置（必需） |
 | `quoteId` | `generatePriorityQuote` 函数内 | ✅ 已设置（必需） |
 
 ### BridgeQuoteData (BRIDGE)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateBridgeQuote` 函数内 | ✅ 已设置 |
 | `quoteId` | `generateBridgeQuote` 函数内 | ✅ 已设置 |
 
 ### LimitOrderQuoteData (LIMIT_ORDER)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateLimitOrderQuote` 函数内 | ✅ 已设置 |
 | `quoteId` | `generateLimitOrderQuote` 函数内 | ✅ 已设置 |
 
 ### WrapUnwrapQuoteData (WRAP/UNWRAP)
 
 | 字段 | 设置位置 | 状态 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `requestId` | `generateWrapUnwrapQuote` 函数内 | ✅ 已设置 |
 | `quoteId` | `generateWrapUnwrapQuote` 函数内 | ✅ 已设置 |
 
@@ -351,7 +351,7 @@ const uniswapXTrade = new DutchOrderTrade({
 ### 字段完整性
 
 | 报价类型 | requestId | quoteId | 状态 |
-|---------|-----------|---------|------|
+| --------- | ----------- | --------- | ------ |
 | ClassicQuoteData | ✅ | ✅ | ✅ 完整 |
 | DutchOrderQuoteData | ✅ | ✅ | ✅ 完整 |
 | DutchOrderV2QuoteData | ✅ | ✅ | ✅ 完整 |
@@ -364,7 +364,7 @@ const uniswapXTrade = new DutchOrderTrade({
 ### ID 生成逻辑
 
 | ID 类型 | 生成位置 | 格式 | 唯一性 |
-|---------|---------|------|--------|
+| --------- | --------- | ------ | -------- |
 | `requestId` | `generateQuote` 函数开始 | `req_{timestamp}_{random}` | ✅ 唯一 |
 | `quoteId` | 每个报价生成函数 | `quote_{requestId}_{timestamp}_{random}` | ✅ 唯一 |
 
@@ -412,4 +412,3 @@ const uniswapXTrade = new DutchOrderTrade({
 - **quoteId**: 用于标识特定的报价，前端可以使用它来引用特定的报价实例
 
 **结论**: 所有报价响应现在都包含完整的 `requestId` 和 `quoteId`，完全匹配前端期望。
-

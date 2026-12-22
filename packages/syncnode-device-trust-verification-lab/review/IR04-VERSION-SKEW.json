@@ -1,0 +1,47 @@
+{
+  "id": "IR04",
+  "name": "Version consistency (measured skew)",
+  "generatedAt": "2026-12-15T08:57:07.706Z",
+  "status": "RECORDED_SKEW_MUST_NOT_CONFLATE",
+  "SOURCE_RUNTIME_MATCH_ALL": false,
+  "items": [
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "sourceVersion": "3.56.0",
+      "sourceCommit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "runtimeApi": "node:sqlite",
+      "runtimeVersionMeasured": "3.47.2",
+      "match": false,
+      "severity": "MUST_NOT_CONFLATE"
+    },
+    {
+      "id": "U08",
+      "name": "OpenSSL",
+      "sourceVersion": "4.2.0-dev",
+      "sourceCommit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "cliMeasured": "OpenSSL 3.2.4 11 Feb 2025 (Library: OpenSSL 3.2.4 11 Feb 2025)",
+      "nodeRuntimeMeasured": "3.0.15+quic",
+      "match": false,
+      "severity": "MUST_NOT_CONFLATE"
+    },
+    {
+      "id": "U07",
+      "name": "OpenBao",
+      "modeDev": "-dev (legacy lab suite)",
+      "modeNonDev": "non-dev-file (lab experiment evidence present)",
+      "productionAcceptance": false,
+      "severity": "DEV_AND_NONDEV_LAB_NOT_PRODUCTION"
+    },
+    {
+      "id": "U13",
+      "name": "OpenTelemetry",
+      "pinnedSdk": "2.12.1",
+      "node": "v22.13.1",
+      "note": "3.x engine requires >=22.15; lab pin is 2.12.1",
+      "severity": "RECORD_ONLY"
+    }
+  ],
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false
+}

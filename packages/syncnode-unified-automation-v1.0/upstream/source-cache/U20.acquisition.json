@@ -1,0 +1,28 @@
+{
+  "id": "U20",
+  "name": "Moby",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "v28.0.4",
+  "tag": "v28.0.4",
+  "commit": "6430e49a55babd9b8f4d08e70ecb2b68900770fe",
+  "archivePath": "upstream/source-archives/U20/U20-tag-v28.0.4.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U20\\U20-tag-v28.0.4.tar.gz",
+  "sha256": "4b347a2b83221952cab93197f6e9bc7ffe54dd4bd0a9644c176aecde551721ca",
+  "bytes": 17579330,
+  "licensePath": "upstream/licenses/U20-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "7c87873291f289713ac5df48b1f2010eb6963752bbd6b530416ab99fc37914a8",
+  "downloadUrl": "https://codeload.github.com/moby/moby/tar.gz/refs/tags/v28.0.4",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 8009285632,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U20"
+  ],
+  "updatedAt": "2026-12-15T18:58:16.167Z"
+}

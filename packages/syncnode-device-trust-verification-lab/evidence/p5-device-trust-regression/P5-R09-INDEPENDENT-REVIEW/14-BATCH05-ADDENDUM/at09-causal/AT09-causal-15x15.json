@@ -1,0 +1,1317 @@
+{
+  "summary": {
+    "tool": "p5-b05-at09-causal",
+    "runsPerArm": 15,
+    "control_reuse": {
+      "runs": 15,
+      "passed": 15,
+      "failed": 0,
+      "errorTypes": {},
+      "reusedRequestsTotal": 279,
+      "securityInvariantViolations": 0
+    },
+    "treatment_close": {
+      "runs": 15,
+      "passed": 15,
+      "failed": 0,
+      "errorTypes": {},
+      "reusedRequestsTotal": 0,
+      "securityInvariantViolations": 0
+    },
+    "fisherTwoSidedP": 1,
+    "treatmentValid": true,
+    "note": "REPORTED. Small samples: even 15/15 supports the candidate only preliminarily; not a confirmed root cause. Lab source not modified by the treatment."
+  },
+  "runs": [
+    {
+      "n": 1,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 13963,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 31,
+            "pid": 4580,
+            "apiPort": 60840
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15083,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 61,
+            "pid": 26104,
+            "apiPort": 60841
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15059,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2550
+    },
+    {
+      "n": 2,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 11,
+            "pid": 28176,
+            "apiPort": 60858
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15916,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 20,
+            "pid": 29596,
+            "apiPort": 60859
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15642,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2622
+    },
+    {
+      "n": 3,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 24,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 27768,
+            "apiPort": 60910
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16489,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 22,
+            "pid": 31484,
+            "apiPort": 60911
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16505,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2609
+    },
+    {
+      "n": 4,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 5,
+      "reusedRequests": 17,
+      "maxIdleBeforeReuseMs": 18739,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 5076,
+            "apiPort": 60956
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19529,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 27176,
+            "apiPort": 60957
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19543,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2703
+    },
+    {
+      "n": 5,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 4,
+      "reusedRequests": 20,
+      "maxIdleBeforeReuseMs": 11147,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 12,
+            "pid": 21332,
+            "apiPort": 60999
+          },
+          {
+            "ev": "child-exit",
+            "ms": 12150,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 20,
+            "pid": 23196,
+            "apiPort": 61000
+          },
+          {
+            "ev": "child-exit",
+            "ms": 12166,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2613
+    },
+    {
+      "n": 6,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 30,
+            "pid": 2984,
+            "apiPort": 61014
+          },
+          {
+            "ev": "child-exit",
+            "ms": 14145,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 44,
+            "pid": 9612,
+            "apiPort": 61015
+          },
+          {
+            "ev": "child-exit",
+            "ms": 14408,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2752
+    },
+    {
+      "n": 7,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 27572,
+            "apiPort": 50423
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18268,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 8896,
+            "apiPort": 50424
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18548,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2834
+    },
+    {
+      "n": 8,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 14673,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 9,
+            "pid": 27596,
+            "apiPort": 62260
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15705,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 19,
+            "pid": 27728,
+            "apiPort": 62261
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15682,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2815
+    },
+    {
+      "n": 9,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 4,
+      "reusedRequests": 20,
+      "maxIdleBeforeReuseMs": 14692,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 12,
+            "pid": 24072,
+            "apiPort": 62283
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15714,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 18,
+            "pid": 29872,
+            "apiPort": 62284
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15691,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2818
+    },
+    {
+      "n": 10,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 16,
+            "pid": 17756,
+            "apiPort": 62299
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16305,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 25,
+            "pid": 14876,
+            "apiPort": 62300
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16574,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2827
+    },
+    {
+      "n": 11,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 11,
+            "pid": 25496,
+            "apiPort": 62335
+          },
+          {
+            "ev": "child-exit",
+            "ms": 13553,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 21,
+            "pid": 18580,
+            "apiPort": 62336
+          },
+          {
+            "ev": "child-exit",
+            "ms": 13277,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2817
+    },
+    {
+      "n": 12,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 4,
+      "reusedRequests": 20,
+      "maxIdleBeforeReuseMs": 18382,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 13,
+            "pid": 6832,
+            "apiPort": 62371
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19391,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 27,
+            "pid": 26376,
+            "apiPort": 62372
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19406,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2803
+    },
+    {
+      "n": 13,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 4,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 15596,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 11,
+            "pid": 20672,
+            "apiPort": 62398
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16400,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 19,
+            "pid": 28020,
+            "apiPort": 62399
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16417,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2822
+    },
+    {
+      "n": 14,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 8,
+            "pid": 21652,
+            "apiPort": 62416
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15465,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 26636,
+            "apiPort": 62417
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15480,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2782
+    },
+    {
+      "n": 15,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 9,
+            "pid": 29796,
+            "apiPort": 52557
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16358,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 19,
+            "pid": 24284,
+            "apiPort": 52558
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16371,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2827
+    },
+    {
+      "n": 16,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 5,
+      "reusedRequests": 18,
+      "maxIdleBeforeReuseMs": 15094,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 12,
+            "pid": 2456,
+            "apiPort": 52592
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15903,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 22,
+            "pid": 14388,
+            "apiPort": 52593
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15927,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2824
+    },
+    {
+      "n": 17,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 5,
+      "reusedRequests": 18,
+      "maxIdleBeforeReuseMs": 18826,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 9,
+            "pid": 31100,
+            "apiPort": 52614
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19645,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 16,
+            "pid": 32180,
+            "apiPort": 52615
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19620,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2844
+    },
+    {
+      "n": 18,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 19732,
+            "apiPort": 52659
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17774,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 14,
+            "pid": 7272,
+            "apiPort": 52660
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17791,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2847
+    },
+    {
+      "n": 19,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 13396,
+            "apiPort": 52696
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17242,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 25,
+            "pid": 32036,
+            "apiPort": 52697
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17262,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2899
+    },
+    {
+      "n": 20,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 5,
+      "reusedRequests": 18,
+      "maxIdleBeforeReuseMs": 17400,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 32272,
+            "apiPort": 52730
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18259,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 20,
+            "pid": 32696,
+            "apiPort": 52731
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17961,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2918
+    },
+    {
+      "n": 21,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 5,
+      "reusedRequests": 17,
+      "maxIdleBeforeReuseMs": 14842,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 29868,
+            "apiPort": 52763
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15613,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 19,
+            "pid": 31936,
+            "apiPort": 52764
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15631,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2900
+    },
+    {
+      "n": 22,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 11,
+            "pid": 10208,
+            "apiPort": 52782
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18920,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 20,
+            "pid": 23692,
+            "apiPort": 52783
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18936,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2884
+    },
+    {
+      "n": 23,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 9,
+            "pid": 32740,
+            "apiPort": 52816
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17145,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 14,
+            "pid": 29212,
+            "apiPort": 52817
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17424,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2915
+    },
+    {
+      "n": 24,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 19436,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 12,
+            "pid": 6184,
+            "apiPort": 52861
+          },
+          {
+            "ev": "child-exit",
+            "ms": 20426,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 31912,
+            "apiPort": 52862
+          },
+          {
+            "ev": "child-exit",
+            "ms": 20443,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2877
+    },
+    {
+      "n": 25,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 5,
+      "reusedRequests": 18,
+      "maxIdleBeforeReuseMs": 13783,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 26032,
+            "apiPort": 52880
+          },
+          {
+            "ev": "child-exit",
+            "ms": 14590,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 19,
+            "pid": 9696,
+            "apiPort": 52881
+          },
+          {
+            "ev": "child-exit",
+            "ms": 14570,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2944
+    },
+    {
+      "n": 26,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 10,
+            "pid": 9388,
+            "apiPort": 52898
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17250,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 19724,
+            "apiPort": 52899
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17520,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2930
+    },
+    {
+      "n": 27,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 16,
+            "pid": 30932,
+            "apiPort": 52932
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19165,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 11224,
+            "apiPort": 52933
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19179,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2905
+    },
+    {
+      "n": 28,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 5,
+      "reusedRequests": 18,
+      "maxIdleBeforeReuseMs": 12485,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 8,
+            "pid": 15024,
+            "apiPort": 56415
+          },
+          {
+            "ev": "child-exit",
+            "ms": 13284,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 19,
+            "pid": 32268,
+            "apiPort": 56416
+          },
+          {
+            "ev": "child-exit",
+            "ms": 13301,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2881
+    },
+    {
+      "n": 29,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 4,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 18186,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 15,
+            "pid": 27760,
+            "apiPort": 56440
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18736,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 18400,
+            "apiPort": 56441
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19009,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2947
+    },
+    {
+      "n": 30,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 22,
+      "newSockets": 22,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 8,
+            "pid": 21600,
+            "apiPort": 56455
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16434,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 20,
+            "pid": 27756,
+            "apiPort": 56456
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16455,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2933
+    }
+  ]
+}

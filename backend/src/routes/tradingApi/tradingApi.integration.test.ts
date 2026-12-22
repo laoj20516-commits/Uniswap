@@ -374,31 +374,17 @@ describe('Trading API index integration (real router)', () => {
     })
   })
 
-  describe('POST /v1/indicative_quote', () => {
-    it('returns 400 when body is empty', async () => {
-      const res = await request(app).post(`${BASE}/v1/indicative_quote`).send({})
-      expect(res.status).toBe(400)
-      expect(res.body.errorCode).toBe('RequestValidationError')
-    })
-
-    it('returns 400 or 500 for valid body', async () => {
-      const body = {
+  describe('POST /v1/indicative_quote (removed)', () => {
+    it('should return 404 after endpoint retirement — use /v1/quote with FASTEST', async () => {
+      const res = await request(app).post(`${BASE}/v1/indicative_quote`).send({
         type: 'EXACT_INPUT',
         amount: '1000000000000000000',
         tokenInChainId: 1,
         tokenOutChainId: 1,
         tokenIn: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
         tokenOut: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
-      }
-      const res = await request(app).post(`${BASE}/v1/indicative_quote`).send(body)
-      expect([200, 400, 500]).toContain(res.status)
-      if (res.status >= 400) {expectErrorShape(res)}
-      if (res.status === 200) {
-        expect(res.body).toHaveProperty('requestId')
-        expect(res.body).toHaveProperty('input')
-        expect(res.body).toHaveProperty('output')
-        expectResponseSchemaWhen200(res, (b) => validateResponse(b, 'IndicativeQuoteResponse'))
-      }
+      })
+      expect(res.status).toBe(404)
     })
   })
 

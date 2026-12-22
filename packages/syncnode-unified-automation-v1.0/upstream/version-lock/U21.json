@@ -1,0 +1,31 @@
+{
+  "id": "U21",
+  "name": "BuildKit",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v0.20.2",
+  "tag": "v0.20.2",
+  "commit": "97437fdd7e32f29bb80288d800cd4ffcb34e1c15",
+  "archivePath": "upstream/source-archives/U21/U21-tag-v0.20.2.tar.gz",
+  "sha256": "a6ec208e0572a16e52c33b1e145b59f9ea994f6a57f19715b244c4c11c6998ec",
+  "sha256Recomputed": "a6ec208e0572a16e52c33b1e145b59f9ea994f6a57f19715b244c4c11c6998ec",
+  "licensePath": "upstream/licenses/U21-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/moby/buildkit/tar.gz/refs/tags/v0.20.2",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U21.json",
+    "upstream/source-cache/U21.acquisition.json",
+    "upstream/source-archives/U21/U21-tag-v0.20.2.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.084Z"
+}

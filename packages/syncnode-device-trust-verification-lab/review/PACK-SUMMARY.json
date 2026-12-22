@@ -1,0 +1,14 @@
+{
+  "id": "PACK-SUMMARY",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "candidateZip": "dist/SyncNode-Device-Trust-Verification-Lab-v1.0-Review-Candidate.zip",
+  "sha256": "fae69d3f4872742f16a75a394f44faa40f5034ba014de325ef367ea9ddcac229",
+  "zipExit": 0,
+  "zipError": null,
+  "FINAL_NAME_FORBIDDEN_UNTIL_GATES": "SyncNode-Device-Trust-Verification-Lab-v1.0-FINAL.zip",
+  "UPSTREAM_VERIFIED": "0/14",
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "testReport": "REPORTED_PASS_83/83"
+}

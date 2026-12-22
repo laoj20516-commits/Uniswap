@@ -1,0 +1,31 @@
+{
+  "id": "U30",
+  "name": "Swift",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "swift-6.0.3-RELEASE",
+  "tag": "swift-6.0.3-RELEASE",
+  "commit": "6a862d2eb7128ff1f317b07e8ad1a6da939775f3",
+  "archivePath": "upstream/source-archives/U30/U30-tag-swift-6.0.3-RELEASE.tar.gz",
+  "sha256": "eef9f312d00540cfabc35cb1da9221dd15d3aaca546497a14f29a641ee6484e3",
+  "sha256Recomputed": "eef9f312d00540cfabc35cb1da9221dd15d3aaca546497a14f29a641ee6484e3",
+  "licensePath": "upstream/licenses/U30-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "770af8291f708538d8ff885a0bbc4e045cd700531741c4f99528d435c14d7f55",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/swiftlang/swift/tar.gz/refs/tags/swift-6.0.3-RELEASE",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U30.json",
+    "upstream/source-cache/U30.acquisition.json",
+    "upstream/source-archives/U30/U30-tag-swift-6.0.3-RELEASE.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.527Z"
+}

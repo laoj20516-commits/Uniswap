@@ -1,0 +1,38 @@
+{
+  "id": "R559_S01_S03_READONLY",
+  "sourceNote": "粘贴文本 (1).txt 未在工作区找到；以 FIELD Run10 粘贴 + R558 TZGYY 基线作只读对照",
+  "S01_relay": {
+    "pairedDeviceCount": 14,
+    "candidate": null,
+    "historicalCandidate": "37331fde…52d898",
+    "historicalPairedOnRelay": false,
+    "note": "G4-05 历史候选未配对 ≠ Relay 无设备"
+  },
+  "S02_binding": {
+    "TUR_session_boundDeviceCount": 0,
+    "TZGYY_baseline_claimed_bound": 2,
+    "note": "不同账户不可合并；同 Owner 下若 handoff=2 且 G4/G5=0 → K02"
+  },
+  "S03_g4_g5": {
+    "run10": {
+      "g4_bound": 0,
+      "g5_bound": 0,
+      "paired": 14,
+      "consistentWithinSession": true,
+      "DEVICE_TRUST_STATUS_expected": "PAIRED"
+    },
+    "lab_mismatch_fixture": {
+      "binding_bound": 2,
+      "g4_bound": 0,
+      "g5_bound": 0,
+      "DEVICE_TRUST_STATUS_expected": "INCONSISTENT",
+      "ACCOUNT_BINDING_STATUS_expected": "BOUND"
+    }
+  },
+  "K01": "OBSERVED_AS_HISTORICAL_UNPAIRED_VS_RELAY_INVENTORY",
+  "K02": "OBSERVED_ACROSS_BASELINE_VS_SESSION_REQUIRES_OWNER_SCOPE",
+  "K03": "PUBKEY_PRESENT_WITHOUT_HOLDER_PROOF",
+  "K04": "depositReady_false_on_run10",
+  "PASS_CLAIMED": false,
+  "updatedAt": "2026-12-14T00:20:00.000Z"
+}

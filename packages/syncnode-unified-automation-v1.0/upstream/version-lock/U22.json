@@ -1,0 +1,31 @@
+{
+  "id": "U22",
+  "name": "Syft",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v1.21.0",
+  "tag": "v1.21.0",
+  "commit": "7bdbfc04781a18827c30a505d64a8671c9827bd7",
+  "archivePath": "upstream/source-archives/U22/U22-tag-v1.21.0.tar.gz",
+  "sha256": "318b44d6a905695f7041b0d166e26eba41be46590eab306a9239a4e11fa31eeb",
+  "sha256Recomputed": "318b44d6a905695f7041b0d166e26eba41be46590eab306a9239a4e11fa31eeb",
+  "licensePath": "upstream/licenses/U22-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/anchore/syft/tar.gz/refs/tags/v1.21.0",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U22.json",
+    "upstream/source-cache/U22.acquisition.json",
+    "upstream/source-archives/U22/U22-tag-v1.21.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.098Z"
+}

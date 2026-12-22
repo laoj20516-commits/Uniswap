@@ -57,9 +57,7 @@ export function installSorIntegHardhatForkGasLimit(): void {
   }
   const hardhatGlobal = (globalThis as { hardhat?: HardhatForkApi }).hardhat
   if (!hardhatGlobal?.fork || !hardhatGlobal.provider) {
-    throw new Error(
-      'installSorIntegHardhatForkGasLimit: global hardhat missing — use @jest-environment hardhat'
-    )
+    throw new Error('installSorIntegHardhatForkGasLimit: global hardhat missing — use @jest-environment hardhat')
   }
   const originalFork = hardhatGlobal.fork.bind(hardhatGlobal)
   hardhatGlobal.fork = async (blockNumber?: number) => {

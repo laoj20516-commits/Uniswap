@@ -1,0 +1,81 @@
+{
+  "id": "FIELD-TZGYY-2026-12-16-0725-POST-HOTFIX-REGRESSION",
+  "generatedAt": "2026-12-16T07:25:33.736Z",
+  "observedAtLocal": "2026-12-16T07:25:00+08:00",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "bindingId": "0fdc1c25-f349-4624-b328-f587d86eef56",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "PWA_REV": "r559.1-g4-p02-same-snap",
+  "LOADED_PWA_REV_VERIFIED": true,
+  "CLIENT_RESOURCE_INTEGRITY_VERIFIED": false,
+  "judgmentMatrixRow": {
+    "safariRev": "expected",
+    "g4": "STALE",
+    "p02": "claims_same_candidate_relay_ok",
+    "verdict": "DEFECT_REMAINS"
+  },
+  "P01_FIELD_REGRESSION": "FAIL",
+  "FIELD_DEVICE_STATE_CONSISTENCY": "FAIL",
+  "FIELD01": "PENDING_WITH_BLOCKER",
+  "observed": {
+    "pwaRev": "r559.1-g4-p02-same-snap",
+    "LOADED_PWA_REV_VERIFIED": true,
+    "G4-05": "STALE_BROWSER_CANDIDATE · deviceId=388429ae…e39277 · relay 未配对",
+    "autoCandidateCount": 0,
+    "deposit-device": {
+      "state": "ok",
+      "at": "2026-12-15T23:25:33.736Z",
+      "detail": "浏览器设备已绑定本账户且 Relay 配对有效（可用于 V3 Deposit）"
+    },
+    "boundDeviceCount": 2,
+    "pairedDeviceCount": 14,
+    "DEPOSIT_DEVICE_READY": true,
+    "depositReady": false,
+    "contradictions": [],
+    "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+    "DEVICE_TRUST_VERIFIED": false,
+    "ACCOUNT_V3_DEPOSIT_REQUIRED": true,
+    "DEVICE_APPROVAL_ISSUED": false
+  },
+  "depStatus": {
+    "DEP01_DEP05": "REPORTED_PASS",
+    "DEP06": "REPORTED_PASS",
+    "DEP07": "PENDING_INTEGRITY",
+    "DEP08": "FIELD_REGRESSION_FAIL",
+    "DEP09": "PENDING_REVIEW",
+    "DEP10": "PENDING_REVIEW"
+  },
+  "p01DefenseReview": {
+    "R01_client_resource_integrity": "PENDING",
+    "R02_snapshot_consistency": "OPEN — G4 vs deposit-device diverge under proven rev",
+    "R03_device_identity_consistency": "OPEN",
+    "R04_account_vs_candidate_isolation": "PARTIAL — DEPOSIT_DEVICE_READY≠session candidate acknowledged in G4 copy",
+    "R05_p02_success_copy_accuracy": "FAIL — Relay-ok claimed while G4 STALE for same id",
+    "R06_historical_state_isolation": "PENDING",
+    "R07_contradiction_coverage": "OPEN — server contradictions=[] despite UI divergence",
+    "R08_server_gates": "PENDING — no proof invalid credential accepted for bind/Deposit API",
+    "R09_lab_synthetic_regression": "PENDING",
+    "R10_field_evidence": "THIS_FILE"
+  },
+  "followUpHotfix": {
+    "rev": "r559.1-p01-r05-inv-override",
+    "stackRestart": "2026-12-16T07:27:58+08:00",
+    "changes": [
+      "evaluateRelayPairingAuth: INVENTORY_UNPAIRED_OVERRIDES_CANDIDATE",
+      "deposit Relay-ok requires inventory.pairedOnRelay===true + same-snapshot G4 check",
+      "diagnostics candidate includes deviceId",
+      "paintG3 after deposit skips local-only G4 overwrite; refreshes with server snap"
+    ],
+    "labUiTests": "53/53 PASS",
+    "fieldRetestRequired": true
+  },
+  "noteZh": "07:25 在 pwaRev 已证实条件下仍出现矩阵「STALE + P02 宣称 Relay 有效」→ P01 现场专项回归失败；不得用实验室单测覆盖。不扩展新核心模块；已开 R01–R10 防御复核并落地 R05 fail-closed 热修，须新 rev 现场复测。",
+  "LAB_REPORTED_TESTS": "147/150",
+  "LAB_UI_TESTS_NOT_OVERRIDE_FIELD": true,
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION",
+  "FINAL_RELEASE": "BLOCKED"
+}

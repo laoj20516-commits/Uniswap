@@ -1,0 +1,16 @@
+{
+  "abi.node.json": "e365c5ead338faade16499871a72f22b1c8c735bb112576f3be33115728313be",
+  "abi.reference.json": "6f728e31b1bc2d16aaa82858db92f116b1e494641dacdaa648065ed65ab90b9a",
+  "deployment-bytecode.bin": "2866816060782939f36b0f42dd695c197b72d4ea133f433a08575c9a528a93b5",
+  "deployment-bytecode.hex": "d22d8d423327a923e07bbbcd71b22b0b3c81acd73f31810b29418d5da5d32831",
+  "getcontract.fullnode.json": "472de02b53f0d050c2a82565041e4ff1360f80ae69417ccab2d6b585f38e1967",
+  "getcontractinfo.fullnode.json": "09120a23f24eed7e09464bb3cf3fc696c43dd48acaf32ef9ae374eef7b9aaad7",
+  "manifest.json": "0522598e5edc3ba10638c6a75a672a41059c43ba58975d59f79cc72ceed07ce3",
+  "references/abi.encoded.original.txt": "3e544da4a56dd9c24fb6a5f00d7ddaf8838c2412c8a1910857a8cfb792b8b33e",
+  "references/abi.original.json": "c41920d98e255f8d2525f85e749cfd849fdf73bb8369d0977a274e89abb9b7bc",
+  "references/bytecode.original.txt": "be14ded6b1416da8e5a7b5b2e5e7ad8525023ec5b24b38d960df9628016c1a3c",
+  "references/source.original.sol": "763c3191117063b69820cc2c00ffad23e3746782e5af21dbdcb31918fab3f80f",
+  "runtime-bytecode.bin": "7ae2015d27ec7aec7c057f4a3dd026dfc224a0b9ee4017eccfa569ae167cbb2b",
+  "runtime-bytecode.formatted.hex": "76fac7f9fc5134183292dfe6dcb71ef7e71c4d5f906b2860e17c08e877e23afb",
+  "runtime-bytecode.hex": "c257d28cdc633f8377c413adf16dd62cae1de695379a0d05f52739796ccc8689"
+}

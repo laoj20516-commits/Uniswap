@@ -1,0 +1,13 @@
+{
+  "id": "U09",
+  "name": "Web Crypto API",
+  "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+  "tagUsed": "main",
+  "node": "v22.13.1",
+  "hasSubtle": true,
+  "officialSource": "https://github.com/w3c/webcrypto",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "WEBKIT_BROWSER_CRYPTO": "PENDING",
+  "updatedAt": "2026-12-15T08:21:18.974Z"
+}

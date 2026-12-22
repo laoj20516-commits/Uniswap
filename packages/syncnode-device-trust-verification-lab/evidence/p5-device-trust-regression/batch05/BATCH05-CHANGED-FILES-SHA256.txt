@@ -1,0 +1,16 @@
+0a84c2aa9cbcb90b34a968069352a0fbefe1152c35e81369db7e85261f151290  lab/src/p09/openbao-nondev-lab.mjs
+0ef951156577b6c0babc8306059df5ae7161707a0b45e1be68bdbeb476172312  lab/test/p20-failure-diagnostics-simulated.test.mjs
+3792519cfee3752a8cdc93aef2639d09196593f0348ff3b1d2ea3dd43a60ea02  lab/test/fixtures/p20-failure-diagnostics-fixture.mjs
+b132deb3bea40fa38f83fc2d769c5e3fc6428aeac068d261ca4cf10ae37520e8  lab/tools/p5-rc2-diag-mutation-check.mjs
+f6634476685ac42ff79b3dd355c4e80573c3bc12bb3c819f1fa83cfe9fd4689d  lab/tools/p5-b05-at09-causal.mjs
+8490a0140c11b71e52148437d4eb1fe02563d3ae7d9dd0a6308f0fb36232f05a  lab/tools/p5-b05-unseal-window.mjs
+3f5960c31f22b3236a92d696f3469b4d152e019ca139e955a878dfa9a6272232  lab/tools/p5-b05-readheader-timeout.mjs
+5fcd6028598e691c5457f2a34bba3c95c2fd541514fdc3d30972ee7169606b31  lab/tools/p5-b05-make-async-cli-candidate.mjs
+286f5a7cac3512b59398a30c60403aaed7610b51485762bb051eb4f94d29d92b  lab/tools/p5-b05-controlled-failure-check.mjs
+1579f72d24153ea740c39b6bcb6df22a21c6a55640e6fdf7ddd1ab9492903a64  lab/tools/p5-b05-resource-monitor.mjs
+e68e9fbde68e848dc10ae7a182b71a1ecf118a8887d28440ccb83f09f20bef06  lab/tools/p5-b05-merge-diag.mjs
+5a5c2a322715068d7e66acf642bbe2bc59c730abd1e89f86fd88f56cc548ee92  syncnode-v2.4/test-v25/helpers/failure-diagnostics.mjs
+0cab7836b8e93b1dcf8997281ebb37b2852f90bbef3c3b6a66c3c120cd768a4e  syncnode-v2.4/test-v25/tron-wallet-rc2-browser.test.mjs
+ef6db47f52ca12d935ca6a8d3f57eb51792e1e609f4f910361634fb017eee318  syncnode-v2.4/test-v25/unified-authentication.test.mjs
+c738e386d6568099f1d21e1e17139e966039da93110156f3ac2d924042afdcb3  syncnode-v2.4/test-v25/key-import-http.test.mjs
+0ef62b6daf7d73feb0be66f3ea5b5a758725867c1bf56fee784b604d53278bc8  syncnode-v2.4/test-v25/explicit-migration-browser.test.mjs

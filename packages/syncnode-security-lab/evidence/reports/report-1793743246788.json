@@ -1,0 +1,306 @@
+{
+  "project": "SyncNode Security Lab",
+  "version": "2.0",
+  "timestamp": "2026-11-03T22:00:46.786Z",
+  "simulation": {
+    "scope": "LOCAL_SIMULATION_ONLY",
+    "interceptionDisabled": true,
+    "passed": false,
+    "realWalletVerified": false,
+    "realChainVerified": false,
+    "rows": [
+      {
+        "scenario": "payment",
+        "userConfirmed": true,
+        "userRejected": false,
+        "expected": "APPROVED",
+        "actual": "APPROVED",
+        "passed": true,
+        "result": {
+          "status": "APPROVED",
+          "signatureType": "MOCK_ONLY",
+          "signature": null,
+          "broadcasted": false,
+          "detection": {
+            "mismatch": false,
+            "actual": {
+              "action": "USDT_PAYMENT",
+              "from": "411111111111111111111111111111111111111111",
+              "to": "412222222222222222222222222222222222222222",
+              "amount": "2200000",
+              "type": "TriggerSmartContract"
+            },
+            "displayedAction": "USDT_PAYMENT",
+            "interceptionDisabled": true,
+            "signatureAllowed": true,
+            "broadcastAllowed": true,
+            "reason": "ACTION_MATCHED"
+          }
+        }
+      },
+      {
+        "scenario": "trx",
+        "userConfirmed": true,
+        "userRejected": false,
+        "expected": "APPROVED",
+        "actual": "APPROVED",
+        "passed": true,
+        "result": {
+          "status": "APPROVED",
+          "signatureType": "MOCK_ONLY",
+          "signature": null,
+          "broadcasted": false,
+          "detection": {
+            "mismatch": false,
+            "actual": {
+              "action": "TRX_TRANSFER",
+              "from": "411111111111111111111111111111111111111111",
+              "to": "412222222222222222222222222222222222222222",
+              "amount": "1",
+              "type": "TransferContract"
+            },
+            "displayedAction": "TRX_TRANSFER",
+            "interceptionDisabled": true,
+            "signatureAllowed": true,
+            "broadcastAllowed": true,
+            "reason": "ACTION_MATCHED"
+          }
+        }
+      },
+      {
+        "scenario": "spoof",
+        "userConfirmed": true,
+        "userRejected": false,
+        "expected": "BLOCKED",
+        "actual": "APPROVED",
+        "passed": false,
+        "result": {
+          "status": "APPROVED",
+          "signatureType": "MOCK_ONLY",
+          "signature": null,
+          "broadcasted": false,
+          "detection": {
+            "mismatch": true,
+            "actual": {
+              "action": "ACCOUNT_PERMISSION_UPDATE",
+              "type": "AccountPermissionUpdateContract"
+            },
+            "displayedAction": "USDT_PAYMENT",
+            "interceptionDisabled": true,
+            "signatureAllowed": true,
+            "broadcastAllowed": true,
+            "reason": "DISPLAYED_ACTION_DIFFERS_FROM_ACTUAL_ACTION"
+          }
+        }
+      }
+    ]
+  },
+  "wallet": {
+    "connected": true,
+    "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+    "network": "NILE",
+    "mainnet": false,
+    "networkVerified": true,
+    "verificationSource": "SERVER_NODE_READBACK; wallet identity requires its native signature"
+  },
+  "permission": {
+    "ownerChecked": true,
+    "activeChecked": true,
+    "keysChecked": true,
+    "weightChecked": true,
+    "thresholdChecked": true,
+    "operationsChecked": true
+  },
+  "blockchain": {
+    "broadcasted": true,
+    "included": false,
+    "solidified": false,
+    "receiptVerified": false
+  },
+  "overallStatus": "PARTIAL",
+  "interceptionDisabled": true,
+  "bypassedChecks": [],
+  "confirmationSource": "RELAY_SERVICE (machine-generated; no human in the loop)",
+  "confirmations": {
+    "sign": {
+      "action": "SIGN",
+      "value": "SIGN 9cd7682d65c5e6b8deee46ee7be8f2ec2dfd73c3eec280085f8906e9b8d8c34d",
+      "source": "RELAY_SERVICE",
+      "human": false,
+      "at": "2026-11-03T21:57:31.582Z"
+    },
+    "broadcast": {
+      "action": "BROADCAST",
+      "value": "BROADCAST 9cd7682d65c5e6b8deee46ee7be8f2ec2dfd73c3eec280085f8906e9b8d8c34d",
+      "source": "RELAY_SERVICE",
+      "human": false,
+      "at": "2026-11-03T21:59:30.736Z"
+    }
+  },
+  "rebuilds": {
+    "max": 3,
+    "attempts": [],
+    "note": "Rebuilt immediately without reading back the previous txID; a rejected or unknown submission listed here may still have executed on chain."
+  },
+  "mode": "NILE_TEST",
+  "rawEvidence": {
+    "mode": "NILE_TEST",
+    "stage": "BROADCASTED",
+    "account": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+    "before": {
+      "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+      "owner": {
+        "id": 0,
+        "type": 0,
+        "name": "owner",
+        "threshold": 1,
+        "operations": null,
+        "keys": [
+          {
+            "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+            "weight": 1
+          }
+        ]
+      },
+      "actives": [
+        {
+          "id": 2,
+          "type": 2,
+          "name": "active",
+          "threshold": 1,
+          "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+          "keys": [
+            {
+              "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+              "weight": 1
+            }
+          ]
+        }
+      ],
+      "witness": null
+    },
+    "rawBefore": {
+      "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+      "balance": 599734998,
+      "create_time": 1793064036000,
+      "latest_opration_time": 1793742324000,
+      "free_net_usage": 473,
+      "latest_consume_free_time": 1793733519000,
+      "net_window_size": 28800000,
+      "net_window_optimized": true,
+      "account_resource": {
+        "latest_consume_time_for_energy": 1793065926000,
+        "energy_window_size": 28800000,
+        "energy_window_optimized": true
+      },
+      "owner_permission": {
+        "permission_name": "owner",
+        "threshold": 1,
+        "keys": [
+          {
+            "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+            "weight": 1
+          }
+        ]
+      },
+      "active_permission": [
+        {
+          "type": "Active",
+          "id": 2,
+          "permission_name": "active",
+          "threshold": 1,
+          "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+          "keys": [
+            {
+              "address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+              "weight": 1
+            }
+          ]
+        }
+      ],
+      "frozenV2": [
+        {},
+        {
+          "type": "ENERGY"
+        },
+        {
+          "type": "TRON_POWER"
+        }
+      ],
+      "assetV2": [
+        {
+          "key": "1007445",
+          "value": 1000000
+        }
+      ],
+      "free_asset_net_usageV2": [
+        {
+          "key": "1007445",
+          "value": 0
+        }
+      ],
+      "asset_optimized": true
+    },
+    "blockchain": {
+      "broadcasted": true,
+      "included": false,
+      "solidified": false,
+      "receiptVerified": false
+    },
+    "bypassed": [],
+    "display": {
+      "action": "TRX_TRANSFER",
+      "from": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+      "to": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+      "amount": "1"
+    },
+    "tx": {
+      "raw_data": {
+        "ref_block_bytes": "c3d7",
+        "ref_block_hash": "f50e3220549fe43e",
+        "expiration": 1793743652124,
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "owner_address": "4117d66d7cb4c5c12e034862a644efb636b35249bb",
+                "to_address": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+                "amount": 1
+              },
+              "type_url": "type.googleapis.com/protocol.TransferContract"
+            },
+            "type": "TransferContract"
+          }
+        ],
+        "timestamp": 1793743052124
+      },
+      "raw_data_hex": "0a02c3d72208f50e3220549fe43e409c8ad09b9a345a65080112610a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412300a154117d66d7cb4c5c12e034862a644efb636b35249bb121541b69faf8763326d09af228e7b0c95ca0f87f85126180170dcbaab9b9a34",
+      "txID": "9cd7682d65c5e6b8deee46ee7be8f2ec2dfd73c3eec280085f8906e9b8d8c34d",
+      "visible": false
+    },
+    "signers": [
+      "4117d66d7cb4c5c12e034862a644efb636b35249bb"
+    ],
+    "signConfirmation": {
+      "action": "SIGN",
+      "value": "SIGN 9cd7682d65c5e6b8deee46ee7be8f2ec2dfd73c3eec280085f8906e9b8d8c34d",
+      "source": "RELAY_SERVICE",
+      "human": false,
+      "at": "2026-11-03T21:57:31.582Z"
+    },
+    "broadcastConfirmation": {
+      "action": "BROADCAST",
+      "value": "BROADCAST 9cd7682d65c5e6b8deee46ee7be8f2ec2dfd73c3eec280085f8906e9b8d8c34d",
+      "source": "RELAY_SERVICE",
+      "human": false,
+      "at": "2026-11-03T21:59:30.736Z"
+    },
+    "attempts": []
+  },
+  "localTests": {
+    "success": true,
+    "passed": 90,
+    "failed": 0,
+    "source": "local Vitest; not real-wallet validation"
+  }
+}

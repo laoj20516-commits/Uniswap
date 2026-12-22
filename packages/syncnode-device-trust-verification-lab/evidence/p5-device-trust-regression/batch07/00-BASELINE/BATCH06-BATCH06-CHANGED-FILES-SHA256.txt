@@ -1,0 +1,11 @@
+4b3c28fe8faadec8e8f0965dc9ea8c1c5a5bccfc9dce3713ee8894be5219be46  lab/src/p09/async-cli.mjs
+e1e17152e28a22e4900cb7b581fc3a6a19485744140ca927e5bc26b7642223a1  lab/src/p09/openbao-nondev-lab.mjs
+3603691f87a4e4356cd15eaad73850bfd3cee4159e1e1f51b15b9381b846ad7f  lab/test/p21-async-cli-remediation.test.mjs
+6c020a5e28035283e308805b0d87c02fe0ffc5244f58a706f744b479bd942b26  lab/test/p20-failure-diagnostics-simulated.test.mjs
+4e6ed82a4523dc824ab7eabc4482d91d731fcb5093a8e989b6c700938910c731  lab/package.json
+7df5f448d19343a28093d4a5c797bff4c9ff301867b8bd2a57a4a5fbf6596851  lab/tools/p5-b06-async-cli-mutation-check.mjs
+dcdca7f70390fae0922caa635294aff19746474b0b8bba72741b708a12e07ad8  lab/tools/p5-b06-stability.mjs
+9c8ffaa56db87eb0f4ddb93abc58e8548037718cee49774bc667ff60f8f66ced  lab/tools/p5-b06-controlled-failure-check.mjs
+4083c213bf99d445588e79bac6c8ea482a0af48871eaf7a85ba5bb5396203f22  syncnode-v2.4/test-v25/helpers/failure-diagnostics.mjs
+8ea554b23bd0fdc60d996496bf38f4d9a116c6565de1487d72e1cbaba34530a2  syncnode-v2.4/test-v25/password-unlock-http-r535.test.mjs
+145f936649d30ce995c27d32d793b0ec596b0be4d4f48f0ae0fb58d4029ee1b7  syncnode-v2.4/test-v25/passkey-probe.test.mjs

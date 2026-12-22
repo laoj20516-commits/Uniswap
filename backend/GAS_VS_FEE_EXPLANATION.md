@@ -9,22 +9,26 @@
 ## 🔵 Gas（Gas 费用）
 
 ### 定义
+
 **Gas** 是区块链交易执行所需的**计算资源单位**。Gas Fee（Gas 费用）是用户为执行交易而支付给矿工/验证者的费用。
 
 ### 在代码中的使用
 
 #### 1. Gas Limit（Gas 限制）
+
 ```typescript
 gasLimit: string  // 交易最多消耗的 gas 数量
 ```
 
 #### 2. Gas Price（Gas 价格）
+
 ```typescript
 gasPrice: string  // 每单位 gas 的价格（wei）
 gasPriceWei: string  // Gas 价格（wei 单位）
 ```
 
 #### 3. Gas Fee（Gas 费用）
+
 ```typescript
 gasFee: string  // 总 gas 费用 = gasLimit * gasPrice
 gasUseEstimate: BigNumber  // 预估的 gas 使用量
@@ -47,6 +51,7 @@ const gasFee = gasLimit.mul(gasPrice)  // gasFee = gasLimit * gasPrice
 ```
 
 ### 特点
+
 - ✅ 区块链层面的费用
 - ✅ 支付给矿工/验证者
 - ✅ 用于交易执行
@@ -57,11 +62,13 @@ const gasFee = gasLimit.mul(gasPrice)  // gasFee = gasLimit * gasPrice
 ## 🟢 Fee（费用）
 
 ### 定义
+
 **Fee** 在代码中有**两个不同的含义**：
 
 ### 1. 区块链层面的 Fee（与 Gas 相关）
 
 #### FeeData（从 Provider 获取）
+
 ```typescript
 // 从 provider.getFeeData() 获取
 interface FeeData {
@@ -83,6 +90,7 @@ const gasFee = gasLimit.mul(gasPrice)
 ### 2. 代币层面的 Fee（代币转账手续费）
 
 #### FeeData（代币费用数据）
+
 ```typescript
 // 从 feeDataService.ts
 interface FeeData {
@@ -95,6 +103,7 @@ interface FeeData {
 **示例**: 某些 ERC20 代币在转账时会收取费用（如 1%），这个费用是**代币本身**的费用，不是区块链 gas 费用。
 
 ### 特点
+
 - ⚠️ **FeeData（区块链）**: 用于计算 gas 价格
 - ⚠️ **FeeData（代币）**: 代币的转账手续费，与 gas 无关
 
@@ -103,7 +112,7 @@ interface FeeData {
 ## 📊 对比表
 
 | 概念 | 类型 | 用途 | 支付对象 | 单位 |
-|------|------|------|---------|------|
+| ------ | ------ | ------ | --------- | ------ |
 | **Gas Limit** | Gas | 交易最多消耗的计算资源 | - | Gas 单位 |
 | **Gas Price** | Gas | 每单位 gas 的价格 | - | wei, gwei |
 | **Gas Fee** | Gas | 总 gas 费用 | 矿工/验证者 | wei, ETH |
@@ -202,7 +211,7 @@ const tokenFee = swapAmount * (buyFeeBps / 10000)  // = 5 代币
 ### 关键区别
 
 | 项目 | Gas | Fee（区块链） | Fee（代币） |
-|------|-----|--------------|------------|
+| ------ | ----- | -------------- | ------------ |
 | **层面** | 区块链 | 区块链 | 代币合约 |
 | **用途** | 交易执行 | 计算 gas 价格 | 代币转账手续费 |
 | **支付对象** | 矿工/验证者 | - | 代币合约 |
@@ -211,9 +220,9 @@ const tokenFee = swapAmount * (buyFeeBps / 10000)  // = 5 代币
 ### 结论
 
 **Gas 和 Fee 不是同一个意思**：
+
 - **Gas Fee** 是区块链交易费用（必需）
 - **Fee（区块链）** 是用于计算 Gas Price 的数据
 - **Fee（代币）** 是代币合约的转账手续费（可选）
 
 在代码中，`gasFee` 和 `FeeData` 有不同的含义和用途。
-

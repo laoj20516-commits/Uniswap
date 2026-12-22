@@ -1,0 +1,31 @@
+{
+  "id": "U16",
+  "name": "Playwright",
+  "coreComponent": "C08",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v1.66.0",
+  "tag": "v1.66.0",
+  "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+  "archivePath": "upstream/source-archives/U16/U16-tag-v1.66.0.tar.gz",
+  "sha256": "d8ebe0afbb692c530f48eb697cdedec13b4a3c7fb0fb286c9fff638d4cbdda7b",
+  "sha256Recomputed": "d8ebe0afbb692c530f48eb697cdedec13b4a3c7fb0fb286c9fff638d4cbdda7b",
+  "licensePath": "upstream/licenses/U16-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/microsoft/playwright/tar.gz/refs/tags/v1.66.0",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U16.json",
+    "upstream/source-cache/U16.acquisition.json",
+    "upstream/source-archives/U16/U16-tag-v1.66.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.018Z"
+}

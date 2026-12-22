@@ -1,0 +1,130 @@
+{
+  "id": "IR15",
+  "name": "D01—D20 deliverables",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "status": "LAB_DELIVERABLES_CHECKLIST_REPORTED",
+  "items": [
+    {
+      "id": "D01",
+      "label": "BASELINE frozen",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D02",
+      "label": "FEATURE_FREEZE",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D03",
+      "label": "SOURCE_ARCHIVED 14/14",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D04",
+      "label": "UPSTREAM_VERIFIED 0/14 held",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D05",
+      "label": "PIN manifests 14",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D06",
+      "label": "Licenses inventory",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D07",
+      "label": "VERSION-LOCK",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D08",
+      "label": "VERSION-SKEW / IR04",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D09",
+      "label": "TEST / IR07 node",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D10",
+      "label": "VITEST report",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D11",
+      "label": "Evidence dirs",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D12",
+      "label": "Junctions flagged",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D13",
+      "label": "Vue3 not formal",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D14",
+      "label": "PWA not claimed",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D15",
+      "label": "WebKit not claimed",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D16",
+      "label": "OpenBao -dev not prod",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D17",
+      "label": "SQLite skew recorded",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D18",
+      "label": "OpenSSL skew recorded",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D19",
+      "label": "DEVICE_TRUST_VERIFIED false",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D20",
+      "label": "FINAL_RELEASE BLOCKED / not FINAL zip",
+      "status": "RECORDED",
+      "formalComplete": false
+    }
+  ],
+  "complete": false,
+  "formalPass": false
+}

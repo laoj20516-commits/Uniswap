@@ -1,5 +1,7 @@
 // server/ormconfig.ts — 仅从 monorepo 根 .env.defaults 加载（loadRepoEnvDefaultsOnce 幂等）
 // 开发环境：PostgreSQL 不可用时自动回退到 SQLite（better-sqlite3），便于 `yarn dev` 零本机 Postgres。
+//
+// Jest (ts-jest CJS) cannot parse top-level await — connect via ensureAppDataSource() at boot instead.
 import fs from 'fs'
 import path from 'path'
 import { DataSource } from 'typeorm'
@@ -8,6 +10,7 @@ import { PermitSigEntity } from './entities/PermitSig.js'
 import { TransactionEntity } from './entities/Transaction.js'
 import { getLogger } from './utils/logger.js'
 import { getBackendRootDir } from './utils/runtimePaths.js'
+import { applyTextStorageToUint256Columns, repairLossyPermitSigAmounts } from './utils/sqliteUint256Columns.js'
 
 loadRepoEnvDefaultsOnce()
 
@@ -77,10 +80,22 @@ function buildSqliteDevDataSource(): DataSource {
   return new DataSource({
     type: 'better-sqlite3',
     database,
-    synchronize: true,
+    // 由 initializeSqliteDev 在改写 uint256 列存储类型后再同步
+    synchronize: false,
     logging: ['error', 'warn'],
     entities,
   })
+}
+
+async function initializeSqliteDev(ds: DataSource): Promise<DataSource> {
+  await ds.initialize()
+  applyTextStorageToUint256Columns(ds)
+  await ds.synchronize()
+  const repaired = await repairLossyPermitSigAmounts(ds)
+  if (repaired > 0) {
+    getLogger().warn('Repaired lossy permit2_signatures.amount from rawMessage (SQLite dev)', { repaired })
+  }
+  return ds
 }
 
 async function initializePostgres(ds: DataSource): Promise<DataSource> {
@@ -120,8 +135,7 @@ async function initializePostgres(ds: DataSource): Promise<DataSource> {
 async function connectDataSource(): Promise<DataSource> {
   if (shouldUseSqliteDev()) {
     const reason = process.env.PLAYWRIGHT_E2E === '1' ? 'PLAYWRIGHT_E2E' : 'BACKEND_FORCE_SQLITE'
-    const sql = buildSqliteDevDataSource()
-    await sql.initialize()
+    const sql = await initializeSqliteDev(buildSqliteDevDataSource())
     getLogger().info(`Database connected (SQLite dev: ${reason})`, {
       database: (sql.options as { database?: string }).database,
     })
@@ -165,7 +179,7 @@ async function connectDataSource(): Promise<DataSource> {
     )
     const sql = buildSqliteDevDataSource()
     try {
-      await sql.initialize()
+      await initializeSqliteDev(sql)
       getLogger().info('Database connected (SQLite dev fallback)', {
         database: (sql.options as { database?: string }).database,
       })
@@ -185,6 +199,74 @@ async function connectDataSource(): Promise<DataSource> {
   }
 }
 
-const AppDataSource = await connectDataSource()
+let activeDataSource: DataSource | null = null
+let connecting: Promise<DataSource> | null = null
+
+/**
+ * Connect Postgres (or SQLite fallback) once. Safe to call repeatedly.
+ * Prefer this at process boot instead of top-level await (Jest CJS cannot parse TLA).
+ */
+export async function ensureAppDataSource(): Promise<DataSource> {
+  if (activeDataSource?.isInitialized) {
+    return activeDataSource
+  }
+  if (!connecting) {
+    connecting = connectDataSource()
+      .then((ds) => {
+        activeDataSource = ds
+        return ds
+      })
+      .catch((error: unknown) => {
+        connecting = null
+        throw error
+      })
+  }
+  return connecting
+}
+
+/** Sync accessor after {@link ensureAppDataSource} (or legacy `initialize()`). */
+export function getAppDataSource(): DataSource {
+  if (!activeDataSource?.isInitialized) {
+    throw new Error('AppDataSource not initialized; await ensureAppDataSource() first')
+  }
+  return activeDataSource
+}
+
+/**
+ * Default export: Proxy to the live DataSource after connection.
+ * Legacy `await AppDataSource.initialize()` is routed to {@link ensureAppDataSource}.
+ */
+const AppDataSource = new Proxy({} as DataSource, {
+  get(_target, prop, receiver) {
+    if (prop === 'then') {
+      // Avoid accidental thenable treatment of the proxy.
+      return undefined
+    }
+    if (prop === 'initialize') {
+      return () => ensureAppDataSource()
+    }
+    if (prop === 'isInitialized') {
+      return Boolean(activeDataSource?.isInitialized)
+    }
+    if (prop === 'destroy') {
+      return async () => {
+        if (activeDataSource?.isInitialized) {
+          await activeDataSource.destroy()
+        }
+        activeDataSource = null
+        connecting = null
+      }
+    }
+    const ds = activeDataSource
+    if (!ds?.isInitialized) {
+      throw new Error(
+        `AppDataSource.${String(prop)} used before database connection. Await ensureAppDataSource() at process start.`,
+      )
+    }
+    const value = Reflect.get(ds, prop, receiver)
+    return typeof value === 'function' ? value.bind(ds) : value
+  },
+}) as DataSource
+
 export default AppDataSource
 export { AppDataSource }

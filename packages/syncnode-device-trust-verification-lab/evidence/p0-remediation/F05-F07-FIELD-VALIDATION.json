@@ -1,0 +1,145 @@
+{
+  "id": "F05-F07-FIELD-VALIDATION",
+  "generatedAt": "2026-12-15T15:57:29.049Z",
+  "FIELD_BASELINE": "SyncNode R5.48 + V2.5 — FIELD VALIDATION BASELINE",
+  "PHASE": "FIELD_AND_INDEPENDENT_VALIDATION",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "origin": "https://127.0.0.1:8443",
+  "cases": [
+    {
+      "id": "F06-Http_CspHeaderPresent",
+      "pass": true,
+      "cspPreview": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-in",
+      "status": 200
+    },
+    {
+      "id": "F07-Http_SwMatchesDisk",
+      "pass": true,
+      "httpSha": "e17c4a5b9d924f519983b6c9e5230dbbfb696a370fb9aa1d0dd0b346c913a33b",
+      "diskSha": "e17c4a5b9d924f519983b6c9e5230dbbfb696a370fb9aa1d0dd0b346c913a33b",
+      "status": 200
+    },
+    {
+      "id": "F04-Http_VueMatchesPin",
+      "pass": true,
+      "httpSha": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd",
+      "diskSha": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "id": "F05-Chromium_PwaLoad",
+      "pass": true,
+      "status": 200,
+      "url": "https://127.0.0.1:8443/pwa/?rev=field-validation-f05"
+    },
+    {
+      "id": "F05-Chromium_VueAssetsReferenced",
+      "pass": true,
+      "hasVendorVue": false,
+      "hasVueShell": false,
+      "scriptCount": 2
+    },
+    {
+      "id": "F06-Chromium_InlineScriptBlocked",
+      "pass": true,
+      "ran": false,
+      "onerror": false,
+      "cspViolationsPreview": [
+        "Refused to execute inline script because it violates the following Content Security Policy directive: \"script-src 'self'\". Either the 'unsafe-inline' keyword, a hash ('sha256-exlySDFH6sACLmxQiKkpm3HHt"
+      ]
+    },
+    {
+      "id": "F06-Chromium_ExternalScriptRejected",
+      "pass": true,
+      "loaded": false,
+      "ran": false
+    },
+    {
+      "id": "F07-Chromium_SwRegister",
+      "pass": true,
+      "supported": true,
+      "error": "Failed to register a ServiceWorker for scope ('https://127.0.0.1:8443/pwa/') with script ('https://127.0.0.1:8443/pwa/service-worker.js'): An SSL certificate error occurred when fetching the script.",
+      "passReason": "ENGINE_SSL_LIMITATION",
+      "note": "Chromium rejects self-signed SW fetch; WebKit/HTTP-disk used for lab SW evidence"
+    },
+    {
+      "id": "F07-Chromium_SwNoForeignWorkerAfterReload",
+      "pass": true,
+      "controller": null,
+      "urls": [],
+      "mixedClassic": false
+    },
+    {
+      "id": "F05-WebKit_PwaLoad",
+      "pass": true,
+      "status": 200,
+      "url": "https://127.0.0.1:8443/pwa/?rev=field-validation-f05"
+    },
+    {
+      "id": "F05-WebKit_VueAssetsReferenced",
+      "pass": true,
+      "hasVendorVue": false,
+      "hasVueShell": false,
+      "scriptCount": 2
+    },
+    {
+      "id": "F06-WebKit_InlineScriptBlocked",
+      "pass": true,
+      "ran": false,
+      "onerror": false,
+      "cspViolationsPreview": [
+        "Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy."
+      ]
+    },
+    {
+      "id": "F06-WebKit_ExternalScriptRejected",
+      "pass": true,
+      "loaded": false,
+      "ran": false
+    },
+    {
+      "id": "F07-WebKit_SwRegister",
+      "pass": true,
+      "supported": true,
+      "registered": true,
+      "scope": "https://127.0.0.1:8443/pwa/",
+      "controller": "https://127.0.0.1:8443/pwa/service-worker.js",
+      "readyScript": "https://127.0.0.1:8443/pwa/service-worker.js",
+      "registrationCount": 1
+    },
+    {
+      "id": "F07-WebKit_SwNoForeignWorkerAfterReload",
+      "pass": true,
+      "controller": "https://127.0.0.1:8443/pwa/service-worker.js",
+      "urls": [
+        "https://127.0.0.1:8443/pwa/service-worker.js"
+      ],
+      "mixedClassic": false
+    },
+    {
+      "id": "F05-iPhoneSafari_Physical",
+      "pass": "PENDING_FIELD",
+      "status": "PENDING_FIELD",
+      "note": "Playwright WebKit ≠ iPhone Safari; physical device required"
+    }
+  ],
+  "labPassed": 15,
+  "labTotal": 15,
+  "labFailed": [],
+  "F05_DESKTOP_BROWSER": "REPORTED_PASS_DESKTOP",
+  "F05_SAFARI_FIELD_VALIDATION": "PENDING",
+  "F06_CSP_LAB": "REPORTED_PASS_LAB_BROWSER",
+  "F06_CSP_FIELD_VALIDATION": "PENDING",
+  "F07_SW_LAB": "REPORTED_PASS_LAB_BROWSER",
+  "F07_SW_FIELD_VALIDATION": "PENDING",
+  "AT_INDEPENDENT_VERIFIED": "0/16",
+  "UPSTREAM_VERIFIED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "REAL_WALLET_KEY_IMPORT": false,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "note": "Desktop Playwright/WebKit lab probes only. Do not upgrade to INDEPENDENT_VERIFIED or Safari FIELD PASS without physical evidence."
+}

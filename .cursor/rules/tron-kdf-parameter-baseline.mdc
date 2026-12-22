@@ -1,0 +1,95 @@
+---
+description: SyncNode — TronLink Key Management Code Review Baseline。三条解密路径已冻结。262144 不是 PBKDF2 的 c。官方钱包不必交出私钥。
+globs: packages/sync-node-tron/**/*TronLink*.md,packages/sync-node-tron/scripts/tl-apk*.cjs,packages/sync-node-tron/scripts/apk-probe.cjs,packages/sync-node-tron/scripts/tl-pbkdf2-bip.cjs,packages/sync-node-tron/scripts/tl-keyring*.cjs,packages/sync-node-tron/scripts/local-wallet-tronlink-*.mjs
+alwaysApply: false
+---
+
+# SyncNode — TronLink Key Management Code Review Baseline
+
+这一版是后续开发和代码审查的唯一基线。改下面两份记录或相关脚本时遵守：
+
+- 三条解密路径独立维护，不重新合并。
+- 扩展解密逻辑不重复开发。
+- KDF 参数定义保持冻结。
+- 不把静态分析描述成运行时验证。
+- 不把算法相同描述成私钥相同。
+- 不绕过官方钱包保护提取私钥。官方钱包不需要向 SyncNode 暴露内部私钥。同一地址用测试钱包的地址、签名恢复结果和链上交易核对。若要验证两边使用同一私钥，只在用户主动控制的测试环境里做密钥一致性核对。
+
+记录位置：
+
+- `TronLink-解锁实现流程与验证逐步说明.zh-CN.md`（「代码审查基线（冻结）」）
+- `TronLink-解锁实现流程与验证.zh-CN.md` §8.10
+
+## 三个数
+
+| 数值 | 只能叫什么 |
+| --- | --- |
+| 10000 | TronLink 浏览器扩展 PBKDF2-SHA256 的迭代次数 `c`（口令先做 `sha256(口令+"<trlk>")`） |
+| 600000 | OWASP 对 PBKDF2-SHA256 的建议 `c`。上游 token-core 在 2026-06 把显式 PBKDF2 的默认 `c` 也写成这个数，那仍然是 PBKDF2 迭代次数 |
+| 262144 | 从 imToken `libtcx.so` 立即数里读到的 `KDF_ROUNDS`，只称作默认工作因子 |
+
+## 不要写回去的说法
+
+- 不要把 262144 写成 PBKDF2 的迭代次数或 `c`。
+- 不要用 262144 补全 scrypt 的 N、r、p。`r` 和 `p` 没有作为立即数出现在该窗口。
+- 不要把 10000、600000、262144 写成同一个参数的三个取值。
+- 具体钱包以 keystore JSON 的 `kdf` / `kdfparams` 为准。现有记录没有解密真实 keystore。
+- imToken APK 只做了静态阅读。TronLink App 安装包尚未分析。`tron:apk-analyze`、`tron:apk-probe`、`tron:apk-kdf` 的输出不是手机上的运行时验证。
+
+## 三条解密路径
+
+不要合并成一条解密流程：
+
+1. 密码解锁：`deriveTronlinkMasterKey` → `decryptKeyringWithMasterKey`。`deriveK` / `bpDecrypt` 只是同一算法的 WebCrypto 写法。K 是 64 位小写十六进制的 UTF-8 字节，不是 32 字节原始 SHA-256。PBKDF2-SHA256 `c=10000`，AES-256-GCM，`data` 末尾 16 字节是认证标签。
+2. Passkey 解锁：`deriveOriginalTronlinkWrappingKey` → 解密 `passkey_vault` → 恢复 K → 解密 keyring。`userHandle` 与 salt 按十六进制原文大小写拼接后再 SHA-256。
+3. V3 Keystore：`decryptKeystore` → 按 JSON `kdfparams` 派生 → MAC 验证 → AES-128-CTR。不要把 keyring 的 AES-256-GCM 写成这一条，也不要反过来。
+
+## 冻结边界
+
+- PBKDF2 `c=10000`。不要把 10000、600000、262144 写成同一个参数的三个取值。600000 只是 OWASP 建议，以及上游 token-core 在 2026-06 写下的显式 PBKDF2 默认 `c`。
+- imToken `262144` 不作为 PBKDF2 `c` 或 scrypt `n`，也不据此补全 scrypt 的 r、p。具体钱包以 keystore JSON 的 `kdf` / `kdfparams` 为准。现有记录没有解密真实 imToken keystore。
+- 仓库已有实现不代表本轮重新测试通过。不要把「函数在仓库里」写成新的运行时验收。
+- TronLink Android APK 尚未取得和分析。imToken APK 只做了静态阅读。`tron:apk-analyze`、`tron:apk-probe`、`tron:apk-kdf` 的输出不是手机上的运行时验证。
+- 算法相同不代表签名身份相同。
+
+## 当前状态
+
+已冻结通过 1 项，待执行 7 步。目前唯一通过的是三条解密路径代码审查基线。`packages/syncnode-v2.4` 单独记录验收，它的 Android 构建和设备验收仍待执行，不计入本表。
+
+SyncNode — TronLink Android APK Acquisition Baseline 继续冻结，获取路径不作任何调整：Google Play 官方安装 → Android 测试设备 → `adb devices` → `dumpsys package` → 核对 `versionName` → `pm path` → 提取全部 APK / split APK → `packages/sync-node-tron/tronlink-apk/` → SHA-256 + `apksigner` 验证 → DEX / SO / Android Keystore。不再寻找第三方 APK 镜像，也不重复研究已经冻结的扩展解密逻辑。目前没有 Android 设备和 APK 文件，因此不启动 DEX、SO 或 Android Keystore 分析，也不提前更新验收状态。后续只推进 APK 获取和身份验证，完成后再进入下一阶段。不以推测代替证据，不以代码存在代替测试通过。
+
+本轮执行结果：APK 获取脚本已准备，实际获取未完成。`tl-apk-acquire.cjs` 已准备；参数解析测试 5 项通过；缺少 `package:` 前缀的测试曾失败，修正后恢复。ADB 环境未满足，Android 设备未连接，脚本退出码 2。APK 下载、SHA-256、`apksigner`、DEX / SO / Keystore 都未执行。不把这次运行写成获取通过。
+
+当前执行基线：目标 `com.tronlink.global`；版本 `4.22.2`；开发者 HELIX TECH COMPANY LIMITED；来源 Google Play；保存目录 `packages/sync-node-tron/tronlink-apk/`。设备上先登录 Google Play、确认开发者、安装该包、确认 `4.22.2`、开启 USB 调试。然后在 `packages/sync-node-tron` 执行 `adb devices` 和 `yarn tron:apk-acquire`。四项保护继续有效：恰好一台 `device`；`versionName=4.22.2`；`pm path` 包含 `base.apk`；所有返回路径都保存成功。任一不满足，不生成验收证据。
+
+身份记录：Package ID `com.tronlink.global`；目标版本 `4.22.2`；开发者 HELIX TECH COMPANY LIMITED；来源 Google Play；SHA-256 待计算；Android 签名待验证；构建时间未确认。三个日期独立保存，不推断构建时间：Play 页面 `Sep 22, 2026`；`version_log` `Tue, 29 Sep 2026 22:13:41 UTC`；`version.json` `2026-09-30`。GPG 指纹 `7B910EA80207596075E6D7BA5D34F7A6550473BA` 是发布文件签名，不能当作 Android APK 签名证书指纹。
+
+设备接入后的命令，按这个顺序：`adb devices`；`adb shell dumpsys package com.tronlink.global`；版本核对用 `adb shell "dumpsys package com.tronlink.global | grep versionName"`，必须是 `4.22.2`；`adb shell pm path com.tronlink.global`；返回的每一条都 `adb pull <设备返回的APK路径> ./tronlink-apk/`。返回几条就保存几条，不能只提取 `base.apk`。
+
+Windows 环境的验证命令是 `Get-FileHash -Algorithm SHA256` 和 `apksigner verify --verbose --print-certs`。每个 APK 单独计算哈希、验证签名，并保存原始验证输出。记录留在 `packages/sync-node-tron/tronlink-apk/`，该目录不进 git。做完之前不进入 DEX、SO 或 Android Keystore。
+
+| 工作项目 | 状态 |
+| --- | --- |
+| 三条解密路径代码审查基线 | 已冻结 |
+| 获取官方 APK | 待执行 |
+| APK 身份验证 | 待执行 |
+| DEX 分析 | 待执行 |
+| SO 分析 | 待执行 |
+| Android Keystore | 待执行 |
+| 测试钱包签名验证 | 待执行 |
+| TRON Nile 交易及证据报告 | 待执行 |
+
+「测试钱包签名验证」包含官方钱包解锁签名、本机 KeyVault 签名，以及地址 A 的核对。
+
+后续执行严格遵循：
+
+1. 不重新开发已经完成的扩展解密。
+2. 安装包只走 Google Play 官方安装 → Android 测试设备 → ADB 提取完整 APK 集合。
+3. 先验证 APK 身份，再分析 DEX、SO 和 Android Keystore。
+4. 使用独立测试钱包验证解锁和签名，并与本机 KeyVault 的签名身份对照。
+5. 在 TRON Nile 完成测试交易并保存回执。
+6. 没有实际证据的项目始终保持待执行。不以推测代替证据，不以代码存在代替测试通过。
+
+最终验收顺序与 Acquisition Baseline 相同，不再另写一条。静态分析从 DEX / SO / Android Keystore 起，发生在完整安装集合、每个文件的 SHA-256 和 `apksigner` 原始输出都落盘之后。其后是独立测试钱包验证（地址 A）和 TRON Nile 签名与交易回执。
+
+下一项工作只有一个：连接符合条件的 Android 测试设备，执行 `yarn tron:apk-acquire`。交付目录 `packages/sync-node-tron/tronlink-apk/` 应包含 `base.apk`、设备返回的 `split_config_*.apk`、`sha256-report.txt`、`apksigner-*.txt`、`apk-version.txt`、`apk-source.txt`、`acquisition-report.md`，文件名以设备返回为准。这套证据齐了之后，才进入 Android 密钥存储分析、密码与 Passkey 解锁调用链、签名身份验证记录、TRON Nile 交易回执和完整验收报告。本轮没有取得 APK，其余验收项目全部保持待执行。在此之前不启动 DEX、SO 或 Android Keystore 分析。

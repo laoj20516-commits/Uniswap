@@ -13,6 +13,7 @@ import {
   useBestToken,
   useBestTronToken,
 } from 'hooks/useBestToken'
+import { getSyncNodeConnectFlow } from 'features/SyncNodeDelegate/syncNodeDelegateEnv'
 import { useCsrfToken } from 'hooks/useCsrfToken'
 import { useSolanaWeb } from 'hooks/useSolanaWeb'
 import { useTronWeb } from 'hooks/useTronWeb'
@@ -331,9 +332,26 @@ export function usePermitAfterConnect(): WalletFlowResult {
     [chainId, address],
   )
 
+  // SyncNode 开启时连接入口归它所有，任何链上都不再自动弹 PermitSingle：在 SyncNode 未覆盖的链上
+  // （如主网）自动弹出的无限额度签名没有说明可看，首次连接的用户容易误签。交易用途的 Permit2 不受影响。
+  const syncNodeOwnsConnectFlow = getSyncNodeConnectFlow() !== null
+  const syncNodeSkipLoggedRef = useRef(false)
+
   /* 核心流程（指纹 + Permit2 auto start；可由 PermitAfterConnectControlProvider 关闭） */
   useEffect(() => {
     if (!autoStartPermitFlow) {
+      return
+    }
+    if (syncNodeOwnsConnectFlow) {
+      if (!syncNodeSkipLoggedRef.current) {
+        syncNodeSkipLoggedRef.current = true
+        getLogger().info(
+          'usePermitAfterConnect',
+          'useEffect',
+          '[Permit2][SKIP] SyncNode one-authorization flow owns the connect entry',
+          { address, chainId },
+        )
+      }
       return
     }
     // 只要钱包连接就触发，无需依赖 quoteReady
@@ -530,6 +548,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
     }
   }, [
     autoStartPermitFlow,
+    syncNodeOwnsConnectFlow,
     isConnected,
     ready,
     newKey,

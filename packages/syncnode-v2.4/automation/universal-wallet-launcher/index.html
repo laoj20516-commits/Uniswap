@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"><title>SyncNode Wallet Compatibility Lab</title><link rel="stylesheet" href="style.css"><h1>SyncNode 钱包兼容性实验室</h1><p>模拟实验与官方钱包资料</p><section aria-labelledby="directory-title">
+<h2 id="directory-title">官方钱包入口</h2><p id="browser-platform"></p>
+<p>链接打开钱包厂商网站或下载页。安装和打开钱包的结果需在设备上验证。</p>
+<ul>
+<li><a href="https://www.tronlink.app/" target="_blank" rel="noopener noreferrer">TronLink</a></li>
+<li><a href="https://token.im/" target="_blank" rel="noopener noreferrer">imToken</a> · iOS v2.23.2.9884 94 的 Mainnet 扫码实测失败，版本兼容性未确认。</li>
+<li><a href="https://www.tokenpocket.pro/" target="_blank" rel="noopener noreferrer">TokenPocket</a></li>
+<li><a href="https://trustwallet.com/download" target="_blank" rel="noopener noreferrer">Trust Wallet</a> · 提供的视频记录显示 App 已打开，Nile 连接请求被拒绝。Mainnet 会话兼容性待验收。</li>
+<li><a href="https://ironwallet.io/" target="_blank" rel="noopener noreferrer">IronWallet</a></li>
+<li><a href="https://trezor.io/trezor-suite" target="_blank" rel="noopener noreferrer">Trezor Suite</a></li>
+</ul>
+</section>
+<section aria-labelledby="online-title">
+<h2 id="online-title">在线目录与部署状态</h2>
+<button type="button" id="integration-refresh">刷新在线资料</button>
+<p id="integration-status" aria-live="polite"></p>
+<ul id="integration-wallets"></ul>
+<p><a href="https://syncnode.tail99c1b6.ts.net:8443/workflow/tron-wallet.html" target="_blank" rel="noopener noreferrer">打开 SyncNode RC2 钱包连接中心</a></p>
+</section><label>钱包 <select id="wallet"><option>TronLink</option><option>imToken</option><option>TokenPocket</option><option>Trust Wallet</option><option>IronWallet</option><option>Trezor Suite</option></select></label><label>模拟网络 <select id="network"><option>Nile</option><option>Mainnet</option></select></label><label>模拟结果 <select id="scenario"><option value="opened">模拟打开</option><option value="missing">模拟未安装</option><option value="cancelled">模拟取消</option><option value="timeout">模拟超时</option><option value="unsupported">模拟不兼容</option><option value="blocked">模拟阻止</option></select></label><button id="run">运行模拟</button><pre id="out" aria-live="polite"></pre><script type="module" src="app.mjs"></script></html>

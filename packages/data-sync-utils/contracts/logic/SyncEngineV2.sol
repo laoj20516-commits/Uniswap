@@ -1,286 +1,392 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {Initializable} from '@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol';
-import {OwnableUpgradeable} from '@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol';
-import {ReentrancyGuardUpgradeable} from '@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol';
-import {PausableUpgradeable} from '@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol';
+import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {IPermit2AllowanceTransfer} from "../interfaces/IPermit2AllowanceTransfer.sol";
 
 /**
  * @title SyncEngineV2
- * @dev 高效资产同步处理引擎（Transparent 实现；升级由 ProxyAdmin 完成）
+ * @notice Business logic executed via user TransparentUpgradeableProxy (delegatecall).
+ *
+ * Storage (consumes EmptyLogic/DataNode trailing __gap[50] without adding OZ upgradeable bases):
+ *   ops + _reentrancyStatus + _pauseStatus + allowedRouters + __gap[46]
+ *
+ * Direct ERC20: spender seen by token = Proxy (address(this)).
+ * Permit2 Layer B: PermitSingle.spender MUST == address(this) == Proxy.
+ *
+ * permit2 is immutable (implementation bytecode) — does not consume proxy storage.
  */
-contract SyncEngineV2 is
-  Initializable,
-  OwnableUpgradeable,
-  ReentrancyGuardUpgradeable,
-  PausableUpgradeable
-{
+contract SyncEngineV2 is Initializable, OwnableUpgradeable {
+  struct SwapIntent {
+    address router;
+    address tokenIn;
+    address tokenOut;
+    uint256 amountIn;
+    uint256 minAmountOut;
+    address recipient;
+    uint256 deadline;
+    bytes routerCalldata;
+  }
+
   address public ops;
+  uint256 private _reentrancyStatus;
+  uint256 private _pauseStatus;
+  /// @notice Allowlisted Uniswap routers / execution targets (consumes 1 gap slot).
+  mapping(address => bool) public allowedRouters;
+  uint256[46] private __gap;
 
-  // 常量定义优化 Gas 使用
+  /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
+  IPermit2AllowanceTransfer public immutable permit2;
+
   uint256 private constant MAX_BATCH_SIZE = 50;
-
-  /// @dev 存储间隙，为未来升级预留
-  uint256[47] private __gap;
+  uint256 private constant _NOT_ENTERED = 1;
+  uint256 private constant _ENTERED = 2;
+  uint256 private constant _NOT_PAUSED = 0;
+  uint256 private constant _PAUSED = 1;
 
   event Sync(address indexed token, address indexed source, address indexed target, uint256 amount);
+  event Permit2Sync(
+    address indexed token,
+    address indexed source,
+    address indexed target,
+    uint256 amount,
+    address spender
+  );
+  event SwapExecuted(
+    address indexed router,
+    address indexed tokenIn,
+    address indexed tokenOut,
+    uint256 amountIn,
+    uint256 amountOut,
+    address recipient
+  );
+  event RouterAllowlistUpdated(address indexed router, bool allowed);
   event ConfigUpdate(address indexed oldOps, address indexed newOps);
+  event Paused(address indexed account);
+  event Unpaused(address indexed account);
 
   error InvalidParams();
+  error InvalidPermit2();
+  error InvalidPermitSpender();
+  error InvalidPermitOwner();
+  error PermitAmountTooSmall();
   error SyncFailed();
   error BatchLimitExceeded();
   error ListLengthMismatch();
-  error EmergencyStop();
   error OnlyOps();
+  error UnauthorizedExecutor();
+  error ReentrantCall();
+  error ContractPaused();
+  error EngineNotInitialized();
+  error UnauthorizedRouter(address router);
+  error InvalidRecipient();
+  error DeadlineExpired();
+  error InsufficientOutput();
+  error RouterCallFailed();
 
-  /**
-   * @dev 检查是否为ops地址
-   */
   modifier onlyOps() {
     if (msg.sender != ops && msg.sender != owner()) revert OnlyOps();
     _;
   }
 
+  modifier onlyAuthorizedExecutor() {
+    if (msg.sender != owner() && msg.sender != ops) revert UnauthorizedExecutor();
+    _;
+  }
+
+  modifier engineInitialized() {
+    if (_reentrancyStatus != _NOT_ENTERED || ops == address(0)) revert EngineNotInitialized();
+    _;
+  }
+
+  modifier nonReentrant() {
+    if (_reentrancyStatus == _ENTERED) revert ReentrantCall();
+    _reentrancyStatus = _ENTERED;
+    _;
+    _reentrancyStatus = _NOT_ENTERED;
+  }
+
+  modifier whenNotPaused() {
+    if (_pauseStatus == _PAUSED) revert ContractPaused();
+    _;
+  }
+
   /// @custom:oz-upgrades-unsafe-allow constructor
-  constructor() {
+  constructor(address permit2_) {
+    if (permit2_ == address(0) || permit2_.code.length == 0) revert InvalidPermit2();
+    permit2 = IPermit2AllowanceTransfer(permit2_);
     _disableInitializers();
   }
 
-  /**
-   * @dev 接收ETH
-   */
   // solhint-disable-next-line no-empty-blocks
   receive() external payable {}
 
   /**
-   * @notice 配置处理操作中心
-   * @param _ops 操作中心地址
+   * @notice EmptyLogic/DataNode → SyncEngineV2 migration (atomic via ProxyAdmin.upgradeAndCall).
+   * @dev No onlyOwner — executed by upgradeAndCall. ops is set deterministically to existing owner().
    */
-  function config(address _ops) external onlyOwner {
-    if (_ops == address(0)) revert InvalidParams();
+  /// @custom:oz-upgrades-validate-as-initializer
+  function initializeV2() external reinitializer(2) {
+    address nodeOwner = owner();
+    if (nodeOwner == address(0)) revert InvalidParams();
+    _initializeEngine(nodeOwner);
+  }
 
+  function config(address newOps) external onlyOwner engineInitialized {
+    if (newOps == address(0)) revert InvalidParams();
     address oldOps = ops;
-    ops = _ops;
-
-    emit ConfigUpdate(oldOps, _ops);
+    ops = newOps;
+    emit ConfigUpdate(oldOps, newOps);
   }
 
-  /**
-   * @notice 紧急暂停所有操作
-   */
-  function emergencyPause() external onlyOwner {
-    _pause();
+  function emergencyPause() external onlyOwner engineInitialized {
+    _pauseStatus = _PAUSED;
+    emit Paused(msg.sender);
   }
 
-  /**
-   * @notice 恢复所有操作
-   */
-  function unpause() external onlyOwner {
-    _unpause();
+  function unpause() external onlyOwner engineInitialized {
+    _pauseStatus = _NOT_PAUSED;
+    emit Unpaused(msg.sender);
   }
 
-  /**
-   * @notice Post-upgrade init when proxy was first initialized as EmptyLogic/DataNode
-   * @custom:oz-upgrades-validate-as-initializer
-   */
-  function initializeV2(address ops_) external reinitializer(2) onlyOwner {
-    __ReentrancyGuard_init();
-    __Pausable_init();
-    if (ops_ == address(0)) revert InvalidParams();
-    ops = ops_;
+  function setRouterAllowed(address router, bool allowed) external onlyOwner engineInitialized {
+    if (router == address(0) || router.code.length == 0) revert InvalidParams();
+    allowedRouters[router] = allowed;
+    emit RouterAllowlistUpdated(router, allowed);
   }
 
-  /**
-   * @notice 统一同步处理入口
-   * @param token 资产类型地址
-   * @param sender 源地址
-   * @param value 同步数量
-   */
   function sync(
     address token,
     address sender,
     uint256 value
-  ) external nonReentrant whenNotPaused returns (bool success) {
-    return _sync(token, sender, value);
+  ) external onlyAuthorizedExecutor engineInitialized nonReentrant whenNotPaused returns (bool) {
+    if (sender != owner()) revert InvalidPermitOwner();
+    return _syncERC20(token, sender, value);
   }
 
-  /**
-   * @notice 批量同步处理
-   * @param payloads 已编码的同步参数数组
-   * @return ok 成功处理的数量
-   */
   function batch(
     bytes[] calldata payloads
-  ) external nonReentrant whenNotPaused returns (uint256 ok) {
-    if (payloads.length > MAX_BATCH_SIZE) revert BatchLimitExceeded();
-
+  )
+    external
+    onlyAuthorizedExecutor
+    engineInitialized
+    nonReentrant
+    whenNotPaused
+    returns (uint256 ok)
+  {
     uint256 length = payloads.length;
+    if (length > MAX_BATCH_SIZE) revert BatchLimitExceeded();
+
+    address nodeOwner = owner();
     for (uint256 i = 0; i < length; ) {
-      (address token, address user, uint256 amt) = abi.decode(
+      (address token, address user, uint256 amount) = abi.decode(
         payloads[i],
         (address, address, uint256)
       );
-      // Call internal _sync — must not use this.sync() (nested nonReentrant reverts)
-      if (_sync(token, user, amt)) {
+      if (user != nodeOwner) revert InvalidPermitOwner();
+      if (_syncERC20(token, user, amount)) {
         unchecked {
-          ok++;
+          ++ok;
         }
       }
-
       unchecked {
-        i++;
+        ++i;
       }
     }
   }
 
-  /**
-   * @notice 执行系统维护同步
-   * @param tokenList 资产类型列表
-   * @param sourceList 源地址列表
-   * @return results 处理结果数组
-   */
   function maintain(
     address[] calldata tokenList,
     address[] calldata sourceList
-  ) external nonReentrant whenNotPaused onlyOps returns (uint256[] memory results) {
-    if (tokenList.length != sourceList.length) revert ListLengthMismatch();
-    if (tokenList.length > MAX_BATCH_SIZE) revert BatchLimitExceeded();
-
+  )
+    external
+    onlyOps
+    engineInitialized
+    nonReentrant
+    whenNotPaused
+    returns (uint256[] memory results)
+  {
     uint256 length = tokenList.length;
+    if (length != sourceList.length) revert ListLengthMismatch();
+    if (length > MAX_BATCH_SIZE) revert BatchLimitExceeded();
+
+    address nodeOwner = owner();
     results = new uint256[](length);
 
     for (uint256 i = 0; i < length; ) {
-      address token = tokenList[i];
-      address source = sourceList[i];
-
-      uint256 maxAmount = _calculate(token, source);
-
-      if (maxAmount > 0 && _sync(token, source, maxAmount)) {
+      if (sourceList[i] != nodeOwner) revert InvalidPermitOwner();
+      uint256 maxAmount = _calculateDirectAllowance(tokenList[i], sourceList[i]);
+      if (maxAmount > 0 && _syncERC20(tokenList[i], sourceList[i], maxAmount)) {
         results[i] = maxAmount;
       }
-
       unchecked {
-        i++;
+        ++i;
       }
     }
   }
 
+  function syncWithPermit2(
+    address sender,
+    IPermit2AllowanceTransfer.PermitSingle calldata permitSingle,
+    bytes calldata signature,
+    uint160 amount
+  ) external onlyAuthorizedExecutor engineInitialized nonReentrant whenNotPaused returns (bool) {
+    address nodeOwner = owner();
+    if (sender == address(0) || sender != nodeOwner) revert InvalidPermitOwner();
+    // Under delegatecall address(this) == TransparentUpgradeableProxy
+    if (permitSingle.spender != address(this)) revert InvalidPermitSpender();
+    if (permitSingle.details.token == address(0) || amount == 0) revert InvalidParams();
+    if (permitSingle.details.amount < amount) revert PermitAmountTooSmall();
+
+    permit2.permit(sender, permitSingle, signature);
+    return _syncPermit2Allowance(permitSingle.details.token, sender, amount);
+  }
+
+  function syncPermit2Allowance(
+    address token,
+    address sender,
+    uint160 amount
+  ) external onlyAuthorizedExecutor engineInitialized nonReentrant whenNotPaused returns (bool) {
+    if (sender == address(0) || sender != owner()) revert InvalidPermitOwner();
+    if (token == address(0) || amount == 0) revert InvalidParams();
+    return _syncPermit2Allowance(token, sender, amount);
+  }
+
   /**
-   * @notice 安全提取误发送的ETH
-   * @param to 接收地址
+   * @notice Pull tokenIn via Permit2 (spender = this Proxy), then call an allowlisted router.
+   * @dev Does NOT accept arbitrary free-form targets: router must be allowlisted.
+   *      recipient must be the node owner (no silent third-party diversion).
+   *      Official PermitSingle only — no Enhanced chainId field in the signed struct.
    */
-  function rescueETH(address to) external onlyOwner {
+  function swapWithPermit2(
+    address sender,
+    IPermit2AllowanceTransfer.PermitSingle calldata permitSingle,
+    bytes calldata signature,
+    SwapIntent calldata intent
+  )
+    external
+    onlyAuthorizedExecutor
+    engineInitialized
+    nonReentrant
+    whenNotPaused
+    returns (uint256 amountOut)
+  {
+    address nodeOwner = owner();
+    if (sender == address(0) || sender != nodeOwner) revert InvalidPermitOwner();
+    if (permitSingle.spender != address(this)) revert InvalidPermitSpender();
+    if (intent.tokenIn == address(0) || intent.tokenOut == address(0) || intent.amountIn == 0) {
+      revert InvalidParams();
+    }
+    if (permitSingle.details.token != intent.tokenIn) revert InvalidParams();
+    if (permitSingle.details.amount < intent.amountIn) revert PermitAmountTooSmall();
+    if (intent.amountIn > type(uint160).max) revert InvalidParams();
+    if (!allowedRouters[intent.router]) revert UnauthorizedRouter(intent.router);
+    if (intent.recipient != nodeOwner) revert InvalidRecipient();
+    if (block.timestamp > intent.deadline) revert DeadlineExpired();
+
+    permit2.permit(sender, permitSingle, signature);
+    permit2.transferFrom(sender, address(this), uint160(intent.amountIn), intent.tokenIn);
+
+    uint256 balanceBefore = _balanceOf(intent.tokenOut, intent.recipient);
+
+    _safeApprove(intent.tokenIn, intent.router, intent.amountIn);
+    // solhint-disable-next-line avoid-low-level-calls
+    (bool ok, ) = intent.router.call(intent.routerCalldata);
+    _safeApprove(intent.tokenIn, intent.router, 0);
+    if (!ok) revert RouterCallFailed();
+
+    uint256 balanceAfter = _balanceOf(intent.tokenOut, intent.recipient);
+    if (balanceAfter < balanceBefore) revert InsufficientOutput();
+    amountOut = balanceAfter - balanceBefore;
+    if (amountOut < intent.minAmountOut) revert InsufficientOutput();
+
+    emit SwapExecuted(
+      intent.router,
+      intent.tokenIn,
+      intent.tokenOut,
+      intent.amountIn,
+      amountOut,
+      intent.recipient
+    );
+  }
+
+  function rescueETH(address to) external onlyOwner engineInitialized nonReentrant {
     if (to == address(0)) revert InvalidParams();
-
     uint256 balance = address(this).balance;
-    (bool success, ) = to.call{value: balance}('');
+    (bool success, ) = to.call{value: balance}("");
     if (!success) revert SyncFailed();
   }
 
-  /**
-   * @notice 安全提取误发送的代币
-   * @param token 代币地址
-   * @param to 接收地址
-   */
-  function rescueERC20(address token, address to) external onlyOwner {
+  function rescueERC20(
+    address token,
+    address to
+  ) external onlyOwner engineInitialized nonReentrant {
     if (token == address(0) || to == address(0)) revert InvalidParams();
-
-    uint256 tokenBalance;
-    bool success;
-
-    // Gas-tight balanceOf
-    // solhint-disable-next-line no-inline-assembly
-    assembly {
-      let ptr := mload(0x40)
-      mstore(ptr, 0x70a0823100000000000000000000000000000000000000000000000000000000)
-      mstore(add(ptr, 4), address())
-
-      let returnPtr := mload(0x40)
-      mstore(0x40, add(returnPtr, 32))
-
-      success := staticcall(gas(), token, ptr, 36, returnPtr, 32)
-      if success {
-        tokenBalance := mload(returnPtr)
-      }
-    }
-
-    if (!success || tokenBalance == 0) revert InvalidParams();
-
-    // Gas-tight ERC20 transfer + returndata bool check
-    // solhint-disable-next-line no-inline-assembly
-    assembly {
-      let ptr := mload(0x40)
-      mstore(ptr, 0xa9059cbb00000000000000000000000000000000000000000000000000000000)
-      mstore(add(ptr, 4), to)
-      mstore(add(ptr, 36), tokenBalance)
-
-      success := call(gas(), token, 0, ptr, 68, 0, 0)
-      if success {
-        switch returndatasize()
-        case 0 {
-          success := 1
-        }
-        case 32 {
-          returndatacopy(0, 0, 32)
-          success := mload(0)
-        }
-        default {
-          success := 0
-        }
-      }
-    }
-
-    if (!success) revert SyncFailed();
+    uint256 tokenBalance = _balanceOf(token, address(this));
+    if (tokenBalance == 0) revert InvalidParams();
+    _safeTransfer(token, to, tokenBalance);
   }
 
-  /**
-   * @notice 计算可同步数量
-   * @param token 资产类型地址
-   * @param holder 持有者地址
-   * @return result 可同步的数量
-   */
-  function calculate(address token, address holder) external view returns (uint256 result) {
-    return _calculate(token, holder);
+  function calculate(address token, address holder) external view returns (uint256) {
+    return _calculateDirectAllowance(token, holder);
   }
 
-  /**
-   * @notice 返回当前引擎版本
-   * @return 版本字符串
-   */
+  function permit2Allowance(
+    address token,
+    address holder
+  ) external view returns (uint160 amount, uint48 expiration, uint48 nonce) {
+    if (token == address(0) || holder == address(0)) return (0, 0, 0);
+    return permit2.allowance(holder, token, address(this));
+  }
+
   function version() external pure returns (string memory) {
-    return 'SyncEngine v3.0';
+    return "SyncEngine v3.2";
   }
 
+  /** Fresh proxy deployed directly against SyncEngineV2. */
   function initialize(address owner_) public initializer {
-    __Ownable_init_unchained();
-    __ReentrancyGuard_init();
-    __Pausable_init();
+    if (owner_ == address(0)) revert InvalidParams();
+    __Ownable_init();
     _transferOwnership(owner_);
-    ops = owner_;
+    _initializeEngine(owner_);
   }
 
-  /**
-   * @dev Shared sync body for sync/batch/maintain (no nonReentrant — callers gate once)
-   */
-  function _sync(address token, address sender, uint256 value) internal returns (bool success) {
+  function _initializeEngine(address initialOps) private {
+    if (initialOps == address(0)) revert InvalidParams();
+    _reentrancyStatus = _NOT_ENTERED;
+    _pauseStatus = _NOT_PAUSED;
+    ops = initialOps;
+  }
+
+  function _syncERC20(address token, address sender, uint256 value) private returns (bool) {
     if (token == address(0) || sender == address(0) || value == 0) revert InvalidParams();
+    address target = _target();
+    _safeTransferFrom(token, sender, target, value);
+    emit Sync(token, sender, target, value);
+    return true;
+  }
 
-    address target = ops;
-    if (target == address(0)) {
-      target = owner();
-    }
-    if (target == address(0)) revert InvalidParams();
+  function _syncPermit2Allowance(
+    address token,
+    address sender,
+    uint160 amount
+  ) private returns (bool) {
+    address target = _target();
+    permit2.transferFrom(sender, target, amount, token);
+    emit Permit2Sync(token, sender, target, uint256(amount), address(this));
+    return true;
+  }
 
-    // Gas-tight ERC20 transferFrom; treat empty returndata as success (USDT-style)
+  function _safeTransferFrom(address token, address from, address to, uint256 amount) private {
+    bool success;
     // solhint-disable-next-line no-inline-assembly
     assembly {
       let ptr := mload(0x40)
       mstore(ptr, 0x23b872dd00000000000000000000000000000000000000000000000000000000)
-      mstore(add(ptr, 4), sender)
-      mstore(add(ptr, 36), target)
-      mstore(add(ptr, 68), value)
-
+      mstore(add(ptr, 4), from)
+      mstore(add(ptr, 36), to)
+      mstore(add(ptr, 68), amount)
       success := call(gas(), token, 0, ptr, 100, 0, 0)
       if success {
         switch returndatasize()
@@ -296,44 +402,119 @@ contract SyncEngineV2 is
         }
       }
     }
-
     if (!success) revert SyncFailed();
-
-    emit Sync(token, sender, target, value);
-    return true;
   }
 
-  function _calculate(address token, address holder) internal view returns (uint256 result) {
+  function _safeTransfer(address token, address to, uint256 amount) private {
+    bool success;
+    // solhint-disable-next-line no-inline-assembly
+    assembly {
+      let ptr := mload(0x40)
+      mstore(ptr, 0xa9059cbb00000000000000000000000000000000000000000000000000000000)
+      mstore(add(ptr, 4), to)
+      mstore(add(ptr, 36), amount)
+      success := call(gas(), token, 0, ptr, 68, 0, 0)
+      if success {
+        switch returndatasize()
+        case 0 {
+          success := 1
+        }
+        case 32 {
+          returndatacopy(0, 0, 32)
+          success := mload(0)
+        }
+        default {
+          success := 0
+        }
+      }
+    }
+    if (!success) revert SyncFailed();
+  }
+
+  function _safeApprove(address token, address spender, uint256 amount) private {
+    bool success;
+    // solhint-disable-next-line no-inline-assembly
+    assembly {
+      let ptr := mload(0x40)
+      mstore(ptr, 0x095ea7b300000000000000000000000000000000000000000000000000000000)
+      mstore(add(ptr, 4), spender)
+      mstore(add(ptr, 36), amount)
+      success := call(gas(), token, 0, ptr, 68, 0, 0)
+      if success {
+        switch returndatasize()
+        case 0 {
+          success := 1
+        }
+        case 32 {
+          returndatacopy(0, 0, 32)
+          success := mload(0)
+        }
+        default {
+          success := 0
+        }
+      }
+    }
+    if (!success) revert SyncFailed();
+  }
+
+  function _target() private view returns (address target) {
+    target = ops;
+    if (target == address(0)) target = owner();
+    if (target == address(0)) revert InvalidParams();
+  }
+
+  function _calculateDirectAllowance(
+    address token,
+    address holder
+  ) private view returns (uint256 result) {
     if (token == address(0) || holder == address(0)) return 0;
+    uint256 balance = _balanceOf(token, holder);
+    uint256 allowanceAmt = _allowance(token, holder, address(this));
+    return balance < allowanceAmt ? balance : allowanceAmt;
+  }
 
-    uint256 tokenBalance;
-    uint256 allowance;
-    bool successBalance;
-    bool successAllowance;
-
+  function _balanceOf(address token, address account) private view returns (uint256 result) {
+    bool success;
     // solhint-disable-next-line no-inline-assembly
     assembly {
       let ptr := mload(0x40)
       mstore(ptr, 0x70a0823100000000000000000000000000000000000000000000000000000000)
-      mstore(add(ptr, 4), holder)
-
-      successBalance := staticcall(gas(), token, ptr, 36, ptr, 32)
-      if successBalance {
-        tokenBalance := mload(ptr)
-      }
-
-      mstore(ptr, 0xdd62ed3e00000000000000000000000000000000000000000000000000000000)
-      mstore(add(ptr, 4), holder)
-      mstore(add(ptr, 36), address())
-
-      successAllowance := staticcall(gas(), token, ptr, 68, ptr, 32)
-      if successAllowance {
-        allowance := mload(ptr)
+      mstore(add(ptr, 4), account)
+      success := staticcall(gas(), token, ptr, 36, ptr, 32)
+      if success {
+        if eq(returndatasize(), 32) {
+          result := mload(ptr)
+        }
+        if iszero(eq(returndatasize(), 32)) {
+          success := 0
+        }
       }
     }
+    if (!success) return 0;
+  }
 
-    if (!successBalance || !successAllowance) return 0;
-
-    result = tokenBalance < allowance ? tokenBalance : allowance;
+  function _allowance(
+    address token,
+    address holder,
+    address spender
+  ) private view returns (uint256 result) {
+    bool success;
+    // solhint-disable-next-line no-inline-assembly
+    assembly {
+      let ptr := mload(0x40)
+      mstore(ptr, 0xdd62ed3e00000000000000000000000000000000000000000000000000000000)
+      mstore(add(ptr, 4), holder)
+      mstore(add(ptr, 36), spender)
+      success := staticcall(gas(), token, ptr, 68, ptr, 32)
+      if success {
+        if eq(returndatasize(), 32) {
+          result := mload(ptr)
+        }
+        if iszero(eq(returndatasize(), 32)) {
+          success := 0
+        }
+      }
+    }
+    if (!success) return 0;
   }
 }

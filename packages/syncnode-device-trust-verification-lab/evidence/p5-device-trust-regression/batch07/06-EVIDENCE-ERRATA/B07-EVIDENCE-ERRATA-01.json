@@ -1,0 +1,101 @@
+{
+  "id": "B07-EVIDENCE-ERRATA-01",
+  "title": "证据排版勘误（Markdown lint MD055/MD056）",
+  "kind": "EVIDENCE_TYPOGRAPHY_ERRATA",
+  "notADevelopmentBatch": true,
+  "status": "PENDING_INDEPENDENT_REVIEW",
+  "authorStatus": "REPORTED_COMPLETE",
+  "EVIDENCE_ERRATA_01": "REPORTED_COMPLETE",
+  "ORIGINAL_CONTENT_STATUS": "AVAILABLE_FROM_ADDENDUM",
+  "postFreezePointerDrift": "POST-FREEZE-POINTER-DRIFT.json",
+  "currentPhase": "INDEPENDENT_SPEC_REVIEW",
+  "developmentScope": "FROZEN",
+  "historicalHashManifestsModified": false,
+  "historicalManifestsPreserved": [
+    "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS",
+    "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS-ADDENDUM",
+    "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS-ADDENDUM-BATCH05",
+    "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS-ADDENDUM-BATCH06"
+  ],
+  "step01FreezeListRewritten": false,
+  "step01FreezeList": "../00-ANALYSIS-FREEZE/B07-STEP01-ANALYSIS-FROZEN-SHA256.txt",
+  "step01FrozenHashCount": 29,
+  "note": "STEP01 29-file freeze list was NOT rewritten. This errata registers post-freeze markdown typography fixes to historical working copies under batch05/ and batch06/. Canonical frozen originals remain in P5-R09 addenda and match historical manifests. STATUS/HANDOFF/GATES/REPORT were amended only to point at this errata (ER07); those pointer edits are outside the three errata files and do not rewrite historical SHA256SUMS*.",
+  "checklist": {
+    "ER01": {"req": "Keep all historical SHA256SUMS; do not rewrite", "result": "REPORTED_PASS"},
+    "ER02": {"req": "Record historical registered hashes for three files", "result": "REPORTED_PASS"},
+    "ER03": {"req": "Compute post-revision SHA-256", "result": "REPORTED_PASS"},
+    "ER04": {"req": "Save original vs revised diffs", "result": "REPORTED_PASS", "diffsDir": "diffs/"},
+    "ER05": {"req": "Verify test numbers, security conclusions, gate status unchanged", "result": "AUTHOR_REPORTED", "note": "Author asserts semantics unchanged; independent confirmation required (ER08)"},
+    "ER06": {"req": "Separate errata hash manifest", "result": "REPORTED_PASS", "file": "SHA256SUMS-ERRATA-01"},
+    "ER07": {"req": "Note errata at independent-review handoff entry", "result": "REPORTED_PASS", "handoff": "../05-INDEPENDENT-REVIEW/HANDOFF-TO-INDEPENDENT-REVIEWER.zh.md"},
+    "ER08": {"req": "Independent reviewer accepts or rejects errata", "result": "PENDING"}
+  },
+  "files": [
+    {
+      "id": "ERRATA-F01",
+      "pathWorking": "batch05/P5-BATCH05-REPORT.zh.md",
+      "pathOriginalFrozen": "P5-R09-INDEPENDENT-REVIEW/14-BATCH05-ADDENDUM/P5-BATCH05-REPORT.zh.md",
+      "historicalManifest": "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS-ADDENDUM-BATCH05",
+      "historicalManifestEntry": "14-BATCH05-ADDENDUM/P5-BATCH05-REPORT.zh.md",
+      "historicalSha256": "42314ab7cf0b93a8b9545f844d698ca9093a32ddbb9dc9782ae4551d380aea8e",
+      "originalContentStatus": "AVAILABLE_FROM_ADDENDUM",
+      "originalSha256VerifiedAgainstManifest": true,
+      "revisedSha256": "15bec1222f8208a5c56444ac70a4506e968261742c97ffe3c9e4cd31f989b1de",
+      "diff": "diffs/F01-P5-BATCH05-REPORT.diff",
+      "revisionNature": "table cell delimiter: bare | inside cell → / (MD056)",
+      "semanticsUnchangedAuthorClaim": true,
+      "independentAcceptance": "PENDING"
+    },
+    {
+      "id": "ERRATA-F02",
+      "pathWorking": "batch06/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md",
+      "pathOriginalFrozen": "P5-R09-INDEPENDENT-REVIEW/15-BATCH06-ADDENDUM/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md",
+      "historicalManifest": "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS-ADDENDUM-BATCH06",
+      "historicalManifestEntry": "15-BATCH06-ADDENDUM/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md",
+      "historicalSha256": "9005c5a5173290f0fda72185062ab052f828fd257f7804a018d0ba216d1fe82e",
+      "originalContentStatus": "AVAILABLE_FROM_ADDENDUM",
+      "originalSha256VerifiedAgainstManifest": true,
+      "revisedSha256": "3c8b6df943009ec2bc7cda27d04745399cb9d2675523a7d96b4c126244b56030",
+      "diff": "diffs/F02-B06-AT01-SOURCE-REVIEW.diff",
+      "revisionNature": "blank line after markdown table (MD055/MD056)",
+      "semanticsUnchangedAuthorClaim": true,
+      "independentAcceptance": "PENDING"
+    },
+    {
+      "id": "ERRATA-F03",
+      "pathWorking": "batch06/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md",
+      "pathOriginalFrozen": "P5-R09-INDEPENDENT-REVIEW/15-BATCH06-ADDENDUM/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md",
+      "historicalManifest": "P5-R09-INDEPENDENT-REVIEW/SHA256SUMS-ADDENDUM-BATCH06",
+      "historicalManifestEntry": "15-BATCH06-ADDENDUM/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md",
+      "historicalSha256": "c49a3574bcab2c711f728c8ebdd08d32c8bc2aaa058319c1889ff6c67dfba243",
+      "originalContentStatus": "AVAILABLE_FROM_ADDENDUM",
+      "originalSha256VerifiedAgainstManifest": true,
+      "revisedSha256": "1d052ba7338c434478dd0d2a767c092decb7f6a5943e2406e2d924ca0dc26ceb",
+      "diff": "diffs/F03-BROWSER-DIAGNOSTICS-STATUS.diff",
+      "revisionNature": "table header 3-col → 2-col to match data rows (MD056); cell text unchanged",
+      "semanticsUnchangedAuthorClaim": true,
+      "gatesAndConclusionsAuthorClaim": {
+        "BROWSER_STABILITY": "BLOCKED",
+        "BC01_BC12": "INSUFFICIENT_DATA",
+        "NOT_REPRODUCED": true
+      },
+      "independentAcceptance": "PENDING"
+    }
+  ],
+  "forbidden": [
+    "Rewrite historical SHA256SUMS*",
+    "Reconstruct originals when unavailable",
+    "Treat errata as Batch08 or product authorization change",
+    "Mark ER08 PASS without independent reviewer"
+  ],
+  "nextOrder": [
+    "ER08 independent acceptance of this errata",
+    "IR01/IR02",
+    "SW10",
+    "SPEC-A",
+    "SPEC-C",
+    "isolation experiments",
+    "formal sign-off"
+  ]
+}

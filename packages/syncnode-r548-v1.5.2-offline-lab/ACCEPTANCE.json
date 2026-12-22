@@ -1,0 +1,30 @@
+{
+  "version": "R5.48-v1.5.2-unified-offline-lab",
+  "status": "PARTIAL_OFFLINE_LAB",
+  "generatedAt": "2026-12-21T12:23:25.964Z",
+  "runStartedAt": "2026-12-21T12:22:19.766Z",
+  "resultsFromThisRunOnly": true,
+  "items": {
+    "approvalLifecycleDiagnosis": "PASS",
+    "mockWalletHolderApprovalVault": "PASS",
+    "unifiedG3G4G5": "PASS",
+    "frontendStateTimeoutDedupRecovery": "PASS",
+    "realFlowIsolationGate": "PASS",
+    "labUnitTests": "28/28 PASS",
+    "labPlaywrightE2e": "11/11 PASS",
+    "v141Preserved": "SHA256SUMS 17/17 · cases 26/26 PASS",
+    "r548Regression": "223/223 PASS",
+    "windowsLabHostStatus": "PROBED_READ_ONLY",
+    "androidApkBuild": "NOT_RUN_TOOLCHAIN_MISSING",
+    "androidEmulatorUi": "NOT_RUN_TOOLCHAIN_MISSING",
+    "fullArchiveIntegrity": "SHA256SUMS 262/262 · original ZIPs 10/10 PASS",
+    "rcArchiveComponentReuse": "IN_SEPARATE_PACKAGE syncnode-v2.4/automation/offline-lab152 · 75/75 PASS",
+    "realDeviceApprovalFix": "NOT_CLAIMED_REQUIRES_FIELD_EVIDENCE"
+  },
+  "productionFlags": {
+    "DEVICE_TRUST_VERIFIED": false,
+    "PRODUCTION_E2E_SUCCESS": false,
+    "note": "Lab gates turning green never set production flags. Real-account binding still requires the real paired holder."
+  },
+  "FINAL_RELEASE": "BLOCKED"
+}

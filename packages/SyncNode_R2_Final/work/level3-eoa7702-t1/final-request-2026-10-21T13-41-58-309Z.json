@@ -1,0 +1,75 @@
+{
+  "at": "2026-10-21T13:41:58.309Z",
+  "mode": "sponsor",
+  "scope": "read-only diagnosis before any refusal; no reservation, no signer",
+  "fields": {
+    "nonce": {
+      "hex": "0x00",
+      "decimal": "0"
+    },
+    "callGasLimit": {
+      "hex": "0x06ca1c",
+      "decimal": "444956"
+    },
+    "verificationGasLimit": {
+      "hex": "0x030d4d",
+      "decimal": "200013"
+    },
+    "preVerificationGas": {
+      "hex": "0x053ad3",
+      "decimal": "342739"
+    },
+    "maxFeePerGas": {
+      "hex": "0x4190ab03",
+      "decimal": "1100000003"
+    },
+    "maxPriorityFeePerGas": {
+      "hex": "0x4190aaed",
+      "decimal": "1099999981"
+    },
+    "paymasterVerificationGasLimit": {
+      "hex": "0xea60",
+      "decimal": "60000"
+    },
+    "paymasterPostOpGasLimit": {
+      "hex": "0x0",
+      "decimal": "0"
+    }
+  },
+  "sizes": {
+    "callDataBytes": 868,
+    "signatureBytes": 0,
+    "paymasterDataBytes": 129,
+    "factoryPresent": false,
+    "paymaster": "0x12071F2D32bBD1D9715af3D6A097FD538b9f68dC"
+  },
+  "authorization": {
+    "present": true,
+    "address": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+    "expectedAddress": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+    "chainId": 11155111,
+    "nonce": 0,
+    "senderPendingNonce": 0,
+    "check": "OK"
+  },
+  "cost": {
+    "formula": "(preVerificationGas + verificationGasLimit + callGasLimit + paymasterVerificationGasLimit + paymasterPostOpGasLimit) * maxFeePerGas",
+    "totalGas": "1047708",
+    "maxCostWei": "1152478803143124",
+    "maxCostEth": "0.001152478803143124",
+    "capWei": "2000000000000000"
+  },
+  "baseFeePerGas": "17",
+  "blockNumber": "11962779",
+  "limits": {
+    "maxPreVerificationGas": "200000",
+    "maxOpGas": "2500000",
+    "maxPriorityFeeWei": "3000000000",
+    "baseFeeMultiplier": "3",
+    "paymasterVerificationGasLimit": "60000"
+  },
+  "wouldRefuse": [
+    "PRE_VERIFICATION_GAS_TOO_HIGH"
+  ],
+  "authorizationRequiredForUndelegated": false
+}

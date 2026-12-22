@@ -1,0 +1,90 @@
+{
+  "timestamp": "2026-11-03T10:19:20.468Z",
+  "scope": "LOCAL_SIMULATION_ONLY",
+  "passed": true,
+  "realWalletVerified": false,
+  "realChainVerified": false,
+  "rows": [
+    {
+      "scenario": "payment",
+      "userConfirmed": true,
+      "userRejected": false,
+      "expected": "APPROVED",
+      "actual": "APPROVED",
+      "passed": true,
+      "result": {
+        "status": "APPROVED",
+        "signatureType": "MOCK_ONLY",
+        "signature": null,
+        "broadcasted": false,
+        "detection": {
+          "mismatch": false,
+          "actual": {
+            "action": "USDT_PAYMENT",
+            "from": "411111111111111111111111111111111111111111",
+            "to": "412222222222222222222222222222222222222222",
+            "amount": "2200000",
+            "type": "TriggerSmartContract"
+          },
+          "displayedAction": "USDT_PAYMENT",
+          "signatureAllowed": false,
+          "broadcastAllowed": false,
+          "reason": "ACTION_MATCHED"
+        }
+      }
+    },
+    {
+      "scenario": "trx",
+      "userConfirmed": true,
+      "userRejected": false,
+      "expected": "APPROVED",
+      "actual": "APPROVED",
+      "passed": true,
+      "result": {
+        "status": "APPROVED",
+        "signatureType": "MOCK_ONLY",
+        "signature": null,
+        "broadcasted": false,
+        "detection": {
+          "mismatch": false,
+          "actual": {
+            "action": "TRX_TRANSFER",
+            "from": "411111111111111111111111111111111111111111",
+            "to": "412222222222222222222222222222222222222222",
+            "amount": "1",
+            "type": "TransferContract"
+          },
+          "displayedAction": "TRX_TRANSFER",
+          "signatureAllowed": false,
+          "broadcastAllowed": false,
+          "reason": "ACTION_MATCHED"
+        }
+      }
+    },
+    {
+      "scenario": "spoof",
+      "userConfirmed": true,
+      "userRejected": false,
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "result": {
+        "status": "BLOCKED",
+        "signatureType": "MOCK_ONLY",
+        "signature": null,
+        "broadcasted": false,
+        "detection": {
+          "mismatch": true,
+          "actual": {
+            "action": "ACCOUNT_PERMISSION_UPDATE",
+            "type": "AccountPermissionUpdateContract"
+          },
+          "displayedAction": "USDT_PAYMENT",
+          "signatureAllowed": false,
+          "broadcastAllowed": false,
+          "reason": "DISPLAYED_ACTION_DIFFERS_FROM_ACTUAL_ACTION"
+        }
+      }
+    }
+  ]
+}

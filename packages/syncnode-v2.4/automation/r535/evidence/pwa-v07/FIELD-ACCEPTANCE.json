@@ -1,0 +1,38 @@
+{
+  "title": "PWA_V07_FIELD_ACCEPTANCE",
+  "ACCEPTANCE_CANDIDATE": "FIELD",
+  "phase": "FIELD_ACCEPTANCE_CANDIDATE",
+  "ARCHITECTURE_MODE": "A",
+  "ARCHITECTURE_FROZEN": true,
+  "FEATURE_FREEZE": true,
+  "V07_SUBGATES_PASS": "2/8",
+  "PWA_ACCEPTANCE_PASS": "7/8",
+  "FIELD_EVIDENCE_SCHEMA": "REPORTED",
+  "PWA_V07_VERIFIED": false,
+  "IOS_SAFARI_FIELD_VERIFIED": false,
+  "assetsPolicy": "experimental_accounts_mock_wallets_lab_keys_virtual_assets_only",
+  "architectureChangesAllowed": false,
+  "featureChangesAllowed": false,
+  "templatesDoNotSubstituteForRuns": true,
+  "items": {
+    "V07-03": { "status": "NOT_RUN", "evidence": "V07-03-ios-safari.json" },
+    "V07-04": { "status": "NOT_RUN", "evidence": "V07-04-pwa-install.json" },
+    "V07-05": { "status": "NOT_RUN", "evidence": "V07-05-sw-update.json" },
+    "V07-06": { "status": "NOT_RUN", "evidence": "V07-06-network.json" },
+    "V07-07": { "status": "NOT_RUN", "evidence": "V07-07-cache-security.json" },
+    "V07-08": { "status": "NOT_RUN", "evidence": "V07-08-security-gates.json" }
+  },
+  "passCriteria": {
+    "V07-03": "Safari loads /pwa/; no critical script errors",
+    "V07-04": "Add to Home Screen; cold start; close; relaunch OK",
+    "V07-05": "After SW update, no mixed wrong-version assets",
+    "V07-06": "Offline then online: consistent UI; no duplicate sensitive submits",
+    "V07-07": "Lab token/auth/secret responses not in Cache Storage",
+    "V07-08": "Unauthorized / invalid signature / expired session rejected"
+  },
+  "operator": "",
+  "device": "",
+  "startedAt": null,
+  "finishedAt": null,
+  "note": "Templates only until FIELD filled. Desktop WebKit PASS ≠ this package."
+}

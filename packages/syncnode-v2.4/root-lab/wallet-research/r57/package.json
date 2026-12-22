@@ -1,0 +1,11 @@
+{
+  "name": "syncnode-r57-root-lab",
+  "version": "5.7.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/completion.test.mjs",
+    "demo": "node src/demo.mjs"
+  }
+}

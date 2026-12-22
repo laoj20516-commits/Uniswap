@@ -1,0 +1,40 @@
+{
+  "id": "D02",
+  "status": "NOT_RUN",
+  "progressNote": "MISMATCH_EVIDENCE_CLUE_ONLY — not actual acceptance; not PASS",
+  "hypothesis": "local residual id vs server inventory mismatch may follow D01 precedence; independent lab confirmation PENDING",
+  "passStandard": "local and server pairing state accurately correspond",
+  "auditedAt": "2026-12-14T00:23:00.000Z",
+  "consistencyModel": {
+    "local": "sessionStorage syncnode-device-id (browser session only)",
+    "serverPaired": "V2.4 relay paired device count / inventory",
+    "accountBound": "boundDeviceCount for current Owner session",
+    "detection": "G4-05 candidate relay paired check; G4-04 paired-but-not-bound"
+  },
+  "environmentHintMismatch": {
+    "observed": true,
+    "run": 4,
+    "uiSafariHintVsTip6963Success": true,
+    "doesNotExplainInventoryMismatch": true,
+    "note": "Page environment copy vs Provider detection; not a new acceptance item; not shown to cause P01."
+  },
+  "priorFieldSnapshot": {
+    "localDeviceIdPresent": true,
+    "localDeviceIdPrefix": "37331fde",
+    "serverPaired": true,
+    "inventoryCount": 14,
+    "candidateInInventory": false,
+    "boundDeviceCount": 0,
+    "error": "DEVICE_NOT_PAIRED",
+    "corresponds": false
+  },
+  "codeSupport": {
+    "diagnoseMismatch": "buildDeviceStatusDiagnosis G4-05 fail when candidate not paired on relay",
+    "autofillPrecedence": "local sessionStorage filled before inventory candidate — can preserve stale mismatch"
+  },
+  "DEVICE_ID_MISMATCH_RESOLVED": false,
+  "operator": "implementation_source_audit_plus_prior_field_json",
+  "testedAt": "2026-12-14",
+  "independentLab": "D01-D02-independent-lab-results.json (G4-05 fail + DEVICE_NOT_PAIRED; no approval id)",
+  "note": "Lab shows mismatch detection + reject without approval. D02 NOT_RUN / no PASS. ROOT_CAUSE_CONFIRMED=false."
+}

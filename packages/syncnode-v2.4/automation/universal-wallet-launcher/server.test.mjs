@@ -1,0 +1,4 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from './server.mjs';
+test('HTTP security and read-only contract',async()=>{const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));try{const u=`http://127.0.0.1:${s.address().port}`;const page=await fetch(u);assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(page.headers.get('x-frame-options'),'DENY');const c=await (await fetch(u+'/api/v1/capabilities')).json();assert.equal(c.realLaunch,false);assert.equal(c.liveSdk,false);assert.equal(c.wallets.length,6);assert.equal((await fetch(u+'/README.md')).status,404);assert.equal((await fetch(u+'/health',{method:'POST'})).status,405);assert.equal((await fetch(u+'/health')).status,200);}finally{await new Promise(r=>s.close(r));}});

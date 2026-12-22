@@ -1,0 +1,39 @@
+{
+  "id": "U04",
+  "name": "OPA",
+  "layer": "L04",
+  "officialSource": "https://github.com/open-policy-agent/opa",
+  "obtainedAt": "2026-12-15T07:43:48.588Z",
+  "acquireMethod": "reuse-local-tree+official-windows-runtime",
+  "sourceTree": {
+    "ok": true,
+    "reuseLabel": "smv-lab-v3",
+    "method": "junction",
+    "commit": "2a9196d117a0e4aca67eb4866dbda2cd445e19ee",
+    "expectedCommit": "2a9196d117a0e4aca67eb4866dbda2cd445e19ee",
+    "path": "upstream/trees/opa",
+    "note": "Source reused from sibling Lab tree (SMV preferred). Not a fresh clone.",
+    "error": null
+  },
+  "runtimeBinary": {
+    "ok": true,
+    "version": "1.23.2",
+    "tag": "v1.23.2",
+    "url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.2/opa_windows_amd64.exe",
+    "path": "upstream/opa-bin/opa.exe",
+    "sha256": "756e0cef0728faa766bdb3658398cc2217d54d131f8a9fb1fe1736f1172b9f56",
+    "reused": false,
+    "note": "Host has no Go; Bypass bin/opa is Linux ELF; Docker engine unavailable — use official Windows release binary for policy eval.",
+    "error": null
+  },
+  "license": {
+    "path": "upstream/trees/opa/LICENSE",
+    "sha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "OPA_TEST_REPORTED_PASS_11/11",
+  "OPA_CHECK": "evidence/u04-opa/U04-OPA-CHECK.json",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false
+}

@@ -1,0 +1,30 @@
+{
+  "id": "U10",
+  "name": "TLA+",
+  "module": "formal/DeviceTrust.tla",
+  "config": "formal/DeviceTrust.cfg",
+  "jar": "upstream/tlc/tla2tools.jar",
+  "exitCode": 0,
+  "TLC": "REPORTED_PASS_NO_ERROR",
+  "statesGenerated": 2339,
+  "distinctStates": 266,
+  "invariants": [
+    "INV01_StatusFormalSplit",
+    "INV02_NoCrossAccountShare",
+    "INV03_DeviceApprovalRequired",
+    "INV04_InvalidCredentialReject",
+    "INV05_AccountBound",
+    "INV06_NoImplicitEscalate",
+    "INV07_RevokedUnusable",
+    "INV08_AbnormalExitNoExtra",
+    "INV09_LabNotProduction",
+    "INV10_EvidenceRequired"
+  ],
+  "log": "evidence/u10-tlaplus/U10-TLC-CHECK.log",
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "note": "TLC found no invariant violation on Lab DeviceTrust model. Not a claim of UPSTREAM_VERIFIED or R5.59.1 FIELD PASS.",
+  "updatedAt": "2026-12-15T10:46:36.157Z"
+}

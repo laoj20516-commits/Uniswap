@@ -10,6 +10,7 @@
  */
 'use strict'
 
+// eslint-disable-next-line security/detect-child-process -- fixed `git rev-parse HEAD` for REACT_APP_GIT_COMMIT_HASH; no user input
 const { execSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')

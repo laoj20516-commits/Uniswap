@@ -1,0 +1,76 @@
+{
+  "title": "PRODUCT_PWA_V07_SUBACCEPTANCE",
+  "parent": "PWA-V07",
+  "phase": "FIELD_DEVICE_SECURITY",
+  "ARCHITECTURE_MODE": "A",
+  "ARCHITECTURE_FROZEN": true,
+  "V07_SUBGATES_PASS": "2/8",
+  "PWA_ACCEPTANCE_PASS": "7/8",
+  "CHROMIUM_VERIFIED": "REPORTED_PASS",
+  "WEBKIT_DESKTOP_VERIFIED": "REPORTED_PASS",
+  "IOS_SAFARI_FIELD_VERIFIED": false,
+  "INDEPENDENT_REVIEW": "PENDING",
+  "PWA_V07_VERIFIED": false,
+  "note": "Desktop V07-01/02 are REPORTED_PASS until INDEPENDENT-REVIEW.json completed. WebKit ≠ iPhone Safari. Do not mark parent PWA-V07 PASS early.",
+  "items": {
+    "V07-01": {
+      "name": "Chromium independent regression",
+      "status": "REPORTED_PASS",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-01-chromium.json",
+      "lastRunAt": "2026-12-13T15:54:42.726Z"
+    },
+    "V07-02": {
+      "name": "Playwright WebKit independent regression",
+      "status": "REPORTED_PASS",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-02-webkit.json",
+      "note": "Playwright WebKit ≠ iPhone Safari (V07-03)",
+      "lastRunAt": "2026-12-13T15:57:34.969Z"
+    },
+    "V07-03": {
+      "name": "iPhone Safari real device",
+      "status": "NOT_RUN",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-03-ios-safari.json"
+    },
+    "V07-04": {
+      "name": "PWA install and launch",
+      "status": "NOT_RUN",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-04-pwa-install.json"
+    },
+    "V07-05": {
+      "name": "Service Worker update",
+      "status": "NOT_RUN",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-05-sw-update.json"
+    },
+    "V07-06": {
+      "name": "Offline and network recovery",
+      "status": "NOT_RUN",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-06-network.json"
+    },
+    "V07-07": {
+      "name": "Sensitive cache protection",
+      "status": "NOT_RUN",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-07-cache-security.json"
+    },
+    "V07-08": {
+      "name": "Security gate consistency",
+      "status": "NOT_RUN",
+      "evidenceFile": "automation/r535/evidence/pwa-v07/V07-08-security-gates.json"
+    }
+  },
+  "metaEvidence": {
+    "FIELD-ACCEPTANCE": "automation/r535/evidence/pwa-v07/FIELD-ACCEPTANCE.json",
+    "INDEPENDENT-REVIEW": "automation/r535/evidence/pwa-v07/INDEPENDENT-REVIEW.json",
+    "SHA256SUMS": "automation/r535/evidence/pwa-v07/SHA256SUMS"
+  },
+  "commands": {
+    "chromium": "npm run pwa:v07:chromium",
+    "webkit": "npm run pwa:v07:webkit",
+    "status": "npm run pwa:v07:status",
+    "sha256": "npm run pwa:v07:sha256"
+  },
+  "docs": {
+    "acceptance": "R5.47-PWA-V07-ACCEPTANCE.zh.md",
+    "field": "R5.47-PWA-V07-FIELD.zh.md"
+  },
+  "updatedAt": "2026-12-13T16:00:00.000Z"
+}

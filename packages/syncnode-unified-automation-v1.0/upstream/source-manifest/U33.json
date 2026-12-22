@@ -1,0 +1,70 @@
+{
+  "id": "U33",
+  "name": "Vitest",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "PROPERTY_AND_TEST",
+  "coreComponent": "C07",
+  "officialOrganization": "vitest-dev",
+  "maintainers": [
+    "Vitest / VoidZero"
+  ],
+  "officialRepository": "https://github.com/vitest-dev/vitest",
+  "officialDocumentation": "https://vitest.dev/",
+  "releaseChannel": "https://registry.npmjs.org/vitest",
+  "licenseReference": "https://api.github.com/repos/vitest-dev/vitest/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/vitest-dev/vitest",
+      "elapsedMs": 883,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://vitest.dev/",
+      "elapsedMs": 799,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/vitest",
+      "elapsedMs": 510,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/vitest-dev/vitest/license",
+      "elapsedMs": 511,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U33",
+    "upstream/source-manifest/U33.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:33.215Z"
+}

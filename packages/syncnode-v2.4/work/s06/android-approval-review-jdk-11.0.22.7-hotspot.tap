@@ -1,0 +1,15 @@
+﻿TAP version 13
+# Subtest: Android approval review: binding is labeled, shows the full account, and anything unverified is refused
+ok 1 - Android approval review: binding is labeled, shows the full account, and anything unverified is refused
+  ---
+  duration_ms: 2219.6583
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2781.7835

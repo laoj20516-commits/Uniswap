@@ -1,0 +1,8 @@
+{
+  "broadcastExecuted": false,
+  "productionAuthorizationExecuted": false,
+  "realWalletSecretsUsed": false,
+  "lab": "in-memory createMockLabService, LAB-001, LAB-DEVICE-001, virtual ledger, local JSON",
+  "packagePolicy": "explicit source allowlist, no local backups or raw logs",
+  "auditScope": "targeted offline regression only"
+}

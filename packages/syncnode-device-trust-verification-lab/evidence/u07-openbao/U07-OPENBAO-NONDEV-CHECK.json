@@ -1,0 +1,78 @@
+{
+  "id": "U07-NONDEV",
+  "name": "OpenBao non-dev file storage lab",
+  "generatedAt": "2026-12-15T08:56:51.717Z",
+  "ok": true,
+  "mode": "non-dev-raft",
+  "passed": 10,
+  "total": 10,
+  "failed": [],
+  "cases": [
+    {
+      "name": "ND01_FileServerListening",
+      "pass": true,
+      "bootTail": "e: false\n                 Storage: raft (HA available)\n                 Version: OpenBao v2.7.3, committed 2026-11-19T20:06:41Z\n             Version Sha: 0439ef5812538733afb277b4445a54706edc1db7\n\n==> OpenBao server started!\n2026-12-15T16:56:42.857+0800 [INFO]  core: security barrier not initialized\n"
+    },
+    {
+      "name": "ND02_OperatorInit",
+      "pass": true,
+      "exit": 0,
+      "stderrTail": ""
+    },
+    {
+      "name": "ND03_Unseal",
+      "pass": true,
+      "exit": 0
+    },
+    {
+      "name": "ND04_SealStatusUnsealed",
+      "pass": true,
+      "sealed": false,
+      "initialized": true
+    },
+    {
+      "name": "ND05_KvV2Mount",
+      "pass": true,
+      "status": 204
+    },
+    {
+      "name": "ND06_WriteIsolationPaths",
+      "pass": true,
+      "a": 200,
+      "b": 200
+    },
+    {
+      "name": "ND07_AccountIsolation",
+      "pass": true,
+      "aOk": true,
+      "bOk": true
+    },
+    {
+      "name": "ND08_Revoke",
+      "pass": true,
+      "del": 204,
+      "read": 404
+    },
+    {
+      "name": "ND09_FormalFlagUnchanged",
+      "pass": true,
+      "vaultOk": true,
+      "DEVICE_TRUST_VERIFIED": false,
+      "note": "OpenBao experimental KV ≠ formal device trust / approval"
+    },
+    {
+      "name": "ND10_NotProductionClaim",
+      "pass": true,
+      "note": "Non-dev file backend lab experiment ≠ production HA / auto-unseal / TLS acceptance",
+      "productionAcceptance": false
+    }
+  ],
+  "productionAcceptance": false,
+  "formalPassAdded": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "UPSTREAM_VERIFIED": false,
+  "note": "Lab non-dev raft experiment (tls_disable lab-only) — independent production vault acceptance still required",
+  "DEV_MODE_ONLY_LEGACY": "see U07-OPENBAO-CHECK.json for -dev suite",
+  "OPENBAO_NONDEV_LAB": "REPORTED_PASS",
+  "formalPass": false
+}

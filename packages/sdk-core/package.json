@@ -6,6 +6,7 @@
     "@ethersproject/address": "^5.0.2",
     "@ethersproject/bytes": "^5.0.0",
     "@ethersproject/keccak256": "^5.0.0",
+    "@ethersproject/strings": "^5.7.0",
     "big.js": "^5.2.2",
     "decimal.js-light": "^2.5.0",
     "jsbi": "patch:jsbi@npm%3A3.2.5#~/.yarn/patches/jsbi-npm-3.2.5-d7075bf5a0.patch",

@@ -1,0 +1,87 @@
+{
+  "id": "SOURCE-VERIFICATION-REPORT",
+  "phase": "PHASE_02",
+  "updatedAt": "2026-12-15T18:52:35.605Z",
+  "focusedRequired": 34,
+  "focusedSourceVerified": 34,
+  "resourceTypesConfirmed": 34,
+  "licenseReferencesRecorded": 34,
+  "coreComponentsMapped": 14,
+  "registeredRetained": 53,
+  "consistencyIssues": [],
+  "structureTest": {
+    "suite": "phase02-source-manifest-structure",
+    "passed": 12,
+    "total": 12,
+    "result": "PASS",
+    "tests": [
+      {
+        "id": "T01_RESOURCE_COUNT_34",
+        "pass": true,
+        "detail": "count=34"
+      },
+      {
+        "id": "T02_MANIFEST_RESOURCES_34",
+        "pass": true,
+        "detail": "manifest.resources=34"
+      },
+      {
+        "id": "T03_FOCUSED_VERIFIED_FIELD",
+        "pass": true,
+        "detail": "34"
+      },
+      {
+        "id": "T04_EVERY_U_FILE",
+        "pass": true,
+        "detail": "upstream/source-manifest/Uxx.json"
+      },
+      {
+        "id": "T05_REQUIRED_FIELDS",
+        "pass": true,
+        "detail": "schema fields present"
+      },
+      {
+        "id": "T06_NO_DOWNLOAD_IMPLIED",
+        "pass": true,
+        "detail": "Phase 02 must not claim download"
+      },
+      {
+        "id": "T07_NO_BUILD_TEST_CLAIM",
+        "pass": true,
+        "detail": "Phase 02 must not claim build/test"
+      },
+      {
+        "id": "T08_CORE_14_MAPPED",
+        "pass": true,
+        "detail": "C01–C14"
+      },
+      {
+        "id": "T09_REGISTERED_53",
+        "pass": true,
+        "detail": "registered=53"
+      },
+      {
+        "id": "T10_SOURCE_VERIFIED_IFF_FLAG",
+        "pass": true,
+        "detail": "lifecycle consistency"
+      },
+      {
+        "id": "T11_FOCUSED_VERIFIED_COUNT",
+        "pass": true,
+        "detail": "focusedVerified=34"
+      },
+      {
+        "id": "T12_PRODUCTION_PATH_UNTOUCHED",
+        "pass": true,
+        "detail": "no production touch marker"
+      }
+    ]
+  },
+  "productionAuthPathModified": false,
+  "simulationOnly": true,
+  "downloadClaimed": false,
+  "buildClaimed": false,
+  "acceptance": "0/20 unchanged",
+  "releaseGates": "0/17 unchanged",
+  "formalZips": "0/3 unchanged"
+}

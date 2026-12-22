@@ -1,0 +1,20 @@
+﻿TAP version 13
+# (node:21376) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Owner session timing {"host":[{"event":"click-start","ms":92},{"event":"assertion-start","ms":241},{"event":"request","ms":573,"route":"/api/session/challenge"},{"event":"response","ms":584,"route":"/api/session/challenge","status":200},{"event":"response-finished","ms":585,"route":"/api/session/challenge"},{"event":"request","ms":617,"route":"/api/session"},{"event":"response","ms":625,"route":"/api/session","status":200},{"event":"response-finished","ms":625,"route":"/api/session"},{"event":"assertion-passed","ms":689}],"browser":{"events":[{"event":"click","ms":141},{"event":"wallet-status-changed","ms":459},{"event":"wallet-status-changed","ms":459},{"event":"wallet-status-changed","ms":462},{"event":"wallet-status-changed","ms":485},{"event":"wallet-status-changed","ms":508},{"event":"owner-verified-in-dom","ms":556}],"walletMatches":1,"walletVisible":true,"ownerVerified":true},"loopSamples":27,"loopP99Ms":50,"loopMaxMs":50}
+# (node:21376) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HTTPS browser R5.35: dual-file deposit, DeviceApproval InitializeOnly, V3 password unlock, then exact Owner plan
+ok 1 - HTTPS browser R5.35: dual-file deposit, DeviceApproval InitializeOnly, V3 password unlock, then exact Owner plan
+  ---
+  duration_ms: 22318.1735
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34483.8171

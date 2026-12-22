@@ -1,0 +1,1 @@
+﻿ST01 scope proof (re-hash of server/, test-v25/, web/ excluding pwa-vite, after the full stability run vs ST01-tree-hashes-BEFORE-fix.sha256): exactly 1 file differs: test-v25\password-unlock-http-r535.test.mjs (257 files compared; web\pwa-vite excluded in both).

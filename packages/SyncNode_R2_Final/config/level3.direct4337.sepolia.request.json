@@ -1,0 +1,32 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "generationId": "l3-sepolia-2026-10-19",
+  "paymaster": "0x12071F2D32bBD1D9715af3D6A097FD538b9f68dC",
+  "paymasterSigner": "0x9464af7Ce2eAc8f699dbd05B8667d9eFCF7B99A7",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "policyTemplate": {
+    "version": 1,
+    "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+    "treasury": "0x428Fe41249298851dA9af51F9A54DD863Fd4731b",
+    "operator": "0x979e3c91D6e9B03BDD8bD269C5FD5af4E3535af6",
+    "guardian": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+    "maxPerOperation": "1000000",
+    "maxPerDay": "2000000",
+    "lifetimeBudget": "5000000",
+    "policyTtlSeconds": 2592000,
+    "permittedOperations": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "tokens": [
+    {
+      "address": "0x801a52e09193e533770075fe4e1F15065EA39016",
+      "category": "STANDARD",
+      "reviewedAt": "2026-10-19"
+    }
+  ],
+  "issuance": {
+    "planTtlSeconds": 900,
+    "minActiveWindowSeconds": 3600,
+    "confirmations": 2
+  }
+}

@@ -1,0 +1,220 @@
+TAP version 13
+# Subtest: r566 walletconnect-server-pair
+    # Subtest: should extract Base58 address from tron caip-10 accounts
+    ok 1 - should extract Base58 address from tron caip-10 accounts
+      ---
+      duration_ms: 6.8932
+      ...
+    # Subtest: should return null when tron accounts are missing
+    ok 2 - should return null when tron accounts are missing
+      ---
+      duration_ms: 1.0838
+      ...
+    # Subtest: should normalize TronLink WalletConnect signature payloads
+    ok 3 - should normalize TronLink WalletConnect signature payloads
+      ---
+      duration_ms: 0.7233
+      ...
+    # Subtest: should expose active pairing URI then clear after close
+    ok 4 - should expose active pairing URI then clear after close
+      ---
+      duration_ms: 86.6633
+      ...
+    # Subtest: should expose connected session after phone approval even when pairing is no longer active
+    ok 5 - should expose connected session after phone approval even when pairing is no longer active
+      ---
+      duration_ms: 520.7429
+      ...
+    1..5
+ok 1 - r566 walletconnect-server-pair
+  ---
+  duration_ms: 636.3372
+  type: 'suite'
+  ...
+# Subtest: uses the approved Nile account, ignoring a mainnet account earlier in the namespace
+ok 2 - uses the approved Nile account, ignoring a mainnet account earlier in the namespace
+  ---
+  duration_ms: 6.741
+  ...
+# Subtest: uses flat parameters for wallets declaring tron_method_version v1
+ok 3 - uses flat parameters for wallets declaring tron_method_version v1
+  ---
+  duration_ms: 39.7196
+  ...
+# Subtest: keeps the same QR for concurrent requests and accepts approval after 90 seconds
+ok 4 - keeps the same QR for concurrent requests and accepts approval after 90 seconds
+  ---
+  duration_ms: 5.2236
+  ...
+# Subtest: r566 walletconnect-session
+    # Subtest: should normalize Nile chain id variants
+    ok 1 - should normalize Nile chain id variants
+      ---
+      duration_ms: 2.391
+      ...
+    # Subtest: should accept WalletConnect v2 URI shape and reject junk
+    ok 2 - should accept WalletConnect v2 URI shape and reject junk
+      ---
+      duration_ms: 0.8096
+      ...
+    # Subtest: should assert Nile session for a valid Base58Check address
+    ok 3 - should assert Nile session for a valid Base58Check address
+      ---
+      duration_ms: 2.3816
+      ...
+    # Subtest: should reject non-Nile network and bad addresses
+    ok 4 - should reject non-Nile network and bad addresses
+      ---
+      duration_ms: 3.0121
+      ...
+    # Subtest: should use monorepo default projectId when env is empty
+    ok 5 - should use monorepo default projectId when env is empty
+      ---
+      duration_ms: 1.086
+      ...
+    # Subtest: should prefer SyncNode env then fall back to WALLETCONNECT_PROJECT_ID
+    ok 6 - should prefer SyncNode env then fall back to WALLETCONNECT_PROJECT_ID
+      ---
+      duration_ms: 0.7638
+      ...
+    1..6
+ok 5 - r566 walletconnect-session
+  ---
+  duration_ms: 13.9628
+  type: 'suite'
+  ...
+# Subtest: r566 wc-session orchestrate helpers
+    # Subtest: should build phoneHref with autorun and workflowOrigin
+    ok 1 - should build phoneHref with autorun and workflowOrigin
+      ---
+      duration_ms: 2.4961
+      ...
+    # Subtest: should build watch, bridge, and TronLink open-dapp hrefs
+    ok 2 - should build watch, bridge, and TronLink open-dapp hrefs
+      ---
+      duration_ms: 1.4504
+      ...
+    1..2
+ok 6 - r566 wc-session orchestrate helpers
+  ---
+  duration_ms: 6.407
+  type: 'suite'
+  ...
+# Subtest: wc-session-urls
+    # Subtest: should build phoneHref with autorun and rev
+    ok 1 - should build phoneHref with autorun and rev
+      ---
+      duration_ms: 2.7366
+      ...
+    # Subtest: should build watch and bridge hrefs
+    ok 2 - should build watch and bridge hrefs
+      ---
+      duration_ms: 1.667
+      ...
+    1..2
+ok 7 - wc-session-urls
+  ---
+  duration_ms: 7.0995
+  type: 'suite'
+  ...
+# Subtest: should keep spend layers distinct
+ok 8 - should keep spend layers distinct
+  ---
+  duration_ms: 1.9227
+  ...
+# Subtest: should reject skipped holder confirmation and owner-migration flags
+ok 9 - should reject skipped holder confirmation and owner-migration flags
+  ---
+  duration_ms: 3.4215
+  ...
+# Subtest: should require confirm + approve txid before dry-run execute
+ok 10 - should require confirm + approve txid before dry-run execute
+  ---
+  duration_ms: 4.9351
+  ...
+# Subtest: should block policy recipient mismatch
+ok 11 - should block policy recipient mismatch
+  ---
+  duration_ms: 2.2785
+  ...
+# Subtest: should treat DeviceApproval as non-blocking after wallet session
+ok 12 - should treat DeviceApproval as non-blocking after wallet session
+  ---
+  duration_ms: 1.0458
+  ...
+# Subtest: should advance phases without claiming production E2E
+ok 13 - should advance phases without claiming production E2E
+  ---
+  duration_ms: 0.5212
+  ...
+# Subtest: delegated submission reserves the execution budget on an unknown broadcast result
+ok 14 - delegated submission reserves the execution budget on an unknown broadcast result
+  ---
+  duration_ms: 3.6902
+  ...
+# (node:14632) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should expose delegated status without owner migration or E2E success
+ok 15 - should expose delegated status without owner migration or E2E success
+  ---
+  duration_ms: 2415.2665
+  ...
+# Subtest: should sync WalletConnect POST into GET unified-session after desktop observes pair
+ok 16 - should sync WalletConnect POST into GET unified-session after desktop observes pair
+  ---
+  duration_ms: 509.1229
+  ...
+# Subtest: approval evidence fails closed without a chain verifier
+ok 17 - approval evidence fails closed without a chain verifier
+  ---
+  duration_ms: 82.145
+  ...
+# Subtest: should sync phone WalletConnect into desktop snapshot
+ok 18 - should sync phone WalletConnect into desktop snapshot
+  ---
+  duration_ms: 6.0882
+  ...
+# Subtest: should not let a new pairing QR clobber an established WalletConnect session
+ok 19 - should not let a new pairing QR clobber an established WalletConnect session
+  ---
+  duration_ms: 1.2578
+  ...
+# Subtest: should treat matching V2.5 owner session as synced
+ok 20 - should treat matching V2.5 owner session as synced
+  ---
+  duration_ms: 1.1042
+  ...
+# Subtest: should keep console targets distinct from current E2E flag
+ok 21 - should keep console targets distinct from current E2E flag
+  ---
+  duration_ms: 1.2979
+  ...
+# Subtest: desktop RC2 switches to the wallet and restores the approved connection after reload
+ok 22 - desktop RC2 switches to the wallet and restores the approved connection after reload
+  ---
+  duration_ms: 23258.1041
+  ...
+# Subtest: RC2 accepts only the chosen TRON chain and exact decimal amounts
+ok 23 - RC2 accepts only the chosen TRON chain and exact decimal amounts
+  ---
+  duration_ms: 7.9598
+  ...
+# Subtest: private WalletConnect proposals do not share a pairing capability and ignore a cross-chain approval
+ok 24 - private WalletConnect proposals do not share a pairing capability and ignore a cross-chain approval
+  ---
+  duration_ms: 10.6249
+  ...
+# Subtest: RC2 routes scope wallet access and transfer drafts and audit a single signed submission
+ok 25 - RC2 routes scope wallet access and transfer drafts and audit a single signed submission
+  ---
+  duration_ms: 1432.3366
+  ...
+1..25
+# tests 36
+# suites 4
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25501.6983

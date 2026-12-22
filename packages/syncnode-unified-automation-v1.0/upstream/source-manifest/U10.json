@@ -1,0 +1,70 @@
+{
+  "id": "U10",
+  "name": "OpenBao",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "CRYPTO_AND_IDENTITY",
+  "coreComponent": "C11",
+  "officialOrganization": "openbao",
+  "maintainers": [
+    "OpenBao Project (LF)"
+  ],
+  "officialRepository": "https://github.com/openbao/openbao",
+  "officialDocumentation": "https://openbao.org/docs/",
+  "releaseChannel": "https://github.com/openbao/openbao/releases",
+  "licenseReference": "https://github.com/openbao/openbao/blob/main/LICENSE",
+  "expectedLicenseFamily": "MPL-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/openbao/openbao",
+      "elapsedMs": 739,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://openbao.org/docs/",
+      "elapsedMs": 620,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/openbao/openbao/releases",
+      "elapsedMs": 1631,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/openbao/openbao/blob/main/LICENSE",
+      "elapsedMs": 757,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U10",
+    "upstream/source-manifest/U10.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:22.651Z"
+}

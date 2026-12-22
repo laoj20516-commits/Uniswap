@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncAccount · Nile 钱包签名人执行</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #1b1b1f; }
+    h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; }
+    pre { background: #f4f4f6; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
+    button { margin: 4px 8px 4px 0; padding: 6px 12px; }
+    .error { color: #b00020; } .note { color: #555; }
+    section { border-top: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>SyncAccount · Nile 钱包签名人执行（TIP-712 → executeWithSignatures）</h1>
+  <p><a href="/api/wallet/capabilities" target="_blank" rel="noopener">查看 TronLink 历史能力证据（JSON）</a></p>
+  <p class="note">账户的 K1 签名人在 TronLink / imToken 里签一份 TIP-712 Execute；本地服务验证签名、在 Nile 模拟，再由中继账户提交并支付能量。钱包只签名，不发交易；本页拿不到任何私钥。</p>
+  <p class="note">新账户（服务以 <code>--new-account-for</code> 启动）尚未部署时，签名针对预测地址，中继调用工厂 <code>createAndExecuteWithSignatures</code>，在同一笔交易里部署账户并执行。</p>
+  <p id="mode" class="note"></p>
+  <pre id="config">读取中…</pre>
+  <p id="status"></p>
+
+  <section>
+    <h2>1. 连接钱包</h2>
+    <p class="note">钱包需切到 Nile，当前地址必须是账户的签名人且权重达到门槛。</p>
+    <button id="connect">连接钱包</button>
+    <pre id="wallet">（未连接）</pre>
+  </section>
+
+  <section>
+    <h2>2. 申请计划（服务端按链上状态生成）</h2>
+    <button id="plan">申请计划</button>
+  </section>
+
+  <section>
+    <h2>3. 钱包签名（TIP-712）并在 Nile 模拟</h2>
+    <p class="note">钱包弹窗里逐项核对：域名 SyncAccount / 版本 1 / 合约为上面的账户；calls 与计划逐条一致；nonce 与截止时间一致。任何一项不符请拒绝。</p>
+    <button id="sign">钱包签名</button>
+  </section>
+
+  <section>
+    <h2>4. 中继广播</h2>
+    <p class="note">只有本地服务用 <code>--enable-broadcast</code> 启动时可用；每份计划最多发送一次，结果不明时用“查链”，不要重发。</p>
+    <button id="relay">中继广播</button>
+    <button id="recheck">查链</button>
+  </section>
+
+  <section>
+    <h2>计划 / 签名 / 结果</h2>
+    <pre id="detail">（无）</pre>
+    <h2>链上事实</h2>
+    <button id="refresh">重新读取</button>
+    <pre id="facts">（未读取）</pre>
+  </section>
+  <script type="module" src="/nile-wallet-execute.mjs"></script>
+</body>
+</html>

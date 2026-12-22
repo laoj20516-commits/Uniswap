@@ -1,0 +1,8 @@
+{
+  "id": "UPSTREAM-ACCEPTANCE",
+  "updatedAt": "2026-12-16T03:30:00.000Z",
+  "accepted": 0,
+  "total": 34,
+  "depsInstalledIds": ["U11", "U08", "U17", "U09", "U07", "U02", "U13"],
+  "note": "accepted=0 — dependency install alone is not acceptance. Build/native tests not verified this round."
+}

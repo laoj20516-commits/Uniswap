@@ -1,0 +1,28 @@
+{
+  "name": "syncnode-unified-automation-v1.0",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SyncNode Unified Automation & Wallet Security Simulation Integrated Edition v1.0 — FROZEN DEVELOPMENT BASELINE (PENDING_VALIDATION)",
+  "scripts": {
+    "status": "node -e \"import('node:fs').then(({readFileSync})=>{const s=JSON.parse(readFileSync('STATUS.json','utf8')); console.log(JSON.stringify({designBaseline:s.designBaseline,implementationStatus:s.implementationStatus,phase:s.phase,phase03:s.phase03?.status,acquired:s.acquiredCount,versionLocked:s.versionLockedCount,coreReady:s.coreComponentsReady,acceptance:s.acceptancePassed+'/'+s.acceptanceTotal,gates:s.releaseGatesPassed+'/'+s.releaseGatesTotal,zips:s.formalPackagesGenerated+'/'+s.formalPackagesRequired},null,2))})\"",
+    "phase01:inventory": "node -e \"console.log('See evidence/phase01/PHASE01-INHERITANCE-INVENTORY.json')\"",
+    "phase02:verify": "node tools/phase02-verify-origins.mjs",
+    "phase03:preflight": "node automation/upstream/preflight.mjs",
+    "phase03:acquire": "node automation/upstream/acquire.mjs",
+    "phase03:lock": "node automation/upstream/version-lock.mjs",
+    "phase03:verify": "node automation/upstream/verify-integrity.mjs",
+    "phase04:preflight": "node automation/upstream/phase04-preflight.mjs",
+    "phase04:integrity": "node automation/upstream/phase04-integrity.mjs",
+    "phase04:dependencies": "node automation/upstream/dependencies.mjs",
+    "phase04:licenses": "node -e \"console.log('licenses aggregated in phase04:dependencies → evidence/phase04/LICENSE-REPORT.json')\"",
+    "phase04:sbom": "node automation/upstream/supply-chain.mjs sbom",
+    "phase04:scan": "node automation/upstream/supply-chain.mjs scan",
+    "phase04:build": "node automation/upstream/build.mjs",
+    "phase04:test": "node automation/upstream/native-test.mjs",
+    "phase04:verify": "node automation/upstream/phase04-verify.mjs",
+    "phase04:report": "node automation/upstream/phase04-report.mjs",
+    "phase04:all": "node automation/upstream/phase04-all.mjs",
+    "docs": "node -e \"console.log('BASELINE.zh.md\\nSTATUS.json\\nevidence/phase0{1,2,3,4}/\\nautomation/contracts/IPNI-COMMANDS.json')\""
+  }
+}

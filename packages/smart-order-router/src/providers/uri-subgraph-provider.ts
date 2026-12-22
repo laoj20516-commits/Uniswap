@@ -38,10 +38,7 @@ export class URISubgraphProvider<TSubgraphPool extends V2SubgraphPool | V3Subgra
 
         /* eslint-disable no-useless-catch */
         try {
-          response = await Promise.race([
-            axios.get(this.uri, { signal: abortController.signal }),
-            timerPromise,
-          ])
+          response = await Promise.race([axios.get(this.uri, { signal: abortController.signal }), timerPromise])
         } catch (err) {
           throw err
         } finally {

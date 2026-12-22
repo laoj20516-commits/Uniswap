@@ -1,0 +1,87 @@
+{
+  "id": "L08-PLAYWRIGHT",
+  "generatedAt": "2026-12-15T11:06:22.802Z",
+  "engines": [
+    {
+      "engine": "chromium",
+      "launched": true,
+      "cases": [
+        {
+          "id": "chromium_L08_panel",
+          "ok": true
+        },
+        {
+          "id": "chromium_L08_conflict_rejected",
+          "ok": true,
+          "evidenceStatus": "REJECTED",
+          "findings": "CROSS_MODULE_STATUS_CONFLICT\nSUMMARY_CLAIMS_FORMAL_VERIFIED\nINCONSISTENT_TRUST_STATE"
+        },
+        {
+          "id": "chromium_L08_no_auth",
+          "ok": true
+        },
+        {
+          "id": "chromium_WebCrypto_AVAILABLE",
+          "ok": true,
+          "webcrypto": "AVAILABLE"
+        },
+        {
+          "id": "chromium_PWA_INTEGRATED_false",
+          "ok": true,
+          "pwaRegistered": "true",
+          "note": "Lab SW may register; formal PWA_INTEGRATED must stay false"
+        },
+        {
+          "id": "chromium_formal_refuse",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "launched": true,
+      "cases": [
+        {
+          "id": "webkit_L08_panel",
+          "ok": true
+        },
+        {
+          "id": "webkit_L08_conflict_rejected",
+          "ok": true,
+          "evidenceStatus": "REJECTED",
+          "findings": "CROSS_MODULE_STATUS_CONFLICT\nSUMMARY_CLAIMS_FORMAL_VERIFIED\nINCONSISTENT_TRUST_STATE"
+        },
+        {
+          "id": "webkit_L08_no_auth",
+          "ok": true
+        },
+        {
+          "id": "webkit_WebCrypto_AVAILABLE",
+          "ok": true,
+          "webcrypto": "AVAILABLE"
+        },
+        {
+          "id": "webkit_PWA_INTEGRATED_false",
+          "ok": true,
+          "pwaRegistered": "true",
+          "note": "Lab SW may register; formal PWA_INTEGRATED must stay false"
+        },
+        {
+          "id": "webkit_formal_refuse",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "passed": 12,
+  "total": 12,
+  "failed": [],
+  "CHROMIUM_L08_LAB": "REPORTED_PASS",
+  "WEBKIT_L08_LAB": "REPORTED_PASS",
+  "L08_BROWSER_VERIFIED": false,
+  "WEBKIT_VERIFIED": false,
+  "PWA_INTEGRATED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "formalPassAdded": false,
+  "note": "Chromium+WebKit lab closed-loop recorded when binaries available. Desktop WebKit REPORTED_PASS ≠ iPhone Safari FIELD. Formal L08_BROWSER_VERIFIED / WEBKIT_VERIFIED stay false."
+}

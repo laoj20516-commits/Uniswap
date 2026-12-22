@@ -1,0 +1,6 @@
+// Copy to Signing.local.xcconfig and use identifiers registered to your own team.
+DEVELOPMENT_TEAM = TEAMIDHERE
+LAB_BUNDLE_PREFIX = org.example.syncnode.sandboxlab
+LAB_APP_GROUP = group.org.example.syncnode.sandboxlab
+// Use the App Identifier Prefix authorized by the provisioning profile, without the dot.
+LAB_APP_IDENTIFIER_PREFIX = TEAMIDHERE

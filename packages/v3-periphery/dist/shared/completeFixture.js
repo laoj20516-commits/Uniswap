@@ -23,7 +23,7 @@ __export(completeFixture_exports, {
   default: () => completeFixture_default
 });
 module.exports = __toCommonJS(completeFixture_exports);
-var import_hardhat2 = require("hardhat");
+var import_hardhat3 = require("hardhat");
 
 // ../v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json
 var abi = [
@@ -448,20 +448,32 @@ var v3RouterFixture = async () => {
   return { factory, weth9, router };
 };
 
+// test/shared/deployNFTDescriptor.ts
+var import_hardhat2 = require("hardhat");
+async function deployNFTDescriptorLibrary() {
+  const priceStringFactory = await import_hardhat2.ethers.getContractFactory("NFTDescriptorPriceString");
+  const priceString = await priceStringFactory.deploy();
+  const nftDescriptorLibraryFactory = await import_hardhat2.ethers.getContractFactory("NFTDescriptor", {
+    libraries: {
+      NFTDescriptorPriceString: priceString.address
+    }
+  });
+  return nftDescriptorLibraryFactory.deploy();
+}
+
 // test/shared/completeFixture.ts
 var import_ethers2 = require("ethers");
 var completeFixture = async () => {
   const { weth9, factory, router } = await v3RouterFixture();
-  const tokenFactory = await import_hardhat2.ethers.getContractFactory("TestERC20");
+  const tokenFactory = await import_hardhat3.ethers.getContractFactory("TestERC20");
   const tokens = [
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
     // do not use maxu256 to avoid overflowing
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
     await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2))
   ];
-  const nftDescriptorLibraryFactory = await import_hardhat2.ethers.getContractFactory("NFTDescriptor");
-  const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy();
-  const positionDescriptorFactory = await import_hardhat2.ethers.getContractFactory("NonfungibleTokenPositionDescriptor", {
+  const nftDescriptorLibrary = await deployNFTDescriptorLibrary();
+  const positionDescriptorFactory = await import_hardhat3.ethers.getContractFactory("NonfungibleTokenPositionDescriptor", {
     libraries: {
       NFTDescriptor: nftDescriptorLibrary.address
     }
@@ -471,7 +483,7 @@ var completeFixture = async () => {
     // 'ETH' as a bytes32 string
     "0x4554480000000000000000000000000000000000000000000000000000000000"
   );
-  const positionManagerFactory = await import_hardhat2.ethers.getContractFactory("MockTimeNonfungiblePositionManager");
+  const positionManagerFactory = await import_hardhat3.ethers.getContractFactory("MockTimeNonfungiblePositionManager");
   const nft = await positionManagerFactory.deploy(
     factory.address,
     weth9.address,

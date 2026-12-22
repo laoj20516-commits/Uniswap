@@ -1,0 +1,70 @@
+{
+  "at": "2026-12-13T10:09:09.500Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v22.13.1"
+  },
+  "assessments": [
+    {
+      "id": "U01",
+      "feasibleOnThisHost": false,
+      "needs": "Apple/Linux WebKit build deps; large disk"
+    },
+    {
+      "id": "U02",
+      "feasibleOnThisHost": false,
+      "needs": "Same as U01"
+    },
+    {
+      "id": "U03",
+      "feasibleOnThisHost": false,
+      "needs": "repo tool + 100GB+ SSD + Android VM"
+    },
+    {
+      "id": "U04",
+      "feasibleOnThisHost": false,
+      "needs": "Darwin Xcode; Windows: source pin only"
+    },
+    {
+      "id": "U05",
+      "feasibleOnThisHost": true,
+      "needs": "perl/nasm or WSL; MS02 compile"
+    },
+    {
+      "id": "U06",
+      "feasibleOnThisHost": true,
+      "needs": "browser secure context"
+    },
+    {
+      "id": "U07",
+      "feasibleOnThisHost": true,
+      "needs": "browser + authenticator lab"
+    },
+    {
+      "id": "U08",
+      "feasibleOnThisHost": true,
+      "needs": "node/deno"
+    },
+    {
+      "id": "U09",
+      "feasibleOnThisHost": true,
+      "needs": "Go 1.22+ or docker golang"
+    },
+    {
+      "id": "U10",
+      "feasibleOnThisHost": true,
+      "needs": "JVM for TLC; MS02"
+    },
+    {
+      "id": "U11",
+      "feasibleOnThisHost": true,
+      "needs": "npm + browser download"
+    },
+    {
+      "id": "U12",
+      "feasibleOnThisHost": true,
+      "needs": "C compiler for smoke"
+    }
+  ]
+}

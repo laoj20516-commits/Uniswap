@@ -1,0 +1,36 @@
+{
+  "id": "RELEASE-GATES",
+  "project": "SyncNode-Unified-Automation",
+  "version": "1.0",
+  "status": "PENDING_VALIDATION",
+  "passed": 0,
+  "total": 17,
+  "packagingOrder": "G01–G15 before ZIP; G16–G17 only after candidate ZIPs exist",
+  "gates": [
+    { "id": "G01", "name": "Official source verification", "result": "NOT_RUN" },
+    { "id": "G02", "name": "Upstream version lock", "result": "NOT_RUN" },
+    { "id": "G03", "name": "License check", "result": "NOT_RUN" },
+    { "id": "G04", "name": "Supply chain security", "result": "NOT_RUN" },
+    { "id": "G05", "name": "Upstream component build", "result": "NOT_RUN" },
+    { "id": "G06", "name": "Upstream native tests", "result": "NOT_RUN" },
+    { "id": "G07", "name": "Lab project build", "result": "NOT_RUN" },
+    { "id": "G08", "name": "M01–M12 module integration", "result": "NOT_RUN" },
+    { "id": "G09", "name": "T01–T04 experiments", "result": "NOT_RUN" },
+    { "id": "G10", "name": "AT01–AT20 acceptance", "result": "NOT_RUN" },
+    { "id": "G11", "name": "Windows / WSL", "result": "NOT_RUN" },
+    { "id": "G12", "name": "Docker security", "result": "NOT_RUN" },
+    { "id": "G13", "name": "macOS / Simulator", "result": "NOT_RUN", "blockedOn": "macOS executor" },
+    { "id": "G14", "name": "Own lab APP on device", "result": "NOT_RUN", "blockedOn": "authorized iOS device + Xcode" },
+    { "id": "G15", "name": "Audit and recovery", "result": "NOT_RUN" },
+    { "id": "G16", "name": "ZIP CRC and SHA-256", "result": "NOT_RUN", "requires": "formal candidate ZIPs" },
+    { "id": "G17", "name": "Independent environment review", "result": "NOT_RUN", "requires": "formal candidate ZIPs" }
+  ],
+  "formalPackages": {
+    "required": [
+      "SyncNode-iOS-Security-Boundary-Simulation-Lab-v1.0-source.zip",
+      "SyncNode-iOS-Security-Boundary-Simulation-Lab-v1.0-evidence.zip",
+      "SyncNode-iOS-Security-Boundary-Simulation-Lab-v1.0.zip"
+    ],
+    "generated": 0
+  }
+}

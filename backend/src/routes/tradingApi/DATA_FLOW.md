@@ -95,7 +95,6 @@
 
 | 方法 | 路径 | 操作 | 说明 |
 |------|------|------|------|
-| POST | `/v1/indicative_quote` | 指示性报价（已弃用） | 内部用 `generateQuote` + CLASSIC，无 gas；建议用 `/v1/quote` + `routingPreference=FASTEST` |
 | POST | `/v1/limit_order_quote` | 限价单报价 | `generateQuote` + `generateLimitOrderQuote`（`quoteService.orderUtils.js`） |
 | POST | `/v1/swap_5792` | EIP-5792 Swap | `createSwapService` 等（5792 路径） |
 | POST | `/v1/swap_7702` | EIP-7702 Swap | 对应 7702 编码/交易构建 |
@@ -117,11 +116,13 @@
 
 | 阶段 | 前端 | 后端 | 状态 |
 |------|------|------|------|
-| **1. 请求报价** | `useTrade` → `quoteRequestArgs`（含 `tokenIn`、`tokenOut`、`tokenInChainId`、`tokenOutChainId`、`amount`、`type`、`swapper`、`routingPreference`、`protocols` 等）→ `fetchQuote` → POST `/api/trading/v1/quote` | `parseRequestBody(QuoteRequest)` → 判定 WRAP/UNWRAP/BRIDGE/CLASSIC/DUTCH_* → `quoteServiceRequest` → `generateQuote` | ✅ 已实现 |
-| **2. 同链 CLASSIC** | 同上，`tokenInChainId === tokenOutChainId`，`routingParams` 含 `protocols` | `routingType = 'CLASSIC'`，`buildRouteAndQuote` → 池子路由 → `Quote`（含 `route`） | ✅ 已实现 |
+| **1. 请求报价（终态）** | `useTrade` → `quoteRequestArgs`（同链显式 `routingPreference: BEST_PRICE` + `protocols`）→ `fetchQuote` → POST `/api/trading/v1/quote` | `parseRequestBody(QuoteRequest)` → WRAP/UNWRAP/BRIDGE/CLASSIC/DUTCH_* → `generateUnifiedRoutingQuote` | ✅ 已实现 |
+| **1b. 预览报价（快）** | `useIndicativeTrade` → 同 token 字段 + `routingPreference: FASTEST`（**不传 protocols**）→ POST `/v1/quote`；映射为 `IndicativeTrade` 预览 | 官方：`FASTEST` **不考虑 UniswapX**，同链 → CLASSIC（AMM）；已下线 `/v1/indicative_quote` | ✅ 已实现 |
+| **2. 同链 CLASSIC** | 同上，`tokenInChainId === tokenOutChainId`，`routingParams` 含 `protocols` + `BEST_PRICE` | `routingType = 'CLASSIC'`，`buildRouteAndQuote` → 池子路由 → `Quote`（含 `route`） | ✅ 已实现 |
 | **3. 跨链 BRIDGE** | 同上，`tokenInChainId !== tokenOutChainId`，`useQuoteRoutingParams` 返回 `routingPreference: 'BEST_PRICE'` | `routingType = 'BRIDGE'`（仅当 `routingPreference === 'BEST_PRICE'` 或未传 + 跨链）；`getBridgeQuoteWithFallback`（Across → 占位回退）→ `BridgeQuoteData` → `QuoteResponse.routing = BRIDGE`, `quote = BridgeQuote` | ✅ 已实现 |
 | **4. 前端解析报价** | `transformTradingApiResponseToTrade`：`data.routing === BRIDGE` → `BridgeTrade`；CLASSIC → `ClassicTrade`；DUTCH_* / PRIORITY → UniswapX 系列 | — | ✅ 已实现 |
-| **5. 创建 Swap（同链）** | 调用 POST `/api/trading/v1/swap`，body 含 `quote`（ClassicQuote） | `createSwapService` → `buildTransactionFromClassicQuote`（Permit2/Universal Router 等） | ✅ 已实现 |
+| **5. 创建 Swap（同链 CLASSIC）** | 调用 POST `/api/trading/v1/swap`，body 含 `quote`（ClassicQuote） | `createSwapService` → `buildTransactionFromClassicQuote`（Permit2/Universal Router 等） | ✅ 已实现 |
+| **5b. UniswapX DUTCH_V2 成交（本地 Anvil）** | 签 Permit2 witness → `submitOrder` → POST `/v1/order`；轮询 `/api/orders` 至 FILLED | `settleLocalDutchV2AfterTradingApiOrder` → cosign（`UNISWAPX_LOCAL_COSIGNER`）→ `scheduleLocalUniswapXV2Fill`（`UNISWAPX_LOCAL_FILL_*`，依赖 Anvil cheat；公网 Sepolia 不填） | ✅ 已实现 |
 | **6. 创建 Swap（跨链 Bridge）** | 同上，body 含 `quote`（BridgeQuote） | `createSwapService` → `buildTransactionFromBridgeQuote` → `getBridgeTransactionRequest` 调用 Across `/swap/approval` 获取 swapTx，构建可执行交易；无则回退占位 | ✅ 已实现闭环 |
 
 **BRIDGE 判定与前端完全一致**：后端仅当请求体字段 `tokenInChainId !== tokenOutChainId` 且 `routingPreference === 'BEST_PRICE'`（或未传）时设 `routingType = 'BRIDGE'`，与前端 `useQuoteRoutingParams` 跨链时发送的字段名、取值一致。
@@ -139,8 +140,9 @@
 - **路由类型**（与前端请求体字段名、取值一致）：
   - WRAP / UNWRAP：原生↔包装原生 → `routingType` WRAP/UNWRAP。
   - **BRIDGE**：仅当 `requestBody.tokenInChainId !== requestBody.tokenOutChainId` **且** `requestBody.routingPreference === 'BEST_PRICE'`（或未传）时设 `routingType = 'BRIDGE'`（与前端跨链时发送的 `routingPreference: 'BEST_PRICE'` 完全一致）。
-  - `requestBody.routingPreference === 'FASTEST'` → DUTCH_V2（UniswapX V2）；若 DUTCH_V2 失败（如链不支持、无路由）则自动回退到 CLASSIC，保证仍返回报价，可替代已弃用的 indicative_quote。
-  - `'UNISWAPX'` → DUTCH_V3；否则 CLASSIC。
+  - `requestBody.routingPreference === 'FASTEST'` → **CLASSIC only**（官方：不考虑 UniswapX；用于快速预览）。
+  - `BEST_PRICE`（或未传）+ `protocols` 含 `UNISWAPX_V2`/`UNISWAPX_V3` → DUTCH_V2/V3；失败同 SLA 回退 CLASSIC。
+  - `'UNISWAPX'` → DUTCH_V3；AMM-only protocols → CLASSIC。
 - **报价服务**：`generateQuote(quoteServiceRequest)` 返回 URA 风格结果，再按 `routing` 映射为 Trading API 的 `Quote` / `DutchQuoteV3` / `PriorityQuote` / `BridgeQuote`；CLASSIC 时对 `route` 做 `convertNativeAddressesInRouteUtil`。
 
 ### 4.2 Swappable Tokens 数据流与参数约定

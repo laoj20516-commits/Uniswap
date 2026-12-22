@@ -1,0 +1,19 @@
+{
+  "name": "SyncNode",
+  "short_name": "SyncNode",
+  "description": "Safari PWA — Zero IPA first migration",
+  "start_url": "/pwa/",
+  "scope": "/pwa/",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+
+  "icons": [
+    {
+      "src": "/pwa/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

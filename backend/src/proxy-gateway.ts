@@ -289,7 +289,6 @@ export async function createGatewayProxy(): Promise<Router> {
     const tradingApiRoutes = [
       '/v1/quote',
       '/v1/swappable_tokens',
-      '/v1/indicative_quote',
       '/v1/limit_order_quote',
       '/v1/check_approval',
       '/v1/swap',

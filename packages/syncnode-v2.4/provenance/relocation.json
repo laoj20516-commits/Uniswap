@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-06",
+  "from": "C:\\Users\\Administrator\\Documents\\Codex\\2026-11-06\\referenced-chatgpt-conversation-this-is-an\\outputs\\syncnode-v2.4",
+  "to": "D:/my-uniswap-interface-main/packages/syncnode-v2.4",
+  "sourceFilesCopied": 464,
+  "upstream": {
+    "url": "https://github.com/android/security-samples.git",
+    "commit": "2ea592a337032cdec930b122415019aa1ff79428",
+    "mode": "vendored source snapshot; original local clone retained in source directory; no nested .git copied; all upstream source directories preserved including data"
+  },
+  "excluded": [
+    "root .git/.gitmodules",
+    "node_modules",
+    "root certs/data/reports",
+    ".gradle",
+    "build",
+    "upstream .git"
+  ],
+  "packageMode": "standalone npm package excluded from parent Yarn workspaces; parent resolutions and lockfile unchanged"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "U01",
+  "name": "XState",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "STATE_AND_FORMAL",
+  "coreComponent": "C01",
+  "officialOrganization": "statelyai",
+  "maintainers": [
+    "David Khourshid / Stately"
+  ],
+  "officialRepository": "https://github.com/statelyai/xstate",
+  "officialDocumentation": "https://stately.ai/docs",
+  "releaseChannel": "https://registry.npmjs.org/xstate",
+  "licenseReference": "https://api.github.com/repos/statelyai/xstate/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/statelyai/xstate",
+      "elapsedMs": 1311,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://stately.ai/docs",
+      "elapsedMs": 523,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/xstate",
+      "elapsedMs": 223,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/statelyai/xstate/license",
+      "elapsedMs": 479,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U01",
+    "upstream/source-manifest/U01.json"
+  ],
+  "verifiedAt": "2026-12-15T18:50:57.315Z"
+}

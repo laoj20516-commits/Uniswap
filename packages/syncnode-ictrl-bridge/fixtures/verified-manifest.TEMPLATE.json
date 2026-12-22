@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "kind": "syncnode-ictrl-verified-bindings",
+  "runnerId": "REPLACE-WITH-VERIFIED-RUNNER-ID",
+  "observedAt": "2026-11-19T00:00:00+08:00",
+  "realDeviceVerified": false,
+  "attestationNote": "REPLACE: describe device pair, UI tap proof, and Runner version used on real iPhone",
+  "statusModule": "./fixtures/verified-status.mjs",
+  "navigateModule": "./fixtures/verified-navigate.mjs",
+  "deviceId": "REPLACE-UDID",
+  "allowLoopback": false,
+  "_status": "TEMPLATE",
+  "_note": "Copy to evidence dir, set realDeviceVerified:true only after real-device attestation. TEMPLATE cannot inject RealIctrlAdapter."
+}

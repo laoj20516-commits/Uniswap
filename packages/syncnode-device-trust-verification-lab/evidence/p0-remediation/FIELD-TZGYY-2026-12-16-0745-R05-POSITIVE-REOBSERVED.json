@@ -1,0 +1,152 @@
+{
+  "id": "FIELD-TZGYY-2026-12-16-0745-R05-POSITIVE-REOBSERVED",
+  "generatedAt": "2026-12-16T07:45:00.000Z",
+  "observedAtLocal": "2026-12-16T07:45:00+08:00",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "bindingId": "ee54402b-278c-49bd-a524-106ed703dcff",
+  "suggestedDeviceId": "388429ae2622048ca0688c8afd0e99af7f913b24585261cb48cfd7129fe39277",
+  "providerSource": "TIP6963",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "CURRENT_STEP": "STEP01-B",
+  "PWA_REV": "r559.1-p01-r05-inv-override",
+  "LOADED_PWA_REV_VERIFIED": true,
+  "CLIENT_RESOURCE_INTEGRITY_VERIFIED": false,
+  "path": "OWNER_SESSION_VERIFIED_AWAIT_DEVICE_APPROVAL",
+  "broadcastEnabled": false,
+  "prepareMode": "V25_TRON_ADAPTERS",
+  "verdict": "POSITIVE_CONSISTENCY_REOBSERVED",
+  "verdictNote": "Same positive G4/P02 agreement as 0732 under R05 rev; NOT FN01–FN08 Safari negative evidence; do not fill SAFARI-INTAKE from this dump",
+  "comparison": {
+    "0725": {
+      "evidence": "FIELD-TZGYY-2026-12-16-0725-POST-HOTFIX-REGRESSION.json",
+      "result": "FAIL",
+      "G4_P02": "DIVERGENT"
+    },
+    "0732": {
+      "evidence": "FIELD-TZGYY-2026-12-16-0732-R05-POSITIVE-CONSISTENCY.json",
+      "result": "POSITIVE_CONSISTENCY_OBSERVED",
+      "G4_P02": "AGREE_RELAY_VALID"
+    },
+    "0745": {
+      "result": "POSITIVE_CONSISTENCY_REOBSERVED",
+      "G4_P02": "AGREE_RELAY_VALID",
+      "matches0732": true
+    }
+  },
+  "judgmentMatrixRow": {
+    "safariRev": "expected",
+    "g4": "valid_relay_pair",
+    "p02": "valid_inventory_paired",
+    "verdict": "POSITIVE_CONSISTENCY_REOBSERVED",
+    "note": "Second positive observation under r559.1-p01-r05-inv-override; P01_FIELD_VALIDATED remains false until Safari FN negative 8/8"
+  },
+  "P01_POSITIVE_CONSISTENCY": "REOBSERVED",
+  "P01_POSITIVE_OBSERVATIONS": 2,
+  "P01_NEGATIVE_LAB": "REPORTED_PASS_10/10",
+  "P01_NEGATIVE_FIELD": "PENDING",
+  "P01_FIELD_VALIDATED": false,
+  "R05_FAIL_CLOSED_VERIFIED": false,
+  "FIELD_DEVICE_STATE_CONSISTENCY": "POSITIVE_REOBSERVED_PENDING_NEGATIVE",
+  "FIELD01": "PENDING",
+  "STEP01_SAFARI_NEGATIVE": "PENDING_0/8",
+  "notFnNegativeEvidence": true,
+  "observed": {
+    "pwaRev": "r559.1-p01-r05-inv-override",
+    "LOADED_PWA_REV_VERIFIED": true,
+    "G4-01": "browser deviceId 388429ae…e39277",
+    "G4-05": "当前候选 388429ae…e39277：权威 Relay 配对（pairedOnRelay=true）· type=p256 · hasPublicKey=true",
+    "G4_summary": "本机有 deviceId · 服务端配对=14 · 本账户绑定=2 · autoCandidateCount=0 · DEVICE_TRUST_STATUS=BOUND",
+    "G5_summary": "配对=14 · 绑定=2 · KeyVault 本账户未配置 · BOUND ≠ TRUST_VERIFIED 正式旗标",
+    "deposit-device": {
+      "state": "ok",
+      "at": "2026-12-15T23:45:39.522Z",
+      "detail": "浏览器设备已绑定本账户且 Relay 配对有效（inventory.pairedOnRelay=true；可用于 V3 Deposit）"
+    },
+    "deposit-enroll": {
+      "state": "ok",
+      "at": "2026-12-15T23:45:39.522Z",
+      "detail": "388429ae"
+    },
+    "device-approval": {
+      "state": "blocked",
+      "at": "2026-12-15T23:45:26.080Z",
+      "detail": "KeyVault InitializeOnly 受阻（ACCOUNT_V3_DEPOSIT_REQUIRED）"
+    },
+    "autoCandidateCount": 0,
+    "autoCandidateCountNote": "Semantic not independently verified; alone not a defect signal",
+    "boundDeviceCount": 2,
+    "pairedDeviceCount": 14,
+    "orphanBoundCount": 0,
+    "DEPOSIT_DEVICE_READY": true,
+    "depositReady": false,
+    "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+    "DEVICE_TRUST_VERIFIED": false,
+    "ACCOUNT_BINDING_STATUS": "BOUND",
+    "ACCOUNT_V3_DEPOSIT_REQUIRED": true,
+    "readyForDeviceApproval": false,
+    "deviceRequestId": null,
+    "DEVICE_APPROVAL_ISSUED": false
+  },
+  "workflowLanes": {
+    "01_provider": "ok",
+    "02_wallet_connect": "ok",
+    "03_nile_network": "ok",
+    "04_owner_session": "ok",
+    "05_account_binding": "BOUND",
+    "06_relay_pair": "REPORTED_VALID",
+    "07_g4_p02_consistency": "POSITIVE_REOBSERVED",
+    "08_formal_device_trust": "PENDING",
+    "09_account_keyvault": "NOT_CONFIGURED",
+    "10_initialize_only": "BLOCKED",
+    "11_device_approval": "NOT_ISSUED",
+    "12_active3": "NOT_STARTED",
+    "13_owner_sign": "NOT_STARTED",
+    "14_chain_readback": "NOT_STARTED",
+    "15_signer_s": "NOT_READY"
+  },
+  "blockers": {
+    "P01": {
+      "status": "POSITIVE_REOBSERVED_NEGATIVE_FIELD_PENDING",
+      "P01_FIELD_VALIDATED": false,
+      "R05_FAIL_CLOSED_VERIFIED": false
+    },
+    "P02": {
+      "blockedReason": "ACCOUNT_V3_DEPOSIT_REQUIRED",
+      "vaultConfigured": false,
+      "vaultScope": "account",
+      "vaultIntegrity": { "reason": "NOT_CONFIGURED" },
+      "depositReady": false,
+      "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+      "note": "Do not upload real TronLink V3 / password to unaccepted server"
+    },
+    "P03": {
+      "deviceApprovalRequired": true,
+      "readyForDeviceApproval": false,
+      "deviceRequestId": null,
+      "note": "Request not created — not holder rejection"
+    }
+  },
+  "notCovered": [
+    "FN01–FN08 Safari negative observations",
+    "STALE / revoked / expired / cross-account reject on device",
+    "autoCandidateCount=0 independent semantic audit",
+    "Account KeyVault with lab/experimental key only",
+    "DeviceApproval issue + holder approve",
+    "Active #3 / Signer S"
+  ],
+  "gates": {
+    "DEVICE_TRUST_VERIFIED": false,
+    "ACCOUNT_KEYVAULT_CONFIGURED": false,
+    "DEVICE_APPROVAL_ISSUED": false,
+    "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+    "ACTIVE3_READY": false,
+    "SIGNER_S_READY": false,
+    "BROADCAST_ENABLED": false,
+    "PRODUCTION_E2E_SUCCESS": false,
+    "RELEASE_STATUS": "PENDING_VALIDATION",
+    "FINAL_RELEASE": "BLOCKED"
+  },
+  "source": "operator_pasted_safari_dump_2026-12-16_0745",
+  "independentSourceAudit": false
+}

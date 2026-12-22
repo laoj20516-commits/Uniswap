@@ -1,0 +1,70 @@
+{
+  "id": "U19",
+  "name": "Docker Compose",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "CONTAINER_AND_BUILD",
+  "coreComponent": null,
+  "officialOrganization": "docker",
+  "maintainers": [
+    "Docker Inc."
+  ],
+  "officialRepository": "https://github.com/docker/compose",
+  "officialDocumentation": "https://docs.docker.com/compose/",
+  "releaseChannel": "https://github.com/docker/compose/releases",
+  "licenseReference": "https://github.com/docker/compose/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/docker/compose",
+      "elapsedMs": 762,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://docs.docker.com/compose/",
+      "elapsedMs": 265,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/docker/compose/releases",
+      "elapsedMs": 1468,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/docker/compose/blob/main/LICENSE",
+      "elapsedMs": 666,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U19",
+    "upstream/source-manifest/U19.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:43.247Z"
+}

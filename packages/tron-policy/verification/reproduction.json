@@ -1,0 +1,25 @@
+{
+  "compiler": "0.8.17+commit.8df45f5f.Emscripten.clang",
+  "compiledCreationBytes": 9386,
+  "onChainCreationBytes": 9386,
+  "exactCreationMatch": false,
+  "creationWithoutMetadataMatch": true,
+  "immutableReferences": {
+    "557": [
+      {
+        "length": 32,
+        "start": 6800
+      }
+    ],
+    "559": [
+      {
+        "length": 32,
+        "start": 6762
+      }
+    ]
+  },
+  "runtimeWithVerifiedImmutablesMatches": false,
+  "runtimeWithoutMetadataMatches": true,
+  "sourceCommit": "67b1f91662424416e50d05d734f9fd3856039cc5",
+  "onChainRuntimeHash": "0x2c3e0ea0e2ecd03b5e7414169777bed33041486fa09ca069f6a798ab7970bc46"
+}

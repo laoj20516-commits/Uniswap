@@ -64,10 +64,7 @@ export abstract class IMulticallProvider<TMulticallConfig = unknown> {
    * @param params
    * @returns {*}
    */
-  public abstract callSameFunctionOnMultipleContracts<
-    TFunctionParams extends unknown[] | undefined,
-    TReturn = unknown
-  >(
+  public abstract callSameFunctionOnMultipleContracts<TFunctionParams extends unknown[] | undefined, TReturn = unknown>(
     params: CallSameFunctionOnMultipleContractsParams<TFunctionParams, TMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber
@@ -96,10 +93,7 @@ export abstract class IMulticallProvider<TMulticallConfig = unknown> {
     results: Result<TReturn>[]
   }>
 
-  public abstract callMultipleFunctionsOnSameContract<
-    TFunctionParams extends unknown[] | undefined,
-    TReturn = unknown
-  >(
+  public abstract callMultipleFunctionsOnSameContract<TFunctionParams extends unknown[] | undefined, TReturn = unknown>(
     params: CallMultipleFunctionsOnSameContractParams<TFunctionParams, TMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber

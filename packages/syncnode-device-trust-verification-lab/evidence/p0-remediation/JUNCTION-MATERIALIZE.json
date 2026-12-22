@@ -1,0 +1,86 @@
+{
+  "generatedAt": "2026-12-15T08:49:32.968Z",
+  "junctionMaterialized": 6,
+  "stillJunction": 0,
+  "results": [
+    {
+      "name": "fast-check",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "jose",
+      "action": "materialized",
+      "from": "D:\\my-uniswap-interface-main\\packages\\SyncNode-Bypass-Security-Lab-v1.0\\upstream\\jose",
+      "path": "upstream/trees/jose"
+    },
+    {
+      "name": "opa",
+      "action": "materialized",
+      "from": "D:\\my-uniswap-interface-main\\packages\\syncnode-security-mechanism-lab-v3\\upstream\\trees\\opa",
+      "path": "upstream/trees/opa"
+    },
+    {
+      "name": "openbao",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "openssl",
+      "action": "materialized",
+      "from": "D:\\my-uniswap-interface-main\\packages\\syncnode-security-mechanism-lab-v3\\upstream\\trees\\openssl",
+      "path": "upstream/trees/openssl"
+    },
+    {
+      "name": "opentelemetry-js",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "playwright",
+      "action": "materialized",
+      "from": "D:\\my-uniswap-interface-main\\packages\\SyncNode-Bypass-Security-Lab-v1.0\\upstream\\playwright",
+      "path": "upstream/trees/playwright"
+    },
+    {
+      "name": "simplewebauthn",
+      "action": "materialized",
+      "from": "D:\\my-uniswap-interface-main\\packages\\syncnode-security-mechanism-lab-v3\\upstream\\trees\\simplewebauthn",
+      "path": "upstream/trees/simplewebauthn"
+    },
+    {
+      "name": "sqlite",
+      "action": "materialized",
+      "from": "D:\\my-uniswap-interface-main\\packages\\SyncNode-Bypass-Security-Lab-v1.0\\upstream\\sqlite",
+      "path": "upstream/trees/sqlite"
+    },
+    {
+      "name": "tlaplus",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "vitest",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "webcrypto",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "xstate",
+      "action": "skip",
+      "reason": "not-junction"
+    },
+    {
+      "name": "zod",
+      "action": "skip",
+      "reason": "not-junction"
+    }
+  ],
+  "SELF_CONTAINED_PACKAGE": false,
+  "note": "Trees are local copies (no absolute junction). Review ZIP may still omit large trees; UPSTREAM_VERIFIED remains 0/14.",
+  "formalPass": false
+}

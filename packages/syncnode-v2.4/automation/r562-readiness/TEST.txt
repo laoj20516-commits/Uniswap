@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: mainnet
+ok 1 - mainnet
+  ---
+  duration_ms: 1.368642
+  type: 'test'
+  ...
+# Subtest: live
+ok 2 - live
+  ---
+  duration_ms: 0.175684
+  type: 'test'
+  ...
+# Subtest: zero
+ok 3 - zero
+  ---
+  duration_ms: 0.314854
+  type: 'test'
+  ...
+# Subtest: large
+ok 4 - large
+  ---
+  duration_ms: 0.19258
+  type: 'test'
+  ...
+# Subtest: external
+ok 5 - external
+  ---
+  duration_ms: 0.224568
+  type: 'test'
+  ...
+# Subtest: single use and recovery
+ok 6 - single use and recovery
+  ---
+  duration_ms: 8.120072
+  type: 'test'
+  ...
+# Subtest: stop persists
+ok 7 - stop persists
+  ---
+  duration_ms: 3.170787
+  type: 'test'
+  ...
+# Subtest: instance lock
+ok 8 - instance lock
+  ---
+  duration_ms: 1.556986
+  type: 'test'
+  ...
+# Subtest: audit corruption rejected
+ok 9 - audit corruption rejected
+  ---
+  duration_ms: 3.474624
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.392895
+v22.16.0

@@ -1,0 +1,17 @@
+.venv/
+navigation.yaml
+provider-ui-taps.yaml
+wc-session-taps.yaml
+wc-session-site-input.json
+wc-session-config.status.json
+operator-approved.flag
+evidence/
+evidence-r562/
+evidence-r564-provider-ui/
+evidence-r564-wc-session/
+**/__pycache__/
+*.pyc
+site-input.json
+calibration.json
+frames/
+templates/

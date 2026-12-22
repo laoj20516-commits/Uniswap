@@ -1,0 +1,4 @@
+2026-12-15T16:56:23.772+0800 [WARN]  unknown or unsupported field disable_mlock found in configuration at evidence\u07-openbao\nondev-probe\raft.hcl:9:1
+2026-12-15T16:56:23.774+0800 [INFO]  proxy environment: http_proxy="" https_proxy="" no_proxy=""
+2026-12-15T16:56:23.786+0800 [INFO]  core: Initializing version history cache for core
+2026-12-15T16:56:26.647+0800 [INFO]  core: security barrier not initialized

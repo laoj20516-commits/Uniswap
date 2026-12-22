@@ -23,8 +23,12 @@ function runGitCommand(command: string, step: string): Buffer {
     logStep(`${step} completed.`)
 
     return output
-  } catch (error) {
-    console.error(`Error during: ${step}`)
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      console.error(`Error during: ${step}:`, error.message)
+    } else {
+      console.error(`Error during: ${step}:`, String(error))
+    }
     process.exit(1)
   }
 }

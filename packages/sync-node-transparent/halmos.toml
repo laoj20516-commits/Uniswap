@@ -1,0 +1,12 @@
+# Halmos symbolic proofs (test/halmos/*.t.sol). Read by `npm run security:halmos` and
+# `npm run security:static`. Bounds are pinned so a Halmos upgrade cannot silently change
+# what the proofs cover.
+[global]
+match-contract = "Halmos$"
+# No loops in the node contracts; the factory's getSpenders loop is outside the proofs.
+loop = 2
+# Symbolic calldata: arrays of 0..2 entries; bytes of 0 or 65 (an ECDSA signature) bytes.
+default-array-lengths = "0,1,2"
+default-bytes-lengths = "0,65"
+# A solver timeout reports [TIMEOUT] and fails the run; it never counts as a pass.
+solver-timeout-assertion = "60s"

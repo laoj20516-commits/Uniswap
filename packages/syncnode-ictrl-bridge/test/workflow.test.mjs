@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorkflow,STEPS} from '../src/workflow.mjs';
+import {MockIctrlAdapter,RealIctrlAdapter} from '../src/adapters.mjs';
+const now=1000;const payload=()=>({owner:'A',deviceId:'iphone-test',nonce:'n1',approved:true,expiresAt:5000});
+const setup=(config={})=>createWorkflow({adapter:new MockIctrlAdapter(config),clock:()=>now});
+test('all mock navigation steps complete',async()=>{const x=await setup().start(payload());assert.equal(x.state,'AWAITING_HOLDER_OFFICIAL_CONFIRMATION');assert.deepEqual(x.completed,STEPS);});
+test('requires approval',async()=>assert.rejects(()=>setup().start({...payload(),approved:false}),/OWNER_APPROVAL_REQUIRED/));
+test('requires owner',async()=>assert.rejects(()=>setup().start({...payload(),owner:''}),/MISSING_BINDING/));
+test('requires device ID',async()=>assert.rejects(()=>setup().start({...payload(),deviceId:''}),/MISSING_BINDING/));
+test('requires nonce',async()=>assert.rejects(()=>setup().start({...payload(),nonce:''}),/MISSING_BINDING/));
+test('rejects expiry',async()=>assert.rejects(()=>setup().start({...payload(),expiresAt:999}),/INVALID_EXPIRY/));
+test('rejects excessive expiry',async()=>assert.rejects(()=>setup().start({...payload(),expiresAt:999999}),/INVALID_EXPIRY/));
+test('rejects unavailable adapter',async()=>assert.rejects(()=>setup({ready:false}).start(payload()),/ICTRL_NOT_READY/));
+test('rejects wrong device',async()=>assert.rejects(()=>setup({deviceId:'another'}).start(payload()),/ICTRL_NOT_READY/));
+test('detects navigation failure',async()=>{const x=await setup({failAt:'WALLET_DETAILS'}).start(payload());assert.equal(x.state,'FAILED');assert.equal(x.completed.length,2);});
+test('rejects nonce replay',async()=>{const w=setup();await w.start(payload());await assert.rejects(()=>w.start(payload()),/NONCE_REPLAY/);});
+test('real adapter requires actual bindings',()=>assert.throws(()=>new RealIctrlAdapter({}),/VERIFIED_ICTRL_BINDINGS_REQUIRED/));

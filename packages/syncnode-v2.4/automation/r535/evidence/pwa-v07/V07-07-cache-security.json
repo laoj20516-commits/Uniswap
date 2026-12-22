@@ -1,0 +1,16 @@
+{
+  "id": "V07-07",
+  "status": "NOT_RUN",
+  "device": "",
+  "criteria": {
+    "labTokenNotInCache": false,
+    "authResponseNotInCache": false,
+    "secretsNotInCache": false,
+    "pairingImageBypassed": false
+  },
+  "cacheNamesInspected": [],
+  "assetsPolicy": "experimental_token_auth_lab_keys_only",
+  "operator": "",
+  "testedAt": null,
+  "note": "FIELD Cache Storage inspection on device; desktop SW source checks do not close this gate."
+}

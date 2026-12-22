@@ -1,0 +1,16 @@
+﻿BS12 scan of every file touched in Batch03 for retry / swallowed-exception / skip patterns
+pattern: retry|retries|catch\s*(\([^)]*\))?\s*\{\s*(/\*[^*]*\*/)?\s*\}|\.skip\(|skip:|todo:|SilentlyContinue
+
+syncnode-device-trust-verification-lab\tools\p5-b03-suite-rounds.ps1:10: # Every round is recorded exactly once; there is NO retry of failing tests. A round is INVALID only if wall time and
+syncnode-device-trust-verification-lab\tools\p5-b03-browser-rounds.ps1:9: # No automatic retry: every run is recorded exactly once. A round is INVALID only when the host was suspended
+syncnode-device-trust-verification-lab\tools\p5-b03-browser-rounds.ps1:38: Get-Content $x.Err -ErrorAction SilentlyContinue | Add-Content $x.Log
+syncnode-device-trust-verification-lab\tools\p5-b03-browser-rounds.ps1:39: Remove-Item $x.Err -ErrorAction SilentlyContinue
+syncnode-device-trust-verification-lab\tools\p5-b03-browser-rounds.ps1:57: foreach ($b in $burners) { try { Stop-Process -Id $b.Id -Force -ErrorAction SilentlyContinue } catch {} }
+syncnode-device-trust-verification-lab\tools\p5-b03-acceptance.ps1:2: # No retries; every result is kept. Run from anywhere.
+syncnode-device-trust-verification-lab\tools\p5-b03-acceptance.ps1:18: # BS03: 100 rounds, deterministic-time regression of the verifyBinding test (single process per round, no retry)
+syncnode-device-trust-verification-lab\tools\p5-b03-mutation-check.mjs:53: for (const l of [path.join(TMP, 'node_modules'), path.join(COPY_LAB, 'upstream', 'openbao-bin')]) { try { fs.unlinkSync(l); } catch { try { fs.rmdirSync(l); } catch { /* ignore */ } } }
+syncnode-device-trust-verification-lab\src\p09\openbao-nondev-lab.mjs:133: // Synthetic lab data only; remove this run's private directory (retry: Windows may still hold raft files briefly).
+syncnode-device-trust-verification-lab\src\p09\openbao-nondev-lab.mjs:135: fs.rmSync(WORK, {recursive: true, force: true, maxRetries: 10, retryDelay: 200});
+syncnode-device-trust-verification-lab\src\p09\openbao-nondev-lab.mjs:154: /* retry */
+syncnode-v2.4\test-v25\device-binding-http.test.mjs:216: const retry=await unbindOptions(s,tokenB);
+syncnode-v2.4\test-v25\device-binding-http.test.mjs:218: const failed=await unbindCommit(s,tokenB,retry.body.unbindId,confirmWith);

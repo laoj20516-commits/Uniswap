@@ -1,0 +1,12 @@
+﻿{
+  "at": "2026-10-21T14:07:17.497Z",
+  "txBlock": "11962781",
+  "txBlockHash": "0xba6839c56eac4e0dcf4eb0f5b7633187031b9a70e4f68f69f4f6428c2ed2276d",
+  "canonicalHashAtTxBlock": "0xba6839c56eac4e0dcf4eb0f5b7633187031b9a70e4f68f69f4f6428c2ed2276d",
+  "status": "success",
+  "latest": "11962904",
+  "confirmations": "124",
+  "finalized": "11962836",
+  "finalizedHash": "0xe19d9696102e4488c370c00b1a22d99d0ce6652ef46e4989d173bdd40dffa8e1",
+  "isFinalized": true
+}

@@ -1,0 +1,14 @@
+﻿diff --git a/automation/r535/evidence/r559-device-trust/R559.1-SOURCE-REVIEW-PACK-unpacked/device-binding-routes.mjs b/server/device-binding-routes.mjs
+index 374bffff..4b5fe5b9 100644
+--- a/automation/r535/evidence/r559-device-trust/R559.1-SOURCE-REVIEW-PACK-unpacked/device-binding-routes.mjs
++++ b/server/device-binding-routes.mjs
+@@ -263,7 +263,9 @@ export function mountDeviceBindingRoutes(app,{auth,approvalRelay,deviceGate,devi
+    depositReadyClaim:false,
+    vaultIntegrityVerified:keyVault.vaultIntegrityVerified===true,
+   });
++  // Include full deviceId so G4/P02 same-snapshot match is not preview-only (P01 R03).
+   const candidate=snap.candidate?{
++   deviceId:snap.candidate.deviceId,
+    deviceIdPreview:snap.candidate.deviceIdPreview,
+    pairedOnRelay:snap.candidate.pairedOnRelay,
+    boundToThisOwner:snap.candidate.boundToThisOwner,

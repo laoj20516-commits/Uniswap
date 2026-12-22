@@ -1,0 +1,141 @@
+{
+  "package": "sync-node-proxy",
+  "kind": "nile-b1-active-permission-readonly",
+  "readOnly": true,
+  "broadcast": false,
+  "keysRead": false,
+  "simulationOnlyAddresses": true,
+  "V": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+  "proxy": "TPDW94X1yRGAkwxjbf6UziALLa4gnNgger",
+  "token": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU",
+  "fees": {
+    "updateAccountPermissionFeeSun": 100000000,
+    "multiSignFeeSun": 1000000,
+    "energyFeeSun": 100
+  },
+  "currentPermissions": {
+    "owner": {
+      "permission_name": "owner",
+      "threshold": 1,
+      "keys": [
+        {
+          "address": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "type": "Active",
+        "id": 2,
+        "permission_name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "ownerIsSelfOnly": true
+  },
+  "proposal": {
+    "opPermissionId": 3,
+    "operationsTriggerOnly": "0000008000000000000000000000000000000000000000000000000000000000",
+    "op": "TU4xJbJce9a4HjztDHzwXv5Ay9QeeP9NpL",
+    "cosigner": "TLbAUVPUftuaWTP7rbedioK29QFBX2hNUz",
+    "built": {
+      "B1a-op-alone": {
+        "unsignedTxID": "1030aa22d4c438f6916f9d851729879f4147006f227839cf66c21db4ce9cc1ec",
+        "permissionName": "sync-op",
+        "threshold": 1,
+        "keys": 1
+      },
+      "B1b-op-plus-policy-cosigner": {
+        "unsignedTxID": "1d98cb8e78bb67ddcb6cbb9d16f945f86dbae72c67d03f868178d5e92f2235c4",
+        "permissionName": "sync-op-2of2",
+        "threshold": 2,
+        "keys": 2
+      }
+    }
+  },
+  "signingPath": {
+    "unsignedSyncTxID": "c128a83eb9798cc7fc1bfa9e4ca3ad424a6eb23382a6cb9ef48e77181043a669",
+    "permissionIdInRawData": 3,
+    "todayGetSignWeight": {
+      "2": {
+        "code": "PERMISSION_ERROR",
+        "message": "5b9093485024115d03d7f9e5c3ebee555ffd1755591cdab6abd052957708fa8b is signed by TU4xJbJce9a4HjztDHzwXv5Ay9QeeP9NpL but it is not contained of permission."
+      },
+      "3": {
+        "code": "PERMISSION_ERROR",
+        "message": "Permission for this, does not exist!"
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "solid genesis is the pinned Nile genesis",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "multi-sign enabled (getAllowMultiSign == 1)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "V has an owner permission",
+      "pass": true,
+      "detail": "[{\"address\":\"TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD\",\"weight\":1}]"
+    },
+    {
+      "name": "a free Active Permission id exists for the OP permission",
+      "pass": true,
+      "detail": "next id 3"
+    },
+    {
+      "name": "Trigger-only operations bitmap has exactly bit 31",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "node builds+validates AccountPermissionUpdate (B1a-op-alone) — unsigned, not broadcast",
+      "pass": true,
+      "detail": "1030aa22d4c438f6916f9d851729879f4147006f227839cf66c21db4ce9cc1ec"
+    },
+    {
+      "name": "node builds+validates AccountPermissionUpdate (B1b-op-plus-policy-cosigner) — unsigned, not broadcast",
+      "pass": true,
+      "detail": "1d98cb8e78bb67ddcb6cbb9d16f945f86dbae72c67d03f868178d5e92f2235c4"
+    },
+    {
+      "name": "node REJECTS an unreachable threshold (proves the build step really validates)",
+      "pass": true,
+      "detail": "class org.tron.core.exception.ContractValidateException : sum of all key's weight should not be less than threshold in permission Active"
+    },
+    {
+      "name": "Proxy.sync tx builds with owner_address = V and Permission_id = OP permission",
+      "pass": true,
+      "detail": "Permission_id 3"
+    },
+    {
+      "name": "calldata is sync(token, 1000000) to Proxy, call_value 0",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "today an OP signature on Permission_id 3 is rejected (permission does not exist yet)",
+      "pass": true,
+      "detail": "PERMISSION_ERROR: Permission for this, does not exist!"
+    },
+    {
+      "name": "today an OP signature on V's default active (id 2) is rejected (key not in permission)",
+      "pass": true,
+      "detail": "PERMISSION_ERROR: 5b9093485024115d03d7f9e5c3ebee555ffd1755591cdab6abd052957708fa8b is signed by TU4xJbJce9a4HjztDHzwXv5Ay9QeeP9NpL but it is not contained of permission."
+    }
+  ],
+  "writtenAt": "2026-11-01T23:42:41.718Z"
+}

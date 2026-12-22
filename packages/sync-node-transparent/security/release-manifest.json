@@ -1,0 +1,44 @@
+{
+  "contracts": [
+    {
+      "name": "EmptyLogic",
+      "fqn": "contracts/logic/EmptyLogic.sol:EmptyLogic",
+      "abiEntryCount": 13,
+      "abiHash": "0x12e5af31a33ee8c007d9f4ea09fafcfd84d11db5d2978ad08ffce03d69569638",
+      "bytecodeHash": "0xe86db663827100b13d68ffc48199eef0f87f57101fc7589c9a94ae4577315b23",
+      "deployedBytecodeHash": "0x02947780c46523c65905622e7065ec0cc13cb80e0b6f961c85c2c0dbfc0956e9"
+    },
+    {
+      "name": "DataNode",
+      "fqn": "contracts/proxy/DataNode.sol:DataNode",
+      "abiEntryCount": 12,
+      "abiHash": "0x373afd7028474c9317c2a0807e6093e01f06607bce62d694e784fa9e3df9d5dd",
+      "bytecodeHash": "0x90629bdada163d3e226025fbe63863ec448b190b1c3090da8b9682ea4a51e564",
+      "deployedBytecodeHash": "0x8708dae6de60e164ed82bc946d3ef4ccc86568e927bf106d3e778220fea72223"
+    },
+    {
+      "name": "SyncEngineV2",
+      "fqn": "contracts/logic/SyncEngineV2.sol:SyncEngineV2",
+      "abiEntryCount": 36,
+      "abiHash": "0xe4851dd030c82ab72d71168e48362155fed67ef5d84c16439d29a1d0873a48b0",
+      "bytecodeHash": "0xf855ddc9c17260234e34c091ffd11ba890db6cafa1effd057fa041da51c6fcbd",
+      "deployedBytecodeHash": "0xabd9161bbf3a26eec55af4eb0e2a949c6a3c45f55d9c85c2045d08a5645975d5"
+    },
+    {
+      "name": "SyncEngineV3",
+      "fqn": "contracts/logic/SyncEngineV3.sol:SyncEngineV3",
+      "abiEntryCount": 44,
+      "abiHash": "0x661f69ef81e1ab400388b6e3c1605533db8b1c29eab677b82bfee7b9825454e4",
+      "bytecodeHash": "0x1782fc828bc23059231f6de6fc0e653b0a9de274d0c1720569d7d08655dcba51",
+      "deployedBytecodeHash": "0x28451b75d6e12047cf9e34da63318eeb091f424ebf1d1862fb7dc1976a094b02"
+    },
+    {
+      "name": "SyncNodeFactory",
+      "fqn": "contracts/factory/SyncNodeFactory.sol:SyncNodeFactory",
+      "abiEntryCount": 32,
+      "abiHash": "0xf472484e26c7a4eda98bb9c96110e71808ecd68875564da6471c86e0d1d177db",
+      "bytecodeHash": "0x8e18f201d0812a1b8dfa32cff58627b1839cc2cc11fda61106ef7de7ed2eacad",
+      "deployedBytecodeHash": "0x0d552cf462ddf7037f5ee9ed76821ed2c6327557d6c346bfcce8478a7ebf7178"
+    }
+  ]
+}

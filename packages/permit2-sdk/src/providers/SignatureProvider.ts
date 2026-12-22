@@ -44,21 +44,27 @@ export class SignatureProvider {
   /**
    * Check if a permit is valid (not expired and nonce not used)
    * @param permit The permit data to validate
+   * @param owner The address that signed the permit; Permit2 tracks signature-transfer nonces per signer
    * @returns true if the permit is valid, false otherwise
    */
-  async isPermitValid(permit: PermitTransferFrom | PermitBatchTransferFrom): Promise<boolean> {
-    return (await this.validatePermit(permit)).isValid
+  async isPermitValid(permit: PermitTransferFrom | PermitBatchTransferFrom, owner: string): Promise<boolean> {
+    return (await this.validatePermit(permit, owner)).isValid
   }
 
   /**
    * Get detailed validation results for a permit
    * @param permit The permit data to validate
+   * @param owner The address that signed the permit. The permit itself does not carry it, and
+   * `nonceBitmap` is keyed by the signer, not by `permit.spender`.
    * @returns Object containing validation results
    */
-  async validatePermit(permit: PermitTransferFrom | PermitBatchTransferFrom): Promise<NonceValidationResult> {
+  async validatePermit(
+    permit: PermitTransferFrom | PermitBatchTransferFrom,
+    owner: string
+  ): Promise<NonceValidationResult> {
     const [isExpiredResult, isNonceUsedResult] = await Promise.all([
       this.isExpired(permit.deadline),
-      this.isNonceUsed(permit.spender, permit.nonce),
+      this.isNonceUsed(owner, permit.nonce),
     ])
 
     return {

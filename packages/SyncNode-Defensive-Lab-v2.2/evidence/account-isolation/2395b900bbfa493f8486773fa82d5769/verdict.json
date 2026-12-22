@@ -1,0 +1,48 @@
+{
+  "run_id": "2395b900bbfa493f8486773fa82d5769",
+  "status": "FAIL",
+  "checks": {},
+  "stages": [
+    {
+      "name": "build",
+      "exit_code": 0
+    },
+    {
+      "name": "start",
+      "exit_code": 0
+    },
+    {
+      "name": "controller_id",
+      "exit_code": 0
+    },
+    {
+      "name": "controller_exit",
+      "exit_code": 0
+    },
+    {
+      "name": "regression",
+      "exit_code": 0
+    },
+    {
+      "name": "white",
+      "exit_code": 1
+    },
+    {
+      "name": "cleanup",
+      "exit_code": 0
+    }
+  ],
+  "regression": {
+    "run_id": "1bd77503134e44f480cb208a65f9a6a9",
+    "status": "PASS",
+    "sha256": "1aa8bbd46aa1099b60a122d00392b6ad750dc4bcad5ef02b69e65061559065d9",
+    "counts": {
+      "TP": 10,
+      "TN": 10,
+      "FP": 0,
+      "FN": 0
+    },
+    "rejected": 0
+  },
+  "reason": "white exited 1"
+}

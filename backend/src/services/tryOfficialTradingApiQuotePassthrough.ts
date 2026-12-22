@@ -24,7 +24,7 @@ export type OfficialTradingApiPassthrough =
   | { handled: false }
 
 export async function tryOfficialTradingApiQuotePassthrough(
-  operation: 'quote' | 'indicative_quote',
+  operation: 'quote',
   req: Request,
   body: unknown,
 ): Promise<OfficialTradingApiPassthrough> {

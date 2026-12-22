@@ -1,0 +1,524 @@
+
+> syncnode-launcher-lab@4.0.0 test
+> node --test test.mjs server.test.mjs regression.test.mjs
+
+TAP version 13
+# Subtest: concurrent read-only requests and refusal of unlisted paths
+ok 1 - concurrent read-only requests and refusal of unlisted paths
+  ---
+  duration_ms: 301.475463
+  type: 'test'
+  ...
+# Subtest: HTTP security and read-only contract
+ok 2 - HTTP security and read-only contract
+  ---
+  duration_ms: 46.620045
+  type: 'test'
+  ...
+# Subtest: TronLink/Nile/opened
+ok 3 - TronLink/Nile/opened
+  ---
+  duration_ms: 2.78028
+  type: 'test'
+  ...
+# Subtest: TronLink/Nile/missing
+ok 4 - TronLink/Nile/missing
+  ---
+  duration_ms: 0.213775
+  type: 'test'
+  ...
+# Subtest: TronLink/Nile/cancelled
+ok 5 - TronLink/Nile/cancelled
+  ---
+  duration_ms: 0.204051
+  type: 'test'
+  ...
+# Subtest: TronLink/Nile/timeout
+ok 6 - TronLink/Nile/timeout
+  ---
+  duration_ms: 0.11513
+  type: 'test'
+  ...
+# Subtest: TronLink/Nile/unsupported
+ok 7 - TronLink/Nile/unsupported
+  ---
+  duration_ms: 0.187096
+  type: 'test'
+  ...
+# Subtest: TronLink/Nile/blocked
+ok 8 - TronLink/Nile/blocked
+  ---
+  duration_ms: 0.105957
+  type: 'test'
+  ...
+# Subtest: TronLink/Mainnet/opened
+ok 9 - TronLink/Mainnet/opened
+  ---
+  duration_ms: 0.259062
+  type: 'test'
+  ...
+# Subtest: TronLink/Mainnet/missing
+ok 10 - TronLink/Mainnet/missing
+  ---
+  duration_ms: 0.120488
+  type: 'test'
+  ...
+# Subtest: TronLink/Mainnet/cancelled
+ok 11 - TronLink/Mainnet/cancelled
+  ---
+  duration_ms: 0.389324
+  type: 'test'
+  ...
+# Subtest: TronLink/Mainnet/timeout
+ok 12 - TronLink/Mainnet/timeout
+  ---
+  duration_ms: 0.480258
+  type: 'test'
+  ...
+# Subtest: TronLink/Mainnet/unsupported
+ok 13 - TronLink/Mainnet/unsupported
+  ---
+  duration_ms: 0.179425
+  type: 'test'
+  ...
+# Subtest: TronLink/Mainnet/blocked
+ok 14 - TronLink/Mainnet/blocked
+  ---
+  duration_ms: 0.093307
+  type: 'test'
+  ...
+# Subtest: imToken/Nile/opened
+ok 15 - imToken/Nile/opened
+  ---
+  duration_ms: 0.072627
+  type: 'test'
+  ...
+# Subtest: imToken/Nile/missing
+ok 16 - imToken/Nile/missing
+  ---
+  duration_ms: 0.070965
+  type: 'test'
+  ...
+# Subtest: imToken/Nile/cancelled
+ok 17 - imToken/Nile/cancelled
+  ---
+  duration_ms: 0.066779
+  type: 'test'
+  ...
+# Subtest: imToken/Nile/timeout
+ok 18 - imToken/Nile/timeout
+  ---
+  duration_ms: 0.073318
+  type: 'test'
+  ...
+# Subtest: imToken/Nile/unsupported
+ok 19 - imToken/Nile/unsupported
+  ---
+  duration_ms: 0.116262
+  type: 'test'
+  ...
+# Subtest: imToken/Nile/blocked
+ok 20 - imToken/Nile/blocked
+  ---
+  duration_ms: 0.079677
+  type: 'test'
+  ...
+# Subtest: imToken/Mainnet/opened
+ok 21 - imToken/Mainnet/opened
+  ---
+  duration_ms: 0.069122
+  type: 'test'
+  ...
+# Subtest: imToken/Mainnet/missing
+ok 22 - imToken/Mainnet/missing
+  ---
+  duration_ms: 0.066188
+  type: 'test'
+  ...
+# Subtest: imToken/Mainnet/cancelled
+ok 23 - imToken/Mainnet/cancelled
+  ---
+  duration_ms: 0.06791
+  type: 'test'
+  ...
+# Subtest: imToken/Mainnet/timeout
+ok 24 - imToken/Mainnet/timeout
+  ---
+  duration_ms: 0.071045
+  type: 'test'
+  ...
+# Subtest: imToken/Mainnet/unsupported
+ok 25 - imToken/Mainnet/unsupported
+  ---
+  duration_ms: 0.073127
+  type: 'test'
+  ...
+# Subtest: imToken/Mainnet/blocked
+ok 26 - imToken/Mainnet/blocked
+  ---
+  duration_ms: 0.063123
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Nile/opened
+ok 27 - TokenPocket/Nile/opened
+  ---
+  duration_ms: 0.064925
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Nile/missing
+ok 28 - TokenPocket/Nile/missing
+  ---
+  duration_ms: 0.06766
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Nile/cancelled
+ok 29 - TokenPocket/Nile/cancelled
+  ---
+  duration_ms: 0.057465
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Nile/timeout
+ok 30 - TokenPocket/Nile/timeout
+  ---
+  duration_ms: 0.103783
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Nile/unsupported
+ok 31 - TokenPocket/Nile/unsupported
+  ---
+  duration_ms: 1.282502
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Nile/blocked
+ok 32 - TokenPocket/Nile/blocked
+  ---
+  duration_ms: 0.092126
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Mainnet/opened
+ok 33 - TokenPocket/Mainnet/opened
+  ---
+  duration_ms: 0.082902
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Mainnet/missing
+ok 34 - TokenPocket/Mainnet/missing
+  ---
+  duration_ms: 0.073678
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Mainnet/cancelled
+ok 35 - TokenPocket/Mainnet/cancelled
+  ---
+  duration_ms: 0.06805
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Mainnet/timeout
+ok 36 - TokenPocket/Mainnet/timeout
+  ---
+  duration_ms: 0.069062
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Mainnet/unsupported
+ok 37 - TokenPocket/Mainnet/unsupported
+  ---
+  duration_ms: 0.071195
+  type: 'test'
+  ...
+# Subtest: TokenPocket/Mainnet/blocked
+ok 38 - TokenPocket/Mainnet/blocked
+  ---
+  duration_ms: 0.147278
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Nile/opened
+ok 39 - Trust Wallet/Nile/opened
+  ---
+  duration_ms: 0.452728
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Nile/missing
+ok 40 - Trust Wallet/Nile/missing
+  ---
+  duration_ms: 0.075511
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Nile/cancelled
+ok 41 - Trust Wallet/Nile/cancelled
+  ---
+  duration_ms: 0.070023
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Nile/timeout
+ok 42 - Trust Wallet/Nile/timeout
+  ---
+  duration_ms: 0.069913
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Nile/unsupported
+ok 43 - Trust Wallet/Nile/unsupported
+  ---
+  duration_ms: 0.069422
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Nile/blocked
+ok 44 - Trust Wallet/Nile/blocked
+  ---
+  duration_ms: 0.076343
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Mainnet/opened
+ok 45 - Trust Wallet/Mainnet/opened
+  ---
+  duration_ms: 0.070915
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Mainnet/missing
+ok 46 - Trust Wallet/Mainnet/missing
+  ---
+  duration_ms: 0.06757
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Mainnet/cancelled
+ok 47 - Trust Wallet/Mainnet/cancelled
+  ---
+  duration_ms: 0.068601
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Mainnet/timeout
+ok 48 - Trust Wallet/Mainnet/timeout
+  ---
+  duration_ms: 0.068782
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Mainnet/unsupported
+ok 49 - Trust Wallet/Mainnet/unsupported
+  ---
+  duration_ms: 0.071826
+  type: 'test'
+  ...
+# Subtest: Trust Wallet/Mainnet/blocked
+ok 50 - Trust Wallet/Mainnet/blocked
+  ---
+  duration_ms: 0.073838
+  type: 'test'
+  ...
+# Subtest: IronWallet/Nile/opened
+ok 51 - IronWallet/Nile/opened
+  ---
+  duration_ms: 0.065687
+  type: 'test'
+  ...
+# Subtest: IronWallet/Nile/missing
+ok 52 - IronWallet/Nile/missing
+  ---
+  duration_ms: 0.068952
+  type: 'test'
+  ...
+# Subtest: IronWallet/Nile/cancelled
+ok 53 - IronWallet/Nile/cancelled
+  ---
+  duration_ms: 0.059848
+  type: 'test'
+  ...
+# Subtest: IronWallet/Nile/timeout
+ok 54 - IronWallet/Nile/timeout
+  ---
+  duration_ms: 0.111965
+  type: 'test'
+  ...
+# Subtest: IronWallet/Nile/unsupported
+ok 55 - IronWallet/Nile/unsupported
+  ---
+  duration_ms: 0.071626
+  type: 'test'
+  ...
+# Subtest: IronWallet/Nile/blocked
+ok 56 - IronWallet/Nile/blocked
+  ---
+  duration_ms: 0.066879
+  type: 'test'
+  ...
+# Subtest: IronWallet/Mainnet/opened
+ok 57 - IronWallet/Mainnet/opened
+  ---
+  duration_ms: 0.064355
+  type: 'test'
+  ...
+# Subtest: IronWallet/Mainnet/missing
+ok 58 - IronWallet/Mainnet/missing
+  ---
+  duration_ms: 0.062352
+  type: 'test'
+  ...
+# Subtest: IronWallet/Mainnet/cancelled
+ok 59 - IronWallet/Mainnet/cancelled
+  ---
+  duration_ms: 0.117833
+  type: 'test'
+  ...
+# Subtest: IronWallet/Mainnet/timeout
+ok 60 - IronWallet/Mainnet/timeout
+  ---
+  duration_ms: 0.071966
+  type: 'test'
+  ...
+# Subtest: IronWallet/Mainnet/unsupported
+ok 61 - IronWallet/Mainnet/unsupported
+  ---
+  duration_ms: 0.068512
+  type: 'test'
+  ...
+# Subtest: IronWallet/Mainnet/blocked
+ok 62 - IronWallet/Mainnet/blocked
+  ---
+  duration_ms: 0.064876
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Nile/opened
+ok 63 - Trezor Suite/Nile/opened
+  ---
+  duration_ms: 0.06773
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Nile/missing
+ok 64 - Trezor Suite/Nile/missing
+  ---
+  duration_ms: 0.103563
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Nile/cancelled
+ok 65 - Trezor Suite/Nile/cancelled
+  ---
+  duration_ms: 0.078185
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Nile/timeout
+ok 66 - Trezor Suite/Nile/timeout
+  ---
+  duration_ms: 0.064325
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Nile/unsupported
+ok 67 - Trezor Suite/Nile/unsupported
+  ---
+  duration_ms: 0.061641
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Nile/blocked
+ok 68 - Trezor Suite/Nile/blocked
+  ---
+  duration_ms: 0.066609
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Mainnet/opened
+ok 69 - Trezor Suite/Mainnet/opened
+  ---
+  duration_ms: 0.074961
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Mainnet/missing
+ok 70 - Trezor Suite/Mainnet/missing
+  ---
+  duration_ms: 0.065237
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Mainnet/cancelled
+ok 71 - Trezor Suite/Mainnet/cancelled
+  ---
+  duration_ms: 0.064845
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Mainnet/timeout
+ok 72 - Trezor Suite/Mainnet/timeout
+  ---
+  duration_ms: 0.072577
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Mainnet/unsupported
+ok 73 - Trezor Suite/Mainnet/unsupported
+  ---
+  duration_ms: 0.095781
+  type: 'test'
+  ...
+# Subtest: Trezor Suite/Mainnet/blocked
+ok 74 - Trezor Suite/Mainnet/blocked
+  ---
+  duration_ms: 0.083363
+  type: 'test'
+  ...
+# Subtest: invalid bad
+ok 75 - invalid bad
+  ---
+  duration_ms: 0.263578
+  type: 'test'
+  ...
+# Subtest: invalid opened/bad
+ok 76 - invalid opened/bad
+  ---
+  duration_ms: 0.098295
+  type: 'test'
+  ...
+# Subtest: invalid opened/TronLink/bad
+ok 77 - invalid opened/TronLink/bad
+  ---
+  duration_ms: 0.092286
+  type: 'test'
+  ...
+# Subtest: reject {"realWalletOpened":true}
+ok 78 - reject {"realWalletOpened":true}
+  ---
+  duration_ms: 0.128619
+  type: 'test'
+  ...
+# Subtest: reject {"authorization":"APPROVED"}
+ok 79 - reject {"authorization":"APPROVED"}
+  ---
+  duration_ms: 0.090934
+  type: 'test'
+  ...
+# Subtest: reject {"connection":"CONNECTED"}
+ok 80 - reject {"connection":"CONNECTED"}
+  ---
+  duration_ms: 0.082922
+  type: 'test'
+  ...
+# Subtest: reject {"mode":"LIVE"}
+ok 81 - reject {"mode":"LIVE"}
+  ---
+  duration_ms: 0.140398
+  type: 'test'
+  ...
+# Subtest: reject {"extra":"x"}
+ok 82 - reject {"extra":"x"}
+  ---
+  duration_ms: 0.093698
+  type: 'test'
+  ...
+# Subtest: reject {"network":"bad"}
+ok 83 - reject {"network":"bad"}
+  ---
+  duration_ms: 0.095621
+  type: 'test'
+  ...
+# Subtest: reject {"wallet":"bad"}
+ok 84 - reject {"wallet":"bad"}
+  ---
+  duration_ms: 0.09485
+  type: 'test'
+  ...
+# Subtest: null evidence
+ok 85 - null evidence
+  ---
+  duration_ms: 0.08821
+  type: 'test'
+  ...
+1..85
+# tests 85
+# suites 0
+# pass 85
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 384.186274

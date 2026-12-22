@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: trusted factory and every displayed field verified
+ok 1 - trusted factory and every displayed field verified
+  ---
+  duration_ms: 58.2732
+  ...
+# Subtest: wrong wallet and code hash rejected
+ok 2 - wrong wallet and code hash rejected
+  ---
+  duration_ms: 6.907
+  ...
+# Subtest: zero-first base approval is explicit
+ok 3 - zero-first base approval is explicit
+  ---
+  duration_ms: 14.7562
+  ...
+# Subtest: signature precedes owner transaction and ACTIVE readback
+ok 4 - signature precedes owner transaction and ACTIVE readback
+  ---
+  duration_ms: 17.4521
+  ...
+# Subtest: existing matching allowance recovers without another signature
+ok 5 - existing matching allowance recovers without another signature
+  ---
+  duration_ms: 7.3041
+  ...
+# Subtest: wrong domain and missing base allowance fail before signing
+ok 6 - wrong domain and missing base allowance fail before signing
+  ---
+  duration_ms: 8.4566
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1070.2405

@@ -193,7 +193,7 @@ function OptionContent({
   const [, setPersistHideMobileAppPromoBanner] = useAtom(persistHideMobileAppPromoBannerAtom)
 
   const isPendingConnection =
-    connection.isConnecting && connection.variables?.connector === connector
+    connector !== undefined && connection.isConnecting && connection.variables?.connector === connector
   const isEmbeddedPasskeyPending =
     connectorId === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID &&
     isSignInWithPasskeyPending

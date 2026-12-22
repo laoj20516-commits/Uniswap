@@ -1,0 +1,54 @@
+{
+  "id": "PHASE04-BLOCKERS",
+  "updatedAt": "2026-12-16T03:30:00.000Z",
+  "status": "COMPLETE_WITH_BLOCKERS",
+  "hostDisk": {
+    "note": "Host ENOSPC cleared partially by purging lab upstream trees (openssl/tlaplus/opa) and unified source-archives; re-acquire required before build/SBOM claims",
+    "purgedForSpace": [
+      "packages/syncnode-security-mechanism-lab-v3/upstream/trees/openssl",
+      "packages/syncnode-security-mechanism-lab-v3/upstream/trees/tlaplus",
+      "packages/syncnode-security-mechanism-lab-v3/upstream/trees/opa",
+      "packages/syncnode-device-trust-verification-lab/upstream/trees",
+      "packages/SyncNode-Bypass-Security-Lab-v1.0/upstream",
+      "unified U02/U03/U07–U09/U11–U13/U17/U19/U23/U27/U32/U34 source-archives (subset deleted 2026-12-16)"
+    ],
+    "TEMP_ON_D": "D:/tmp recommended when C: near full"
+  },
+  "blockers": [
+    {
+      "id": "BR01",
+      "title": "Windows host disk ENOSPC risk",
+      "priority": "P0",
+      "status": "MITIGATED_PARTIAL"
+    },
+    {
+      "id": "BR02",
+      "title": "Upstream source archives partially deleted — re-acquire before integrity/SBOM",
+      "priority": "P0",
+      "status": "OPEN"
+    },
+    {
+      "id": "BR05",
+      "title": "U32 fast-check pnpm workspace FAIL",
+      "priority": "P1",
+      "status": "OPEN"
+    },
+    {
+      "id": "BR06",
+      "title": "Docker not started",
+      "priority": "P1",
+      "status": "OPEN"
+    },
+    {
+      "id": "BR07",
+      "title": "Upstream independent build/native-test unfinished",
+      "priority": "P1",
+      "status": "OPEN"
+    }
+  ],
+  "claimsForbidden": [
+    "Do not claim Phase05 entry",
+    "Do not claim UPSTREAM_VERIFIED or core readiness 14/14",
+    "Do not claim SBOM/OSV PASS without re-acquired archives"
+  ]
+}

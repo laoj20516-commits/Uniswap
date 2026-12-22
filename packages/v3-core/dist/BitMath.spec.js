@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2916,7 +2920,11 @@ var require_bn = __commonJS({
 // test/shared/expect.ts
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({ updateSnapshot: process.env.UPDATE_SNAPSHOT === "1" }));
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // test/BitMath.spec.ts
 var import_hardhat = require("hardhat");
@@ -3606,6 +3614,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({

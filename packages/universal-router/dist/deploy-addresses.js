@@ -49,6 +49,10 @@ var ADDRESSES_FROM_DEPLOY_JSON = {
     "1.2": "0xec7be89e9d109e7e3fec59c222cf297125fefda2",
     "2.0": "0x1095692a6237d83c6a72f3f5efedb9a670c49223"
   },
+  143: {
+    "1.2": "0x0d97dc33264bfc1c226207428a79b26757fb9dc3",
+    "2.0": "0x0d97dc33264bfc1c226207428a79b26757fb9dc3"
+  },
   420: {
     "1.2": "0x3fc91a3afd70395cd496c647d5a6cc9d4b2b7fad"
   },

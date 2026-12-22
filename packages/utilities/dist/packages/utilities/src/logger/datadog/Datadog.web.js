@@ -1,8 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { datadogLogs } from '@datadog/browser-logs';
-import { datadogRum } from '@datadog/browser-rum';
 import { isTestEnv } from 'utilities/src/environment/env';
 import { NotImplementedError } from 'utilities/src/errors';
+import { getBrowserDatadogLogs, getBrowserDatadogRum, } from 'utilities/src/logger/datadog/browserDatadogSdkLazy';
 import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog';
 import { pushLocalDatadog } from 'utilities/src/logger/datadog/localDatadogSink';
 import { handleReduxAction } from 'utilities/src/logger/datadog/reduxUtils';
@@ -21,6 +19,10 @@ export function logToDatadog(message, { level, ...options }) {
         return;
     }
     if (isTestEnv()) {
+        return;
+    }
+    const datadogLogs = getBrowserDatadogLogs();
+    if (!datadogLogs) {
         return;
     }
     if (isExtension) {
@@ -46,6 +48,10 @@ export function logWarningToDatadog(message, options) {
     if (isTestEnv()) {
         return;
     }
+    const datadogLogs = getBrowserDatadogLogs();
+    if (!datadogLogs) {
+        return;
+    }
     datadogLogs.logger.warn(message, { ...options, ...(isExtension ? { reduxState } : {}) });
 }
 export function logErrorToDatadog(error, context) {
@@ -64,7 +70,12 @@ export function logErrorToDatadog(error, context) {
         return;
     }
     if (isExtension || isInterface) {
-        datadogRum.addError(error, { ...context, reduxState });
+        const datadogRum = getBrowserDatadogRum();
+        datadogRum?.addError(error, { ...context, reduxState });
+        return;
+    }
+    const datadogLogs = getBrowserDatadogLogs();
+    if (!datadogLogs) {
         return;
     }
     datadogLogs.logger.error(error.message, {
@@ -163,7 +174,7 @@ export function createDatadogReduxEnhancer({ shouldLogReduxState, }) {
             }
             /* Log action to Datadog */
             if (isAction) {
-                datadogRum.addAction(`Redux Action: ${action.type}`, action);
+                getBrowserDatadogRum()?.addAction(`Redux Action: ${action.type}`, action);
             }
             return newState;
         };

@@ -1,0 +1,70 @@
+{
+  "id": "U11",
+  "name": "Zod",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "POLICY_AND_DATA",
+  "coreComponent": "C02",
+  "officialOrganization": "colinhacks",
+  "maintainers": [
+    "Colin McDonnell"
+  ],
+  "officialRepository": "https://github.com/colinhacks/zod",
+  "officialDocumentation": "https://zod.dev/",
+  "releaseChannel": "https://registry.npmjs.org/zod",
+  "licenseReference": "https://api.github.com/repos/colinhacks/zod/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/colinhacks/zod",
+      "elapsedMs": 706,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://zod.dev/",
+      "elapsedMs": 360,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/zod",
+      "elapsedMs": 187,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/colinhacks/zod/license",
+      "elapsedMs": 549,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U11",
+    "upstream/source-manifest/U11.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:24.457Z"
+}

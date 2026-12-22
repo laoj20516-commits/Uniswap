@@ -1,0 +1,199 @@
+diff -Nu -r a/esm/rpc/validation/SafeValidator.js b/esm/rpc/validation/SafeValidator.js
+--- a/esm/rpc/validation/SafeValidator.js
++++ b/esm/rpc/validation/SafeValidator.js
+@@ -6,6 +6,7 @@
+ import { tracerResultParserV07 } from "./TracerResultParserV07.js";
+ import { UnsafeValidator } from "./UnsafeValidator.js";
+ import { debug_traceCall } from "./tracer.js";
++import { decodeTracedValidationResultV07 } from "./decodeTracedValidationResultV07.js";
+ export class SafeValidator extends UnsafeValidator {
+     senderManager;
+     constructor({ config, senderManager, metrics, gasPriceManager }) {
+@@ -262,28 +263,15 @@
+             stateOverrides
+         });
+         this.logger.info(`tracerResult: ${jsonStringifyWithBigint(tracerResult)}`);
+-        const lastResult = tracerResult.calls.slice(-1)[0];
+-        if (lastResult.type !== "REVERT") {
+-            throw new Error("Invalid response. simulateCall must revert");
+-        }
+-        const resultData = lastResult.data;
+-        // Decode the validation result from the revert data
+-        const { errorName, args } = decodeErrorResult({
+-            abi: pimlicoSimulationsAbi,
+-            data: resultData
++        // SyncNode local patch (tools/alto): the traced EntryPoint.delegateAndRevert frame carries the
++        // ValidationResult as DelegateAndRevert(success, ret). Decode it strictly; failures, unknown or
++        // malformed data are refused. ERC-7562 rule checks below (tracerResultParserV07) are unchanged.
++        const validationResult = decodeTracedValidationResultV07({
++            tracerResult,
++            pimlicoSimulationsAddress,
++            entryPoint,
++            entryPointSimulationsAddress
+         });
+-        if (errorName !== "ValidationResult") {
+-            let errorCode = ERC7769Errors.SimulateValidation;
+-            const errorMessage = errorName || "Unknown validation error";
+-            if (errorMessage.includes("AA24")) {
+-                errorCode = ERC7769Errors.InvalidSignature;
+-            }
+-            if (errorMessage.includes("AA31")) {
+-                errorCode = ERC7769Errors.PaymasterDepositTooLow;
+-            }
+-            throw new RpcError(errorMessage, errorCode);
+-        }
+-        const validationResult = args[0];
+         const mergedValidation = this.mergeValidationDataValues(validationResult.returnInfo.accountValidationData, validationResult.returnInfo.paymasterValidationData);
+         const res = {
+             returnInfo: {
+diff -Nu -r a/esm/rpc/validation/decodeTracedValidationResultV07.js b/esm/rpc/validation/decodeTracedValidationResultV07.js
+--- a/esm/rpc/validation/decodeTracedValidationResultV07.js
++++ b/esm/rpc/validation/decodeTracedValidationResultV07.js
+@@ -0,0 +1,147 @@
++// SyncNode local patch for @pimlico/alto 0.0.21 (packages/SyncNode_R2_Final/tools/alto).
++// Safe mode traces PimlicoSimulations.simulateValidation, which calls EntryPoint v0.7
++// delegateAndRevert(entryPointSimulations, simulateValidation(queued, op)). The EntryPoint always
++// reverts with DelegateAndRevert(success, ret); `ret` is the delegated call's raw result. Upstream
++// decodes that revert as a `ValidationResult` error which pimlicoSimulationsAbi does not define, so
++// every v0.7 user operation is refused. This decodes the frame strictly. Anything that is not exactly
++// a successful, well-formed ValidationResult is refused; ERC-7562 rule checks are untouched.
++import {
++    decodeErrorResult,
++    decodeFunctionResult,
++    encodeErrorResult,
++    encodeFunctionResult,
++    isAddressEqual,
++    isHex,
++    toFunctionSelector
++} from "viem";
++import { entryPoint07Abi } from "viem/account-abstraction";
++import { ERC7769Errors, RpcError, pimlicoSimulationsAbi } from "../../types/index.js";
++
++export const delegateAndRevertAbi = [
++    {
++        type: "error",
++        name: "DelegateAndRevert",
++        inputs: [
++            { name: "success", type: "bool" },
++            { name: "ret", type: "bytes" }
++        ]
++    }
++];
++
++const DELEGATE_AND_REVERT = toFunctionSelector("delegateAndRevert(address,bytes)");
++const SIMULATE_VALIDATION_V07 = toFunctionSelector(
++    "simulateValidation((address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes))"
++);
++
++function refuse(message) {
++    return new RpcError(message, ERC7769Errors.SimulateValidation);
++}
++
++function sameAddress(a, b) {
++    try {
++        return typeof a === "string" && typeof b === "string" && isAddressEqual(a, b);
++    } catch {
++        return false;
++    }
++}
++
++function isFrameExit(record) {
++    return record && (record.type === "REVERT" || record.type === "RETURN") && isHex(record.data);
++}
++
++function innerFailure(ret) {
++    let reason = "simulateValidation reverted with unrecognised data";
++    try {
++        const inner = decodeErrorResult({ abi: entryPoint07Abi, data: ret });
++        reason =
++            inner.errorName === "FailedOp" || inner.errorName === "FailedOpWithRevert"
++                ? String(inner.args[1])
++                : `simulateValidation reverted with ${inner.errorName}`;
++    } catch {
++        // keep the generic reason: unknown inner revert data is still a refusal
++    }
++    let code = ERC7769Errors.SimulateValidation;
++    if (reason.includes("AA24")) {
++        code = ERC7769Errors.InvalidSignature;
++    }
++    if (reason.includes("AA31")) {
++        code = ERC7769Errors.PaymasterDepositTooLow;
++    }
++    return new RpcError(reason, code);
++}
++
++/**
++ * @returns the decoded IEntryPointSimulations.ValidationResult of a successful simulation.
++ * @throws RpcError for every other trace: wrong call structure, missing or malformed revert data,
++ *         trailing bytes, a mismatch between the delegated result and the EntryPoint payload, an
++ *         inner simulation failure (its EntryPoint reason, e.g. AA24 / AA31), or an undecodable result.
++ */
++export function decodeTracedValidationResultV07({
++    tracerResult,
++    pimlicoSimulationsAddress,
++    entryPoint,
++    entryPointSimulationsAddress
++}) {
++    const calls = tracerResult?.calls;
++    if (!Array.isArray(calls) || calls.length < 4) {
++        throw refuse("simulateValidation trace is incomplete");
++    }
++    const [outer, delegated] = calls;
++    if (
++        outer?.type !== "CALL" ||
++        !sameAddress(outer.from, pimlicoSimulationsAddress) ||
++        !sameAddress(outer.to, entryPoint) ||
++        String(outer.method).toLowerCase() !== DELEGATE_AND_REVERT
++    ) {
++        throw refuse("simulateValidation trace does not start with EntryPoint.delegateAndRevert");
++    }
++    if (
++        delegated?.type !== "DELEGATECALL" ||
++        !sameAddress(delegated.from, entryPoint) ||
++        !sameAddress(delegated.to, entryPointSimulationsAddress) ||
++        String(delegated.method).toLowerCase() !== SIMULATE_VALIDATION_V07
++    ) {
++        throw refuse("EntryPoint.delegateAndRevert did not delegate to the EntryPoint simulations contract");
++    }
++
++    const last = calls[calls.length - 1];
++    const delegatedExit = calls[calls.length - 2];
++    if (!isFrameExit(last) || last.type !== "REVERT") {
++        throw refuse("EntryPoint.delegateAndRevert did not revert");
++    }
++    let decoded;
++    try {
++        decoded = decodeErrorResult({ abi: delegateAndRevertAbi, data: last.data });
++    } catch {
++        throw refuse("simulateValidation result is not DelegateAndRevert(bool,bytes)");
++    }
++    if (decoded.errorName !== "DelegateAndRevert") {
++        throw refuse("simulateValidation result is not DelegateAndRevert(bool,bytes)");
++    }
++    const [success, ret] = decoded.args;
++    const canonical = encodeErrorResult({ abi: delegateAndRevertAbi, errorName: "DelegateAndRevert", args: [success, ret] });
++    if (canonical.toLowerCase() !== last.data.toLowerCase()) {
++        throw refuse("DelegateAndRevert payload is not canonically encoded");
++    }
++    if (!isFrameExit(delegatedExit) || delegatedExit.data.toLowerCase() !== ret.toLowerCase()) {
++        throw refuse("DelegateAndRevert payload does not match the delegated simulateValidation result");
++    }
++    if (success !== true) {
++        throw innerFailure(ret);
++    }
++
++    let validationResult;
++    try {
++        validationResult = decodeFunctionResult({ abi: pimlicoSimulationsAbi, functionName: "simulateValidation", data: ret });
++    } catch {
++        throw refuse("simulateValidation returned malformed ValidationResult");
++    }
++    const reencoded = encodeFunctionResult({ abi: pimlicoSimulationsAbi, functionName: "simulateValidation", result: validationResult });
++    if (reencoded.toLowerCase() !== ret.toLowerCase()) {
++        throw refuse("ValidationResult is not canonically encoded");
++    }
++    if (!validationResult?.returnInfo || !validationResult.senderInfo || !validationResult.paymasterInfo) {
++        throw refuse("ValidationResult is missing required fields");
++    }
++    return validationResult;
++}

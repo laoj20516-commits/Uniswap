@@ -116,7 +116,7 @@ describe('computeGraphqlSubscriptionWsUrl (real URL + env + window, no module mo
     expect(computeGraphqlSubscriptionWsUrl('/v1/graphql')).toBe('wss://127.0.0.1:3000/v1/graphql')
   })
 
-  it('should prefer BACKEND_BASE_URL for ws host when page is not loopback and path is relative', () => {
+  it('should use same-origin ws on a remote page when BACKEND_BASE_URL is loopback (visitor cannot reach it)', () => {
     Reflect.deleteProperty(process.env, 'REACT_APP_BACKEND_BASE_URL')
     setProcessEnv('BACKEND_BASE_URL', 'http://127.0.0.1:4000')
     assignTestWindowLocation({
@@ -124,8 +124,31 @@ describe('computeGraphqlSubscriptionWsUrl (real URL + env + window, no module mo
       host: '192.168.1.10:3000',
       protocol: 'http:',
     })
+    expect(computeGraphqlSubscriptionWsUrl('/v1/graphql')).toBe('ws://192.168.1.10:3000/v1/graphql')
+  })
+
+  it('should use same-origin wss behind Tailscale Funnel when REACT_APP_BACKEND_BASE_URL is loopback', () => {
+    setProcessEnv('REACT_APP_BACKEND_BASE_URL', 'http://127.0.0.1:4000')
+    assignTestWindowLocation({
+      hostname: 'syncnode.tail99c1b6.ts.net',
+      host: 'syncnode.tail99c1b6.ts.net:10000',
+      protocol: 'https:',
+    })
+    expect(computeGraphqlSubscriptionWsUrl('/v1/graphql')).toBe(
+      'wss://syncnode.tail99c1b6.ts.net:10000/v1/graphql',
+    )
+  })
+
+  it('should prefer a non-loopback BACKEND_BASE_URL for ws host when page is not loopback', () => {
+    Reflect.deleteProperty(process.env, 'REACT_APP_BACKEND_BASE_URL')
+    setProcessEnv('BACKEND_BASE_URL', 'https://api.example.com')
+    assignTestWindowLocation({
+      hostname: '192.168.1.10',
+      host: '192.168.1.10:3000',
+      protocol: 'http:',
+    })
     const mount = getGraphqlHttpMountPath()
-    expect(computeGraphqlSubscriptionWsUrl('/v1/graphql')).toBe(`ws://127.0.0.1:4000${mount}`)
+    expect(computeGraphqlSubscriptionWsUrl('/v1/graphql')).toBe(`wss://api.example.com${mount}`)
   })
 
   it('should fall back to hostname:REACT_APP_BACKEND_PORT when no backend base and not loopback', () => {

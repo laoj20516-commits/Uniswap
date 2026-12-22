@@ -1,0 +1,246 @@
+﻿[
+  {
+    "id": "zod@3.22.4",
+    "name": "zod",
+    "version": "3.22.4",
+    "size": 107570,
+    "unpackedSize": 627817,
+    "shasum": "f31c3a9386f61b1f228af56faa9255e845cf3fff",
+    "integrity": "sha512-iC+8Io04lddc+mVqQ9AZ7OQ2MrUKGN+oIQyq1vemgt46jwCwLfhq7/pwnBnNXXXZb8VTVLKwp9EDkx+ryxIWmg==",
+    "filename": "zod-3.22.4.tgz",
+    "files": [
+      {
+        "path": "LICENSE",
+        "size": 1072,
+        "mode": 420
+      },
+      {
+        "path": "README.md",
+        "size": 89793,
+        "mode": 420
+      },
+      {
+        "path": "index.d.ts",
+        "size": 48,
+        "mode": 420
+      },
+      {
+        "path": "lib/__tests__/Mocker.d.ts",
+        "size": 463,
+        "mode": 420
+      },
+      {
+        "path": "lib/__tests__/Mocker.js",
+        "size": 1432,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/discriminatedUnion.d.ts",
+        "size": 120,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/discriminatedUnion.js",
+        "size": 1923,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/index.d.ts",
+        "size": 11,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/index.js",
+        "size": 1559,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/object.d.ts",
+        "size": 120,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/object.js",
+        "size": 1904,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/primitives.d.ts",
+        "size": 120,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/primitives.js",
+        "size": 3256,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/realworld.d.ts",
+        "size": 120,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/realworld.js",
+        "size": 1532,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/string.d.ts",
+        "size": 120,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/string.js",
+        "size": 1529,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/union.d.ts",
+        "size": 120,
+        "mode": 420
+      },
+      {
+        "path": "lib/benchmarks/union.js",
+        "size": 1855,
+        "mode": 420
+      },
+      {
+        "path": "lib/errors.d.ts",
+        "size": 232,
+        "mode": 420
+      },
+      {
+        "path": "lib/errors.js",
+        "size": 610,
+        "mode": 420
+      },
+      {
+        "path": "lib/external.d.ts",
+        "size": 187,
+        "mode": 420
+      },
+      {
+        "path": "lib/external.js",
+        "size": 884,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/enumUtil.d.ts",
+        "size": 609,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/enumUtil.js",
+        "size": 77,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/errorUtil.d.ts",
+        "size": 288,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/errorUtil.js",
+        "size": 449,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/parseUtil.d.ts",
+        "size": 2824,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/parseUtil.js",
+        "size": 3905,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/partialUtil.d.ts",
+        "size": 824,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/partialUtil.js",
+        "size": 77,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/typeAliases.d.ts",
+        "size": 151,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/typeAliases.js",
+        "size": 77,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/util.d.ts",
+        "size": 2851,
+        "mode": 420
+      },
+      {
+        "path": "lib/helpers/util.js",
+        "size": 4479,
+        "mode": 420
+      },
+      {
+        "path": "lib/index.d.ts",
+        "size": 93,
+        "mode": 420
+      },
+      {
+        "path": "lib/index.js",
+        "size": 1288,
+        "mode": 420
+      },
+      {
+        "path": "lib/index.mjs",
+        "size": 139540,
+        "mode": 420
+      },
+      {
+        "path": "lib/index.umd.js",
+        "size": 158572,
+        "mode": 420
+      },
+      {
+        "path": "lib/locales/en.d.ts",
+        "size": 105,
+        "mode": 420
+      },
+      {
+        "path": "lib/locales/en.js",
+        "size": 6119,
+        "mode": 420
+      },
+      {
+        "path": "lib/types.d.ts",
+        "size": 55416,
+        "mode": 420
+      },
+      {
+        "path": "lib/types.js",
+        "size": 126422,
+        "mode": 420
+      },
+      {
+        "path": "lib/ZodError.d.ts",
+        "size": 6321,
+        "mode": 420
+      },
+      {
+        "path": "lib/ZodError.js",
+        "size": 4386,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 3934,
+        "mode": 420
+      }
+    ],
+    "entryCount": 46,
+    "bundled": []
+  }
+]

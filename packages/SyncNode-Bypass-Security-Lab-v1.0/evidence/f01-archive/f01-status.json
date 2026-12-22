@@ -1,0 +1,45 @@
+{
+  "F01-01": true,
+  "F01-02": true,
+  "F01-03": true,
+  "F01-04": true,
+  "F01-05": true,
+  "F01-06": true,
+  "F01-07": [
+    "SimpleWebAuthn",
+    "jose"
+  ],
+  "F01-08_build_verified": [
+    "SimpleWebAuthn",
+    "jose",
+    "opa",
+    "OpenSSF-Scorecard",
+    "playwright",
+    "sqlite"
+  ],
+  "F01-08_build_partial": [],
+  "F01-08_build_not_applicable": [
+    "OWASP-ASVS"
+  ],
+  "F01-08_build_failed_or_blocked": [],
+  "F01-09": [
+    "SimpleWebAuthn",
+    "jose",
+    "opa",
+    "playwright",
+    "sqlite",
+    "OWASP-ASVS",
+    "OpenSSF-Scorecard"
+  ],
+  "F01-10": "PASS",
+  "F01-08_policy_tests": {
+    "opa": "PASS 5/5"
+  },
+  "P07_playwright_security": "PASS",
+  "P09_asvs_clause_mapping": "PASS",
+  "P08_sqlite_c_smoke": "PASS",
+  "P10_upstream_integration": "PASS",
+  "P11_full_regression": "PASS",
+  "P12_repackage": "PASS",
+  "P12_sha256": "92d61c0adcf59755a3ff6d2a4ec8124ccf0a3f5402a9519095ab67798477fdc9"
+}

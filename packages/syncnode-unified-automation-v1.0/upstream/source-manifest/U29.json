@@ -1,0 +1,72 @@
+{
+  "id": "U29",
+  "name": "XCTest",
+  "resourceType": "PLATFORM_SDK",
+  "category": "IOS_LAB",
+  "coreComponent": null,
+  "officialOrganization": "Apple Inc.",
+  "maintainers": [
+    "Apple"
+  ],
+  "officialRepository": null,
+  "officialDocumentation": "https://developer.apple.com/documentation/xctest",
+  "releaseChannel": "https://developer.apple.com/xcode/",
+  "licenseReference": "https://www.apple.com/legal/sla/",
+  "expectedLicenseFamily": "Apple SDK / proprietary",
+  "notes": "SDK — not cloned as FOSS tree. G13/G14 require macOS.",
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": null,
+      "finalUrl": null,
+      "elapsedMs": 0,
+      "error": null,
+      "skipped": true,
+      "reason": "NO_FOSS_REPOSITORY_EXPECTED"
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://developer.apple.com/documentation/xctest",
+      "elapsedMs": 668,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://developer.apple.com/xcode/",
+      "elapsedMs": 346,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.apple.com/legal/sla/",
+      "elapsedMs": 859,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U29",
+    "upstream/source-manifest/U29.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:20.099Z"
+}

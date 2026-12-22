@@ -1,0 +1,70 @@
+{
+  "id": "U26",
+  "name": "OWASP ASVS",
+  "resourceType": "SECURITY_STANDARD",
+  "category": "SECURITY_STANDARD",
+  "coreComponent": null,
+  "officialOrganization": "OWASP",
+  "maintainers": [
+    "OWASP"
+  ],
+  "officialRepository": "https://github.com/OWASP/ASVS",
+  "officialDocumentation": "https://owasp.org/www-project-application-security-verification-standard/",
+  "releaseChannel": "https://github.com/OWASP/ASVS/releases",
+  "licenseReference": "https://api.github.com/repos/OWASP/ASVS/license",
+  "expectedLicenseFamily": "CC-BY-SA-4.0 / Creative Commons",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/OWASP/ASVS",
+      "elapsedMs": 676,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://asvs.owasp.org/",
+      "elapsedMs": 1601,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/OWASP/ASVS/releases",
+      "elapsedMs": 907,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/OWASP/ASVS/license",
+      "elapsedMs": 508,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U26",
+    "upstream/source-manifest/U26.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:10.135Z"
+}

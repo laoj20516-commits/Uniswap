@@ -1,0 +1,121 @@
+{
+  "name": "SyncNodeSandboxLab",
+  "options": {
+    "deploymentTarget": {
+      "iOS": "17.0"
+    }
+  },
+  "configs": {
+    "Debug": "debug",
+    "Release": "release"
+  },
+  "configFiles": {
+    "Debug": "Config/Lab.xcconfig",
+    "Release": "Config/Lab.xcconfig"
+  },
+  "settings": {
+    "base": {
+      "SWIFT_VERSION": "5.0",
+      "TARGETED_DEVICE_FAMILY": "1,2",
+      "CODE_SIGN_STYLE": "Automatic"
+    }
+  },
+  "targets": {
+    "LabWriter": {
+      "type": "application",
+      "platform": "iOS",
+      "sources": [
+        "Sources"
+      ],
+      "settings": {
+        "base": {
+          "PRODUCT_BUNDLE_IDENTIFIER": "$(LAB_BUNDLE_PREFIX).writer",
+          "INFOPLIST_FILE": "Config/AppInfo.plist",
+          "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) LAB_WRITER",
+          "CODE_SIGN_ENTITLEMENTS": "Config/Shared.entitlements"
+        }
+      }
+    },
+    "LabReader": {
+      "type": "application",
+      "platform": "iOS",
+      "sources": [
+        "Sources"
+      ],
+      "settings": {
+        "base": {
+          "PRODUCT_BUNDLE_IDENTIFIER": "$(LAB_BUNDLE_PREFIX).reader",
+          "INFOPLIST_FILE": "Config/AppInfo.plist",
+          "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) LAB_READER",
+          "CODE_SIGN_ENTITLEMENTS": "Config/Shared.entitlements"
+        }
+      }
+    },
+    "LabOutside": {
+      "type": "application",
+      "platform": "iOS",
+      "sources": [
+        "Sources"
+      ],
+      "settings": {
+        "base": {
+          "PRODUCT_BUNDLE_IDENTIFIER": "$(LAB_BUNDLE_PREFIX).outside",
+          "INFOPLIST_FILE": "Config/AppInfo.plist",
+          "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) LAB_OUTSIDE"
+        }
+      }
+    },
+    "SandboxLabUITests": {
+      "type": "bundle.ui-testing",
+      "platform": "iOS",
+      "sources": [
+        "Tests"
+      ],
+      "dependencies": [
+        {
+          "target": "LabReader",
+          "link": false,
+          "embed": false
+        },
+        {
+          "target": "LabWriter",
+          "link": false,
+          "embed": false
+        },
+        {
+          "target": "LabOutside",
+          "link": false,
+          "embed": false
+        }
+      ],
+      "settings": {
+        "base": {
+          "PRODUCT_BUNDLE_IDENTIFIER": "$(LAB_BUNDLE_PREFIX).uitests",
+          "TEST_TARGET_NAME": "LabReader",
+          "INFOPLIST_FILE": "Config/TestInfo.plist"
+        }
+      }
+    }
+  },
+  "schemes": {
+    "SandboxLab": {
+      "build": {
+        "targets": {
+          "LabWriter": "all",
+          "LabReader": "all",
+          "LabOutside": "all",
+          "SandboxLabUITests": "test"
+        }
+      },
+      "test": {
+        "config": "Debug",
+        "targets": [
+          {
+            "name": "SandboxLabUITests",
+            "parallelizable": false
+          }
+        ]
+      }
+    }
+  }
+}

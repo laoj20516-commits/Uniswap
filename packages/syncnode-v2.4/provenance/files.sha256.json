@@ -1,0 +1,1970 @@
+[
+  {
+    "path": ".gitignore",
+    "sha256": "1f6d65aa80e4ca63c36c2ac095622531c7d51694f3db55b2a807f6780d70a509"
+  },
+  {
+    "path": "CHANGELOG.md",
+    "sha256": "dfb5a2aa02c8181c67891ca31b7ef844083c9ce41dd22ac48f59a00489b180ea"
+  },
+  {
+    "path": "docs/ANDROID-ACCEPTANCE.md",
+    "sha256": "fb064631a1c2ac6bdfe906c1961c6c356c545d04d4df7f8eab251bf4b1fa2209"
+  },
+  {
+    "path": "docs/SELECTION.md",
+    "sha256": "fef931e9015dac93136d6c04b436c2500e5734e38d6ff986be00de4b7fb8bee4"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "sha256": "5cc7ffe317baaf82c7d96ad871af614696b2e48a020da159a435f66c92520a4b"
+  },
+  {
+    "path": "licenses/android-security-samples.txt",
+    "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+  },
+  {
+    "path": "licenses/DeviceFarmer-stf.txt",
+    "sha256": "9e482bb32334d2ca0f787a3124e7159bea48290b0cdd388df4623f90632beabc"
+  },
+  {
+    "path": "licenses/expressjs-express.txt",
+    "sha256": "95a5762890e5c1c9808921cef095661fc482c5e1f0bba31446ac85595df6237c"
+  },
+  {
+    "path": "licenses/firerpa-pigeon.txt",
+    "sha256": "2dd8aee231a4a331aa7885630a479b12ad6c83a426c846cb58a870458c12f778"
+  },
+  {
+    "path": "licenses/googlesamples-android-testdpc.txt",
+    "sha256": "8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac"
+  },
+  {
+    "path": "licenses/gradle-8.9.txt",
+    "sha256": "9536d88ea948603d18e232a13f5958d67807cd80828036b082bff171d2cf0703"
+  },
+  {
+    "path": "licenses/KnifeLemon-Droidline.txt",
+    "sha256": "4b98b18a5e6a9411df05d81d4bc87f87e043a6325674c75e66e75fc038a601a6"
+  },
+  {
+    "path": "licenses/kotlin-1.9.10.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "licenses/kotlin-1.9.20.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "licenses/npm/node_modules_accepts-LICENSE",
+    "sha256": "71f83c4c0621102a56d9853812777b85751bce7e9726f686f5b056c1f8a4b0e6"
+  },
+  {
+    "path": "licenses/npm/node_modules_body-parser-LICENSE",
+    "sha256": "23d466b1b134b415b66fa50c6526b4cf3e7b9258554da88d3abb371721e7ce68"
+  },
+  {
+    "path": "licenses/npm/node_modules_body-parser_node_modules_content-type-LICENSE",
+    "sha256": "257aed98914108e91a337912727b6a802eef218248507f74b76faffaff517a38"
+  },
+  {
+    "path": "licenses/npm/node_modules_bytes-LICENSE",
+    "sha256": "e3b44af066615de2ea48d18d852d0762f18c0b2efcea714fa48a6f729d405b85"
+  },
+  {
+    "path": "licenses/npm/node_modules_call-bind-apply-helpers-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_call-bound-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_content-disposition-LICENSE",
+    "sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400"
+  },
+  {
+    "path": "licenses/npm/node_modules_content-type-LICENSE",
+    "sha256": "257aed98914108e91a337912727b6a802eef218248507f74b76faffaff517a38"
+  },
+  {
+    "path": "licenses/npm/node_modules_cookie-LICENSE",
+    "sha256": "c02110eedc16c7114f1a9bdc026c65626ce1d9c7e27fd51a8e0feee8a48a6858"
+  },
+  {
+    "path": "licenses/npm/node_modules_cookie-signature-LICENSE",
+    "sha256": "0dd4e47333485760cf8c265db5a5e24ae8d7401064c6f2e19793ee81a5bef42f"
+  },
+  {
+    "path": "licenses/npm/node_modules_debug-LICENSE",
+    "sha256": "3a61c6c96caf5c1d9b623fb9b04c822b783dfcb78aa7e49c76a3f643e6ed7f95"
+  },
+  {
+    "path": "licenses/npm/node_modules_depd-LICENSE",
+    "sha256": "bd134b41da59e452fb5a1d366b660886f741c87c2bf9428e93764c419fbc40f5"
+  },
+  {
+    "path": "licenses/npm/node_modules_dunder-proto-LICENSE",
+    "sha256": "2b770a704c15de238c3f622b01b0044ddd60b49ee30608ea6991ebf19db7a7a1"
+  },
+  {
+    "path": "licenses/npm/node_modules_ee-first-LICENSE",
+    "sha256": "965ef284f7f4c176842ec2e87fa13e79feed777d56d7a21a5a3b38f1bb6dc288"
+  },
+  {
+    "path": "licenses/npm/node_modules_encodeurl-LICENSE",
+    "sha256": "7585ea7bba616ccbbe43cb54ecb67956688c3c5641bb84f3099a652a73193afe"
+  },
+  {
+    "path": "licenses/npm/node_modules_es-define-property-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_es-errors-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_es-object-atoms-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_escape-html-LICENSE",
+    "sha256": "255aa557a1f55224ce522f311629c0bf20854740a67955cefd798fbd1d3d1ded"
+  },
+  {
+    "path": "licenses/npm/node_modules_etag-LICENSE",
+    "sha256": "a7996721249a136fbcfc1c201bcb5f414f38a701d4a24f28abe65e16cfcce813"
+  },
+  {
+    "path": "licenses/npm/node_modules_express-LICENSE",
+    "sha256": "95a5762890e5c1c9808921cef095661fc482c5e1f0bba31446ac85595df6237c"
+  },
+  {
+    "path": "licenses/npm/node_modules_finalhandler-LICENSE",
+    "sha256": "47dcccf62bf40469d23849b0b1dc8df9fc91bce219b880c638d4dc4596e6b5cf"
+  },
+  {
+    "path": "licenses/npm/node_modules_forwarded-LICENSE",
+    "sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400"
+  },
+  {
+    "path": "licenses/npm/node_modules_fresh-LICENSE",
+    "sha256": "a0ec0dab16b3666f24950f86d257930ac2ad475557b4bfe245620e0817d8a45d"
+  },
+  {
+    "path": "licenses/npm/node_modules_function-bind-LICENSE",
+    "sha256": "773e131a7684726005a7e4688a80b4620033bc08499bc1404dd1a1eb3bca725e"
+  },
+  {
+    "path": "licenses/npm/node_modules_get-intrinsic-LICENSE",
+    "sha256": "39c5ec504cf6bd5cd782a7c695828e09189df79f5d94840e4f08feb97b9fd416"
+  },
+  {
+    "path": "licenses/npm/node_modules_get-proto-LICENSE",
+    "sha256": "be46ce1e3b0479af9ce82d22b465a6d7d2ff084fca0aaf3d54172da2b5eb5781"
+  },
+  {
+    "path": "licenses/npm/node_modules_gopd-LICENSE",
+    "sha256": "d90bf0a089da4cf43d644ed240a0b3825dcdb705e64e38371d56995a4cc9e4c5"
+  },
+  {
+    "path": "licenses/npm/node_modules_has-symbols-LICENSE",
+    "sha256": "206c1adcf206dc0031b11232f5b054ec5f1662407ab1ca415247921cab2068ab"
+  },
+  {
+    "path": "licenses/npm/node_modules_hasown-LICENSE",
+    "sha256": "bf9b0d665be2a689851eea667ca9f42066ea1d903b38349c51e6a44b2577680a"
+  },
+  {
+    "path": "licenses/npm/node_modules_helmet-LICENSE",
+    "sha256": "1a6e2256178a2f6c5abc166bba93019a5571fad6ff0651e9ae70a39a86fdfdc1"
+  },
+  {
+    "path": "licenses/npm/node_modules_http-errors-LICENSE",
+    "sha256": "dcb94ff9b1e037a847bc20589dc81a1066d041fd4c16deb18b0fa968c66cf395"
+  },
+  {
+    "path": "licenses/npm/node_modules_iconv-lite-LICENSE",
+    "sha256": "ac779f7314c74f232ef847ea86e714abe25cf6eeb5cc97b69451b74e2af6492d"
+  },
+  {
+    "path": "licenses/npm/node_modules_inherits-LICENSE",
+    "sha256": "5ffe28e7ade7d8f10d85d5337a73fd793dac5c462fb9a28fbf8c5046c7fbca3b"
+  },
+  {
+    "path": "licenses/npm/node_modules_ipaddr.js-LICENSE",
+    "sha256": "62568a2d1337b77171ecca9db10579163446de1ba6151678e81f06cdc199971b"
+  },
+  {
+    "path": "licenses/npm/node_modules_is-promise-LICENSE",
+    "sha256": "44191656d296391e0ec97e32f5385f0d02b6f2992694082d22ea04ba0f66f9e4"
+  },
+  {
+    "path": "licenses/npm/node_modules_math-intrinsics-LICENSE",
+    "sha256": "2b770a704c15de238c3f622b01b0044ddd60b49ee30608ea6991ebf19db7a7a1"
+  },
+  {
+    "path": "licenses/npm/node_modules_media-typer-LICENSE",
+    "sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400"
+  },
+  {
+    "path": "licenses/npm/node_modules_merge-descriptors-license",
+    "sha256": "70b126abc64d7ea06e1243349073935caa16fa47a41a571773ccf0b350b1d574"
+  },
+  {
+    "path": "licenses/npm/node_modules_mime-db-LICENSE",
+    "sha256": "cc1dfd4dafa27271e8212cd3b274eeb3f262e40a6fdab36ddc3f9696f706f58b"
+  },
+  {
+    "path": "licenses/npm/node_modules_mime-types-LICENSE",
+    "sha256": "71f83c4c0621102a56d9853812777b85751bce7e9726f686f5b056c1f8a4b0e6"
+  },
+  {
+    "path": "licenses/npm/node_modules_ms-license.md",
+    "sha256": "1662fae9b5314d11cf51284e2dcd1f006a354f7343f08712a730fcff9a359801"
+  },
+  {
+    "path": "licenses/npm/node_modules_negotiator-LICENSE",
+    "sha256": "553d4d20029a24e315b428a1a54a9e109eaa340f2e958a4f50a92362c2c4070b"
+  },
+  {
+    "path": "licenses/npm/node_modules_negotiator_node_modules_content-type-LICENSE",
+    "sha256": "257aed98914108e91a337912727b6a802eef218248507f74b76faffaff517a38"
+  },
+  {
+    "path": "licenses/npm/node_modules_node-forge-LICENSE",
+    "sha256": "f63ff0e4e239244aa79280da2dd4811a0469e5e201caf5cbc0d97c3a1dff8e82"
+  },
+  {
+    "path": "licenses/npm/node_modules_object-inspect-LICENSE",
+    "sha256": "bd40cc437e28a3ad7bef2ad34e6b72e757b182e67bda1acadbab4ef0476f8232"
+  },
+  {
+    "path": "licenses/npm/node_modules_on-finished-LICENSE",
+    "sha256": "8089bcc08845ec143e5761f4a101a65b8c792a0dedbfeeb90a15560c0b77f768"
+  },
+  {
+    "path": "licenses/npm/node_modules_once-LICENSE",
+    "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+  },
+  {
+    "path": "licenses/npm/node_modules_parseurl-LICENSE",
+    "sha256": "11d017c3b9f1ee3f44caf7203035f0461d5b57e0db8ce1bc03a9af34fa7d3f6b"
+  },
+  {
+    "path": "licenses/npm/node_modules_path-to-regexp-LICENSE",
+    "sha256": "4eeb3271453a891df609e5a9f4ee79a68307f730c13417a3bfeffa604ac8cf25"
+  },
+  {
+    "path": "licenses/npm/node_modules_proxy-addr-LICENSE",
+    "sha256": "a7996721249a136fbcfc1c201bcb5f414f38a701d4a24f28abe65e16cfcce813"
+  },
+  {
+    "path": "licenses/npm/node_modules_qs-LICENSE.md",
+    "sha256": "e7dc37bf662d7f786efcb46c545615e70c1daf458a38385521c63cf6607cdfe1"
+  },
+  {
+    "path": "licenses/npm/node_modules_range-parser-LICENSE",
+    "sha256": "f655e6291356ec0de7a8f0e69f294961a2cea86678ec94588be1e6a492e278ab"
+  },
+  {
+    "path": "licenses/npm/node_modules_raw-body-LICENSE",
+    "sha256": "37876d7de8bdf5e5b9b58a697ebc34044624e493e6f49eff5c938e5226dcac6b"
+  },
+  {
+    "path": "licenses/npm/node_modules_router-LICENSE",
+    "sha256": "d0bca4e517157b7a6120c085f5fe43a35b90c095e3bbeb9e67f220c608506a16"
+  },
+  {
+    "path": "licenses/npm/node_modules_safer-buffer-LICENSE",
+    "sha256": "4bc935e71be198c67ddf3c2b5fddb195f6edc182bfc155a96a6db61b44b494b9"
+  },
+  {
+    "path": "licenses/npm/node_modules_selfsigned-LICENSE",
+    "sha256": "cce91643d3456176ba7870772e107f28f54d51948086339522e3c31fb49f2f34"
+  },
+  {
+    "path": "licenses/npm/node_modules_send-LICENSE",
+    "sha256": "25a328069fe771f8ed5b6f983ed4b0e6c84b3312ac0f69b28c3d52dc277962c9"
+  },
+  {
+    "path": "licenses/npm/node_modules_serve-static-LICENSE",
+    "sha256": "63b9a188d7d43e64b0558b7115255045b9fe20a5fc3ff483421cb899e7f52bcb"
+  },
+  {
+    "path": "licenses/npm/node_modules_setprototypeof-LICENSE",
+    "sha256": "76d6d1ea0c268da37dd3c961b4fcfb23dee8417fff9e8786d4d44c585b781b69"
+  },
+  {
+    "path": "licenses/npm/node_modules_side-channel-LICENSE",
+    "sha256": "cfc3f455254c0af0655cc3ff46a41ed644b67599f6043346169d285bf2b3cf3b"
+  },
+  {
+    "path": "licenses/npm/node_modules_side-channel-list-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_side-channel-map-LICENSE",
+    "sha256": "5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292"
+  },
+  {
+    "path": "licenses/npm/node_modules_side-channel-weakmap-LICENSE",
+    "sha256": "cfc3f455254c0af0655cc3ff46a41ed644b67599f6043346169d285bf2b3cf3b"
+  },
+  {
+    "path": "licenses/npm/node_modules_statuses-LICENSE",
+    "sha256": "512cfa4d5e7a7569c7ae4dd95241cb6ae2aaf648ef9ebd080c01bd24868d26e9"
+  },
+  {
+    "path": "licenses/npm/node_modules_toidentifier-LICENSE",
+    "sha256": "a832d679750e49ab433626ab196350b89964b60eb0d3edd3341887c7d5f4c128"
+  },
+  {
+    "path": "licenses/npm/node_modules_type-is-LICENSE",
+    "sha256": "23d466b1b134b415b66fa50c6526b4cf3e7b9258554da88d3abb371721e7ce68"
+  },
+  {
+    "path": "licenses/npm/node_modules_type-is_node_modules_content-type-LICENSE",
+    "sha256": "257aed98914108e91a337912727b6a802eef218248507f74b76faffaff517a38"
+  },
+  {
+    "path": "licenses/npm/node_modules_unpipe-LICENSE",
+    "sha256": "1a526fbe8d8577f5a4b1c2821842b55b7c0e18862531c62ae4ce69c9b19b74b6"
+  },
+  {
+    "path": "licenses/npm/node_modules_vary-LICENSE",
+    "sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400"
+  },
+  {
+    "path": "licenses/npm/node_modules_wrappy-LICENSE",
+    "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+  },
+  {
+    "path": "licenses/okhttp-4.12.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "licenses/okio-3.6.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "licenses/square-okhttp.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "manager/cli.mjs",
+    "sha256": "7712c01d38a78eac5c787bd5c95a7ca77587f010054b8afe1ea2558bf9116df4"
+  },
+  {
+    "path": "mobile/app/build.gradle",
+    "sha256": "0546ab3da38fe900b4323b860bb647f92063a5649b70bf9dcde0179ca791997a"
+  },
+  {
+    "path": "mobile/app/gradle.lockfile",
+    "sha256": "1ef93dcb53125908bbd334d65823823548605bdec6951215bfb6b005a66c58fb"
+  },
+  {
+    "path": "mobile/app/src/main/AndroidManifest.xml",
+    "sha256": "274caa5cedf2c201ee96b82d81fede256eb0c97bf76189282edc2f56b7243ab1"
+  },
+  {
+    "path": "mobile/app/src/main/java/com/syncnode/test/MainActivity.java",
+    "sha256": "fc5adeab3deac3ed2ed77b301b1142191dadd0ac93b95db719634676814ed94b"
+  },
+  {
+    "path": "mobile/app/src/main/res/xml/data_extraction_rules.xml",
+    "sha256": "eda9dddce1e895de1efd716fe75e244187bf8f91a3bb7444c6ea1731e51c74a8"
+  },
+  {
+    "path": "mobile/build.gradle",
+    "sha256": "8ebf0602839be8fd4c06f07a93e45da6b4a04444fa1b38df8b9def9c1b5c8032"
+  },
+  {
+    "path": "mobile/gradle/verification-metadata.xml",
+    "sha256": "d6ee552f332071f26e98ebdda85287226d62883a94fde39518ea50fe4cf1989e"
+  },
+  {
+    "path": "mobile/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17"
+  },
+  {
+    "path": "mobile/gradle/wrapper/gradle-wrapper.properties",
+    "sha256": "090143f692ca28fdc433de6dc10c738eb0e98d4891d9ccced38726c99e5d1824"
+  },
+  {
+    "path": "mobile/gradlew.bat",
+    "sha256": "0f3ed8f03b50934cb8c48b15a470d5c20a30a5385825e48b55bcc8ea3d8f8e18"
+  },
+  {
+    "path": "mobile/settings.gradle",
+    "sha256": "818f622fac36b23cba15b22c6625514aa7035eed919e06e69a7ef9fc2d1231af"
+  },
+  {
+    "path": "package-lock.json",
+    "sha256": "cb86949c06671c58ab82a96e2faa2db8069f3cd74e245b5208a14b30c8a90b42"
+  },
+  {
+    "path": "package.json",
+    "sha256": "c1992c8667612d8883faaa6f9c98bb5edf77bfe50908cecc11f5849545c012ca"
+  },
+  {
+    "path": "provenance/android-emulator-image.xml",
+    "sha256": "b324ffe99eb2b2fcf83f66fae6f6b509cf06ae4c746fa7ec4564938689f8d529"
+  },
+  {
+    "path": "provenance/android-runtime-dependencies.json",
+    "sha256": "d7bcc46f61c373bc1f0740d8cee42e83b7a594f6423caa1076d5dc55c3e00079"
+  },
+  {
+    "path": "provenance/android-runtime-poms/com.squareup.okhttp3-okhttp-4.12.0.pom",
+    "sha256": "7c737040a9419522e7c50cc027416a70fe7c7629e52b219935ade6b4119c7d38"
+  },
+  {
+    "path": "provenance/android-runtime-poms/com.squareup.okio-okio-3.6.0.pom",
+    "sha256": "aeb3b70a24c103ed0c54541f35f5c511d27ce60cae376a596d7d653697f8cc95"
+  },
+  {
+    "path": "provenance/android-runtime-poms/com.squareup.okio-okio-jvm-3.6.0.pom",
+    "sha256": "61b4d7c515a0894ffad925fd7052620c1425a86433fd35113b5fab0de890a57f"
+  },
+  {
+    "path": "provenance/android-runtime-poms/org.jetbrains-annotations-13.0.pom",
+    "sha256": "965aeb2bedff369819bdde1bf7a0b3b89b8247dd69c88b86375d76163bb8c397"
+  },
+  {
+    "path": "provenance/android-runtime-poms/org.jetbrains.kotlin-kotlin-stdlib-1.9.10.pom",
+    "sha256": "7e29fbf73fdf71e0679d3dee7e680fd573464fa01644a4f58ab819d2c088d3d2"
+  },
+  {
+    "path": "provenance/android-runtime-poms/org.jetbrains.kotlin-kotlin-stdlib-common-1.9.10.pom",
+    "sha256": "7d4b70547910676b3bdfc8925a88f3b6bfb24582c9784542805544ceef490a92"
+  },
+  {
+    "path": "provenance/android-runtime-poms/org.jetbrains.kotlin-kotlin-stdlib-jdk7-1.9.10.pom",
+    "sha256": "c7fa67c7961320b89d85a3ca59a2e18c2c65850845595dcae4b46af6945edcd5"
+  },
+  {
+    "path": "provenance/android-runtime-poms/org.jetbrains.kotlin-kotlin-stdlib-jdk8-1.9.10.pom",
+    "sha256": "5f4b94dd3065a7764c37fa15de2ad6d81f40d59f8cb33f17d181c6384fb7a72e"
+  },
+  {
+    "path": "provenance/android-sdk-installed.json",
+    "sha256": "217f8f281b6dd37b8ef3a770270f2fd11428672ad0a76c653ea4ea6e408f148d"
+  },
+  {
+    "path": "provenance/android-toolchain.json",
+    "sha256": "e0dbf1476a3467fe8bbfd701ba7492d672c86c5a0fba810f9eaf02de1966249c"
+  },
+  {
+    "path": "provenance/android-validation.json",
+    "sha256": "f12f7b2bcfbd50c362d37efa7fd638822a6bc3b87f9e55f44745833b80db7836"
+  },
+  {
+    "path": "provenance/gradle-8.9-bin.zip.sha256",
+    "sha256": "da9cac8ff484b8ea8c878688da9f775d0eb22002673dfb9641af0f843f1b9e57"
+  },
+  {
+    "path": "provenance/npm-packages.json",
+    "sha256": "1c4d0a2a89bdea19d205d59fcc21f600b9678cb819d3b6af4629471d0cdfc993"
+  },
+  {
+    "path": "provenance/relocation-validation.json",
+    "sha256": "f377d0d10d40e1d01c93ecf3fca1cb294b88681514441cba310086d3de033e18"
+  },
+  {
+    "path": "provenance/relocation.json",
+    "sha256": "faf0967c047aec38339a6e2fdbd49d411e02d14a4a57d62c0d548f0e042d3dbc"
+  },
+  {
+    "path": "provenance/upstream-research.json",
+    "sha256": "b6c44cfb7e938b0489e30861e23c9eb740c7752fb87055295bd4abb2c505ac11"
+  },
+  {
+    "path": "README.md",
+    "sha256": "1d8c3716b0be4e41c350555c3958957af0dcfa763c41271e4c53e3bd21712343"
+  },
+  {
+    "path": "root-lab/verify-emulator.ps1",
+    "sha256": "a47b916394f90afed94524879ea3abf3cccf39f7d7f9e20c3be5fb55d183fcdb"
+  },
+  {
+    "path": "scripts/build-android.ps1",
+    "sha256": "8b34afe823b8f0b4bcc30ad1789dc9bba1d1a3ca91544cc3950d84ea48feb300"
+  },
+  {
+    "path": "scripts/cert.mjs",
+    "sha256": "baae3c8434f5ddd5f477edb65ffbccb1fa25fab4b44f28f03de0ffc4fcd8a366"
+  },
+  {
+    "path": "scripts/device-evidence.mjs",
+    "sha256": "abd166f6e74d85c9cd8600ee80783dc7e0bf8cb4ee9a130a59532ecd3668a095"
+  },
+  {
+    "path": "scripts/emulator-smoke.mjs",
+    "sha256": "5abc6de509f5216b2e216d92710b49fd9534dd85a29df86325035aaf568f471c"
+  },
+  {
+    "path": "scripts/prepare-device.ps1",
+    "sha256": "bf5df16aa3950a86a79473d5e6674007a45d8f4c78f34612e73d4a1c30c9883a"
+  },
+  {
+    "path": "scripts/setup-android.ps1",
+    "sha256": "ea0729531fe768037ab466b76a1c8e6c48bf9d18ea757ad3fd2e0229271cb80e"
+  },
+  {
+    "path": "scripts/start-test-emulator.ps1",
+    "sha256": "e19290ad6155042b5a0ab80e9c216ae0cc2063a9e9e54605bffef4b89c6d14ff"
+  },
+  {
+    "path": "scripts/verify-device-result.mjs",
+    "sha256": "db0377a188ae6da63b9e89aeb28aaaf264fc5f4c87bd5bf3416ace36423bd414"
+  },
+  {
+    "path": "server/app.mjs",
+    "sha256": "13662d8e53c86a6ebe700ad546ebd0c5d73cede0f81e6be187ca681e60a74637"
+  },
+  {
+    "path": "server/main.mjs",
+    "sha256": "905ebfab420cf2096cf6badf0ced27ee76616ff2f10d170892290669e93e72a8"
+  },
+  {
+    "path": "test/device-evidence.test.mjs",
+    "sha256": "91ce07e3991a5e14b04b8608f75a63a4ff8e434f6dbb2d8cc2ed1d5c8596357c"
+  },
+  {
+    "path": "test/e2e.test.mjs",
+    "sha256": "1c1aae25bbf14ccef32a21614fd394f4ab099352239c7442958e7cd13dcd41d6"
+  },
+  {
+    "path": "upstream/security-samples/.github/CODEOWNERS",
+    "sha256": "aaadfafe95de6398b7d108bcf346f3bab3944eb32558218127df3f94e1e09c55"
+  },
+  {
+    "path": "upstream/security-samples/.github/workflows/Build_AndroidDeveloperVerificationAPKSigningExample.yml",
+    "sha256": "117992c7af78613589e685438fd4a515b3e9dd5c78aaf3c7b682cd492f9bea1b"
+  },
+  {
+    "path": "upstream/security-samples/.github/workflows/Build_BiometricAuthentication.yml",
+    "sha256": "c80527a01e3cddf05936025e20a137437ea37ec51c7bb8f7c397a9fbe6be0f17"
+  },
+  {
+    "path": "upstream/security-samples/.github/workflows/Build_BiometricLoginKotlin.yml",
+    "sha256": "a5f03651dec538404ef47b40ad0285da0aef6179a8e67b7b3a29edd70d396487"
+  },
+  {
+    "path": "upstream/security-samples/.github/workflows/Build_DirectBoot.yml",
+    "sha256": "af9eb6c0be837dff07eff30127857ce02ca3aacf890026fc3d2a38ce523f531c"
+  },
+  {
+    "path": "upstream/security-samples/.github/workflows/Build_PlayIntegrityAPI.yml",
+    "sha256": "b7d66239196e979c72caf90bbba464842284ed4b9c79d3447b3a058efa630d88"
+  },
+  {
+    "path": "upstream/security-samples/.gitignore",
+    "sha256": "5f103e18c83e39c5858745aa13652df9b852e339239506304ff6571d36e2b02a"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/.gitignore",
+    "sha256": "9c8db52985e5456a85e490b6d799ac3222704d7e42c773e31ad032b034c300bd"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/.google/packaging.yaml",
+    "sha256": "376998d280c5375771421f17a8d3e2979aa038679ec3a1da58a85a58250e4633"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/build.gradle.kts",
+    "sha256": "06a2e4b8cb1c64f1628e9f22f2f8b361cb1aa3bac4cc94d304d92a3262f8413a"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/proguard-rules.pro",
+    "sha256": "185526f9cd11bbbb436bba07a5e82c5112915ec2a8bea214d454afcb08fe8900"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/AndroidManifest.xml",
+    "sha256": "992aafd6ae60dce9d7030dc4eab76657c2710c33f20e9b3295fae82b7df3de2d"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/assets/adi-registration.properties",
+    "sha256": "b95a159f3869a74798ec7e5003365284f105e359ebc796fae6cf96b7de2340c9"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/java/com/androiddeveloperverification/onboarding/MainActivity.kt",
+    "sha256": "628c5a2e3a309fa15299020983594ed4fa475802e536c9892ca256ebb73157f7"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/java/com/androiddeveloperverification/onboarding/ui/components/Greeting.kt",
+    "sha256": "05d62c6494be9adbde177ed3bf4411b5f6330a172d25f946ae22578b1dd47783"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/java/com/androiddeveloperverification/onboarding/ui/screens/GreetingScreen.kt",
+    "sha256": "8c79c3f48251959ccb57917ef3f9134f4943aa981a19be45adebdfeadc8c33cf"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/drawable/ic_launcher_background.xml",
+    "sha256": "b5422009311c9260582db17d5cfa04034f5a2dd181b31040a9a21eea4ced5df1"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/drawable/ic_launcher_foreground.xml",
+    "sha256": "8b9b5437efaadbd679509a5452f4b98ba9ffcc3cc9ca3fa7904d2fa22382104d"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-anydpi/ic_launcher.xml",
+    "sha256": "917a4d032e3e25c5487368bd0dc81721507a7bb26f7ae666bab060a0833a10f8"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml",
+    "sha256": "917a4d032e3e25c5487368bd0dc81721507a7bb26f7ae666bab060a0833a10f8"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-hdpi/ic_launcher.webp",
+    "sha256": "dd00996198640ed28fbc09cdcd7a3807cf8707f3eb255b659634da3ca6a6ff01"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp",
+    "sha256": "1ed73f5341a69d3b41c7e02e126803f50cc8c3284adf4bbb737f0c93577aef07"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-mdpi/ic_launcher.webp",
+    "sha256": "846219e6f72fe9a6c104ca8919cbee36a101e7d2ff8da9da67b689a5888f060d"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp",
+    "sha256": "4e2c58b91de01130e6479e00cbbaaf6e77cd961dd2c8e303cf13cd077fa92632"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-xhdpi/ic_launcher.webp",
+    "sha256": "398340dad816fc9a6338cb151a8cf1e45b926f9bfb70628b24c4bd2523cc94d4"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp",
+    "sha256": "91b490aef86574901137f0a252272e1f1add99c1ad709e0696ed68929b88d261"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp",
+    "sha256": "58ae87fa0c5b5d1562d27fd648d2c061553fe20e3ed570bde588162d01ea7a27"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp",
+    "sha256": "3009fad079f5772f30ecd767f98924367fbe0f81c30048d672d4fda2d5ca7d12"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+    "sha256": "f98fef5bc3bfe5b65692c40ad1cbae2bec4faf9f1b249c397626740db71b62d8"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
+    "sha256": "5faf033745c8c882c43bb1b372d4e4a5890caec63d9892a2e756c954108b85dc"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/values/colors.xml",
+    "sha256": "fe20bada64720e238b96bfa998a3f1a89d0b58e7e38857b18e40cdcfae28bfc5"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/values/strings.xml",
+    "sha256": "be023696c93148fff9b3c91e4cddf63b716b397231a37a3a1f49fcb934b83c5e"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/values/themes.xml",
+    "sha256": "67ce489c2a91eaa3b556eb8bbdd7fb35f2501eba738e4159501c970ec6098f26"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/xml/backup_rules.xml",
+    "sha256": "91191d58212ec3e7709f2669dd34939d3a7b4470e5f1017e63ed89c7a2c0087c"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/app/src/main/res/xml/data_extraction_rules.xml",
+    "sha256": "4870a376160fca0d84af1c498f573075857a8b40b19610260e48c5cb22c3d7b3"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/build.gradle.kts",
+    "sha256": "a0d746467772d7162c3aecaf8141f6ac431a577d9cd81896a67cf1e24809c768"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/gradle/libs.versions.toml",
+    "sha256": "98d39df97b11efc0237e3293fe08a8a6ee17e6a9c4c37818ef2f565dabf1d715"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "e996d452d2645e70c01c11143ca2d3742734a28da2bf61f25c82bdc288c9e637"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/gradle/wrapper/gradle-wrapper.properties",
+    "sha256": "ee02fe11008e38f6949321cbf3347c3b73289b5ac97b4f5ba91c1b40a23662fa"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/gradle.properties",
+    "sha256": "12eb3b313b277e77d4fb6df6fd0183c648a54b59627b53eebc442c87fedaa003"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/gradlew",
+    "sha256": "c15a47b60a4eeede9ffee33433fd990d8b6236607372b9bb1f6dc51b07b78c39"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/gradlew.bat",
+    "sha256": "af835f98787e9269af5a046edcb821a592fed372139df7b947b471a63cfc236b"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/README.md",
+    "sha256": "40b95ebae792020507c8f36d9aed009ccb2eea28e20234872cac7a80abf2b673"
+  },
+  {
+    "path": "upstream/security-samples/AndroidDeveloperVerificationAPKSigningExample/settings.gradle.kts",
+    "sha256": "5cfb292cb339b947606f4159f16ed7ca183788faa7a9c3e386605f0055442796"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/.google/packaging.yaml",
+    "sha256": "5d49b652e85bd29277cfce9dd48637148690bbd7e91b607b8bfa98dceebee10a"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/build.gradle",
+    "sha256": "061caa1329bc7ab08c273f017f2d99a13dabd61b5ed76e8357dd91522fcc623e"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/AndroidManifest.xml",
+    "sha256": "b5ccd92b52b25fa6e4d3743a768694ba23163ded87896d1d7eaea4d3f9ecc8dc"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/java/com/example/android/biometricauth/ActivityExtensions.kt",
+    "sha256": "3dcc338a54ab6aedea5c74aeb8f348a4208071fb5fbaeb423c9d59c4e54c9e5e"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/java/com/example/android/biometricauth/Constants.kt",
+    "sha256": "b28c47c869086bd0438fd344473513832db09d6c1e7850658275cebb9762ceea"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/java/com/example/android/biometricauth/FingerprintAuthenticationDialogFragment.kt",
+    "sha256": "22d3f0dd3bdde20562427623f70fd799cb5d959a54b506724c486aabfee67f98"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/java/com/example/android/biometricauth/MainActivity.kt",
+    "sha256": "d9b00ceb3af38e3dfd3d44f57fe089c1a82ce37145781a5fc8180c6134553088"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/java/com/example/android/biometricauth/SettingsActivity.kt",
+    "sha256": "4373315212368cd5451b9bff212d436a04cc3e1cf967a977970544f17b97891a"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/java/com/example/android/biometricauth/SettingsFragment.kt",
+    "sha256": "e078f42df81caba00d324e93d2a751a46bef4f61ad036a53bca5df76c2441a7a"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable/card.xml",
+    "sha256": "d64e523576080c36543d4c261f14cc791d59f56d0d85fc9be6142c37c2f97225"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable/ic_fingerprint_error.xml",
+    "sha256": "b182cf5bbfd685281c4d3643d5887ca76c586e9b52ca8ff80ce23406d581311a"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable/ic_fingerprint_success.xml",
+    "sha256": "5cba31a054ee7b040b3c77ab62b9416309e371638276e6731a19ba30d153ee6f"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable-hdpi/ic_fp_40px.png",
+    "sha256": "1d621e988ef32cfc7fbcda5c9015c1f62f93a6ee9507042146f0f6e0d1f6529f"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable-mdpi/ic_fp_40px.png",
+    "sha256": "6bd820ad2ab83cfb77a12174d5db4338e9955dbdefeb58fce9704b6cd9192451"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable-nodpi/android_robot.png",
+    "sha256": "df6f2c95405f2bfdfbdf3e27d67fa2bce5077cd53a2a563998da50a84e470070"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable-xhdpi/ic_fp_40px.png",
+    "sha256": "d8c6c5f853567a4b3fac4200b6ceef549061c1ffe17bfd9f8455d90a67b08d9a"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable-xxhdpi/ic_fp_40px.png",
+    "sha256": "dc9b16487519a3f612b4eb3a10f7fe357c5e236a2e4e190c32fbd2955141b7e8"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/drawable-xxxhdpi/ic_fp_40px.png",
+    "sha256": "7887083ff7d3889d7a5a7cb095178c1ce2ba320041fd26a4fd1340c30edef527"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/layout/activity_main.xml",
+    "sha256": "6a8d01faedfab4046e2828f13eb90bd24d544b476b458df3e77dfe5ed9903e13"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/layout/fingerprint_dialog_backup.xml",
+    "sha256": "1444d1aaf5514367bd966d84374a62e4a176f10f7e030ba611f9fcbc8b9abe96"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/layout/fingerprint_dialog_container.xml",
+    "sha256": "9b315386465f2c7e90b8ecf92b90ec5c70aa81c150c911be83bb8e4bc95b09a4"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/menu/menu_main.xml",
+    "sha256": "a5f919aed8c344957515ca047622f747e2a9d38d286b135c92494f17aac1afb6"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+    "sha256": "f87db5d595c17100bd84cd6ba41ea616ed6575c1bd0c5bfa9cbb0d0ad08d1232"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+    "sha256": "268259aeeba4ed3125d62ec9032c822a93f7e48cd925c08139345f7bd2b62218"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+    "sha256": "49343c0d84f17fcdd49e88ad96bc55b90fa1225655d76b0f6226a2f4a1c03d04"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+    "sha256": "422b776219392f4a68dd8dac18a9058d956248817d1b03a355cef81b855411a2"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "sha256": "0079db42a15ec5b99226b7574242d3ef2ea7fe996cf061a52458904666fc65bd"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/values/colors.xml",
+    "sha256": "26d5690c6483500d0bae2885f928ba37f9cd129d61f8a08538ce927b283d95fe"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/values/dimens.xml",
+    "sha256": "a425294a14205239d3db4f1582ea675d9b6e47bf0eff67ab4f5fb9a9571926ee"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/values/strings.xml",
+    "sha256": "f1125df86f85dd1dbb7bad44598c78eaa70bd8c578f042eebec1f50e3e0917d6"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/app/src/main/res/xml/preferences.xml",
+    "sha256": "35262c8930bfca9ff3199c5bd66bbb6e3750e9cc931f73046b7a198d5556324b"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/build.gradle",
+    "sha256": "f4e0570e3e8eb7d17aac36f2683304ca73b363ae989a0b665b89cb0d2c24e5eb"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "e996d452d2645e70c01c11143ca2d3742734a28da2bf61f25c82bdc288c9e637"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/gradle/wrapper/gradle-wrapper.properties",
+    "sha256": "39a93844614e4ffb95c69955ef3c02adc5bb45d265718babb2771cdd7df58ee1"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/gradle.properties",
+    "sha256": "044c9d28bbc2155e3d7bed63354faab4e0fc2797934547375fac09eb041fffd8"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/gradlew",
+    "sha256": "c15a47b60a4eeede9ffee33433fd990d8b6236607372b9bb1f6dc51b07b78c39"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/gradlew.bat",
+    "sha256": "af835f98787e9269af5a046edcb821a592fed372139df7b947b471a63cfc236b"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/README.md",
+    "sha256": "3a1e72db4c4b88d0fddb5973c3e012c5a357bc1a429b255be43452afa4570b18"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/screenshots/1-purchase-screen.png",
+    "sha256": "efed732f6410d0ebb4c02802661c8d13a314b04bfd279bd796b989d5a2924570"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/screenshots/2-fingerprint-dialog.png",
+    "sha256": "78d97efa8e4cc950a040abf59c9afe7adb66cc43e6d73ccb42d01b502e0fcfe2"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/screenshots/3-fingerprint-authenticated.png",
+    "sha256": "cd0cd4abace821b94008f71649d9997f17fc0894ed8d00037f8c45121814169e"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/screenshots/4-new-fingerprint-enrolled.png",
+    "sha256": "f69f0abbe5b52e9968752a14a20ce4930614fc3272fdb578985aeadfaa33938e"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/screenshots/big-icon.png",
+    "sha256": "dbb0e92211ab4dee0f8f3fe31894a4d971e35f3ff0074ec4242f2309bfe79645"
+  },
+  {
+    "path": "upstream/security-samples/BiometricAuthentication/settings.gradle",
+    "sha256": "13bb6fe83684b82cfade9c6ddc054b20d13a719eb94645f3bdd7a4244b984679"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/.gitignore",
+    "sha256": "8842ecb077fedaedf56e7775c2cff0fb9a646e9ddb8216f5e66af2f7f8922a0b"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/.google/packaging.yaml",
+    "sha256": "83ab15daa9688357bd69e75edb52d3988eff8abb69b528a9a00bd000155b7b83"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/build.gradle",
+    "sha256": "c315e47e35247e01c54d7b2c58b4ac3cbeec6f028c9a7175eb8408da68176910"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/AndroidManifest.xml",
+    "sha256": "980c4f46f9596b3539684ec65a4035056d1cad2a43af8628fe75364c22090706"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/BiometricPromptUtils.kt",
+    "sha256": "413a4c801dd1c9df7d3dad19d3302bd124e09865c5d6699ba07b22f6938372e1"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/Constants.kt",
+    "sha256": "cdb54363da142eba139fa2533af86d37e84a6c33823b396b36727ab509aa2406"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/CryptographyManager.kt",
+    "sha256": "b9d878511fe6e6ece6dd505e651b6c800c19fa8e3a50e90aac631fa80a6b61f2"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/EnableBiometricLoginActivity.kt",
+    "sha256": "b82125e0a07e95532377a0fda0a80b053d0996fb3dfcd5556fe26a90cba949f4"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/LoginActivity.kt",
+    "sha256": "c34ab882864be011efc4c0b042796d30f4233a0b7a6420fdc9f80efa57bce08b"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/LoginFormState.kt",
+    "sha256": "4306cc0d86443dddf2282f6321261891825ac9168e77a8b336eaa31e0afdb88c"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/LoginResult.kt",
+    "sha256": "188f017dfc882032bf66702985f0193b155f77e124ea2933ca73f06ba6e32608"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/LoginWithPasswordViewModel.kt",
+    "sha256": "80190856e199ab702db6a750adf0e63bbabbf913651fa6b5e83209b7968b45fc"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/java/com/example/biometricloginsample/SampleAppUser.kt",
+    "sha256": "897388def6a93de94c260da9e2be172a2ce9311c648561c65e99a499980ed26e"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/layout/activity_enable_biometric_login.xml",
+    "sha256": "13641f03743082d5896dbe0128da6c6130e80e247bb659b36fc408ed944adcbe"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/layout/activity_login.xml",
+    "sha256": "c7bcd958bc51eb69a7175b0696b1567e1bd15626c9c735c4c7facf7eb4fd2cfa"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+    "sha256": "f87db5d595c17100bd84cd6ba41ea616ed6575c1bd0c5bfa9cbb0d0ad08d1232"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+    "sha256": "268259aeeba4ed3125d62ec9032c822a93f7e48cd925c08139345f7bd2b62218"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+    "sha256": "49343c0d84f17fcdd49e88ad96bc55b90fa1225655d76b0f6226a2f4a1c03d04"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+    "sha256": "422b776219392f4a68dd8dac18a9058d956248817d1b03a355cef81b855411a2"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "sha256": "0079db42a15ec5b99226b7574242d3ef2ea7fe996cf061a52458904666fc65bd"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/values/colors.xml",
+    "sha256": "72cafd292940081b253beb07d0cd6beeb72897e0e6d61602805937d839586af2"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/values/dimens.xml",
+    "sha256": "d1cdbf1b3e341f4b86206d68c56ebc2e4d4698c3aecd9a2a98f1ac93eb757245"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/values/strings.xml",
+    "sha256": "f6ddd0230fd59e04d49e3b4ef4cdeab58e2f78f64d714fbb053f941343640c07"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/app/src/main/res/values/styles.xml",
+    "sha256": "d0502ae554b41a44e05d6fa503ae5a398fc7cc01a2dfe39191992e2e67c8efc1"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/build.gradle",
+    "sha256": "83c4402fb92bd0cd043672caa684089f9737e05a4db966dfb7c3c45740bee5ff"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "e996d452d2645e70c01c11143ca2d3742734a28da2bf61f25c82bdc288c9e637"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/gradle/wrapper/gradle-wrapper.properties",
+    "sha256": "39a93844614e4ffb95c69955ef3c02adc5bb45d265718babb2771cdd7df58ee1"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/gradle.properties",
+    "sha256": "f2016b6746e25a1a324730c59ff69bb03f90fdbf049a64eb77927142de3028f6"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/gradlew",
+    "sha256": "c15a47b60a4eeede9ffee33433fd990d8b6236607372b9bb1f6dc51b07b78c39"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/gradlew.bat",
+    "sha256": "af835f98787e9269af5a046edcb821a592fed372139df7b947b471a63cfc236b"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/README.md",
+    "sha256": "4fc2ba4f5c48501746cf0e27fb660c564641e3c322a123e2db3ec36ab89fe147"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/screenshots/authorize_bio.png",
+    "sha256": "53bd979856f45b8efea7840211267b0b4451a6b93dbc853c65418d788ca786a4"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/screenshots/bio_prompt.png",
+    "sha256": "7eb289e3465c64858b47616173f7302c161581f0da77260e4624b847492f4738"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/screenshots/login_landing.png",
+    "sha256": "d29433c43d6363ebfc303488007e82ef5735275051fa876026bb08e22aea2d74"
+  },
+  {
+    "path": "upstream/security-samples/BiometricLoginKotlin/settings.gradle",
+    "sha256": "3d90a1af2b1e41964b9993e976e16a4f8b46678efcf9d18faa1501de0ef36ebb"
+  },
+  {
+    "path": "upstream/security-samples/CONTRIBUTING.md",
+    "sha256": "bb79e55fec16391c1585199f5b98173920846d0d2de5267ede70aa50d3ce59c0"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/.google/packaging.yaml",
+    "sha256": "d54a71c94fb9afc18a4b374a98b206cc09598c14be69db4810700f4d9f4253cd"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/build.gradle",
+    "sha256": "75fb519e3a2403bfd56678cf1bf9c10d3f211c60044e72cb716d9a4aed003378"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/AndroidManifest.xml",
+    "sha256": "9128b8a11164251272c85c8e6d96def13cba25148701ee41c3455bf30dd24ce0"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/alarms/Alarm.java",
+    "sha256": "c16e49897909aba37a74b4ea633a109887d383f1076f1864b4d24897aa0fc41d"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/alarms/AlarmAdapter.java",
+    "sha256": "8e86374b0b2319c52d57c9a9d629a10617222ac8a5adfd04176232780e74fe9a"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/alarms/AlarmIntentService.java",
+    "sha256": "839bbfe88724a08ee1aedc0d8b7756072af84ba68f31eb3544d4a08881e9c086"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/alarms/AlarmStorage.java",
+    "sha256": "6318f39f934ee89a8d1b4d97bc3cf7e7161d4506fe87305e0d5850510ce5acb1"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/alarms/AlarmUtil.java",
+    "sha256": "21535b804bcafd7ead0e41b56f71b4009ac60e11dcaafadfc58fab28676a33d3"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/BootBroadcastReceiver.java",
+    "sha256": "b0d7a309c52ac10112c8611f9b99aaff74263f6957cf59a98146c83b0bb76d70"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/MainActivity.java",
+    "sha256": "8b834b81a8161e73d11cc198b0590c14d17a71868cad86e337f840eac7de9956"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/SchedulerFragment.java",
+    "sha256": "4a76711459e9d466efd0ab37a4189f1f226ca72dbc31e5c3197f24147b6e433e"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/java/com/example/android/directboot/TimePickerFragment.java",
+    "sha256": "48a69582e04b2618291a1958b15960d7c10851ebde645ce89d8acd7bf051daa5"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable/divider.xml",
+    "sha256": "e2fab6d5d54a04ca6e5ca9de9059b77ccb047ae5ecc982cbffd56f4a205950bf"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-hdpi/ic_add_alarm_white_24dp.png",
+    "sha256": "cfd3e60635083ad8ddf4e1420a9c193569421980d013c2a5867e2bf34b242eec"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-hdpi/ic_alarm_black_24dp.png",
+    "sha256": "a7fccaf20b9790cbe651ce4a0f5dfc48498426598cb1f951df695000497a7116"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-hdpi/ic_delete_black_24dp.png",
+    "sha256": "8e5d368b40783577f7e7258487e3be7fef8b83371f5bdac02cfee33b3f092e66"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-hdpi/ic_fbe_notification.png",
+    "sha256": "7c6e2bc130254759833108db27359725790d52c7005b0a7b5e63cc91a73da853"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-hdpi/tile.9.png",
+    "sha256": "7b1a050f58cc6347221a2ac68613e20ee578ee095e1381c59e986fe609f5b090"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-mdpi/ic_add_alarm_white_24dp.png",
+    "sha256": "0705b2564ca652c107cfeb0146356f4382da7b487c02a979d8e392d961f28bd6"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-mdpi/ic_alarm_black_24dp.png",
+    "sha256": "ae4577063e019ebe7fb0633b62ce494a79cdaca17bbf0a661ddfa2a5362c0bb8"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-mdpi/ic_delete_black_24dp.png",
+    "sha256": "3c2b5e6dcdc3cb2fd5f85d00297bdc3fea490fc05750c76f4eca6f7841a1657d"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-mdpi/ic_fbe_notification.png",
+    "sha256": "8a75ef7d597e7c80ad0179d44319671f23976d5df5e4f27dbcb9c6d686122909"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xhdpi/ic_add_alarm_white_24dp.png",
+    "sha256": "25c29676b521399d8d2d25e57ec108173c06671855f3701c0efbe6ed73f1529a"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xhdpi/ic_alarm_black_24dp.png",
+    "sha256": "d1fcc29965d6f409ef964c77059c250dbe3f122bc3495a7408c1c3db9347b4d9"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xhdpi/ic_delete_black_24dp.png",
+    "sha256": "97606e49100e978effc3e708cd8750c1e38a7657b2626dfc96977f13bc0b7fb7"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xhdpi/ic_fbe_notification.png",
+    "sha256": "acae86c01eb75ac8bec9dedc3c5ed49bfc5cfe7aa1e587e387585c9185198995"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxhdpi/ic_add_alarm_white_24dp.png",
+    "sha256": "2601162a385fe0f8787537f20883fa8d098f49addec27ea2686ed6aba75a3c44"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxhdpi/ic_alarm_black_24dp.png",
+    "sha256": "5d7397965f191950d3e74ba464919b9c1446e82beb315363bf69dc1e497cd9c7"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxhdpi/ic_delete_black_24dp.png",
+    "sha256": "42c819073ceefd0090dc37b5a2e9a62189371b3083ab81a3914d32b452b8e78b"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxhdpi/ic_fbe_notification.png",
+    "sha256": "596f4412bcda4fa599e82d7a1cd9cbd8eece36e37e5966c8571d90f488dd5b30"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxxhdpi/ic_add_alarm_white_24dp.png",
+    "sha256": "037dd7d5b2bccfa1d8aa410f2cd26b9caa4b481fb703128f395ead4fad55cd1b"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxxhdpi/ic_alarm_black_24dp.png",
+    "sha256": "2bdbe3c7665709d0e409e3c35cd0ecbda67b9963680edb411c31bdbb9b503fbb"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxxhdpi/ic_delete_black_24dp.png",
+    "sha256": "a62d3411df1db26007ab05b2d696abe20fab7df860560ed226bdd72195e022c4"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/drawable-xxxhdpi/ic_fbe_notification.png",
+    "sha256": "e758c4b0ef7e630ebdc7621d964f7165e4760cae6947796d873104948c32a46f"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/layout/activity_main.xml",
+    "sha256": "754219c3c77b383f7326b925ee4f48a2bc9acb6f44b99589468b5e9c17501822"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/layout/alarm_row.xml",
+    "sha256": "a35425d2bf2cc9c6125c4b01c9a0e1b9878d0849db59ec79239c31b3e579a8ae"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/layout/fragment_alarm_scheduler.xml",
+    "sha256": "e561a878d56cb50f259a4935cfa8b55c17b627ae3b930c7427fd3e2cc15294bb"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/layout/fragment_time_picker.xml",
+    "sha256": "5e15c8a7f5e0a9ec87e7932423416d8ca0c77867f2ad4142c1f00cb6d384b1bd"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/mipmap-hdpi/ic_launcher.png",
+    "sha256": "3e67d718ebb02e2bd64510e90fcd334d9f9ea8827262e4e19f737135808a5af7"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/mipmap-mdpi/ic_launcher.png",
+    "sha256": "5c8ffecdd68147e99719faac5ac0d96a7511d70c7c7ce43b04a44a23843d627a"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/mipmap-xhdpi/ic_launcher.png",
+    "sha256": "3adef8ad7efd151c6ae3a75f542e2b98e26b85298b19483cf4eb497bf4f4bb93"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+    "sha256": "2e21b3e68fdaac4419f51c303ecb3fd45a7f7b0bf79511a1d1d259bd96972759"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "sha256": "050c0967f6946574a3b28333f4985077f51a8065974f5456b0b107f294302738"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values/base-strings.xml",
+    "sha256": "a7a98dbca4a3c7842d297d4f27ed71a5894ab99d5ccb75ba47e3a798951a4723"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values/dimens.xml",
+    "sha256": "9ec5d8d3030f0f66a93766ca0a4ac72ccab09ed86b8a06f76669e0f44739ed02"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values/strings.xml",
+    "sha256": "3eaf4e0a084f825544fb37e84b68b623d14b11c97ec7077a1ff18440416e651b"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values/template-dimens.xml",
+    "sha256": "ef430fd8f5392c9dac2b8e36e8a7df878aac5d96035906c874925dabe052cf22"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values/template-styles.xml",
+    "sha256": "2d3d9908c9a760a600a3f5152e716420f6839431140c585fb107905795f1bef0"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values-sw600dp/template-dimens.xml",
+    "sha256": "39e33d25a3af4cd995237e87c8da0bdbe19e7f41ee0396346811361cd70334a1"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values-sw600dp/template-styles.xml",
+    "sha256": "e70c8773794d1447fa79d1bbcacbd7f3044089add01964abd98db7da43f90b6f"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values-v11/template-styles.xml",
+    "sha256": "cb9f4831b2d07cb7dc1bbd76d9c483e9b05ae2194d6288fd9d99577940ad3a06"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values-v21/base-colors.xml",
+    "sha256": "11fe72d97867084cb1131c4def033445d18a9f1674b422b1bfc02a9080343e2d"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/Application/src/main/res/values-v21/base-template-styles.xml",
+    "sha256": "cce29693546281ccabf9639ee64c43426b7e8f0824c6df131afc1d1c4956f3eb"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/build.gradle",
+    "sha256": "04babf7fa0b5bc0598e5a8149f425deaf9be7c013ff7bbdf6b36e7b9d99dea57"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "e996d452d2645e70c01c11143ca2d3742734a28da2bf61f25c82bdc288c9e637"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/gradle/wrapper/gradle-wrapper.properties",
+    "sha256": "39a93844614e4ffb95c69955ef3c02adc5bb45d265718babb2771cdd7df58ee1"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/gradle.properties",
+    "sha256": "299096dd80c3fc8b7c2c9c58235f005ff6e9d80c5cbe6a271e90d93c25cd9745"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/gradlew",
+    "sha256": "c15a47b60a4eeede9ffee33433fd990d8b6236607372b9bb1f6dc51b07b78c39"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/gradlew.bat",
+    "sha256": "af835f98787e9269af5a046edcb821a592fed372139df7b947b471a63cfc236b"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/README.md",
+    "sha256": "53d10ceb1cad55ef2d552c0896816067b238ea4a47b61e769f91c595e83bdb52"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/screenshots/1.png",
+    "sha256": "526ba97eb23d64e1c2158c0be1a576ec1c1c26a961685101e1b7e7420ba87c8f"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/screenshots/2.png",
+    "sha256": "738aadd5eae0830b37c86e86e6df5a21bd0d47123c97f4d646abf98b41a9f3bc"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/screenshots/3.png",
+    "sha256": "ebaa16d60ba4e093a678f886a775ce485500724705ba5da55c21754e3c2c93f1"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/screenshots/4.png",
+    "sha256": "ed6dce9e2029868dfa72ce6b06c8df77a0e10e8721360074c67a4c6d38df7147"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/screenshots/icon-web.png",
+    "sha256": "9290e9224abd27286b19b40c93904a3234e41d355134dac1b4ae6723df0bdd6f"
+  },
+  {
+    "path": "upstream/security-samples/DirectBoot/settings.gradle",
+    "sha256": "1c0fcbcc26892344770af2717161dab79da563cf3de371ff6894a646626ffac7"
+  },
+  {
+    "path": "upstream/security-samples/LICENSE",
+    "sha256": "49bbe9114e49214df2ccc324cb3ac8d1d1aa1c3a0947f94c286765e86647b32e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/.gitignore",
+    "sha256": "47d17d8f7d26d2997a8a6c767b668dee964948b5320fdc49bdfbcf9e4d4ac71b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/build.gradle.kts",
+    "sha256": "8390050892812547ee94e9acf24135eae1765b5b6b592ca821a30cb05fe8e7e6"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/androidTest/java/com/android/security/samples/playintegrityapi/HomeScreenTest.kt",
+    "sha256": "5a058d41df6325b82eed87a7e00b74155341467f35f150d494fa4d866372c234"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/AndroidManifest.xml",
+    "sha256": "3031a1887a84c6edc52ef8948da3950f72d4ced6c7c218ba1249c04d5086a16e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/java/com/android/security/samples/playintegrityapi/navigation/HomeNavigation.kt",
+    "sha256": "f9818f077d8bbfc8c52253e5420e3ead33a19855d101e510713e858dfcd738e6"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/java/com/android/security/samples/playintegrityapi/PlayIntegrityApplication.kt",
+    "sha256": "14718e936f0282c7894c29a739b43c0dd63bf7042a1dc175716beb09d2dd6e55"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/java/com/android/security/samples/playintegrityapi/ui/Home.kt",
+    "sha256": "6cbd18b692073ba93806335f2da7a6bd725c3851cabd31c1d98c912deda965d0"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/java/com/android/security/samples/playintegrityapi/ui/MainActivity.kt",
+    "sha256": "6f628c7f5a54a3703761d2c71d28e89fbe4b61f3e864cbc21221fdf122c2a8e6"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/drawable/ic_launcher_background.xml",
+    "sha256": "0950f40b39f4123fad72be9640eaa0f914bbd98ae9708302673d01351a9e4af3"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/drawable/ic_launcher_foreground.xml",
+    "sha256": "66d24d5084588cf741e2e3f03aed033e82c18a6e17e60f4dd950fe0c369d736d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "sha256": "e578bff75bccf1dee0a4ab4138caa5eae44ffa2e74edc60db2f6f1e0f98ea012"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "sha256": "e578bff75bccf1dee0a4ab4138caa5eae44ffa2e74edc60db2f6f1e0f98ea012"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-hdpi/ic_launcher.webp",
+    "sha256": "dd00996198640ed28fbc09cdcd7a3807cf8707f3eb255b659634da3ca6a6ff01"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp",
+    "sha256": "1ed73f5341a69d3b41c7e02e126803f50cc8c3284adf4bbb737f0c93577aef07"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-mdpi/ic_launcher.webp",
+    "sha256": "846219e6f72fe9a6c104ca8919cbee36a101e7d2ff8da9da67b689a5888f060d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp",
+    "sha256": "4e2c58b91de01130e6479e00cbbaaf6e77cd961dd2c8e303cf13cd077fa92632"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-xhdpi/ic_launcher.webp",
+    "sha256": "398340dad816fc9a6338cb151a8cf1e45b926f9bfb70628b24c4bd2523cc94d4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp",
+    "sha256": "91b490aef86574901137f0a252272e1f1add99c1ad709e0696ed68929b88d261"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp",
+    "sha256": "58ae87fa0c5b5d1562d27fd648d2c061553fe20e3ed570bde588162d01ea7a27"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp",
+    "sha256": "3009fad079f5772f30ecd767f98924367fbe0f81c30048d672d4fda2d5ca7d12"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+    "sha256": "f98fef5bc3bfe5b65692c40ad1cbae2bec4faf9f1b249c397626740db71b62d8"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
+    "sha256": "5faf033745c8c882c43bb1b372d4e4a5890caec63d9892a2e756c954108b85dc"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/values/colors.xml",
+    "sha256": "bc5ea09c64cdc7adce62dc590e82f833370ffc0be33a7379de3db5c359ca6e12"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/values/strings.xml",
+    "sha256": "1cf58fd7493d9d432945b4fc55afd1c5729c2c1ca752a963f97fa082ca8b1c8a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/values/themes.xml",
+    "sha256": "909ae667d717d4e0702436bcaf6577210d3489af4ba39a1140359b5f3928e7cf"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/xml/backup_rules.xml",
+    "sha256": "1a9c97582b1715b3fd7fc331991faae03402dc27ba0c0b5fe9ef7977c859f223"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/xml/data_extraction_rules.xml",
+    "sha256": "3808f0d937853795e839634b2fa33b9362665a5c829f2a38348bdcc9a49787b1"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/main/res/xml/network_security_config.xml",
+    "sha256": "bcc5f60ad8e9f27bc00ca2b3798b329c14488fa9cb00837eeaa3615305f8b2e8"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/screenshotTest/kotlin/com/android/security/samples/playintegrityapi/ui/HomeScreenShotTest.kt",
+    "sha256": "8808ce2e66ffb5be422aebfd102a51eddd0ac157116f8f9a594fe871c3ebe8d0"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/screenshotTestEmulatorDebug/reference/com/android/security/samples/playintegrityapi/ui/HomeScreenScreenshotTest/HomeScreenLightPreviewTest_HomeScreen - Light Mode_74dd718e_0.png",
+    "sha256": "31c8b7f61feb3ad2b279cfcefd967026e2d006a2459e573433807512969f4b87"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/app/src/screenshotTestEmulatorDebug/reference/com/android/security/samples/playintegrityapi/ui/HomeScreenScreenshotTest/UseCaseCardLightPreviewTest_UseCaseCard - Light Mode_300eb85d_0.png",
+    "sha256": "b6b0dd492c83b97233a5474add8b9236921b6ad3ebed8afff767627f7143fd3b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/build.gradle.kts",
+    "sha256": "6bf725d2aa5e4bc332d1beca3925599deb5bc466d577a9b1fe3ddbfc06056cdc"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/build.gradle.kts",
+    "sha256": "21eb81356212a4f85c59367d0573161fa221adf8603d118d7b47493cb46ff2a5"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/consumer-rules.pro",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/src/main/AndroidManifest.xml",
+    "sha256": "4c58161cd75d5be785435fe3b11d6448d4af16180ffd8d7a11a29e53ee67e83c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/src/main/java/com/android/security/samples/playintegrityapi/core/integrity/di/IntegrityModule.kt",
+    "sha256": "27810408b1521ac65467c48a2023c78448c04cb9988bccffeb7cccb67b3a57e3"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/src/main/java/com/android/security/samples/playintegrityapi/core/integrity/IntegrityRepository.kt",
+    "sha256": "65842cfa9d2dbe3900a9e5eb556edbf6f1d013778c972b5971b057008d961a8c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/src/main/java/com/android/security/samples/playintegrityapi/core/integrity/Utils.kt",
+    "sha256": "061bc0154355e103357fbc40aa15bbe62a08d0e54b06f29769616b9348e0bbee"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/integrity/src/test/java/com/android/security/samples/playintegrityapi/core/integrity/IntegrityRepositoryImplTest.kt",
+    "sha256": "907a44960abba8c5a1568d1b23b99df8243b8e8f4cc66df0231afd8cf9e27bb0"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/build.gradle.kts",
+    "sha256": "a4202c22b1ffcf863648317292a39cdf43cd8580a8fd452d830ec6239fad55cc"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/consumer-rules.pro",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/src/main/AndroidManifest.xml",
+    "sha256": "4c58161cd75d5be785435fe3b11d6448d4af16180ffd8d7a11a29e53ee67e83c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/src/main/java/com/android/security/samples/playintegrityapi/core/network/di/NetworkModule.kt",
+    "sha256": "5e4222b2da66fad32d18f4252fdfb6ecedc8bef59f3ea6fca73356f908d9957d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/network/src/main/java/com/android/security/samples/playintegrityapi/core/network/NetworkConstants.kt",
+    "sha256": "9e5e9312e1b4dfca7c10f86a9bea066bd3ff6145b0891f668714de231213480b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/build.gradle.kts",
+    "sha256": "a82cd89d8f713275b4f33ce7812e0bae2ded1eedc9add81428c47e5c7b432a17"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/consumer-rules.pro",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/AndroidManifest.xml",
+    "sha256": "4c58161cd75d5be785435fe3b11d6448d4af16180ffd8d7a11a29e53ee67e83c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/java/com/android/security/samples/playintegrityapi/core/ui/components/LoadableButton.kt",
+    "sha256": "14c34e37585c97bdc7c6c8259d1bfa0b20ef6d4985088c9df378828edcb7b43a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/java/com/android/security/samples/playintegrityapi/core/ui/theme/Color.kt",
+    "sha256": "7f83764fa0fac5e0279f1479911253ee59bd080cf5e17e66759589c517c0ab65"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/java/com/android/security/samples/playintegrityapi/core/ui/theme/Shape.kt",
+    "sha256": "93b33f5df834345f61017ebc7eabce78373ec7cc936a99e854680b8f317f7223"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/java/com/android/security/samples/playintegrityapi/core/ui/theme/Theme.kt",
+    "sha256": "c8fdd6e9248576fe9d5441378f093117b1a8bcb3e904cddc2a672c93af0c2602"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/java/com/android/security/samples/playintegrityapi/core/ui/theme/Type.kt",
+    "sha256": "42670e4f2767c227b48a8e890f143115256fd775fd25e594ef2afd735f7174bf"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/res/font/roboto_bold.ttf",
+    "sha256": "4aaf8c5b661a386998c2e70cf2b87e2440f5404e0b8fd81164f0413fb3435ec6"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/res/font/roboto_light.ttf",
+    "sha256": "cce4405e885544376ce20621001274e2ac9080a171ad4d2e097bf04d790157ea"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/res/font/roboto_medium.ttf",
+    "sha256": "79343dc641a2e8d48a703a4667b71fc8dc6565cc8ce47dfc34fc52c12aadbf38"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/res/font/roboto_regular.ttf",
+    "sha256": "15256405ecb0d880678833a582760efad538ab2932318b52c8105b267d159459"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/core/ui/src/main/res/values/strings.xml",
+    "sha256": "053640affba48274f71e2edbf3f01903da0389826ee2cbf19de8dd363c0fa1c0"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/build.gradle.kts",
+    "sha256": "6b820fa2a0774fc8cb146fdcaa3f704ad0ccbbd10d7ba85ec94445efaf18056e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/consumer-rules.pro",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/androidTest/java/com/android/security/samples/playintegrityapi/feature/bank/BankScreenTest.kt",
+    "sha256": "81e6fecd02c3f1565b05d1e9150efae9af137dc1eaf34668077a68717972f467"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/AndroidManifest.xml",
+    "sha256": "4c58161cd75d5be785435fe3b11d6448d4af16180ffd8d7a11a29e53ee67e83c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/data/remote/BankApiService.kt",
+    "sha256": "236fcd4131b6ea740289e360eebc9cb721c24fba32474dbc6a6a390b6b28dd84"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/data/repository/BankRepository.kt",
+    "sha256": "1b357f7746f479d831c5ba8ea0d88d41b9286fe53c242ae1ad91eeca93b0c250"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/di/BankModule.kt",
+    "sha256": "a07fb6e1f46f5a44da6115e197bab4f7ffdfa45bd94b70a4cfd22382495cbabb"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/domain/SubmitSecureTransferUseCase.kt",
+    "sha256": "08607645b149ad914f8537991bcaad2e52d52bf8b609966fc65d1bf0cea0f619"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/ui/BankScreen.kt",
+    "sha256": "2f0fe7b417da5e216c4ff9cc4603507795f3f615d353fb3691a3b80431606f72"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/ui/BankViewModel.kt",
+    "sha256": "8cd4b8e2b0aded7cb1fafe5db213ad83abe532b229633449107340f1cf0fdeb0"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/java/com/android/security/samples/playintegrityapi/feature/bank/ui/navigation/BankNavigation.kt",
+    "sha256": "e644afe9ec82d14d8f232ea709bbf0b4cdcff1aff2d9103e1f05a8f26ac12783"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/main/res/values/strings.xml",
+    "sha256": "df4c7a8d059f3b648fa210c6619a0f1b23df7bf93ff4d8b6a4fba04c4769a4d9"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/test/java/com/android/security/samples/playintegrityapi/feature/bank/domain/SubmitSecureTransferUseCaseTest.kt",
+    "sha256": "d23e9dd42deadbc23e94849e68678d50ae3a0239b0f68f99b670e47e1a2908c7"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/bank/src/test/java/com/android/security/samples/playintegrityapi/feature/bank/ui/BankViewModelTest.kt",
+    "sha256": "ab22ac31d8bca940df5fedb8b7e1aeed6c178ba12ae42c4b01ddfff99e8486fc"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/build.gradle.kts",
+    "sha256": "13896c10876400ec066a9e56cdbab3d9e0bd0cef9762b5e8cd1b4de8f53b02da"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/consumer-rules.pro",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/androidTest/java/com/android/security/samples/playintegrityapi/feature/game/GameScreenTest.kt",
+    "sha256": "72da65a2cdbf7b57e31eadae735a74003b2977f9b124f784ff60d23243e0b95c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/AndroidManifest.xml",
+    "sha256": "4c58161cd75d5be785435fe3b11d6448d4af16180ffd8d7a11a29e53ee67e83c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/data/remote/GameApiService.kt",
+    "sha256": "3b195e6cf143b03eaf923589dcb0fc546a42afb3bc8ee3e8ee5e14d961e3625a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/data/repository/GameRepository.kt",
+    "sha256": "b64ed8d58829e34df21329531865620f143a5d06ef1d8907401bfc814cb2983f"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/di/GameModule.kt",
+    "sha256": "f060d0912e8e87f7d9270a81bebb6f306d4b647d78f9b2ac0baf181ce63fbcc7"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/domain/GameResult.kt",
+    "sha256": "9f93e73da2d7f34d25e7df26f137f85f56395d520c50dbd55070967be589b1a5"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/domain/GenerateIntervalTokenUseCase.kt",
+    "sha256": "a63562ce5b33e258020a1231af8f62fe58b32a8a104144ff582f7b09a694ad2e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/domain/GetGameStatusUseCase.kt",
+    "sha256": "461523e6002ee73bfa9f205c6a36474ec6bbf12d2fe9b0f98d1113940c23604d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/domain/InitiateGameUseCase.kt",
+    "sha256": "2d645c0ae30795ad7f5acac18baa700931903106f306e20ca1856eee7410df16"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/domain/SubmitGameScoreUseCase.kt",
+    "sha256": "2c062d36dedfb0fdb6589a4f616432e70c3bdf844ab4e25fbac118e014f986a8"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/ConfettiCelebration.kt",
+    "sha256": "f7ad7935473d2b0f95fbea17213de67d2ad2092880a98f509e1a29da43d8d7be"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/GameArena.kt",
+    "sha256": "83d585033fe678ba71e6e14ec1b61262f3a0ff5e27c6b1b2971ad97c121a5e61"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/GameControls.kt",
+    "sha256": "6bd52a37805d22725f1c8abbbd9d0872793230a4db199a11514fa5c56135a383"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/LeaderboardStatusCard.kt",
+    "sha256": "0ec5d94652d2c00fa505c43cce7269497851e8e6a21926b3868cb9927c2b797d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/PlanetaryCore.kt",
+    "sha256": "e0aaae780bc30c741125ac7a03077f0defb6d3ed5e89e0476f6cc08a8d93741b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/PulseAnimation.kt",
+    "sha256": "b0ea84e488565b28a611eb022f026b378572c812016387fcd9f28153a85c2aa1"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/components/SecurityChecklist.kt",
+    "sha256": "cde69080c5034ce1c3ee2de50c5273e506dfad1d937508ddd914800e531a6127"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/GameScreen.kt",
+    "sha256": "d407172cb3a1af5e242108682ccd9b9ef1fcde2605a8a22a759d43d24cbf76cb"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/GameViewModel.kt",
+    "sha256": "83ff606ec5c5675ff8284a8240c24eca61ff1677cc6bfb412e1cb569bef92d20"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/java/com/android/security/samples/playintegrityapi/feature/game/ui/navigation/GameNavigation.kt",
+    "sha256": "fce62599f6d798b6f81a18e4a70cd85b8979f7a2142d99b85921bb930a6a7412"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/main/res/values/strings.xml",
+    "sha256": "453dd0b30e71115ae41e9fe9d93b85c8adc45f999e547156dc1dd11af5ea237c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/test/java/com/android/security/samples/playintegrityapi/feature/game/domain/SubmitGameScoreUseCaseTest.kt",
+    "sha256": "e8b3f6b1b99b11df686fe24c42ee1a33dff8b41b9da2bcc44b18f87625f4d72d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/game/src/test/java/com/android/security/samples/playintegrityapi/feature/game/ui/GameViewModelTest.kt",
+    "sha256": "72dbd2c9f521b85149fba4e73cf5124449c11711e429a0106a4eafa010834aff"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/.gitignore",
+    "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/build.gradle.kts",
+    "sha256": "0ca34afb2fc0c513cbae4d84535b2633b596fc5fa27b76313a7526e72fdb2122"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/consumer-rules.pro",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/proguard-rules.pro",
+    "sha256": "48c84bd2ac064ce2665b62a6e7c0e87f3b4fe259708a76e16625c2b43e1bc078"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/androidTest/java/com/android/security/samples/playintegrityapi/feature/streaming/StreamingScreenTest.kt",
+    "sha256": "89a42290f836e7717e3c72371925be310d10ef77490c26d025edbe408ef57b29"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/AndroidManifest.xml",
+    "sha256": "4c58161cd75d5be785435fe3b11d6448d4af16180ffd8d7a11a29e53ee67e83c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/java/com/android/security/samples/playintegrityapi/feature/streaming/domain/GetSecureStreamingConfigUseCase.kt",
+    "sha256": "973aa0d2c74557294bf1f2114c7bf4d9c33074548890f893cce9d68271e3372a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/java/com/android/security/samples/playintegrityapi/feature/streaming/ui/navigation/StreamingNavigation.kt",
+    "sha256": "8c4535c36229e6f6cfd7bb18d176745de3fdc1e0177b6f9385ab6ca2ac33c850"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/java/com/android/security/samples/playintegrityapi/feature/streaming/ui/StreamingScreen.kt",
+    "sha256": "defeaa938cec43acc6f4c2848b8d2d398446c4c04dc5a74f4b711b9ca926400d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/java/com/android/security/samples/playintegrityapi/feature/streaming/ui/StreamingViewModel.kt",
+    "sha256": "95f45c89b05281b4a16f22386b601c24a52db1ccc40c7f037b208b64f4cc582d"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/java/com/android/security/samples/playintegrityapi/feature/streaming/ui/VideoPlayerWidget.kt",
+    "sha256": "b6ae2ca1b59999ad623cea9cde0d28d6c93277174cddae462b3c19aa099b301a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/main/res/values/strings.xml",
+    "sha256": "c27f661dbe123da9e71937cb74dd91e798a88b30611917b208e5cd5026a58705"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/test/java/com/android/security/samples/playintegrityapi/feature/streaming/domain/GetSecureStreamingConfigUseCaseTest.kt",
+    "sha256": "87940f2b10b2c74349ae4c82254579e76f37ab7c2a4c458efbddbea0875c61e3"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/feature/streaming/src/test/java/com/android/security/samples/playintegrityapi/feature/streaming/ui/StreamingViewModelTest.kt",
+    "sha256": "0e82d7baf92c3c452ab3823af7af6beaad0b110951096b77191b22950aa009dc"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradle/gradle-daemon-jvm.properties",
+    "sha256": "a95e08f57e1bc6594d223f4116e0d1f53162096356f5f1381d0ebce078ecd02a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradle/libs.versions.toml",
+    "sha256": "99a7e96118014fa5a1d77ea7ac65120997af231550089739b3967123d6b25044"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "76805e32c009c0cf0dd5d206bddc9fb22ea42e84db904b764f3047de095493f3"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradle/wrapper/gradle-wrapper.properties",
+    "sha256": "5022da4a181ddf61c42235ce571a24b45cf4928c39d401ee77520a5a146d2d55"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradle.properties",
+    "sha256": "be917a5294ee361899a8685add0ad9924683dad062022a99f7d64303cb748082"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradlew",
+    "sha256": "8cd81d7a40a14119b8e9e64647e02822b3511e9e4a536ab92c88daa3b0e170bc"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/gradlew.bat",
+    "sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/android-client/settings.gradle.kts",
+    "sha256": "3e0d4ec21fa28e92961484c13eb5f85c61f1eac6ab0d61710d41fe29cc8d0df3"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/media/bank_app_remediation.gif",
+    "sha256": "7b3b4a5edd2d96c0cbae1b7212bb52443352b78da47539797b0b41ece23d83f3"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/media/game_app_remediation.gif",
+    "sha256": "5a0b40125638ac591399b359105089c658783af07a7dfa3362d59ca8fb972b9e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/media/integrity_api_settings_navigation.png",
+    "sha256": "f687b66f58e2e61336b1ac625db3209fb6cc971af348b87b109a37b09b49fe12"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/media/integrity_api_test_response_configuration.png",
+    "sha256": "57031d2f181bbaa2360a422899a289451e9f10d43b7bc71a28608b578b019220"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/media/streaming_app.gif",
+    "sha256": "713334f83c29d6e170982ba0ba96e5a453150039610d99cde984f225e28b74ae"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/.env.example",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/.gitignore",
+    "sha256": "1f1eda8c7cbaf39987a972e7791f874e6f3f4e68d1ab91e844f6e37814f4a057"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/app.js",
+    "sha256": "4354c8dbba812b22b5143e53248dd04e396712aa78f4f0d02bccc39c2eb595a1"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/package-lock.json",
+    "sha256": "45d215559d5aa61365f3397dbb1a96cca3b73f67b452a4b03b72e5f8452db606"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/package.json",
+    "sha256": "5626c99c0d731e4aeea867fcafe7cbab4d7b7f07eb496dea255b23118d4c6523"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/config/constants.js",
+    "sha256": "10845c0cbdbb393a6384b62e5ddad1b2dfb59c3dee511cdc5c88b774ce2978ae"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/bank/bank.controller.js",
+    "sha256": "4d10bc6d52eb92edee8bb5c96d5520277cdaa50319dc09aa857d711997089711"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/bank/bank.controller.test.js",
+    "sha256": "24a15d3e2d51f7b5fd74a16cb0684ab41402a3506c3be3c3d930e3f182ae98ff"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/bank/bank.integration.test.js",
+    "sha256": "4b6418289b2d2c63000630a4812561bbb510cf39b9f6cad694d8d18d84d6e86b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/bank/bank.policy.js",
+    "sha256": "1f22a82a19ebdfc111d448a17a5f3847aee01897841dfcef3efe66a4c191f7df"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/bank/bank.policy.test.js",
+    "sha256": "aa9f9c47a63604272afd8b1fa172888d19fe9e790e9539f544de1233387d5be2"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/game/game.controller.js",
+    "sha256": "ecea644703ca7ddafced5ac40257fee94a22593a556dfd1c7c18e5ad2e56214f"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/game/game.controller.test.js",
+    "sha256": "13221fa56eaeff1b4771e856f770d6ef7bd03d3984bebcec2bd4ff25758fbf9f"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/game/game.integration.test.js",
+    "sha256": "03d1af93a0140eddcc05fabb3c67ee6df2ceb46ca64b1c1cae1eddd1937a8903"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/game/game.policy.js",
+    "sha256": "cb6fd96938f04b6e11ae8edd4c41fe38a379d386f5948a5515c95eb5ec0c4f55"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/game/game.policy.test.js",
+    "sha256": "56c031d35c9390a50797dbf2811e06eb5fa615ab4897eab88be24359e1407b3e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/manifest.service.js",
+    "sha256": "3226365a6b1179fe33c6739275954df4092e5268e9181c4015d5bb0177ed6f07"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/manifest.service.test.js",
+    "sha256": "eab4e98185f0c349640976ea370d694730ced4ef4291b18caa759f688362829e"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/streaming.constants.js",
+    "sha256": "c29220c9f77fdef5c03904fd592962d04622878603fc29a85d85a6864849493a"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/streaming.controller.js",
+    "sha256": "8c5e534445839fc16ec41c63cff3a2c51dcb206ce933c7cb73f106403439ee78"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/streaming.integration.test.js",
+    "sha256": "568a550995f35b712c13be00628ae3982cce41cba66a0d4954baf8d8a9779049"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/streaming.policy.js",
+    "sha256": "a144ce8f6132018fbb55b707366df68db0d08e70a133ef384b93b5df2ec3ac94"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/features/streaming/streaming.policy.test.js",
+    "sha256": "62018827f9df6dd4d181b25443e9edac42a3468db9eac75644423246a8d78ead"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/middleware/integrity.middleware.js",
+    "sha256": "cfba437ef02982ee6ecc8eca4e60d52e7536f3497061f865a1eb01aaac160b52"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/middleware/integrity.middleware.test.js",
+    "sha256": "03836fd67384d47a848fa9ba7decb18d7323f3e28d7074f683f8b2b5f8fcbda7"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/services/crypto.service.js",
+    "sha256": "d52a6d037a15de4bf885411d7646775d1b47c9b59d8580a7da3165269910095b"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/services/crypto.service.test.js",
+    "sha256": "d569a5f46a2c3a9d3c5f5d384479b48e253bd89a1fd23b8668d7e228c121b541"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/services/integrity.service.js",
+    "sha256": "9a688efae2dde0f43e5ceeb8fad0a8fe4c064710c421f4170a57fbb881a1597c"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/node-server/src/services/integrity.service.test.js",
+    "sha256": "b7e29f354989baf85f05f6694cd972e06aae1610bac363d2fcfb9597de73ef64"
+  },
+  {
+    "path": "upstream/security-samples/PlayIntegrityAPI/README.md",
+    "sha256": "a4144dfc8017029962ce9b2c1749c4c9e6c668b358c73ba925a7f125f40ef57d"
+  },
+  {
+    "path": "upstream/security-samples/README.md",
+    "sha256": "4e72928602e81ccfab2f4fe996dc4cf83372b24ee14c8c745c32b6b8850c648f"
+  }
+]

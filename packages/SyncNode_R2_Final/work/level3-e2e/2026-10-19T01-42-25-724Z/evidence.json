@@ -1,0 +1,19 @@
+{
+  "startedAt": "2026-10-19T01:41:35.084Z",
+  "anvilUrl": "http://127.0.0.1:8545",
+  "bundlerUrl": "http://127.0.0.1:4337",
+  "scenarios": {},
+  "node": {
+    "clientVersion": "anvil/v1.8.5",
+    "forkBlockAtStart": "11945635"
+  },
+  "result": "FAILED",
+  "error": "E2E_ASSERTION_FAILED: submit accepted by the bundler (state UNKNOWN; see \\\\wsl.localhost\\Ubuntu\\tmp\\level3-local-stack\\alto.log)",
+  "finishedAt": "2026-10-19T01:43:45.134Z",
+  "generation": {
+    "id": "l3-anvil-1792374124401",
+    "factory": "0x81e8CcAfe8a0C69b17EBdF6a767423Be99D92544",
+    "policyFactory": "0x3d8559f13a4392E8e6f58A6c7143256193cbDEEa",
+    "paymaster": "0x0D806293fE651Fc6596277Da0E945AB0c3E82532"
+  }
+}

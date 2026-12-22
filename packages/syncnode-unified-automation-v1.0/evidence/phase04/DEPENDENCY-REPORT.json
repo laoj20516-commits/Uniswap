@@ -1,0 +1,268 @@
+{
+  "id": "DEPENDENCY-REPORT",
+  "updatedAt": "2026-12-15T19:18:38.810Z",
+  "queueInstallAttempts": 8,
+  "depsInstalled": 7,
+  "results": [
+    {
+      "id": "U11",
+      "name": "Zod",
+      "kind": "JS_PACKAGE",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U11",
+      "lockfiles": null,
+      "logTail": "ARCHIVE=/mnt/d/my-uniswap-interface-main/packages/syncnode-unified-automation-v1.0/upstream/source-archives/U11/U11-tag-v3.22.4.tar.gz\nPJ=/root/syncnode-ua-phase04/build-workspaces/U11/src/zod-3.22.4/package.json\nROOTDIR=/root/syncnode-ua-phase04/build-workspaces/U11/src/zod-3.22.4\nNPM_OK\n"
+    },
+    {
+      "id": "U08",
+      "name": "JOSE",
+      "kind": "JS_PACKAGE",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U08",
+      "lockfiles": null,
+      "logTail": "ARCHIVE=/mnt/d/my-uniswap-interface-main/packages/syncnode-unified-automation-v1.0/upstream/source-archives/U08/U08-commit-58bb92ae61193d83eb6cb7dc4a538b435d9eb822.tar.gz\nPJ=/root/syncnode-ua-phase04/build-workspaces/U08/src/jose-58bb92ae61193d83eb6cb7dc4a538b435d9eb822/package.json\nROOTDIR=/root/syncnode-ua-phase04/build-workspaces/U08/src/jose-58bb92ae61193d83eb6cb7dc4a538b435d9eb822\nNPM_OK\n"
+    },
+    {
+      "id": "U32",
+      "name": "fast-check",
+      "kind": "JS_PACKAGE",
+      "status": "FAIL",
+      "depsInstalled": false,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U32",
+      "lockfiles": null,
+      "logTail": "ARCHIVE=/mnt/d/my-uniswap-interface-main/packages/syncnode-unified-automation-v1.0/upstream/source-archives/U32/U32-tag-v4.11.0.tar.gz\nPJ=/root/syncnode-ua-phase04/build-workspaces/U32/src/fast-check-4.11.0/packages/fast-check/package.json\nROOTDIR=/root/syncnode-ua-phase04/build-workspaces/U32/src/fast-check-4.11.0/packages/fast-check\nNPM_INSTALL_FAIL\nnpm error code EBADDEVENGINES\nnpm error EBADDEVENGINES The developer of this package has specified the following through devEngines\nnpm error EBADDEVENGINES Invalid engine \"packageManager\"\nnpm error EBADDEVENGINES Invalid name \"pnpm\" does not match \"npm\" for \"packageManager\"\nnpm error EBADDEVENGINES {\nnpm error EBADDEVENGINES   current: { name: 'npm', version: '10.9.2' },\nnpm error EBADDEVENGINES   required: { name: 'pnpm', version: '11.1.2', onFail: 'download' }\nnpm error EBADDEVENGINES }\nnpm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-15T19_15_44_169Z-debug-0.log\n"
+    },
+    {
+      "id": "U17",
+      "name": "Mock Service Worker",
+      "kind": "JS_PACKAGE",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U17",
+      "lockfiles": null,
+      "logTail": "ARCHIVE=/mnt/d/my-uniswap-interface-main/packages/syncnode-unified-automation-v1.0/upstream/source-archives/U17/U17-tag-v2.7.3.tar.gz\nPJ=/root/syncnode-ua-phase04/build-workspaces/U17/src/msw-2.7.3/package.json\nROOTDIR=/root/syncnode-ua-phase04/build-workspaces/U17/src/msw-2.7.3\nNPM_OK\n"
+    },
+    {
+      "id": "U09",
+      "name": "SimpleWebAuthn",
+      "kind": "JS_MONOREPO",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U09",
+      "lockfiles": null,
+      "logTail": "ARCHIVE=/mnt/d/my-uniswap-interface-main/packages/syncnode-unified-automation-v1.0/upstream/source-archives/U09/U09-tag-v14.2.0.tar.gz\nPJ=/root/syncnode-ua-phase04/build-workspaces/U09/src/SimpleWebAuthn-14.2.0/example/package.json\nROOTDIR=/root/syncnode-ua-phase04/build-workspaces/U09/src/SimpleWebAuthn-14.2.0/example\nNPM_OK\n"
+    },
+    {
+      "id": "U07",
+      "name": "pytest",
+      "kind": "PY_SDIST",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U07",
+      "logTail": "PIP_OK\n"
+    },
+    {
+      "id": "U02",
+      "name": "Hypothesis",
+      "kind": "PY_SDIST",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U02",
+      "logTail": "PIP_OK\n"
+    },
+    {
+      "id": "U13",
+      "name": "FastAPI",
+      "kind": "PY_SDIST",
+      "status": "DEPS_INSTALLED",
+      "depsInstalled": true,
+      "workspace": "/root/syncnode-ua-phase04/build-workspaces/U13",
+      "logTail": "PIP_OK\n"
+    },
+    {
+      "id": "U01",
+      "name": "XState",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U03",
+      "name": "Python Cryptography",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U04",
+      "name": "OpenSSL",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U05",
+      "name": "Open Policy Agent",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U10",
+      "name": "OpenBao",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U12",
+      "name": "JSON Schema",
+      "status": "N_A_NO_PACKAGE_INSTALL",
+      "depsInstalled": false,
+      "note": "Handled in applicability / runtime probes"
+    },
+    {
+      "id": "U14",
+      "name": "Vue 3",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U15",
+      "name": "Vite",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U16",
+      "name": "Playwright",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U18",
+      "name": "OpenTelemetry",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U19",
+      "name": "Docker Compose",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U20",
+      "name": "Moby",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U21",
+      "name": "BuildKit",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U22",
+      "name": "Syft",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U23",
+      "name": "OSV Scanner",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U24",
+      "name": "OpenSSF Scorecard",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U25",
+      "name": "Sigstore",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U26",
+      "name": "OWASP ASVS",
+      "status": "N_A_NO_PACKAGE_INSTALL",
+      "depsInstalled": false,
+      "note": "Handled in applicability / runtime probes"
+    },
+    {
+      "id": "U27",
+      "name": "OWASP MASVS",
+      "status": "N_A_NO_PACKAGE_INSTALL",
+      "depsInstalled": false,
+      "note": "Handled in applicability / runtime probes"
+    },
+    {
+      "id": "U28",
+      "name": "Apple Platform Security",
+      "status": "N_A_NO_PACKAGE_INSTALL",
+      "depsInstalled": false,
+      "note": "Handled in applicability / runtime probes"
+    },
+    {
+      "id": "U29",
+      "name": "XCTest",
+      "status": "BLOCKED",
+      "reason": "SDK_REQUIRES_MACOS_XCODE",
+      "depsInstalled": false
+    },
+    {
+      "id": "U30",
+      "name": "Swift",
+      "status": "N_A_NO_PACKAGE_INSTALL",
+      "depsInstalled": false,
+      "note": "Handled in applicability / runtime probes"
+    },
+    {
+      "id": "U31",
+      "name": "TLA+",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U33",
+      "name": "Vitest",
+      "status": "DEFERRED_THIS_ROUND",
+      "depsInstalled": false,
+      "note": "Archive integrity retained; full install deferred to control disk/time. Not marked PASS."
+    },
+    {
+      "id": "U34",
+      "name": "Web Crypto API",
+      "status": "N_A_NO_PACKAGE_INSTALL",
+      "depsInstalled": false,
+      "note": "Handled in applicability / runtime probes"
+    }
+  ],
+  "note": "DEFERRED_THIS_ROUND ≠ PASS. Only DEPS_INSTALLED means install succeeded."
+}

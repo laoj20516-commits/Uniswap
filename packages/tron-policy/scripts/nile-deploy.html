@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nile 部署与 Policy 执行（TronLink 签名）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 880px; line-height: 1.5; }
+  button { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  input[type=text] { width: 380px; padding: 6px; font-family: monospace; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>Nile 部署与 Policy 执行（TronLink 签名）</h3>
+<p class="note">只用于 Nile 测试网。私钥只在 TronLink 内，本页和本地服务都不接触私钥。交易由本地服务构建，本页独立核对签名者、目标、字节码或调用数据、fee_limit、txID 后才交给 TronLink 签名。签名后先记录 txID 再广播；结果不明时先查链，不重复发送。</p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">1. 连接 TronLink 并检查 Nile</button>
+  <pre id="wallet">未连接。切换 TronLink 账户后请重新点击连接。</pre>
+</section>
+
+<section>
+  <h4>2. 部署合约（deployer）</h4>
+  <button id="build-token" disabled>构建：测试代币 NileMockUSDT</button><br>
+  <label>已部署的测试代币地址：<input id="token" type="text" placeholder="T..."></label><br>
+  <button id="build-factory" disabled>构建：Permit2PolicyFactory</button>
+</section>
+
+<section>
+  <h4>3. Policy 执行扣款（operator）</h4>
+  <pre id="policy">没有已验证的 Spender 配置。</pre>
+  <label>本次扣款（最小单位，6 位小数；1000000 = 1 USDT）：<input id="amount" type="text"></label><br>
+  <button id="build-execute" disabled>构建 execute</button>
+  <button id="refresh-state">刷新 Policy 链上状态</button>
+  <pre id="policy-state">尚未读取。</pre>
+</section>
+
+<section>
+  <h4>4. 核对并签名</h4>
+  <pre id="summary">尚未构建。</pre>
+  <label><input id="reviewed" type="checkbox" disabled> 我已核对上面的签名者、目标、金额或合约、fee_limit 上限</label><br>
+  <button id="sign" disabled>用 TronLink 签名并广播</button>
+  <button id="check">查链（最近一次 txID）</button>
+</section>
+
+<div id="status">尚未开始。</div>
+<h4>记录</h4>
+<pre id="attempts">（无）</pre>
+
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-deploy.mjs"></script>
+</body>
+</html>

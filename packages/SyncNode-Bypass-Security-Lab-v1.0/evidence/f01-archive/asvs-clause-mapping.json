@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-12-12T03:21:19.354Z",
+  "standard": "OWASP ASVS 5.0 (archived)",
+  "commit": "55c2dab2cbfc9b80c8e838c114febf3b9dea733d",
+  "commitOk": true,
+  "treeSha256": "46d5ac7f07fa940223ff29e05b1cabddb2b62f9214512f42efcf702670f16ec3",
+  "treeOk": true,
+  "integrity": [
+    {
+      "rel": "5.0/en/0x15-V6-Authentication.md",
+      "present": true,
+      "sha256": "d03f777609c037e9cf4f16fe143ba0acbd5409827d1c792683ae14afb76331c0",
+      "bytes": 22715
+    },
+    {
+      "rel": "5.0/en/0x16-V7-Session-Management.md",
+      "present": true,
+      "sha256": "4629dbdbe06aa6932b9dba6c5e3e627215de9ac217ab203d555342a0319224d0",
+      "bytes": 9155
+    },
+    {
+      "rel": "5.0/en/0x17-V8-Authorization.md",
+      "present": true,
+      "sha256": "f25ebd906babc5da061de46c3862299b3a4dd7f57b47485d9f96d3931f02cc37",
+      "bytes": 5976
+    },
+    {
+      "rel": "5.0/en/0x20-V11-Cryptography.md",
+      "present": true,
+      "sha256": "5bd83b23425afb66a0517632b0d11aea569e39baf288c2a6943bc23d41e74dc2",
+      "bytes": 12105
+    },
+    {
+      "rel": "LICENSE.md",
+      "present": true,
+      "sha256": "0bdfb0201d1803634f268cdff0993b8349d2c70e956a06dbb667c8dd65254ec5",
+      "bytes": 20566
+    },
+    {
+      "rel": "SOURCE_COMMIT",
+      "present": true,
+      "sha256": "230a39837e714bcc2848db62853eded31b05ef57b5c89f5f3729104c5e5481a6",
+      "bytes": 41
+    },
+    {
+      "rel": "SOURCE_TREE.sha256",
+      "present": true,
+      "sha256": "bbfa14ce5060a8004e3380578f9511e49a4436137738b9fd18cd1cc30248f91a",
+      "bytes": 76
+    }
+  ],
+  "mappings": [
+    {
+      "clause": "8.2.1",
+      "title": "Function-level access requires explicit permissions",
+      "level": 1,
+      "labEvidence": [
+        "src/unified_auth.py grant_permission(explicit_approve)",
+        "src/permission_engine.py",
+        "policies/authorization.rego"
+      ],
+      "status": "COVERED"
+    },
+    {
+      "clause": "8.2.2",
+      "title": "Data-specific access / cross-account isolation",
+      "level": 1,
+      "labEvidence": [
+        "CROSS_ACCOUNT_REFUSED",
+        "tests/test_unified_auth.py",
+        "R01–R10 monitors"
+      ],
+      "status": "COVERED"
+    },
+    {
+      "clause": "8.3.1",
+      "title": "Authorization enforced at trusted service layer (not client-only)",
+      "level": 1,
+      "labEvidence": [
+        "UnifiedAuthorizationLab.execute server-side checks",
+        "OPA opa test policies/"
+      ],
+      "status": "COVERED"
+    },
+    {
+      "clause": "8.4.1",
+      "title": "Cross-tenant / cross-account controls",
+      "level": 2,
+      "labEvidence": [
+        "acting_as != owner → CROSS_ACCOUNT_REFUSED",
+        "playwright cross_account_refused"
+      ],
+      "status": "COVERED"
+    },
+    {
+      "clause": "8.1.1",
+      "title": "Authorization documentation for function/data rules",
+      "level": 1,
+      "labEvidence": [
+        "BASELINE.zh.md six-layer table",
+        "this ASVS mapping"
+      ],
+      "status": "COVERED"
+    },
+    {
+      "clause": "6.5 / 6.7",
+      "title": "MFA / cryptographic authentication (WebAuthn lab)",
+      "level": 2,
+      "labEvidence": [
+        "F03 webauthn-lab.mjs verifyAuthenticationResponse",
+        "upstream SimpleWebAuthn"
+      ],
+      "status": "PARTIAL",
+      "note": "Lab verifies WebAuthn crypto path; not full ASVS MFA lifecycle"
+    },
+    {
+      "clause": "7.2 / 7.4",
+      "title": "Session security and termination / single-use grant",
+      "level": 1,
+      "labEvidence": [
+        "GRANT_CONSUMED",
+        "GRANT_EXPIRED",
+        "Workflow.approve single-use"
+      ],
+      "status": "COVERED"
+    },
+    {
+      "clause": "11.x",
+      "title": "Cryptography (signatures / JOSE)",
+      "level": 1,
+      "labEvidence": [
+        "F04 jose EdDSA + HMAC LabKeyPair"
+      ],
+      "status": "PARTIAL",
+      "note": "Lab crypto for synthetic proofs only; not full ASVS crypto inventory"
+    }
+  ],
+  "ok": true,
+  "note": "ASVS has no compile step; P09 verifies archive integrity + clause mapping only"
+}

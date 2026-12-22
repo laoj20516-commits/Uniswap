@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SyncNode v1.5.2 Offline Lab</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; max-width: 760px; }
+    .banner { background: #fff3cd; border: 1px solid #e0c36a; padding: 8px; margin-bottom: 12px; }
+    .row { margin: 6px 0; }
+    .err { background: #fde2e1; border: 1px solid #e08a85; padding: 8px; }
+    button[disabled] { opacity: 0.5; }
+    code { background: #f2f2f2; padding: 1px 4px; }
+  </style>
+</head>
+<body>
+  <div class="banner" data-testid="lab-banner">离线实验环境 · 模拟钱包 / 模拟持有人 · 不连接真实账户 · PRODUCTION_E2E_SUCCESS=false</div>
+  <div id="app">
+    <div class="row">钱包：<code data-testid="wallet-address">—</code></div>
+    <div class="row">
+      <button data-testid="btn-request" id="btn-request">发起批准请求</button>
+      <button data-testid="btn-vault" id="btn-vault">初始化实验 KeyVault</button>
+    </div>
+    <div class="row">请求：<code data-testid="request-id">—</code> <span data-testid="request-dedup"></span></div>
+    <div class="row">分类：<b data-testid="status-category">IDLE</b> · 代码：<code data-testid="status-code">—</code> · 阶段：<code data-testid="status-stage">—</code></div>
+    <div class="row" data-testid="status-hint"></div>
+    <div class="row">
+      G3 <b data-testid="gate-g3">—</b> · G4 <b data-testid="gate-g4">—</b> · G5 <b data-testid="gate-g5">—</b>
+      · boundDeviceCount=<b data-testid="bound-count">0</b> · vaultConfigured=<b data-testid="vault-configured">false</b>
+    </div>
+  </div>
+  <div class="err" data-testid="error-panel" id="error-panel" hidden>
+    <div>界面遇到异常，已停止渲染以避免白屏：<code data-testid="error-code" id="error-code"></code></div>
+    <button data-testid="btn-recover" id="btn-recover">恢复</button>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

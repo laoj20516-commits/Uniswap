@@ -1,0 +1,25 @@
+node_modules/
+# Mode A Vite PWA build output + synced public tree
+web/pwa-dist/
+web/pwa-dist-staging/
+web/pwa-dist-prev/
+web/pwa-vite/public/
+web/pwa-vite/node_modules/
+web/pwa-vite/dev-dist/
+# Built by `npm run walletconnect:bundle` (~5 MiB); keep vendor/.gitkeep
+web/v25/vendor/walletconnect-adapter.bundle.js
+tools/node_modules/
+tools/.cache/
+tools/.venv-wireless/
+tools/node/
+data/
+certs/
+reports/
+.gradle/
+**/build/
+local.properties
+.toolchain/
+.android-user/
+artifacts/
+v25.local.json
+ios/*.xcodeproj/

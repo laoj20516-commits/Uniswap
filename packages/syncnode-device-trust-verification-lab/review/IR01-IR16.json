@@ -1,0 +1,172 @@
+{
+  "id": "IR01-IR16",
+  "generatedAt": "2026-12-15T11:02:39.223Z",
+  "RELEASE_TYPE": "REVIEW_CANDIDATE",
+  "INDEPENDENT_REVIEW_COMPLETE": false,
+  "UPSTREAM_VERIFIED": "0/14",
+  "DEVICE_TRUST_VERIFIED": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "items": [
+    {
+      "id": "IR01",
+      "name": "ZIP integrity",
+      "status": "REPORTED_PASS",
+      "zipPresent": true,
+      "bytes": 35623024,
+      "sha256Computed": "a591db723fc6317cc6d6ac69567ab929d44c49e31bfca2338e6304f08c44b413",
+      "sha256Expected": "a591db723fc6317cc6d6ac69567ab929d44c49e31bfca2338e6304f08c44b413",
+      "sha256Match": true,
+      "entryCount": 1029,
+      "hasTmpNoise": false,
+      "sampleEntries": [
+        "docs\\INVARIANTS.zh.md",
+        "evidence\\l08-webcrypto\\L08-PLAYWRIGHT-CHECK.json",
+        "evidence\\l08-webcrypto\\L08-WC-TEST.log",
+        "evidence\\l08-webcrypto\\L08-WEBCRYPTO-CHECK.json",
+        "evidence\\p0-remediation\\FIELD-TRUST-ALIGN.json",
+        "evidence\\p0-remediation\\IR04-VERSION-LANES.json",
+        "evidence\\p0-remediation\\JUNCTION-MATERIALIZE.json",
+        "evidence\\p0-remediation\\VULN-RESIDUAL-RISK-FREEZE.json"
+      ],
+      "note": "SHA-256 matches sidecar file; ZipFile enumeration OK",
+      "formalPass": false
+    },
+    {
+      "id": "IR02",
+      "name": "Upstream authenticity",
+      "status": "EVIDENCE_READY_PENDING_INDEPENDENT",
+      "pinCount": 14,
+      "UPSTREAM_VERIFIED": "0/14",
+      "formalPass": false
+    },
+    {
+      "id": "IR03",
+      "name": "Junction independence",
+      "status": "OPEN",
+      "selfContainedPackage": false,
+      "note": "Candidate omits junction trees; re-acquire via uXX:acquire required off-host",
+      "formalPass": false
+    },
+    {
+      "id": "IR04",
+      "name": "Version consistency",
+      "status": "RECORDED_SKEW",
+      "skewReport": "review/VERSION-SKEW-REPORT.json",
+      "SOURCE_RUNTIME_MATCH_ALL": false,
+      "formalPass": false
+    },
+    {
+      "id": "IR05",
+      "name": "Supply chain",
+      "status": "PARTIAL_LICENSE_INVENTORY",
+      "sbom": "review/SBOM-LICENSE-INVENTORY.json",
+      "fullNpmAudit": "NOT_RUN_AS_GATE",
+      "formalPass": false
+    },
+    {
+      "id": "IR06",
+      "name": "Independent build",
+      "status": "NOT_CLAIMED",
+      "nativeRebuild": "NOT_RUN",
+      "formalPass": false
+    },
+    {
+      "id": "IR07",
+      "name": "Automation regression",
+      "status": "REPORTED_LAB_SIDE",
+      "node": "REPORTED_PASS_83/83",
+      "vitest": "REPORTED_PASS_20/20",
+      "note": "Independent reviewer must re-run; do not sum Node+Vitest as independent total",
+      "formalPass": false
+    },
+    {
+      "id": "IR08",
+      "name": "Formal TLC",
+      "status": "EVIDENCE_PRESENT_PENDING_SIGN",
+      "evidence": "evidence/u10-tlaplus/",
+      "formalPass": false
+    },
+    {
+      "id": "IR09",
+      "name": "Policy deny",
+      "status": "EVIDENCE_PRESENT_PENDING_SIGN",
+      "evidence": "evidence/u04-opa/",
+      "formalPass": false
+    },
+    {
+      "id": "IR10",
+      "name": "DT01—DT12",
+      "status": "PENDING",
+      "acceptance": "review/ACCEPTANCE.json",
+      "formalPass": false
+    },
+    {
+      "id": "IR11",
+      "name": "INV01—INV10 consistency",
+      "status": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "IR12",
+      "name": "Four-team review",
+      "status": "PENDING",
+      "formalPass": false
+    },
+    {
+      "id": "IR13",
+      "name": "Cross-platform",
+      "status": "OPEN",
+      "windows": "LAB_HOST_ONLY",
+      "wsl": "NOT_RUN",
+      "docker": "NOT_RUN",
+      "formalPass": false
+    },
+    {
+      "id": "IR14",
+      "name": "Frontend Vue3/PWA/WebKit",
+      "status": "PARTIAL_VUE3_CONSOLE",
+      "VUE3_LAB_CONSOLE": true,
+      "VUE3_INTEGRATED": false,
+      "PWA_INTEGRATED": false,
+      "WEBKIT_VERIFIED": false,
+      "formalPass": false
+    },
+    {
+      "id": "IR15",
+      "name": "D01—D20",
+      "status": "CHECKLIST_PRESENT_INCOMPLETE",
+      "delivery": "review/D01-D20-DELIVERY-CHECK.json",
+      "formalPass": false
+    },
+    {
+      "id": "IR16",
+      "name": "Final release gate",
+      "status": "BLOCKED",
+      "FINAL_RELEASE": "BLOCKED",
+      "mayRenameToFinal": false,
+      "formalPass": false
+    }
+  ],
+  "summary": {
+    "reportedPassLike": [
+      "IR01"
+    ],
+    "openOrPending": [
+      "IR02",
+      "IR03",
+      "IR04",
+      "IR05",
+      "IR06",
+      "IR08",
+      "IR09",
+      "IR10",
+      "IR11",
+      "IR12",
+      "IR13",
+      "IR14",
+      "IR15",
+      "IR16"
+    ]
+  },
+  "formalPassAdded": false
+}

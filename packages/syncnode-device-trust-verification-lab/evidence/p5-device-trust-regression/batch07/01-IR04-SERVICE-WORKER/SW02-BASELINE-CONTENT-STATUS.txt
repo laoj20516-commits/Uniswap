@@ -1,0 +1,7 @@
+baselineSha=cde6861a79f6eecc745a87569137e084f02f37eaee2526cfaa942e29512f2408
+currentSha=22d8bf26b86f18b622f23c814669fd83a370a8c5888eb2da6544125395bf2d7f
+currentMatchesBaseline=false
+baselineContentLocated=false
+baselineContentPath=
+web/pwa/service-worker.js (source, not dist) sha=95e4a350d13a6691b79a81727b9d2fecc72aec44a8dc97ced7afbc4aa455385c
+NOTE: If baseline content is not located, SW03 will still compare hashes and SW04-SW07 will rebuild; do NOT restore CURRENT from a fabricated baseline.

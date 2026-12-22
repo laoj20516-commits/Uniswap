@@ -1,0 +1,60 @@
+{
+  "id": "U06",
+  "name": "SQLite",
+  "sourcePin": "3.56.0 / befc4fb (Bypass upstream/sqlite)",
+  "ok": true,
+  "engine": "node:sqlite DatabaseSync",
+  "cases": [
+    {
+      "name": "persistence_insert_ok",
+      "pass": true
+    },
+    {
+      "name": "transaction_commit_ok",
+      "pass": true
+    },
+    {
+      "name": "atomicity_rollback_ok",
+      "pass": true
+    },
+    {
+      "name": "crash_recovery_uncommitted_absent",
+      "pass": true
+    },
+    {
+      "name": "integrity_check_ok",
+      "pass": true,
+      "integrity": {
+        "integrity_check": "ok"
+      }
+    },
+    {
+      "name": "account_isolation_ok",
+      "pass": true
+    },
+    {
+      "name": "credential_lifecycle_revoke_ok",
+      "pass": true
+    },
+    {
+      "name": "evidence_storage_redacted_ok",
+      "pass": true
+    },
+    {
+      "name": "restart_recovery_ok",
+      "pass": true
+    },
+    {
+      "name": "sqlite_ok_does_not_flip_formal_verified",
+      "pass": true
+    }
+  ],
+  "formalPassAdded": false,
+  "REPLACE_R5591": false,
+  "pass": 10,
+  "fail": 0,
+  "SQLITE": "REPORTED_PASS_10/10",
+  "UPSTREAM_VERIFIED": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T07:58:54.969Z"
+}

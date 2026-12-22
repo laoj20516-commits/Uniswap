@@ -1,0 +1,27 @@
+{
+  "id": "FOUR-TEAM-REVIEW",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "teams": [
+    {
+      "id": "T1",
+      "role": "Source/provenance",
+      "status": "PENDING"
+    },
+    {
+      "id": "T2",
+      "role": "Crypto/policy",
+      "status": "PENDING"
+    },
+    {
+      "id": "T3",
+      "role": "Automation/regression",
+      "status": "PENDING"
+    },
+    {
+      "id": "T4",
+      "role": "FIELD/release gate",
+      "status": "PENDING"
+    }
+  ],
+  "complete": false
+}

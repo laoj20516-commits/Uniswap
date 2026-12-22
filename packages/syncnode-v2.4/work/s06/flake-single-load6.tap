@@ -1,0 +1,43 @@
+﻿TAP version 13
+# (node:26524) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Owner session timing {"host":[{"event":"click-start","ms":47},{"event":"assertion-start","ms":268},{"event":"request","ms":605,"route":"/api/session/challenge"},{"event":"response","ms":606,"route":"/api/session/challenge","status":200},{"event":"response-finished","ms":606,"route":"/api/session/challenge"},{"event":"request","ms":660,"route":"/api/session"},{"event":"response","ms":660,"route":"/api/session","status":200},{"event":"response-finished","ms":660,"route":"/api/session"},{"event":"assertion-passed","ms":701}],"browser":{"events":[{"event":"click","ms":201},{"event":"wallet-status-changed","ms":510},{"event":"wallet-status-changed","ms":510},{"event":"wallet-status-changed","ms":512},{"event":"wallet-status-changed","ms":546},{"event":"wallet-status-changed","ms":586},{"event":"owner-verified-in-dom","ms":630}],"walletMatches":1,"walletVisible":true,"ownerVerified":true},"loopSamples":25,"loopP99Ms":40,"loopMaxMs":40}
+# (node:26524) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# S06 DIAG {"status":"已返回结果","consent":false,"migration":{"status":"COMPLETE","events":[{"at":1796922632532,"event":"MIGRATION_CREATED"},{"at":1796922647851,"event":"MIGRATION_AUTHORIZED"},{"at":1796922647851,"event":"LOCAL_BACKUP_LOADED"},{"at":1796922647851,"event":"ADDRESS_VERIFIED"},{"at":1796922647851,"event":"CHALLENGE_VERIFIED"},{"at":1796922647851,"event":"VAULT_READBACK_VERIFIED"},{"at":1796922647851,"event":"INITIALIZATION_COMPLETE"}],"result":{"addressDeclared":"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a","addressVerified":true,"authMode":"PASSWORD_V1","authorizationPlanHash":"9dd01d3d0ca4f62399651c7227808a5f7eb1c50994a529a70d3b2da5f159751f","backupAudit":{"addressDeclared":"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a","bytes":490,"fileIdentity":"2483402397:27303072741961665:490:1796922629171109800:1","fileName":"authorized-backup.json","intakeSource":null,"kdf":"scrypt","kdfWork":16384,"keystoreReadAt":1796922635126,"keystoreSha256":"5c7c584a347fb6c43f0e9fad560db4c00967d2957f2fbed0ade99990ec9ee4d7","passwordFileVersion":"2483402397:20266198324195324:33:1796922629173124000:1","passwordReadAt":1796922635130,"passwordSource":"FILE"},"backupHash":"5c7c584a347fb6c43f0e9fad560db4c00967d2957f2fbed0ade99990ec9ee4d7","challengeVerified":true,"derivedOwner":"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a","deviceApprovalHash":"a7c24a26749812efda27abbaad6d3791095845e74fc6de77d5323ec1bd7b5d49","initialized":true,"intentHash":"3177fc169e565c917512b40208e54b04280ee7d2c2597828bcf26221d7743b39","migrationId":"d3788a38-8d1f-42f7-8b31-1d2002894d6d","owner":"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a","readbackVerified":true,"transactionSigned":false,"vaultId":"vault-f16729d63f5865eb"}},"timeline":[{"ms":93,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":98,"ev":"consent-checked"},{"ms":99,"ev":"phone-approved"},{"ms":2095,"m":"GET","p":"/api/owner-migration/handoff-status","s":200},{"ms":2522,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":2522,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":3040,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":4692,"m":"GET","p":"/api/owner-migration/handoff-status","s":200},{"ms":5005,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":15433,"m":"POST","p":"/api/owner-migration/:id/commit","s":200},{"ms":15506,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":15559,"m":"GET","p":"/api/owner-migration/handoff-status","s":200},{"ms":15559,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":15591,"m":"GET","p":"/api/owner-migration/handoff-status","s":200},{"ms":15597,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":15609,"m":"GET","p":"/api/owner-migration/handoff-status","s":200},{"ms":15609,"m":"GET","p":"/api/owner-migration/:id/device/:id","s":200},{"ms":15610,"m":"GET","p":"/api/owner-migration/handoff-status","s":200}]}
+# Subtest: HTTPS browser R5.35: dual-file deposit, DeviceApproval InitializeOnly, V3 password unlock, then exact Owner plan
+not ok 1 - HTTPS browser R5.35: dual-file deposit, DeviceApproval InitializeOnly, V3 password unlock, then exact Owner plan
+  ---
+  duration_ms: 105778.3502
+  location: 'D:\\my-uniswap-interface-main\\packages\\syncnode-v2.4\\test-v25\\explicit-migration-browser.test.mjs:25:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Timed out 15000ms waiting for expect(locator).toContainText(expected)
+    
+    Locator: locator('#dual-status')
+    Expected string: "KeyVault 初始化完成"
+    Received string: "手机已批准。现在轮到 Windows：勾选托管同意并提交迁移。"
+    Call log:
+      - locator._expect with timeout 15000ms
+      - waiting for locator('#dual-status')
+        5 × locator resolved to <p id="dual-status">已发起独立 InitializeOnly。请审阅上方方案并勾选托管同意；手机批准 DeviceAp…</p>
+          - unexpected value "已发起独立 InitializeOnly。请审阅上方方案并勾选托管同意；手机批准 DeviceApproval 后自动初始化。不签署链上交易。"
+        3 × locator resolved to <p id="dual-status">手机已批准。现在轮到 Windows：勾选托管同意并提交迁移。</p>
+          - unexpected value "手机已批准。现在轮到 Windows：勾选托管同意并提交迁移。"
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    Proxy.<anonymous> (D:\my-uniswap-interface-main\node_modules\playwright\lib\matchers\expect.js:227:37)
+    TestContext.<anonymous> (file:///D:/my-uniswap-interface-main/packages/syncnode-v2.4/test-v25/explicit-migration-browser.test.mjs:74:49)
+    async Test.run (node:internal/test_runner/test:932:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 118623.5936

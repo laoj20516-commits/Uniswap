@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SyncNode Lab</title><link rel="stylesheet" href="/style.css"><main><header>SYNCNODE / UNIFIED AUTHORIZATION LAB <small>v1.0 · OFFLINE SIMULATION</small></header><h1>统一授权实验控制台</h1><p>仅虚拟积分 · 无真实钱包 · 身份认证为模拟</p>
+<h2>设备批准实验 · v1.5.2</h2>
+<p>仅 LAB-001 和虚拟设备。等待时请选择模拟持有人操作，60 秒后自动过期。下方原版手动控制台使用独立会话。</p>
+<section id="simulation">
+<button data-act="start">启动模拟流程</button>
+<button data-act="approve">模拟持有人批准</button>
+<button data-act="reject">模拟拒绝</button>
+<button data-act="disconnect">模拟断开</button>
+<button data-act="restart">新一轮实验</button>
+<button id="recover">刷新实验状态</button>
+<button id="export">导出脱敏报告</button>
+</section>
+<p id="result" role="status"></p><pre id="trace"></pre>
+<script type="module" src="/simulation.js"></script>
+<h2>原版手动控制台</h2><section id="actions"><button id="connect">M01 连接</button><button id="auth">M02 模拟身份确认</button><button id="prepare">M03 创建授权计划</button><button id="approve">M04 明确批准虚拟权限</button><button id="spend">M05 消耗 10 积分</button><button id="revoke">M06 撤销权限</button><button id="disconnect">断开连接</button><button id="audit">M10 查看审计</button></section><h2>实时状态</h2><pre id="status"></pre><h2>执行结果 / 安全事件</h2><pre id="output" aria-live="polite"></pre><p>M08 Docker 与 M09 回归结果见发布报告，不预设 PASS。</p></main><script src="/app.js"></script></html>

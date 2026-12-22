@@ -1,0 +1,4 @@
+LAB_BUNDLE_PREFIX = org.syncnode.sandboxlab
+LAB_APP_GROUP = group.$(LAB_BUNDLE_PREFIX)
+LAB_APP_IDENTIFIER_PREFIX =
+#include? "Signing.local.xcconfig"

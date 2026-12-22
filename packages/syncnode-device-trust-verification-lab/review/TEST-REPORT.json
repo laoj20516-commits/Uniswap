@@ -1,0 +1,14 @@
+{
+  "id": "TEST-REPORT",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "command": "npm test",
+  "exitCode": 0,
+  "tests": 83,
+  "pass": 83,
+  "fail": 0,
+  "LAB_NODE_TESTS": "REPORTED_PASS_83/83",
+  "vitestSeparate": "REPORTED_PASS_20/20",
+  "note": "Node and Vitest suites overlap in coverage; do not sum as independent test count.",
+  "UPSTREAM_VERIFIED": false,
+  "formalPassAdded": false
+}

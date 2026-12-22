@@ -1,0 +1,10 @@
+{
+  "name": "syncnode-r510-root-lab",
+  "version": "5.10.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node src/demo.mjs"
+  }
+}

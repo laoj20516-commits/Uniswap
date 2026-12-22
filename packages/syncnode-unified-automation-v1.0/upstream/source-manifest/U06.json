@@ -1,0 +1,70 @@
+{
+  "id": "U06",
+  "name": "SQLite",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "POLICY_AND_DATA",
+  "coreComponent": "C03",
+  "officialOrganization": "SQLite Consortium",
+  "maintainers": [
+    "D. Richard Hipp / SQLite"
+  ],
+  "officialRepository": "https://github.com/sqlite/sqlite",
+  "officialDocumentation": "https://www.sqlite.org/docs.html",
+  "releaseChannel": "https://www.sqlite.org/download.html",
+  "licenseReference": "https://www.sqlite.org/copyright.html",
+  "expectedLicenseFamily": "Public Domain",
+  "notes": "Canonical fossil: https://sqlite.org/src — GitHub mirror used for accessibility probe.",
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/sqlite/sqlite",
+      "elapsedMs": 703,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.sqlite.org/docs.html",
+      "elapsedMs": 1096,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.sqlite.org/download.html",
+      "elapsedMs": 728,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.sqlite.org/copyright.html",
+      "elapsedMs": 1010,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U06",
+    "upstream/source-manifest/U06.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:12.465Z"
+}

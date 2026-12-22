@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>钱包管理 · A/B 模式（Nile）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 900px; line-height: 1.5; }
+  button { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  label { display: block; margin: 6px 0; }
+  input[type=text] { width: 100%; max-width: 640px; padding: 6px; font-family: ui-monospace, monospace; font-size: 14px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  #transfer-state { font-size: 18px; font-weight: 600; margin: 6px 0; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  .readonly { font-family: ui-monospace, monospace; font-size: 14px; }
+  #local-wallet-frame { width: 100%; height: 80vh; min-height: 740px; border: 0; }
+  [aria-pressed="true"] { font-weight: 700; border: 2px solid #1769aa; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>钱包管理（Nile）</h3>
+<nav aria-label="签名模式">
+  <button type="button" id="official-mode" aria-pressed="true" aria-controls="official-wallet-panel">A 模式 · TronLink 签名</button>
+  <button type="button" id="local-mode" aria-pressed="false" aria-controls="local-wallet-panel">解锁本地 KeyVault · B 模式</button>
+</nav>
+<p id="signing-mode" role="status">当前：A 模式 · 由官方 TronLink 确认并签名。</p>
+<div id="official-wallet-panel">
+<p class="note">只用于 Nile。用 TronLink 官方的通行密钥（或密码）解锁钱包，由你自己钱包 A 的原有私钥在 TronLink 中确认转账；服务方 R 只核对并提交你已签好的交易，不附加签名。不需要新增密钥、business 权限或权限更新费，也不经过 SyncAccount、Permit2 或链上 P-256 验证合约。本页不会调用浏览器通行密钥接口。</p>
+<p id="mode" class="note"></p>
+
+
+
+<section>
+  <h4>钱包</h4>
+  <button id="connect">连接 TronLink</button>
+  <div>当前网络：<span id="network" class="readonly">未连接</span></div>
+  <div>当前钱包 A（取自 TronLink 当前选中的账户，只读）：<span id="owner" class="readonly">未连接</span></div>
+  <div>TRX 余额：<span id="trx" class="readonly">-</span>　USDT 余额：<span id="usdt" class="readonly">-</span></div>
+  <div id="plain-wallet" class="note"></div>
+</section>
+
+<section>
+  <h4>转账</h4>
+  <label>收款人 B<input id="recipient" type="text" autocomplete="off" spellcheck="false"></label>
+  <div id="recipient-resolved" class="readonly" role="status" style="white-space: pre-wrap"></div>
+  <label id="confirm-resolved-row" hidden><input id="confirm-resolved" type="checkbox"> 我已核对：本次转账的实际链上接收地址是上面显示的地址</label>
+  <label>金额（USDT）<input id="amount" type="text" autocomplete="off" spellcheck="false" inputmode="decimal"></label>
+  <button id="transfer" disabled>准备并签名转账</button>
+</section>
+
+<section>
+  <h4>交易状态</h4>
+  <div id="transfer-state">（无）</div>
+  <button id="task-status" disabled>查询交易状态（按原 txID 查链）</button>
+  <button id="cancel" disabled>取消未提交的转账</button>
+  <pre id="task">（无任务）</pre>
+</section>
+
+<div id="status">尚未开始。</div>
+
+</div>
+<section id="local-wallet-panel" hidden aria-label="B 模式本地钱包">
+  <p class="note">在下方面板核对本实例的原钱包地址，并用原 TronLink 密码或原凭据解锁。解密及签名在本机完成，转账仍需明确确认。切换模式不会锁定已解锁的钱包，操作结束后请点击“锁定钱包”。</p>
+  <iframe id="local-wallet-frame" title="B 模式 · 本地 KeyVault 解锁与操作" allow="publickey-credentials-get 'self'; publickey-credentials-create 'self'"></iframe>
+</section>
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-wallet-transfer.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "id": "U15",
+  "name": "Vite",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v6.2.2",
+  "tag": "v6.2.2",
+  "commit": "b12911edba0cd9edbad170a0940d37bb1e16ef2c",
+  "archivePath": "upstream/source-archives/U15/U15-tag-v6.2.2.tar.gz",
+  "sha256": "88afd30a4216e7c1cb3171de334a0a693ca1d18866f8118b3502869c675313ea",
+  "sha256Recomputed": "88afd30a4216e7c1cb3171de334a0a693ca1d18866f8118b3502869c675313ea",
+  "licensePath": "upstream/licenses/U15-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "692057af3d664cbb79ac38293eb50aa3c4987f8182e2a440136e59e08f1b4a54",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/vitejs/vite/tar.gz/refs/tags/v6.2.2",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U15.json",
+    "upstream/source-cache/U15.acquisition.json",
+    "upstream/source-archives/U15/U15-tag-v6.2.2.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.952Z"
+}

@@ -59,6 +59,7 @@ describe('urlLooksLikeTradingApiRequest', () => {
     ['v1/quote', true],
     ['/v1/swappable_tokens?foo=1', true],
     ['/v1/permissions', true],
+    ['/v1/indicative_quote', false],
     ['/v1/screen', false],
     ['/v1/gas-fee', false],
     ['/v1/graphql', false],

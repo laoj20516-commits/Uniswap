@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "unified": true,
+  "mode": "api",
+  "labs": true,
+  "withP07": false,
+  "steps": [
+    {
+      "id": "r558-device-approval-lab.mjs",
+      "ok": true
+    },
+    {
+      "id": "r558-evidence-jose.mjs",
+      "ok": true
+    },
+    {
+      "id": "lab_host",
+      "ok": true,
+      "deviceId": "fe86d4ade881cd685d35f0d7a38c4d15d58106be3c2eabcf50c6873d88349f8b"
+    },
+    {
+      "id": "owner_session",
+      "ok": true,
+      "method": "PASSWORD_UNLOCK",
+      "owner": "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd"
+    },
+    {
+      "id": "bind",
+      "ok": true,
+      "alreadyBound": true,
+      "boundDeviceCount": 13
+    }
+  ],
+  "bind": {
+    "ok": true,
+    "alreadyBound": true,
+    "sessionMethod": "PASSWORD_UNLOCK",
+    "owner": "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd",
+    "boundDeviceCount": 13,
+    "deviceBindingStatus": "BOUND",
+    "turn": "KEYVAULT_READY",
+    "deviceId": "fe86d4ade881cd685d35f0d7a38c4d15d58106be3c2eabcf50c6873d88349f8b",
+    "LAB_BIND_SUCCESS": true,
+    "PRODUCTION_E2E_SUCCESS": false
+  },
+  "note": "Single session: one unlock, one enroll, inline approve-once (no watch); no duplicate labs unless --labs/--ui",
+  "PRODUCTION_E2E_SUCCESS": false
+}

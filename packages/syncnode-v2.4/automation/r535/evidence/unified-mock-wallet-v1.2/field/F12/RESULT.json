@@ -1,0 +1,14 @@
+﻿{
+    "id":  "F12",
+    "notes":  "Place screenshots/logs/JSON in this folder; do not overwrite P11 regression.",
+    "operation":  "Restart Windows Lab service",
+    "operator":  null,
+    "observedAt":  null,
+    "status":  "PENDING",
+    "passCriteria":  "Restore or expire per TTL",
+    "evidence":  {
+                     "screenshot":  null,
+                     "log":  null,
+                     "json":  null
+                 }
+}

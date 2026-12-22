@@ -1,0 +1,28 @@
+{
+  "id": "U26",
+  "name": "OWASP ASVS",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "v5.0.0",
+  "tag": "v5.0.0",
+  "commit": "c0930bfdda1bfca01b3a4b248667e6a95a8a25ae",
+  "archivePath": "upstream/source-archives/U26/U26-commit-c0930bfdda1bfca01b3a4b248667e6a95a8a25ae.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U26\\U26-commit-c0930bfdda1bfca01b3a4b248667e6a95a8a25ae.tar.gz",
+  "sha256": "aa59fab29305cbad67ed8c03c3621db2dc0111e0a3aa4db2eef076b0b91828ce",
+  "bytes": 126941067,
+  "licensePath": "upstream/licenses/U26-LICENSE.txt",
+  "licenseSpdx": "CC-BY-SA-4.0",
+  "licenseSha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+  "downloadUrl": "https://codeload.github.com/OWASP/ASVS/tar.gz/c0930bfdda1bfca01b3a4b248667e6a95a8a25ae",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 7699824640,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U26"
+  ],
+  "updatedAt": "2026-12-15T19:01:37.067Z"
+}

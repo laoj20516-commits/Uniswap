@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "run_id": "b7254238c3e24aa3a46775243e009fce",
+  "time_utc": "2026-12-05T08:22:36.607657+00:00",
+  "stages": [
+    {
+      "name": "version",
+      "exit_code": 0
+    },
+    {
+      "name": "config",
+      "exit_code": 0
+    },
+    {
+      "name": "build",
+      "exit_code": 0
+    },
+    {
+      "name": "create",
+      "exit_code": 0
+    },
+    {
+      "name": "id",
+      "exit_code": 0
+    },
+    {
+      "name": "inspect_before",
+      "exit_code": 0
+    },
+    {
+      "name": "runtime",
+      "exit_code": 0
+    },
+    {
+      "name": "inspect_after",
+      "exit_code": 0
+    },
+    {
+      "name": "cleanup",
+      "exit_code": 0
+    }
+  ],
+  "host_checks": {
+    "readonly_root": true,
+    "network_none": true,
+    "non_root_user": true,
+    "no_privileged": true,
+    "drop_all_caps": true,
+    "no_new_privileges": true,
+    "no_host_mounts": true,
+    "no_devices": true,
+    "no_published_ports": true,
+    "no_host_namespaces": true
+  },
+  "rbp_counts": {
+    "TP": 10,
+    "TN": 10,
+    "FP": 0,
+    "FN": 0
+  },
+  "tests": {
+    "run": 114,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "unexpected_successes": 0,
+    "expected_failures": 0,
+    "successful": true
+  },
+  "runtime_summary": {
+    "PASS": 18,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "host_checks_after": {
+    "readonly_root": true,
+    "network_none": true,
+    "non_root_user": true,
+    "no_privileged": true,
+    "drop_all_caps": true,
+    "no_new_privileges": true,
+    "no_host_mounts": true,
+    "no_devices": true,
+    "no_published_ports": true,
+    "no_host_namespaces": true
+  }
+}

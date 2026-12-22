@@ -1,0 +1,28 @@
+{
+  "id": "U19",
+  "name": "Docker Compose",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "releaseVersion": "v2.34.0",
+  "tag": "v2.34.0",
+  "commit": "b6f313b8a5b771545f4af9d0f07ae43dbcade2ef",
+  "archivePath": "upstream/source-archives/U19/U19-tag-v2.34.0.tar.gz",
+  "archiveAbs": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\upstream\\source-archives\\U19\\U19-tag-v2.34.0.tar.gz",
+  "sha256": "3612fa592658bfaaf646bf3c05289396af954bbbc6299d5bcddec5b0424589be",
+  "bytes": 397231,
+  "licensePath": "upstream/licenses/U19-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+  "downloadUrl": "https://codeload.github.com/docker/compose/tar.gz/refs/tags/v2.34.0",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "versionLocked": false,
+  "integrityVerified": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "freeDiskBytesAfter": 8026882048,
+  "evidence": [
+    "evidence/phase03/EXECUTION-LOG.jsonl#U19"
+  ],
+  "updatedAt": "2026-12-15T18:58:08.739Z"
+}

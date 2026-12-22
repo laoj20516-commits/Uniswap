@@ -175,12 +175,12 @@ export function getQuoteRequestDeadlineMs(): number {
 /** Minimum remaining wall budget (ms) required to start AlphaRouter escalation. */
 export const MIN_SOR_ESCALATION_BUDGET_MS = 1_000
 
-/** Floor for UniswapX (FASTEST / UNISWAPX) attempt before CLASSIC fallback within one handler SLA. */
+/** Floor for UniswapX (BEST_PRICE + UNISWAPX_* protocols / UNISWAPX preference) attempt before CLASSIC fallback within one handler SLA. */
 export const MIN_UNISWAPX_QUOTE_ATTEMPT_BUDGET_MS = 500
 
 /**
  * Share of {@link getQuoteRequestDeadlineMs} reserved for the first UniswapX attempt.
- * Official FASTEST returns CLASSIC within the same HTTP deadline — not two full SLAs in series.
+ * UniswapX miss still returns CLASSIC within the same HTTP deadline — not two full SLAs in series.
  * Override: QUOTE_UNISWAPX_ATTEMPT_BUDGET_SHARE (0–1) or QUOTE_UNISWAPX_ATTEMPT_MAX_MS.
  */
 export const DEFAULT_UNISWAPX_QUOTE_ATTEMPT_SHARE = 0.35

@@ -1,0 +1,279 @@
+{
+  "id": "LICENSE-REPORT",
+  "updatedAt": "2026-12-15T19:01:48.708Z",
+  "items": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "licensePath": "upstream/licenses/U01-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "542d926d7bbb099785e322d1d5574c539d51942e52ec8adce2be4629ba81fc7f",
+      "recorded": true
+    },
+    {
+      "id": "U02",
+      "name": "Hypothesis",
+      "licensePath": null,
+      "licenseSpdx": "MPL-2.0",
+      "licenseSha256": null,
+      "recorded": true
+    },
+    {
+      "id": "U03",
+      "name": "Python Cryptography",
+      "licensePath": null,
+      "licenseSpdx": "Apache-2.0 OR BSD-3-Clause",
+      "licenseSha256": null,
+      "recorded": true
+    },
+    {
+      "id": "U04",
+      "name": "OpenSSL",
+      "licensePath": "upstream/licenses/U04-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "recorded": true
+    },
+    {
+      "id": "U05",
+      "name": "Open Policy Agent",
+      "licensePath": "upstream/licenses/U05-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "recorded": true
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "licensePath": "upstream/licenses/U06-LICENSE.txt",
+      "licenseSpdx": "NOASSERTION",
+      "licenseSha256": "c9053892d578840a196d588ff68baa9bc0f5240eb215fb9cf91cd6b0b3209305",
+      "recorded": true
+    },
+    {
+      "id": "U07",
+      "name": "pytest",
+      "licensePath": null,
+      "licenseSpdx": "MIT",
+      "licenseSha256": null,
+      "recorded": true
+    },
+    {
+      "id": "U08",
+      "name": "JOSE",
+      "licensePath": "upstream/licenses/U08-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "8078b0829d6c3e9ecde2f003e1966e4cad3efc6e7a640efbab0313cc166b1af1",
+      "recorded": true
+    },
+    {
+      "id": "U09",
+      "name": "SimpleWebAuthn",
+      "licensePath": "upstream/licenses/U09-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "bd9e3f45696472076c7160c7f66e54b2d62d38bc2646c812d19be83ee4400c63",
+      "recorded": true
+    },
+    {
+      "id": "U10",
+      "name": "OpenBao",
+      "licensePath": "upstream/licenses/U10-LICENSE.txt",
+      "licenseSpdx": "MPL-2.0",
+      "licenseSha256": "d6b1a865f1c8c697d343bd4e0ce61025f91898486a1f00d727f32e8644af77d3",
+      "recorded": true
+    },
+    {
+      "id": "U11",
+      "name": "Zod",
+      "licensePath": "upstream/licenses/U11-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8",
+      "recorded": true
+    },
+    {
+      "id": "U12",
+      "name": "JSON Schema",
+      "licensePath": "upstream/licenses/U12-LICENSE.txt",
+      "licenseSpdx": "NOASSERTION",
+      "licenseSha256": "909b25a80d4945b21d3adb2fb17f90bf592e0274bdf117c069c088a8e44dc7b6",
+      "recorded": true
+    },
+    {
+      "id": "U13",
+      "name": "FastAPI",
+      "licensePath": null,
+      "licenseSpdx": null,
+      "licenseSha256": null,
+      "recorded": false
+    },
+    {
+      "id": "U14",
+      "name": "Vue 3",
+      "licensePath": "upstream/licenses/U14-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "49190d1f742dd61e47fe816df4963e5186a2a62100d9122f9883a60ea32973ac",
+      "recorded": true
+    },
+    {
+      "id": "U15",
+      "name": "Vite",
+      "licensePath": "upstream/licenses/U15-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "692057af3d664cbb79ac38293eb50aa3c4987f8182e2a440136e59e08f1b4a54",
+      "recorded": true
+    },
+    {
+      "id": "U16",
+      "name": "Playwright",
+      "licensePath": "upstream/licenses/U16-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+      "recorded": true
+    },
+    {
+      "id": "U17",
+      "name": "Mock Service Worker",
+      "licensePath": "upstream/licenses/U17-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "be7690d23425cbcf147da49a90e7c86009e614a51ba60127392546f75166e959",
+      "recorded": true
+    },
+    {
+      "id": "U18",
+      "name": "OpenTelemetry",
+      "licensePath": "upstream/licenses/U18-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "recorded": true
+    },
+    {
+      "id": "U19",
+      "name": "Docker Compose",
+      "licensePath": "upstream/licenses/U19-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "recorded": true
+    },
+    {
+      "id": "U20",
+      "name": "Moby",
+      "licensePath": "upstream/licenses/U20-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "7c87873291f289713ac5df48b1f2010eb6963752bbd6b530416ab99fc37914a8",
+      "recorded": true
+    },
+    {
+      "id": "U21",
+      "name": "BuildKit",
+      "licensePath": "upstream/licenses/U21-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "recorded": true
+    },
+    {
+      "id": "U22",
+      "name": "Syft",
+      "licensePath": "upstream/licenses/U22-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "recorded": true
+    },
+    {
+      "id": "U23",
+      "name": "OSV Scanner",
+      "licensePath": "upstream/licenses/U23-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "recorded": true
+    },
+    {
+      "id": "U24",
+      "name": "OpenSSF Scorecard",
+      "licensePath": "upstream/licenses/U24-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "61324beb8841ff62645c758ff5b121164592ec163056dda34d76a0526a0b3b5e",
+      "recorded": true
+    },
+    {
+      "id": "U25",
+      "name": "Sigstore",
+      "licensePath": "upstream/licenses/U25-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "recorded": true
+    },
+    {
+      "id": "U26",
+      "name": "OWASP ASVS",
+      "licensePath": "upstream/licenses/U26-LICENSE.txt",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "licenseSha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+      "recorded": true
+    },
+    {
+      "id": "U27",
+      "name": "OWASP MASVS",
+      "licensePath": "upstream/licenses/U27-LICENSE.txt",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "licenseSha256": "3b3f4b884ba3bad739b06cd9ea716af5cb737b6c3a86b3b7e823bb3cd5ff31f4",
+      "recorded": true
+    },
+    {
+      "id": "U28",
+      "name": "Apple Platform Security",
+      "licensePath": null,
+      "licenseSpdx": null,
+      "licenseSha256": null,
+      "recorded": true
+    },
+    {
+      "id": "U29",
+      "name": "XCTest",
+      "licensePath": null,
+      "licenseSpdx": null,
+      "licenseSha256": null,
+      "recorded": true
+    },
+    {
+      "id": "U30",
+      "name": "Swift",
+      "licensePath": "upstream/licenses/U30-LICENSE.txt",
+      "licenseSpdx": "Apache-2.0",
+      "licenseSha256": "770af8291f708538d8ff885a0bbc4e045cd700531741c4f99528d435c14d7f55",
+      "recorded": true
+    },
+    {
+      "id": "U31",
+      "name": "TLA+",
+      "licensePath": "upstream/licenses/U31-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf",
+      "recorded": true
+    },
+    {
+      "id": "U32",
+      "name": "fast-check",
+      "licensePath": "upstream/licenses/U32-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "b2bd24f5c975f659433271170b17e0a769b12ef8065bbca6dcd5511d57e94ce0",
+      "recorded": true
+    },
+    {
+      "id": "U33",
+      "name": "Vitest",
+      "licensePath": "upstream/licenses/U33-LICENSE.txt",
+      "licenseSpdx": "MIT",
+      "licenseSha256": "04575fc5bfae19a9b63100f8691f901a2e15a399011ac02db435a9ef27295551",
+      "recorded": true
+    },
+    {
+      "id": "U34",
+      "name": "Web Crypto API",
+      "licensePath": "upstream/licenses/U34-LICENSE.txt",
+      "licenseSpdx": "NOASSERTION",
+      "licenseSha256": "7a3ad7d36b8855bc301276279769da4aff648ea5d7b92f3f023c0823ee948764",
+      "recorded": true
+    }
+  ],
+  "recorded": 33
+}

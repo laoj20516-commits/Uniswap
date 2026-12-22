@@ -1,0 +1,20 @@
+﻿{
+  "tool": "p5-b05-unseal-window",
+  "runs": 15,
+  "labExecutions": 30,
+  "hostLoadBurners": 12,
+  "executionsWithProbeErrors": 3,
+  "executionsWhereLabItselfFailed": 2,
+  "probeErrorCodesSeen": [
+    "ECONNRESET"
+  ],
+  "errorWindowMs": {
+    "minFirst": 0,
+    "maxLast": 680
+  },
+  "firstOkAtMs": {
+    "min": 0,
+    "max": 1
+  },
+  "note": "REPORTED. The probe is an extra client and may perturb timing; one host, one binary; mechanism evidence, not a fix."
+}

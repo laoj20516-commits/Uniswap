@@ -1,0 +1,109 @@
+{
+  "project": "SyncNode Security Mechanism Verification Lab",
+  "version": "3.0",
+  "manifestKind": "CANDIDATE_ONLY",
+  "note": "MS01 候选官方来源。尚未执行下载、Commit 固定或 SHA-256 核验。不得将本文件当作 SOURCE_ARCHIVED 证据。",
+  "obtained": false,
+  "components": [
+    {
+      "id": "U01",
+      "name": "WebKit",
+      "layer": "L01",
+      "officialSource": "https://github.com/WebKit/WebKit",
+      "acceptance": ["源码", "版本", "构建条件"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U02",
+      "name": "JavaScriptCore",
+      "layer": "L01",
+      "officialSource": "WebKit 源码树",
+      "acceptance": ["引擎", "原生测试"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U03",
+      "name": "AOSP",
+      "layer": "L02",
+      "officialSource": "https://source.android.com/",
+      "acceptance": ["系统版本", "构建环境"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U04",
+      "name": "XNU",
+      "layer": "L02",
+      "officialSource": "https://github.com/apple-oss-distributions/xnu",
+      "acceptance": ["源码", "适用平台"],
+      "status": "CANDIDATE",
+      "caveat": "XNU 源码不等于完整 iOS；不得用 Linux/Docker 结果宣称 iOS 已验证"
+    },
+    {
+      "id": "U05",
+      "name": "OpenSSL",
+      "layer": "L03",
+      "officialSource": "https://github.com/openssl/openssl",
+      "acceptance": ["密码学库", "原生测试"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U06",
+      "name": "Web Crypto API",
+      "layer": "L03",
+      "officialSource": "https://www.w3.org/TR/WebCryptoAPI/",
+      "acceptance": ["标准", "浏览器兼容性"],
+      "status": "CANDIDATE",
+      "relatedLocal": "packages/syncnode-v2.4/web/pwa/web-crypto (R548 WCI — research input only)"
+    },
+    {
+      "id": "U07",
+      "name": "WebAuthn",
+      "layer": "L04",
+      "officialSource": "https://www.w3.org/TR/webauthn-3/",
+      "acceptance": ["标准", "认证安全要求"],
+      "status": "CANDIDATE",
+      "note": "v3.0 design freeze cites WebAuthn Level 3 TR; MS01 snapshot may still pin prior TR until MS02 refresh"
+    },
+    {
+      "id": "U08",
+      "name": "SimpleWebAuthn",
+      "layer": "L04",
+      "officialSource": "https://github.com/MasterKale/SimpleWebAuthn",
+      "acceptance": ["依赖", "认证验证"],
+      "status": "CANDIDATE",
+      "sisterLabNote": "Bypass Security Lab v1.0 已有归档可参考，v3.0 须重新固定 Commit"
+    },
+    {
+      "id": "U09",
+      "name": "OPA",
+      "layer": "L05",
+      "officialSource": "https://github.com/open-policy-agent/opa",
+      "acceptance": ["策略引擎", "测试"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U10",
+      "name": "TLA+",
+      "layer": "L06",
+      "officialSource": "https://github.com/tlaplus/tlaplus",
+      "acceptance": ["模型检查器"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U11",
+      "name": "Playwright",
+      "layer": "L06",
+      "officialSource": "https://github.com/microsoft/playwright",
+      "acceptance": ["浏览器自动化测试"],
+      "status": "CANDIDATE"
+    },
+    {
+      "id": "U12",
+      "name": "SQLite",
+      "layer": "M10",
+      "officialSource": "https://www.sqlite.org/download.html",
+      "acceptance": ["事务", "完整性测试"],
+      "status": "CANDIDATE"
+    }
+  ]
+}

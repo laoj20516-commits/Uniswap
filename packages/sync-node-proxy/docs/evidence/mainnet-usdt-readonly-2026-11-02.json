@@ -1,0 +1,300 @@
+{
+  "package": "sync-node-proxy",
+  "kind": "mainnet-usdt-readonly-compatibility",
+  "readOnly": true,
+  "broadcast": false,
+  "keysRead": false,
+  "network": "tron-mainnet",
+  "solidHead": {
+    "height": 87634103,
+    "blockId": "00000000053930b77ed8fe7819b0e6cc50c04f7569affbca79908d98dc75f4f9"
+  },
+  "token": {
+    "base58": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+    "hex41": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+    "name": "TetherToken",
+    "originAddress": "THPvaUhoh2Qn2y9THCZML3H815hhFhn5YC",
+    "consumeUserResourcePercent": 30,
+    "codeHash": "99bb60e56b4cd2642c6847e372b18b6e0f9514229e3086d3a042d60a4c7b78a9",
+    "runtimeBytes": 14945,
+    "runtimeSha256": "89fe07eb58e9cf1266327b7555159de9cf9620c9365de1e328c595c9ebeafa7b",
+    "runtimeKeccak": "99bb60e56b4cd2642c6847e372b18b6e0f9514229e3086d3a042d60a4c7b78a9"
+  },
+  "state": {
+    "name": "Tether USD",
+    "symbol": "USDT",
+    "decimals": 6,
+    "totalSupply": "94245475626145920",
+    "paused": false,
+    "deprecated": false,
+    "upgradedAddress": "0000000000000000000000000000000000000000",
+    "basisPointsRate": "0",
+    "maximumFee": "0",
+    "owner": "TBPxhVAsuzoFnKyXtc1o2UySEydPHgATto"
+  },
+  "simulationPair": {
+    "owner": "TGKHayZpeA1Jn7JjxK4KPfUB1QT9yygxrn",
+    "spender": "TTRr81XJt6zESpJw2zHgJNAsxcsyT5MVYv",
+    "allowance": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "balance": "429900000000"
+  },
+  "simulations": {
+    "transferFrom": {
+      "ret": "0000000000000000000000000000000000000000000000000000000000000001",
+      "energy": 65123,
+      "logs": [
+        {
+          "address": "a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+          "topics": [
+            "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "000000000000000000000000459ce6afa9f1188f4cb176adceccb2beb59de2d7",
+            "000000000000000000000000bf83f07d73fe4cebb189c866cdbc02b02d7b494c"
+          ],
+          "data": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    },
+    "approveNonZero": {
+      "ret": "0000000000000000000000000000000000000000000000000000000000000001",
+      "result": {
+        "result": true
+      }
+    },
+    "approveZero": {
+      "ret": "0000000000000000000000000000000000000000000000000000000000000001",
+      "energy": 33764
+    },
+    "transfer": {
+      "ret": "0000000000000000000000000000000000000000000000000000000000000000",
+      "energy": 64285,
+      "logs": [
+        {
+          "address": "a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+          "topics": [
+            "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "000000000000000000000000459ce6afa9f1188f4cb176adceccb2beb59de2d7",
+            "000000000000000000000000bf83f07d73fe4cebb189c866cdbc02b02d7b494c"
+          ],
+          "data": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    }
+  },
+  "historicalTransfer": {
+    "txID": "55139a18a41d70f9ec7a72bc1d49323d9c364abd9e5a1e037a2a0d7e62690c86",
+    "blockNumber": 87634110,
+    "contractResult": "0000000000000000000000000000000000000000000000000000000000000000",
+    "transferLogs": 1
+  },
+  "topics": {
+    "Transfer": "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "Approval": "8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+    "Synced": "1666d9973b96e8c8130bf5d0440185579b435a8d147d235bee95d0054682a7d8"
+  },
+  "verdict": {
+    "proxyEngineSweep": "COMPATIBLE_IN_SIMULATION",
+    "vaultCPayout": "INCOMPATIBLE",
+    "notProven": [
+      "real mainnet transfer via Proxy",
+      "fee/pause/blacklist changes by USDT owner",
+      "energy cost on mainnet for Proxy.sync"
+    ]
+  },
+  "testVsReal": [
+    {
+      "item": "decimals",
+      "test": 6,
+      "real": 6
+    },
+    {
+      "item": "transferFrom return",
+      "test": "true (32B == 1)",
+      "real": "32B == 1"
+    },
+    {
+      "item": "transfer return",
+      "test": "true (32B == 1)",
+      "real": "32B == 0 (success, returns false)"
+    },
+    {
+      "item": "approve non-zero -> non-zero",
+      "test": "allowed",
+      "real": "allowed"
+    },
+    {
+      "item": "transfer fee",
+      "test": "none",
+      "real": "basisPointsRate 0, maximumFee 0 (owner-adjustable)"
+    },
+    {
+      "item": "pause / blacklist / deprecate",
+      "test": "none",
+      "real": "present (owner-controlled)"
+    },
+    {
+      "item": "MAX_UINT allowance",
+      "test": "not decremented",
+      "real": "not observed in this read-only run"
+    },
+    {
+      "item": "Transfer topic0",
+      "test": "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+      "real": "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+    }
+  ],
+  "checks": [
+    {
+      "name": "node is TRON mainnet",
+      "pass": true,
+      "detail": "00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc"
+    },
+    {
+      "name": "solid head readable",
+      "pass": true,
+      "detail": "#87634103"
+    },
+    {
+      "name": "USDT has runtime code",
+      "pass": true,
+      "detail": "14945 bytes"
+    },
+    {
+      "name": "contract name is TetherToken",
+      "pass": true,
+      "detail": "TetherToken"
+    },
+    {
+      "name": "ABI declares balanceOf(address) -> uint256",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "ABI declares allowance(address,address) -> uint256",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "ABI declares approve(address,uint256) -> bool",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "ABI declares transferFrom(address,address,uint256) -> bool",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "ABI declares transfer(address,uint256) -> bool",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "ABI declares decimals() -> uint8",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "ABI event Transfer(address indexed,address indexed,uint256)",
+      "pass": true,
+      "detail": "address indexed,address indexed,uint256"
+    },
+    {
+      "name": "ABI event Approval(address indexed,address indexed,uint256)",
+      "pass": true,
+      "detail": "address indexed,address indexed,uint256"
+    },
+    {
+      "name": "decimals() == 6 (same as TEST-USDT)",
+      "pass": true,
+      "detail": "6"
+    },
+    {
+      "name": "not paused",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "not deprecated (no forwarding to upgradedAddress)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "transfer fee is zero now (basisPointsRate == 0 && maximumFee == 0)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "found a live (owner, spender) pair with allowance ≥ 1 and balance ≥ 1 (solidified)",
+      "pass": true,
+      "detail": "TGKHayZpeA1Jn7JjxK4KPfUB1QT9yygxrn -> TTRr81XJt6zESpJw2zHgJNAsxcsyT5MVYv"
+    },
+    {
+      "name": "transferFrom(owner, to, 1) simulates without revert",
+      "pass": true,
+      "detail": "energy 65123"
+    },
+    {
+      "name": "transferFrom returns exactly 32 bytes == 1",
+      "pass": true,
+      "detail": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "name": "SyncEngineV2 strict return predicate ACCEPTS transferFrom result",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "transferFrom emits exactly one Transfer(owner, to, 1) from USDT and nothing else",
+      "pass": true,
+      "detail": "1 log(s)"
+    },
+    {
+      "name": "approve(spender, 5) over a non-zero allowance does not revert and returns true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "approve(spender, 0) returns true",
+      "pass": true,
+      "detail": "energy 33764"
+    },
+    {
+      "name": "approve emits Approval with the standard topic0",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "transfer(to, 1) simulates without revert",
+      "pass": true,
+      "detail": "energy 64285"
+    },
+    {
+      "name": "transfer still emits Transfer(owner, to, 1) (the move happens)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "found a solidified SUCCESS direct transfer() tx",
+      "pass": true,
+      "detail": "55139a18a41d70f9ec7a72bc1d49323d9c364abd9e5a1e037a2a0d7e62690c86"
+    },
+    {
+      "name": "on-chain: successful transfer() returned 32 bytes == 0 (false) and still emitted Transfer",
+      "pass": true,
+      "detail": "block #87634110 contractResult 0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "RISK",
+      "title": "USDT owner can enable a transfer fee (setParams) or pause/blacklist",
+      "detail": "With fee > 0, ops receives amount - fee and SyncEngineV2 reverts BalanceMismatch (fail-closed, no silent loss). Paused or blacklisted source/ops also reverts."
+    },
+    {
+      "severity": "BLOCKER",
+      "title": "SyncNodeMultiSigVault (C) payouts are incompatible with real USDT",
+      "detail": "USDT transfer() succeeds but returns false; vault _push -> _callToken reverts TokenReturnedFalse on non-empty != 1. executeBatch is the only outflow, so real USDT swept into the current vault C design could not be paid out. The Proxy -> SyncEngineV2 sweep itself is unaffected (it uses transferFrom only)."
+    }
+  ],
+  "writtenAt": "2026-11-01T23:31:15.869Z"
+}

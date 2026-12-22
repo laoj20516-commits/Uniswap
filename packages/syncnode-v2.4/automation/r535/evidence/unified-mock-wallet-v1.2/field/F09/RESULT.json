@@ -1,0 +1,14 @@
+﻿{
+    "id":  "F09",
+    "notes":  "Place screenshots/logs/JSON in this folder; do not overwrite P11 regression.",
+    "operation":  "Read mock permissions",
+    "operator":  null,
+    "observedAt":  null,
+    "status":  "PENDING",
+    "passCriteria":  "Local matches console",
+    "evidence":  {
+                     "screenshot":  null,
+                     "log":  null,
+                     "json":  null
+                 }
+}

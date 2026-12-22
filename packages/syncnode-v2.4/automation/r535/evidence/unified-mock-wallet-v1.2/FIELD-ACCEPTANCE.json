@@ -1,0 +1,53 @@
+{
+  "project": "SyncNode R5.48 + V2.5",
+  "deliveryPackage": "SyncNode-R5.48-V2.5-Unified-Mock-Wallet-Integration-v1.2",
+  "runtimeVersion": "v1.1",
+  "deliveryVersion": "v1.2",
+  "status": "INTEGRATION_CANDIDATE",
+  "coreFeatureFreeze": true,
+  "port": 4174,
+  "bind": "0.0.0.0",
+  "entries": {
+    "phoneFullLogin": "http://192.168.8.133:4174/login.html",
+    "phoneCompactLogin": "http://192.168.8.133:4174/lab/login.html",
+    "unifiedLab": "http://192.168.8.133:4174/unified-lab/",
+    "mirrorHome": "http://192.168.8.133:4174/",
+    "windowsLogin": "http://127.0.0.1:4174/login.html"
+  },
+  "fieldAcceptance": "0/15",
+  "field": {
+    "F01": "PENDING",
+    "F02": "PENDING",
+    "F03": "PENDING",
+    "F04": "PENDING",
+    "F05": "PENDING",
+    "F06": "PENDING",
+    "F07": "PENDING",
+    "F08": "PENDING",
+    "F09": "PENDING",
+    "F10": "PENDING",
+    "F11": "PENDING",
+    "F12": "PENDING",
+    "F13": "PENDING",
+    "F14": "PENDING",
+    "F15": "PENDING"
+  },
+  "gates": {
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PENDING",
+    "G04": "PENDING_INDEPENDENT_REVIEW",
+    "G05": "PENDING_INDEPENDENT_REVIEW",
+    "G06": "PENDING_INDEPENDENT_REVIEW",
+    "G07": "PENDING_INDEPENDENT_REVIEW",
+    "G08": "PENDING_INDEPENDENT_REVIEW",
+    "G09": "PENDING_INDEPENDENT_REVIEW",
+    "G10": "BLOCKED"
+  },
+  "broadcastEnabled": false,
+  "realWalletAuthorization": false,
+  "finalZipGenerated": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "runbook": "field/P12-FIELD-RUNBOOK.zh-CN.md",
+  "note": "Frozen candidate. Field evidence goes under field/Fxx/; do not overwrite regression/."
+}

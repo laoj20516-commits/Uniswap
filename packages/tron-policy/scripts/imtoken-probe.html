@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>imToken TRON 能力探测</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; line-height: 1.5; }
+  button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 16px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+<h3>imToken TRON 能力探测</h3>
+<p class="note">本页不签交易、不广播。唯一的钱包弹窗是一份链上不可能生效的 Permit2 TIP-712 签名：额度 0、spender 为 dead 地址、nonce 为最大值、截止时间为 1970 年。</p>
+<button id="readonly">1. 运行只读检查</button>
+<button id="sign-private-hex" disabled>2. TIP-712 签名：trx._signTypedData（0x 地址，与客户端一致）</button>
+<button id="sign-public-hex" disabled>3. TIP-712 签名：trx.signTypedData（0x 地址）</button>
+<button id="sign-private-b58" disabled>4. TIP-712 签名：trx._signTypedData（base58 地址，诊断用）</button>
+<button id="copy">复制报告 JSON</button>
+<div id="status">尚未运行。</div>
+<pre id="report"></pre>
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/imtoken-probe.mjs"></script>
+</body>
+</html>

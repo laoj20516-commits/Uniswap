@@ -1,0 +1,8 @@
+# Simulation only (T01–T05 style). Not Nile / not true-device PASS.
+services:
+  r562-robot-tests:
+    build:
+      context: ../../..
+      dockerfile: automation/r562/docker/Dockerfile
+    environment:
+      SYNCNODE_R562_SIMULATION: "1"

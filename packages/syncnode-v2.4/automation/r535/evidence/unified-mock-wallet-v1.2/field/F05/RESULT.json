@@ -1,0 +1,14 @@
+﻿{
+    "id":  "F05",
+    "notes":  "Place screenshots/logs/JSON in this folder; do not overwrite P11 regression.",
+    "operation":  "Switch mock pages",
+    "operator":  null,
+    "observedAt":  null,
+    "status":  "PENDING",
+    "passCriteria":  "Same session state consistent",
+    "evidence":  {
+                     "screenshot":  null,
+                     "log":  null,
+                     "json":  null
+                 }
+}

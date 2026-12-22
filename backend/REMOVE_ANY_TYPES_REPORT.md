@@ -9,6 +9,7 @@
 ### 1. `server/src/services/quoteService.ts`
 
 #### 修复前
+
 ```typescript
 // 问题1: 路由类型验证使用 any
 if (!SUPPORTED_ROUTING_TYPES.includes(routingType as any)) {
@@ -29,6 +30,7 @@ routing: routingType as 'WRAP' | 'UNWRAP',  // ❌ 使用字面量类型而不�
 ```
 
 #### 修复后
+
 ```typescript
 // 修复1: 使用 RoutingType 类型
 import type { RoutingType } from './quoteService.types.js'
@@ -99,6 +101,7 @@ export type RoutingType =
 ### 1. 路由类型验证
 
 **改进前**:
+
 ```typescript
 if (!SUPPORTED_ROUTING_TYPES.includes(routingType as any)) {
   // TypeScript 无法进行类型检查
@@ -106,6 +109,7 @@ if (!SUPPORTED_ROUTING_TYPES.includes(routingType as any)) {
 ```
 
 **改进后**:
+
 ```typescript
 const routingType: RoutingType = configs && configs.length > 0 
   ? (configs[0].routingType as RoutingType) 
@@ -119,11 +123,13 @@ if (!SUPPORTED_ROUTING_TYPES.includes(routingType)) {
 ### 2. 配置值访问
 
 **改进前**:
+
 ```typescript
 const value = (config as any)[key]  // 使用 any，失去类型安全
 ```
 
 **改进后**:
+
 ```typescript
 // 方案1: 使用 Record<string, unknown>（如果需要通用函数）
 const value = (config as Record<string, unknown>)[key]
@@ -157,10 +163,12 @@ if ('swapper' in config && config.routingType === 'DUTCH_LIMIT') {
 ### 1. `getConfigValue` 函数
 
 当前已注释掉，因为：
+
 - 函数未被使用
 - 如果需要使用，应该根据具体的配置类型进行类型守卫，而不是使用 `any`
 
 **建议**: 如果需要通用配置值访问，应该：
+
 ```typescript
 // 使用类型守卫函数
 function getSwapper(config: RoutingConfig): string | undefined {
@@ -181,6 +189,7 @@ function getRecipient(config: RoutingConfig): string | undefined {
 ### 2. 类型断言的使用
 
 在某些情况下，仍然需要使用类型断言（`as RoutingType`），因为：
+
 - `RoutingConfig` 是联合类型
 - TypeScript 无法自动推断 `routingType` 的具体类型
 - 断言是安全的，因为所有配置类型都有 `routingType` 字段
@@ -197,4 +206,3 @@ function getRecipient(config: RoutingConfig): string | undefined {
 - ✅ 所有代码通过类型检查和 lint 检查
 
 **状态**: 🎉 **100% 完成**
-

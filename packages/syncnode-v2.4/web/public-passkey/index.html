@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncNode 系统登录</title>
+  <script type="module" src="/system-authentication.mjs"></script>
+</head>
+<body data-public-login>
+  <main>
+    <h1>SyncNode 系统登录</h1>
+    <section id="system-auth">
+      <p id="system-auth-status" role="status">正在检查登录状态…</p>
+      <form id="system-enrollment" hidden>
+        <label>管理员登记令牌 <input type="password" name="token" autocomplete="off" required></label>
+        <button>登记 Passkey</button>
+      </form>
+      <button id="system-login" type="button" hidden>使用 Passkey 登录</button>
+      <button id="system-logout" type="button" hidden>退出系统登录</button>
+    </section>
+  </main>
+</body>
+</html>

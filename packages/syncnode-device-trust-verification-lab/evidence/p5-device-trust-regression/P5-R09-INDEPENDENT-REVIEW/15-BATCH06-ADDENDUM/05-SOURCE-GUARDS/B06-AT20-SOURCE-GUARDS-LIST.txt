@@ -1,0 +1,7 @@
+Source guards live inside test/p21-async-cli-remediation.test.mjs (and run as part of `npm test`).
+B06-AT20 — lab free of synchronous CLI children except taskkill; imports runCliAsync; init/unseal via runCli
+B06-AT12 — p17 still contains Promise.all of two concurrent labs
+B06-AT14/AT15/AT16 — no retries, readyTimeoutMs=60_000, waitUntilReady×3 with plain readyTimeoutMs,, fetch×3, runCliAsync call site=1, runCli=2
+B06-AT13 — httpJson does not swallow fetch errors; ND_EXCEPTION records cause/afterCase
+B06-AT18 — fail-closed ND02 branch, ND03 status check, cleanup kills activeCli
+Behavioural (not pure text): B06-AT04 loop gap under concurrent real labs; B06-AT10 residue; B06-AT17 redaction

@@ -1,0 +1,70 @@
+{
+  "id": "U17",
+  "name": "Mock Service Worker",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "WEB_AND_FRONTEND",
+  "coreComponent": null,
+  "officialOrganization": "mswjs",
+  "maintainers": [
+    "Artem Zakharchenko / MSW"
+  ],
+  "officialRepository": "https://github.com/mswjs/msw",
+  "officialDocumentation": "https://mswjs.io/",
+  "releaseChannel": "https://registry.npmjs.org/msw",
+  "licenseReference": "https://api.github.com/repos/mswjs/msw/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/mswjs/msw",
+      "elapsedMs": 800,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://mswjs.io/",
+      "elapsedMs": 279,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/msw",
+      "elapsedMs": 196,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/mswjs/msw/license",
+      "elapsedMs": 448,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U17",
+    "upstream/source-manifest/U17.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:37.589Z"
+}

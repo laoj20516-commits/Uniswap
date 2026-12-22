@@ -1,0 +1,111 @@
+{
+  "tool": "p5-rc2-diag-mutation-check",
+  "control": "PASS",
+  "total": 17,
+  "killed": 17,
+  "results": [
+    {
+      "id": "D1",
+      "desc": "abort after a normal finish reports (noise on pass)",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D2",
+      "desc": "error swallowed instead of rethrown",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D3",
+      "desc": "can report more than once",
+      "status": "KILLED",
+      "failedTests": 3
+    },
+    {
+      "id": "D4",
+      "desc": "query string kept in page URLs",
+      "status": "KILLED",
+      "failedTests": 3
+    },
+    {
+      "id": "D5",
+      "desc": "free-text redaction disabled",
+      "status": "KILLED",
+      "failedTests": 4
+    },
+    {
+      "id": "D6",
+      "desc": "path segment redaction disabled",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D7",
+      "desc": "in-flight requests never tracked",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D8",
+      "desc": "http lifecycle not recorded",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D9",
+      "desc": "phase timeline never closes previous phase",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D10",
+      "desc": "request-failed event not recorded",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D11",
+      "desc": "server-received requests not recorded (BC02)",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D12",
+      "desc": "server request path keeps the query string (BC12)",
+      "status": "KILLED",
+      "failedTests": 3
+    },
+    {
+      "id": "D13",
+      "desc": "clientError text not redacted (BC12)",
+      "status": "KILLED",
+      "failedTests": 3
+    },
+    {
+      "id": "D14",
+      "desc": "clientError not recorded (BC07)",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D15",
+      "desc": "navStart never completes the process-count sample (BC03/BC04)",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D16",
+      "desc": "navStart not recorded (BC01)",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D17",
+      "desc": "connection counter never increments (BC07)",
+      "status": "KILLED",
+      "failedTests": 1
+    }
+  ],
+  "note": "REPORTED; temp copies only; not independently reviewed"
+}

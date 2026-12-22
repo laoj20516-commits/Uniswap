@@ -174,12 +174,12 @@ apps/
 ### 脚本速查
 
 | 能力 | 命令（可加 `yarn` 前缀） |
-|------|--------------------------|
+| ------ | -------------------------- |
 | 生成 graph-node 配置 | `yarn generate:graph-node-config` 或 `node scripts/generate-graph-node-config.mjs` |
 | 应用同步区块配置 | `yarn subgraph:apply-sync-blocks`；仅预览不写盘：`yarn subgraph:apply-sync-blocks -- --dry-run` |
 | 清理 5 个子图（交互） | `yarn subgraph:clean`；无确认：`yarn subgraph:clean -- --yes`；仅预览：`-- --dry-run` |
 | 本地全量部署 | `yarn subgraph:deploy:local`；部署前清理：`yarn subgraph:deploy:local -- --clean-first` |
 | 低限流分阶段部署 | `yarn subgraph:deploy:low-rate`（V3）→ `:v2` → `:v4` → `:volume` |
-| 低限流自动编排（带间隔） | `yarn subgraph:deploy:low-rate:phased`（默认 15 分钟；可传 `-- --delay-minutes=10|30`） |
+| 低限流自动编排（带间隔） | `yarn subgraph:deploy:low-rate:phased`（默认 15 分钟；可传 `-- --delay-minutes=10 | 30`） |
 | 低限流自适应等待 | `yarn subgraph:deploy:low-rate:phased:adaptive`（按 graph-node 日志压力调整等待） |
 | 滑动窗口（只保留 N 天） | `yarn subgraph:update-window -- --days=3` 或省略 `--days`（用 `sync_window_days`/`SUBGRAPH_SYNC_WINDOW_DAYS`）；更新+清理+重部署：`-- --clean-deploy` |

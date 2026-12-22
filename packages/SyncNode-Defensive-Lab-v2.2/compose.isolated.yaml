@@ -1,0 +1,88 @@
+x-worker: &worker
+  image: "${COMPOSE_PROJECT_NAME}-isolated-lab"
+  pull_policy: never
+  network_mode: none
+  read_only: true
+  privileged: false
+  ipc: private
+  init: true
+  restart: on-failure:3
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777']
+  pids_limit: 16
+  mem_limit: 96m
+  cpus: 0.5
+  volumes:
+    - team-ipc:/team-ipc
+  depends_on:
+    ipc-init:
+      condition: service_completed_successfully
+  healthcheck:
+    test: [CMD-SHELL, 'test -S /team-ipc/$$TEAM_ROLE/worker.sock']
+    interval: 1s
+    timeout: 1s
+    retries: 15
+  command: [sh, -ec, 'exec python isolated_teams.py "$$TEAM_ROLE"']
+
+services:
+  ipc-init:
+    image: "${COMPOSE_PROJECT_NAME}-isolated-lab"
+    build:
+      context: .
+      network: none
+    network_mode: none
+    read_only: true
+    privileged: false
+    user: '0:0'
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, FSETID]
+    security_opt: [no-new-privileges:true]
+    volumes: [team-ipc:/team-ipc, team-state:/state]
+    command:
+      - sh
+      - -ec
+      - |
+        chmod 0711 /team-ipc
+        for pair in white:24001 red:24002 blue:24003 purple:24004; do
+          dir="/team-ipc/$${pair%:*}"
+          mkdir -p "$$dir"
+          chown "$${pair#*:}:24000" "$$dir"
+          chmod 2750 "$$dir"
+        done
+        chown 24000:24000 /state
+        chmod 0700 /state
+  white:
+    <<: *worker
+    user: '24001:24001'
+    environment: {TEAM_ROLE: white}
+  red:
+    <<: *worker
+    user: '24002:24002'
+    environment: {TEAM_ROLE: red}
+  blue:
+    <<: *worker
+    user: '24003:24003'
+    environment: {TEAM_ROLE: blue}
+  purple:
+    <<: *worker
+    user: '24004:24004'
+    environment: {TEAM_ROLE: purple}
+  controller:
+    <<: *worker
+    restart: "no"
+    user: '24000:24000'
+    environment: {SYNCNODE_TEAM_SOCKET_DIR: /team-ipc}
+    volumes: [team-ipc:/team-ipc:ro, team-state:/state]
+    depends_on:
+      white: {condition: service_healthy}
+      red: {condition: service_healthy}
+      blue: {condition: service_healthy}
+      purple: {condition: service_healthy}
+    healthcheck: {disable: true}
+    command: [python, rbp.py, --evidence-dir, /state, --approve-and-run, ALL]
+
+volumes:
+  team-ipc: {}
+  team-state: {}
+

@@ -1,0 +1,28 @@
+{
+  "scope": "LAB_ONLY",
+  "results": [
+    {
+      "decision": "approve",
+      "status": "APPROVED_LAB",
+      "permission": "ACTIVE3",
+      "ledger": {
+        "before": "1000.000000",
+        "after": "999.000000",
+        "broadcast": false,
+        "kind": "VIRTUAL"
+      }
+    },
+    {
+      "decision": "reject",
+      "status": "REJECTED_LAB",
+      "permission": "NONE",
+      "ledger": null
+    },
+    {
+      "decision": "timeout",
+      "status": "TIMEOUT_LAB",
+      "permission": "NONE",
+      "ledger": null
+    }
+  ]
+}

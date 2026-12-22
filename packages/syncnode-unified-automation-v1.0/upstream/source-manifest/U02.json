@@ -1,0 +1,70 @@
+{
+  "id": "U02",
+  "name": "Hypothesis",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "PROPERTY_AND_TEST",
+  "coreComponent": null,
+  "officialOrganization": "HypothesisWorks",
+  "maintainers": [
+    "HypothesisWorks"
+  ],
+  "officialRepository": "https://github.com/HypothesisWorks/hypothesis",
+  "officialDocumentation": "https://hypothesis.readthedocs.io/",
+  "releaseChannel": "https://pypi.org/project/hypothesis/",
+  "licenseReference": "https://api.github.com/repos/HypothesisWorks/hypothesis/license",
+  "expectedLicenseFamily": "MPL-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/HypothesisWorks/hypothesis",
+      "elapsedMs": 689,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://hypothesis.readthedocs.io/en/latest/",
+      "elapsedMs": 659,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://pypi.org/project/hypothesis/",
+      "elapsedMs": 369,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/HypothesisWorks/hypothesis/license",
+      "elapsedMs": 453,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U02",
+    "upstream/source-manifest/U02.json"
+  ],
+  "verifiedAt": "2026-12-15T18:50:59.487Z"
+}

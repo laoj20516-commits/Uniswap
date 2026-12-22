@@ -1,0 +1,33 @@
+{
+  "id": "IR07",
+  "name": "Automation regression",
+  "generatedAt": "2026-12-15T08:51:42.431Z",
+  "status": "LAB_REGRESSION_REPORTED",
+  "suites": {
+    "nodeTest": {
+      "exitCode": 0,
+      "tests": 62,
+      "pass": 62,
+      "fail": 0,
+      "label": "REPORTED_PASS_62/62",
+      "log": "review/IR07-NODE-TEST.log"
+    },
+    "vitest": {
+      "exitCode": 0,
+      "report": "REPORTED_PASS_20/20",
+      "numPassedTests": 20,
+      "numTotalTests": 20,
+      "log": "review/IR07-VITEST.log"
+    },
+    "pointersNotReRunHere": {
+      "zodNative": "evidence/u05-zod/ (462/462 reported historically)",
+      "tlc": "evidence/u10-tlaplus/",
+      "opa": "evidence/u04-opa/",
+      "playwrightChromium": "evidence/u11-playwright/",
+      "playwrightWebKit": "PENDING"
+    }
+  },
+  "note": "Do not sum Node+Vitest+Zod+OPA as one independent total",
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false
+}

@@ -1,0 +1,12 @@
+syncnode-r16-frozen
+syncnode-r14-candidate
+syncnode-r13-candidate
+syncnode-r12-candidate
+syncnode-r11-acceptance-lab-1
+syncnode-r8-acceptance-lab-1
+syncnode-wc-acceptance-event-gateway-1
+syncnode-wc-acceptance-purple-1
+syncnode-wc-acceptance-white-1
+syncnode-wc-acceptance-red-1
+syncnode-wc-acceptance-blue-1
+buildx_buildkit_default

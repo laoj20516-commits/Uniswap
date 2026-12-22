@@ -1,0 +1,22 @@
+stage	round	instance	valid	pass	fail	cancelled	ERR_ABORTED	ECONNRESET	duration_ms	wall_ms	freeMB_start
+BS04-browser-alone	1	1	True	1	0	0	0	0	14839	15035	2243
+BS04-browser-alone	2	1	True	1	0	0	0	0	11765	11890	2467
+BS04-browser-alone	3	1	True	1	0	0	0	0	14083	14211	2375
+BS04-browser-alone	4	1	True	1	0	0	0	0	13673	13824	2430
+BS04-browser-alone	5	1	True	1	0	0	0	0	13896	14027	2396
+BS04-browser-alone	6	1	True	1	0	0	0	0	13750	13870	2368
+BS04-browser-alone	7	1	True	1	0	0	0	0	15403	15522	2353
+BS04-browser-alone	8	1	True	1	0	0	0	0	13307	13436	2360
+BS04-browser-alone	9	1	True	1	0	0	0	0	14837	14983	2287
+BS04-browser-alone	10	1	True	1	0	0	0	0	14129	14260	2179
+BS04-browser-alone	11	1	True	1	0	0	0	0	13315	13519	2150
+BS04-browser-alone	12	1	True	1	0	0	0	0	13441	13561	2136
+BS04-browser-alone	13	1	True	1	0	0	0	0	13727	13856	2157
+BS04-browser-alone	14	1	True	1	0	0	0	0	13680	13808	2117
+BS04-browser-alone	15	1	True	1	0	0	0	0	14041	14176	2149
+BS04-browser-alone	16	1	True	1	0	0	0	0	12972	13114	2192
+BS04-browser-alone	17	1	True	1	0	0	0	0	13702	13815	2152
+BS04-browser-alone	18	1	True	1	0	0	0	0	13177	13307	2163
+BS04-browser-alone	19	1	True	1	0	0	0	0	13608	13737	2113
+BS04-browser-alone	20	1	True	1	0	0	0	0	13622	13749	2115
+DONE

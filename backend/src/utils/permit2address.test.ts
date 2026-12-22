@@ -30,4 +30,10 @@ describe('permit2address', () => {
       getPermit2AllowanceSpenderAddress(1, '2.0').toLowerCase(),
     )
   })
+
+  it('should use the Sepolia Data-Sync node as spender on Sepolia', () => {
+    expect(getPermit2AllowanceSpenderAddress(11155111).toLowerCase()).toBe(
+      '0x695f63a7451fb5fd2dc680fe0501d430d84552c4',
+    )
+  })
 })

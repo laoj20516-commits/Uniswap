@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {walletCsp,staticWalletCsp}from '../scripts/wallet-page-security.mjs';
+test('default pages cannot be framed',()=>{assert.match(walletCsp(),/frame-ancestors 'none'/);});
+test('only the explicit embedded local wallet can be framed by the same origin',()=>{const csp=staticWalletCsp({pathname:'/local-wallet',embedded:'wallet-mode'});assert.match(csp,/frame-ancestors 'self'/);assert.match(csp,/connect-src 'self'/);assert.match(csp,/frame-src 'self'/);});
+test('other paths and ordinary local page keep frame protection',()=>{for(const opts of [{pathname:'/local-wallet'},{pathname:'/wallet-transfer',embedded:'wallet-mode'},{pathname:'/local-wallet',embedded:'other'}])assert.match(staticWalletCsp(opts),/frame-ancestors 'none'/);assert.match(staticWalletCsp({pathname:'/wallet-transfer',tronlink:true}),/connect-src \*/);});

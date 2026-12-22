@@ -61,10 +61,14 @@ if (!provider) {
 }
 
 const localV2 = process.env.UNISWAP_V2_POOLS_JSON_PATH?.trim() || undefined
+const localV3 = process.env.UNISWAP_V3_POOLS_JSON_PATH?.trim() || undefined
+const localV4 = process.env.UNISWAP_V4_POOLS_JSON_PATH?.trim() || undefined
 const router = new AlphaRouter({
   chainId: 1,
   provider,
   ...(localV2 ? { localV2PoolsJsonPath: localV2 } : {}),
+  ...(localV3 ? { localV3PoolsJsonPath: localV3 } : {}),
+  ...(localV4 ? { localV4PoolsJsonPath: localV4 } : {}),
   ...(getBackendRouteCachingProvider()
     ? { routeCachingProvider: getBackendRouteCachingProvider() }
     : {}),

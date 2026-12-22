@@ -1,0 +1,70 @@
+{
+  "id": "U24",
+  "name": "OpenSSF Scorecard",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "SUPPLY_CHAIN",
+  "coreComponent": null,
+  "officialOrganization": "ossf",
+  "maintainers": [
+    "OpenSSF"
+  ],
+  "officialRepository": "https://github.com/ossf/scorecard",
+  "officialDocumentation": "https://scorecard.dev/",
+  "releaseChannel": "https://github.com/ossf/scorecard/releases",
+  "licenseReference": "https://github.com/ossf/scorecard/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/ossf/scorecard",
+      "elapsedMs": 923,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://scorecard.dev/",
+      "elapsedMs": 724,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/ossf/scorecard/releases",
+      "elapsedMs": 1517,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/ossf/scorecard/blob/main/LICENSE",
+      "elapsedMs": 1352,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U24",
+    "upstream/source-manifest/U24.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:02.199Z"
+}

@@ -1,0 +1,117 @@
+{
+  "main": {
+    "lab": {
+      "args": [
+        "--test",
+        "test-v25/lab-mock-api.test.mjs",
+        "test-v25/lab-mock-api.at01-at40.test.mjs"
+      ],
+      "exit": 0,
+      "summary": [
+        "# tests 47",
+        "# pass 47",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    "ui": {
+      "args": [
+        "--test",
+        "automation/r548/tests/device-binding-ui.test.mjs",
+        "automation/r548/tests/diagnostics.test.mjs",
+        "automation/r548/tests/boot-shell.test.mjs",
+        "automation/r548/tests/fix01-state-consistency.test.mjs",
+        "automation/r548/tests/fix04-state-semantics.test.mjs",
+        "automation/tron-wallet-adapter/test/read-only.test.mjs",
+        "test-v25/unified150.test.mjs",
+        "test-v25/unified151.test.mjs",
+        "test-v25/unified152.test.mjs"
+      ],
+      "exit": 0,
+      "summary": [
+        "# tests 115",
+        "# pass 115",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    }
+  },
+  "archive": [
+    "# tests 75",
+    "# pass 75",
+    "# fail 0",
+    "# skipped 0"
+  ],
+  "browser": [
+    "  7 passed (9.8s)"
+  ],
+  "combined": [
+    "# tests 75",
+    "# pass 75",
+    "# fail 0",
+    "# skipped 0",
+    "  7 passed (13.4s)"
+  ],
+  "exit": {
+    "scoped": 0,
+    "build3": 0,
+    "browser": 0,
+    "combined": 0,
+    "archive3": 0
+  },
+  "initial": {
+    "archive": [
+      "# tests 75",
+      "# pass 71",
+      "# fail 4",
+      "# skipped 0"
+    ],
+    "main": {
+      "lab": {
+        "args": [
+          "--test",
+          "test-v25/lab-mock-api.test.mjs",
+          "test-v25/lab-mock-api.at01-at40.test.mjs"
+        ],
+        "exit": 0,
+        "summary": [
+          "# tests 47",
+          "# pass 47",
+          "# fail 0",
+          "# cancelled 0",
+          "# skipped 0"
+        ]
+      },
+      "ui": {
+        "args": [
+          "--test",
+          "automation/r548/tests/device-binding-ui.test.mjs",
+          "automation/r548/tests/diagnostics.test.mjs",
+          "automation/r548/tests/boot-shell.test.mjs",
+          "automation/r548/tests/fix01-state-consistency.test.mjs",
+          "automation/r548/tests/fix04-state-semantics.test.mjs",
+          "automation/tron-wallet-adapter/test/read-only.test.mjs",
+          "test-v25/unified150.test.mjs",
+          "test-v25/unified151.test.mjs",
+          "test-v25/unified152.test.mjs"
+        ],
+        "exit": 1,
+        "summary": [
+          "# tests 115",
+          "# pass 113",
+          "# fail 2",
+          "# cancelled 0",
+          "# skipped 0"
+        ]
+      }
+    },
+    "tsc": 2
+  },
+  "priorIssues": [
+    "Windows child.signal was null. Verified marker, Windows exit and SQLite recovery.",
+    "SQLite row type guard added",
+    "Two timeout wording checks restored"
+  ]
+}

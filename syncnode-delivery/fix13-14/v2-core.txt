@@ -1,0 +1,1 @@
+Successfully generated 25 typings!

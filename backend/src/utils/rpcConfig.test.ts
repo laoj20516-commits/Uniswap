@@ -170,6 +170,56 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     }
   })
 
+  describe('RPC_FALLBACK_URLS_<chainId>', () => {
+    const PRIMARY = 'https://primary.sepolia.example/v2/key'
+    const SECOND = 'https://second.sepolia.example/v3/key'
+    const THIRD = 'https://third.sepolia.example'
+
+    function withSepoliaEnv(fallbacks: string | undefined, run: () => void): void {
+      withCloudProductionRpcEnv(() => {
+        const saved = { primary: env.RPC_URL_11155111, fallbacks: env.RPC_FALLBACK_URLS_11155111 }
+        env.RPC_URL_11155111 = PRIMARY
+        if (fallbacks === undefined) {delete env.RPC_FALLBACK_URLS_11155111}
+        else {env.RPC_FALLBACK_URLS_11155111 = fallbacks}
+        try {
+          run()
+        } finally {
+          if (saved.primary !== undefined) {env.RPC_URL_11155111 = saved.primary}
+          else {delete env.RPC_URL_11155111}
+          if (saved.fallbacks !== undefined) {env.RPC_FALLBACK_URLS_11155111 = saved.fallbacks}
+          else {delete env.RPC_FALLBACK_URLS_11155111}
+        }
+      })
+    }
+
+    it('should try the configured fallbacks, in order, right after RPC_URL_<chainId>', () => {
+      withSepoliaEnv(`${SECOND},${THIRD}`, () => {
+        expect(getOrderedRpcUrls(ChainId._11155111).slice(0, 3)).toEqual([PRIMARY, SECOND, THIRD])
+        expect(getOrderedRpcUrls(11155111).slice(0, 3)).toEqual([PRIMARY, SECOND, THIRD])
+      })
+    })
+
+    it('should drop blanks, non-http(s) entries and duplicates of RPC_URL_<chainId>', () => {
+      withSepoliaEnv(` , ftp://bad.example, ${PRIMARY}, ${SECOND} ,`, () => {
+        const urls = getOrderedRpcUrls(11155111)
+        expect(urls.slice(0, 2)).toEqual([PRIMARY, SECOND])
+        expect(urls.filter((u) => u === PRIMARY)).toHaveLength(1)
+        expect(urls.some((u) => u.startsWith('ftp:') || u.trim() === '')).toBe(false)
+      })
+    })
+
+    it('should leave the order unchanged when unset or blank', () => {
+      withSepoliaEnv(undefined, () => {
+        const unset = getOrderedRpcUrls(11155111)
+        withSepoliaEnv('  ', () => {
+          expect(getOrderedRpcUrls(11155111)).toEqual(unset)
+        })
+        expect(unset[0]).toBe(PRIMARY)
+        expect(unset).not.toContain(SECOND)
+      })
+    })
+  })
+
   it('should deduplicate URLs when env equals Default', () => {
     withCloudProductionRpcEnv(() => {
       const saved = env.RPC_URL_137

@@ -1,0 +1,51 @@
+{
+  "id": "FIELD-TZGYY-2026-12-15-RUN",
+  "generatedAt": "2026-12-15T16:20:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "observed": {
+    "boundDeviceCount": 2,
+    "validBoundCount": 2,
+    "orphanBoundCount": 0,
+    "pairedDeviceCount": 14,
+    "ACCOUNT_BINDING_STATUS": "BOUND",
+    "DEPOSIT_DEVICE_READY": true,
+    "depositReady": false,
+    "vaultConfigured": false,
+    "deviceApproval": "KEYVAULT_INIT_BLOCKED",
+    "blockedLane": "KEYVAULT_INITIALIZE_ONLY",
+    "lanes": {
+      "deviceBindingReady": true,
+      "keyVaultInitializeReady": false,
+      "tradeAuthorizationReady": false,
+      "DEVICE_TRUST_VERIFIED": false
+    },
+    "g4PanelBeforeFix": "BOUND + STALE_BROWSER_CANDIDATE soft",
+    "g5PanelBeforeFix": "INCONSISTENT (false K03 PUBKEY_WITHOUT_HOLDER_APPROVAL)",
+    "p02Handoff": "TRUST_VERIFIED",
+    "formal": "DEVICE_TRUST_VERIFIED=false"
+  },
+  "rootCauseFix01": {
+    "code": "G5_MISSING_HOLDER_APPROVAL_FLAG",
+    "detail": "buildDeviceTrustChecks omitted hasHolderApprovalEvidence when inventory bound>0, inventing K03 → INCONSISTENT while G4/P02 agreed BOUND/TRUST_VERIFIED",
+    "remediation": [
+      "device-binding-ui.js buildDeviceTrustChecks: ledger bound ⇒ holder approval; soft merge with handoff",
+      "device-trust-validator.js adapter: boundDeviceCount>0 ⇒ hasHolderApprovalEvidence",
+      "r548-executor-page.js: pass same-time handoff into G4/G5"
+    ],
+    "unitTests": "automation/r548/tests/device-binding-ui.test.mjs FIX01 + bound inventory"
+  },
+  "nextOperator": [
+    "Hard refresh Safari /pwa/ after pwa-dist sync; re-run G4/G5 — expect G5 not INCONSISTENT",
+    "Do NOT upload real TronLink V3 — use Lab experimental KeyVault only",
+    "KeyVault InitializeOnly remains blocked until experimental deposit (FIX05+)"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_COMPLETED": false,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "AT_INDEPENDENT_VERIFIED": "0/16"
+}

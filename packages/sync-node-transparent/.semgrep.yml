@@ -1,0 +1,44 @@
+rules:
+  - id: sync-node.solidity.tx-origin-authorization
+    languages: [solidity]
+    severity: ERROR
+    message: Do not use tx.origin for authorization; authenticate msg.sender.
+    metadata:
+      category: security
+      cwe: 'CWE-477'
+      confidence: HIGH
+    pattern: tx.origin
+
+  - id: sync-node.solidity.selfdestruct
+    languages: [solidity]
+    severity: ERROR
+    message: selfdestruct has unsafe and fork-dependent semantics.
+    metadata:
+      category: security
+      cwe: 'CWE-284'
+      confidence: HIGH
+    pattern-either:
+      - pattern: selfdestruct(...)
+      - pattern: suicide(...)
+
+  - id: sync-node.solidity.delegatecall
+    languages: [solidity]
+    severity: WARNING
+    message: Review delegatecall target and storage-layout assumptions.
+    metadata:
+      category: security
+      cwe: 'CWE-829'
+      confidence: MEDIUM
+    pattern: $TARGET.delegatecall(...)
+
+  - id: sync-node.typescript.dynamic-code-execution
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Avoid dynamic code execution.
+    metadata:
+      category: security
+      cwe: 'CWE-95'
+      confidence: HIGH
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)

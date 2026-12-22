@@ -54,9 +54,6 @@ import type {
   DutchQuote,
   DutchQuoteV3,
   IncreaseLPPositionRequest,
-  IndicativeQuoteRequest,
-  IndicativeQuoteResponse,
-  IndicativeQuoteToken,
   LimitOrderQuoteRequest,
   LimitOrderQuoteResponse,
   MigrateLPPositionRequest,
@@ -145,11 +142,6 @@ import {
 import { encode7702Service, Encode7702NotImplementedError, Encode7702ValidationError } from './services/walletEncode7702Service.js';
 import { walletCheckDelegationService, CheckDelegationNotImplementedError } from './services/walletCheckDelegationService.js';
 import { getSwapHistoryService } from './services/swapHistoryService.js';
-import { getTokenInfoOnChain } from './services/onChainAnalysis.js';
-import {
-  extractIndicativeOutputAmount,
-  resolveIndicativeQuoteRoutingType,
-} from './services/indicativeQuoteHelpers.js';
 import {
   isCrossChainQuote,
   resolveTradingApiQuoteRoutingType,
@@ -621,7 +613,8 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     const isWrap = isTokenInNative && (mappedTokenOut?.toLowerCase() ?? '') === (wrappedAddress?.toLowerCase() ?? '')
     const isUnwrap = (mappedTokenIn?.toLowerCase() ?? '') === (wrappedAddress?.toLowerCase() ?? '') && isTokenOutNative
 
-    // Shared production rule: WRAP/UNWRAP → cross-chain BRIDGE → same-chain preference (FASTEST/UNISWAPX/CLASSIC)
+    // Shared production rule: WRAP/UNWRAP → cross-chain BRIDGE → same-chain
+    // FASTEST→CLASSIC | BEST_PRICE+UNISWAPX_*→DUTCH_* | else CLASSIC
     routingType = resolveTradingApiQuoteRoutingType({
       tokenInChainId: chainId,
       tokenOutChainId: tokenOutChainIdNum,
@@ -655,14 +648,14 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     })
 
     // Generate quote via unified routing provider (alpha-router | local), same as POST /api/quote
-    // FASTEST (DUTCH_V2) / UNISWAPX (DUTCH_V3): fall back to CLASSIC when UniswapX path fails
-    // (chain not supported, etc.) so clients always get a quote when possible.
+    // UniswapX (DUTCH_V2 from protocols / DUTCH_V3 from UNISWAPX preference): fall back to CLASSIC
+    // when X fails so clients still get an AMM quote. FASTEST is CLASSIC-only (official: no UniswapX).
     // Hard ceiling under frontend Trading API axios timeout (see getQuoteRequestDeadlineMs).
     const tBeforeGenerateQuote = getCurrentTimestamp()
     const quoteRequestDeadlineMs = getQuoteRequestDeadlineMs()
     const handlerDeadlineAt = performance.now() + quoteRequestDeadlineMs
     let quoteServiceResponse: URAQuoteResponse
-    // DUTCH_V2 may come from routingPreference FASTEST or from protocols UNISWAPX_V2 (web default).
+    // DUTCH_V2 from BEST_PRICE + protocols UNISWAPX_V2 (web default); DUTCH_V3 from routingPreference UNISWAPX.
     const shouldFallbackUniswapXToClassic =
       routingType === 'DUTCH_V2' ||
       (requestBody.routingPreference === 'UNISWAPX' && routingType === 'DUTCH_V3')
@@ -679,9 +672,9 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
           'quote',
         )
       } catch (uniswapXError) {
-        // Official FASTEST: UniswapX miss/timeout still returns a CLASSIC quote when one exists.
+        // Official: UniswapX miss/timeout still returns a CLASSIC quote when one exists.
         // Share one handler SLA — do not burn a second full QUOTE_REQUEST_DEADLINE_MS on CLASSIC.
-        getLogger().info(`${requestBody.routingPreference}: ${routingType} failed, falling back to CLASSIC`, {
+        getLogger().info(`${routingType}: UniswapX path failed, falling back to CLASSIC`, {
           error: uniswapXError instanceof Error ? uniswapXError.message : String(uniswapXError),
         })
         const classicQuoteServiceRequest = buildUnifiedQuoteServiceRequest({
@@ -1414,141 +1407,6 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
-  }
-});
-
-
-/**
- * Get an indicative quote
- *  * Deprecated. Instead, use the /quote endpoint and specify the `routingPreference` parameter.  with value of `FASTEST`. See the Token Trading Workflow page for more details.
- *
- * This endpoint receives a fast indicative quote according to the provided details. The quote will not include any gas or fee information.
- *
- * @route POST /v1/indicative_quote
- * @operationId indicative_quote
- * @tags IndicativeQuote
- */
-router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
-  const startTime = getCurrentTimestamp();
-  try {
-
-    const parsed = parseTradingApiPostBody<IndicativeQuoteRequest>(req, 'IndicativeQuoteRequest');
-    if (!parsed.success) {
-      return res.status(400).json(toValidationErrorResponse(parsed)!);
-    }
-    const requestBody = parsed.data;
-
-    const officialPassthrough = await tryOfficialTradingApiQuotePassthrough('indicative_quote', req, requestBody);
-    if (officialPassthrough?.handled) {
-      return res.status(officialPassthrough.status).json(officialPassthrough.body);
-    }
-
-    // 验证必需字段
-    if (!requestBody.tokenIn || !requestBody.tokenOut || !requestBody.amount || !requestBody.type) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: 'Missing required fields: tokenIn, tokenOut, amount, type',
-      });
-    }
-    if (requestBody.amount === '0') {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: 'amount must be a positive integer string',
-      });
-    }
-
-    const requestId = generateRequestId('req');
-
-    const tokenInChainId = requestBody.tokenInChainId || 1;
-    const tokenOutChainId = requestBody.tokenOutChainId || 1;
-    // 与 POST /v1/quote 生产路径一致：跨链 → BRIDGE（Across），同链 → CLASSIC
-    const indicativeRoutingType = resolveIndicativeQuoteRoutingType(tokenInChainId, tokenOutChainId);
-
-    // 使用 generateUnifiedRoutingQuote（与 POST /api/quote 同 provider：alpha-router | local）
-    const quoteServiceRequest = {
-      tokenIn: requestBody.tokenIn,
-      tokenInChainId,
-      tokenOut: requestBody.tokenOut,
-      tokenOutChainId,
-      amount: requestBody.amount,
-      type: requestBody.type,
-      configs: [
-        {
-          routingType: indicativeRoutingType,
-          protocols: [],
-          recipient: UNCONNECTED_ADDRESS,
-          enableFeeOnTransferFeeFetching: true,
-        },
-      ],
-    };
-
-    try {
-      const indicativeDeadlineMs = getQuoteRequestDeadlineMs()
-      const deadlineAt = performance.now() + indicativeDeadlineMs
-      const quoteServiceResponse = await withServiceDeadline(
-        () =>
-          generateUnifiedRoutingQuote(quoteServiceRequest, {
-            universalRouterVersion: getUniversalRouterVersion(req),
-            deadlineAt,
-            // Indicative only needs amounts — do not escalate mixed V4 locals to SOR for calldata
-            // (that path often burns the full ~8.5s SLA → 500).
-            requireExecutableCalldata: false,
-          }),
-        indicativeDeadlineMs,
-        'indicative_quote',
-      );
-
-      // 提取报价信息（CLASSIC quote 或 BRIDGE output.amount）
-      const inputAmount = requestBody.amount;
-      const outputAmount = extractIndicativeOutputAmount(quoteServiceResponse);
-
-      // 获取代币信息（简化版本，仅返回基本信息）
-      const tokenInInfo = await getTokenInfoOnChain(requestBody.tokenIn, requestBody.tokenInChainId || 1);
-      const tokenOutInfo = await getTokenInfoOnChain(requestBody.tokenOut, requestBody.tokenOutChainId || 1);
-
-      const response: IndicativeQuoteResponse = {
-        requestId,
-        input: {
-          token: requestBody.tokenIn,
-          amount: inputAmount,
-          decimals: tokenInInfo?.decimals || 18,
-          symbol: tokenInInfo?.symbol || '',
-        } as IndicativeQuoteToken,
-        output: {
-          token: requestBody.tokenOut,
-          amount: outputAmount,
-          decimals: tokenOutInfo?.decimals || 18,
-          symbol: tokenOutInfo?.symbol || '',
-        } as IndicativeQuoteToken,
-        type: requestBody.type as TradeType,
-      };
-
-      // Validate response in development or when VALIDATE_RESPONSES=true
-      if (shouldValidateTradingApiResponses()) {
-        validateAndLogResponse(response, 'IndicativeQuoteResponse', 'indicative_quote');
-      }
-
-      const duration = getCurrentTimestamp() - startTime;
-      getLogger().info(`indicative_quote completed in ${duration}ms`);
-
-      return res.status(200).json(response);
-    } catch (quoteError) {
-      getLogger().error('Failed to generate indicative quote:', {
-        error: quoteError instanceof Error ? quoteError.message : String(quoteError),
-        stack: quoteError instanceof Error ? quoteError.stack : undefined,
-      });
-      sendTradingApiQuoteGenerationError(res, quoteError, 'QuoteGenerationError');
-      return res;
-    }
-  } catch (error: unknown) {
-    const duration = getCurrentTimestamp() - startTime;
-    getLogger().error(`Error in indicative_quote (${duration}ms):`, {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
-
-    sendTradingApiQuoteGenerationError(res, error, 'InternalServerError');
-    return res;
   }
 });
 

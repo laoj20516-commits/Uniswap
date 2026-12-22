@@ -5,7 +5,7 @@ function checkWindowForPlaywright() {
     return typeof window === 'undefined';
 }
 function isCypressBrowser() {
-    return typeof window !== 'undefined' && Boolean(window.Cypress);
+    return typeof window !== 'undefined' && 'Cypress' in window;
 }
 export function isUnitTestEnv() {
     if (checkWindowForPlaywright()) {
@@ -105,15 +105,21 @@ export function isRemoteReportingEnabled() {
 /**
  * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ *
+ * Prefer accessing `process.env[key]` directly (see `env.web.ts`): webpack DefinePlugin replaces
+ * `process.env` as a MemberExpression; gating on `typeof process` skips the replacement.
  */
 export function readReactAppEnvVar(key) {
     // Storybook injects this constant at compile time; available before module side effects run.
     if (typeof __RUNTIME_REACT_APP_ENV__ !== 'undefined' && key in __RUNTIME_REACT_APP_ENV__) {
         return __RUNTIME_REACT_APP_ENV__[key];
     }
-    if (typeof process === 'undefined' || !process.env) {
+    try {
+        const value = process.env[key];
+        return typeof value === 'string' ? value : undefined;
+    }
+    catch {
         return undefined;
     }
-    return process.env[key];
 }
 //# sourceMappingURL=env.js.map

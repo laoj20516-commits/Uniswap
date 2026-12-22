@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="lab-token" content="__TOKEN__">
+  <title>SyncNode Defensive Lab v2.2</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js" integrity="__SRI__"></script>
+</head>
+<body>
+<header>SyncNode Defensive Lab v2.2</header>
+<main>
+  <section>
+    <h1>合成防御实验</h1>
+    <p>仅使用合成事件与模拟钱包。iOS 真机未测试。</p>
+    <p id="rbp-status" role="status">正在连接本地服务</p>
+    <label>实验 <select id="experiment"><option value="ALL">R01—R10 全量回归</option></select></label>
+    <button id="approve" disabled>批准</button>
+    <button id="run" disabled>运行已批准实验</button>
+    <p id="approval"></p>
+    <p id="rbp-message" role="status"></p>
+  </section>
+  <section>
+    <h2>检测策略</h2>
+    <label>模块 <select id="module"></select></label>
+    <label>设置
+      <select id="setting">
+        <option value="default">恢复默认</option><option value="enabled">启用</option>
+        <option value="disabled">停用</option><option value="ALERT">告警</option>
+        <option value="BLOCK">模拟阻断</option><option value="3">驻留 3 秒阈值</option>
+        <option value="5">驻留 5 秒阈值</option>
+      </select>
+    </label>
+    <button id="change-policy" disabled>应用策略</button>
+    <p id="policy-state"></p>
+    <label>历史策略版本 <select id="policy-version"></select></label>
+    <button id="rollback-policy" disabled>回滚策略</button>
+  </section>
+  <section>
+    <h2>回归结果</h2>
+    <p id="metrics"></p>
+    <p>TP 正确检出 · TN 正确放行 · FP 误报 · FN 漏报 · REJECT 无效样本</p>
+    <button id="evidence" disabled>下载已校验证据</button>
+    <table>
+      <thead><tr><th>实验</th><th>检测</th><th>样本</th><th>动作</th><th>分类</th><th>观测序号</th></tr></thead>
+      <tbody id="v22-rows"></tbody>
+    </table>
+  </section>
+  <details>
+    <summary>B01 兼容工作流和 Docker 验收</summary>
+    <button data-action="/api/b01/run/A">运行 A 类缓存实验</button>
+    <button data-action="/api/b01/run/B">运行 B 类交易实验</button>
+    <button data-action="/api/lab/replay">七类规则回放</button>
+    <button data-action="/api/lab/stop">停止回放</button>
+    <button data-action="/api/lab/start">Docker 验收</button>
+    <button data-action="/api/b01/pdf">下载 B01 PDF</button>
+    <button id="download">下载旧版 JSON</button>
+    <p id="msg" role="status"></p>
+    <table><tbody id="rows"></tbody></table>
+    <pre id="monitors"></pre><pre id="state"></pre>
+  </details>
+</main>
+</body>
+</html>
+

@@ -1,0 +1,45 @@
+{
+  "network": "DOCKER_LOCAL_TRON",
+  "nile": false,
+  "mainnet": false,
+  "startedAt": "2026-11-03T10:31:23.567Z",
+  "overallStatus": "FAILED",
+  "owner": "412b5ad5c4795c026514f8317c7a215e218dccd6cf",
+  "to": "416813eb9362372eef6200f3b1dbc3f819671cba69",
+  "endpoint": "http://127.0.0.1:19090",
+  "cases": [],
+  "image": "sha256:f4332e11df12a9f360639a4546fd046593909630fda48af00b30410c144342f0",
+  "genesis": "0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f",
+  "lastAttempt": {
+    "txID": "45c192967c6f41cf89fe0928bfaa1340d2d18e0c4bb94197b1a5bed1ac214daa",
+    "contract": "TransferContract",
+    "signed": {
+      "visible": false,
+      "txID": "45c192967c6f41cf89fe0928bfaa1340d2d18e0c4bb94197b1a5bed1ac214daa",
+      "raw_data_hex": "0a020003220829a0954f5d31780640c3cfdc879a345a69080112650a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412340a15417e5f4552091a69125d5dfcb7b8c2659029395bdf1215412b5ad5c4795c026514f8317c7a215e218dccd6cf1880c8afa02570e3fad8879a34",
+      "raw_data": {
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "to_address": "412b5ad5c4795c026514f8317c7a215e218dccd6cf",
+                "owner_address": "417e5f4552091a69125d5dfcb7b8c2659029395bdf",
+                "amount": 10000000000
+              },
+              "type_url": "type.googleapis.com/protocol.TransferContract"
+            },
+            "type": "TransferContract"
+          }
+        ],
+        "ref_block_bytes": "0003",
+        "ref_block_hash": "29a0954f5d317806",
+        "expiration": 1793701914563,
+        "timestamp": 1793701854563
+      },
+      "signature": [
+        "7bb90286c6178bcfa0cb6a025170ee4be69e8f289453b08e4745c2e3d912d1593540bb81a6c20426aad8ba508e8af7170d9269090262c344eb0b0cfa42bee4581B"
+      ]
+    }
+  },
+  "error": "Error: Solid transaction differs"
+}

@@ -1,0 +1,21 @@
+﻿node : #1 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-502/-488
+所在位置 行:1 字符: 357
++ ... d.err.txt"; node tools/p5-b05-unseal-window.mjs 15 "$o\AT09-candidate ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (#1 maxStall=0 l...ogLag=-502/-488:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+#2 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-405/-399
+#3 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-375/-429
+#4 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-564/-451
+#5 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-539/-439
+#6 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-500/-498
+#7 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-778/-881
+#8 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-1967/-1181
+#9 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-1701/-1639
+#10 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-495/-1725
+#11 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-421/-332
+#12 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-380/-390
+#13 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-416/-390
+#14 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-561/-445
+#15 maxStall=0 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=-1978/-632

@@ -1,0 +1,36 @@
+﻿{
+  "spender": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+  "receipt": {
+    "status": "success",
+    "blockNumber": "11963049",
+    "to": "0x320699c41b8e9a03579d2e51b2768549797a87f4",
+    "logs": 1
+  },
+  "code": {
+    "bytes": 7643,
+    "hash": "0x451b598df3825e10806cb407d7ddc378f7bd8b30d5766aa4ded803018a6799b6"
+  },
+  "spenderPolicy": {
+    "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+    "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "treasury": "0x428Fe41249298851dA9af51F9A54DD863Fd4731b",
+    "operator": "0x979e3c91D6e9B03BDD8bD269C5FD5af4E3535af6",
+    "guardian": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+    "maxPerOperation": "1000000",
+    "maxPerDay": "2000000",
+    "lifetimeBudget": "5000000",
+    "expiration": 1795219200,
+    "mode": 1,
+    "permittedOperations": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "version": "2"
+  },
+  "spenderDomainSeparator": "0xd4f54bbd751c210f1cef0b751efac34a8eb23210e4e061a9c30b2f3bb3d62012",
+  "spenderState": {
+    "policyHash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+    "activated": false,
+    "revoked": false
+  },
+  "expectedDomain": "0xd4f54bbd751c210f1cef0b751efac34a8eb23210e4e061a9c30b2f3bb3d62012",
+  "templateHash": "0x7d7ce81f4ef0ae4e306645ded753f6a42155cc3bb6387556aca44fae879e6dfd"
+}

@@ -1,0 +1,394 @@
+:root {
+  --blue: #1b6cff;
+  --blue-deep: #0b3db8;
+  --blue-soft: #4f8cff;
+  --bg: #1450e6;
+  --white: #ffffff;
+  --ink: #0f1b2d;
+  --muted: rgba(255, 255, 255, 0.78);
+  --card: #ffffff;
+  --shadow: 0 24px 60px rgba(8, 30, 90, 0.35);
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--white);
+  background: radial-gradient(1200px 700px at 15% 35%, #5aa0ff 0%, transparent 55%),
+    linear-gradient(160deg, #1a66f0 0%, #0d3fcc 45%, #0a2fa8 100%);
+  min-height: 100vh;
+}
+
+.top-banner {
+  background: #0a1f4d;
+  color: #d7e6ff;
+  text-align: center;
+  font-size: 0.78rem;
+  padding: 0.55rem 1rem;
+}
+
+.top-banner a {
+  color: #9ec2ff;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.logo-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #5aa0ff, #1b6cff);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.nav-desktop {
+  display: none;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.nav-desktop a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.nav-cta {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+}
+
+.menu-btn {
+  background: transparent;
+  border: 0;
+  color: white;
+  font-size: 1.4rem;
+}
+
+.hero {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 3rem;
+  display: grid;
+  gap: 2rem;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(160, 200, 255, 0.55), transparent 70%);
+  left: -40px;
+  top: 40px;
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+}
+
+h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+}
+
+.lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+  margin: 0 0 1.2rem;
+}
+
+.bullets {
+  margin: 0 0 1.5rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.cta-row,
+.store-row,
+.login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0.85rem 1.35rem;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  font-weight: 700;
+  font: inherit;
+}
+
+.btn.primary {
+  background: var(--white);
+  color: var(--blue-deep);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: white;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+}
+
+.store-row span {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.hero-devices {
+  position: relative;
+  min-height: 420px;
+}
+
+.phone,
+.ext {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  padding: 1rem;
+}
+
+.phone {
+  width: min(300px, 86%);
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+.ext {
+  width: min(240px, 70%);
+  position: absolute;
+  right: 4%;
+  top: 8%;
+  z-index: 1;
+  border-radius: 16px;
+  opacity: 0.96;
+}
+
+.phone-bar,
+.ext-tabs,
+.phone-tabs {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+  color: #4b5b76;
+}
+
+.asset {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.55rem 0.2rem;
+  border-bottom: 1px solid #eef2f8;
+  font-size: 0.9rem;
+}
+
+.stats {
+  max-width: 1100px;
+  margin: 0 auto 2rem;
+  padding: 0 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.stats div {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 1rem;
+  text-align: center;
+}
+
+.stats strong {
+  display: block;
+  font-size: 1.4rem;
+}
+
+.stats span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.panel {
+  max-width: 900px;
+  margin: 0 auto 1.5rem;
+  padding: 1.5rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+}
+
+.panel.alt {
+  background: rgba(8, 28, 90, 0.28);
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  color: #cfe0ff;
+}
+
+.panel h2 {
+  margin-top: 0.2rem;
+}
+
+.panel ul {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.site-footer {
+  max-width: 1100px;
+  margin: 2rem auto 0;
+  padding: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.footer-links {
+  display: flex;
+  gap: 1rem;
+}
+
+.footer-links a {
+  color: #cfe0ff;
+}
+
+.login-body {
+  background: linear-gradient(160deg, #1a66f0, #0a2fa8);
+}
+
+.login-shell {
+  min-height: calc(100vh - 40px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: min(440px, 100%);
+  background: white;
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.login-card h1 {
+  font-size: 1.8rem;
+  color: var(--ink);
+}
+
+.muted {
+  color: #5b6b86;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  margin: 1rem 0;
+}
+
+.field select {
+  border: 1px solid #d5deee;
+  border-radius: 12px;
+  padding: 0.75rem;
+  font: inherit;
+}
+
+.panel-mini {
+  background: #f4f7fd;
+  border-radius: 14px;
+  padding: 0.85rem;
+  margin-top: 1rem;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+}
+
+.row code {
+  font-size: 0.72rem;
+  word-break: break-all;
+  text-align: right;
+}
+
+.fineprint {
+  font-size: 0.72rem;
+  color: #7a889f;
+  margin-top: 1rem;
+}
+
+.brand.compact {
+  margin-bottom: 0.75rem;
+  color: var(--ink);
+}
+
+.brand.compact .logo-text {
+  color: var(--blue-deep);
+}
+
+@media (min-width: 900px) {
+  .nav-desktop {
+    display: flex;
+  }
+  .menu-btn {
+    display: none;
+  }
+  .hero {
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+  }
+  .stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

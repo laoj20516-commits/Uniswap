@@ -1,0 +1,24 @@
+{
+  "id": "FIELD-IPHONE-RUN9",
+  "run": 9,
+  "source": "operator_iphone_safari_paste",
+  "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "observedRev": null,
+  "homeLinkRev": null,
+  "pageHasP03": null,
+  "serviceWorkerNote": null,
+  "RUNTIME_VERSION_VERIFIED_ON_IPHONE": false,
+  "staleCandidateBefore": "37331fdea4d9b8c1ebc28ac4827519fda494d09741dacf28ccb53c10b752d898",
+  "checks": {
+    "F01": { "status": "NOT_RUN", "evidence": "" },
+    "F02": { "status": "NOT_RUN", "evidence": "" },
+    "F03": { "status": "NOT_RUN", "evidence": "" },
+    "F04": { "status": "NOT_RUN", "evidence": "" },
+    "F05": { "status": "NOT_RUN", "evidence": "" }
+  },
+  "FIELD_SECURITY_PASS": "0/5",
+  "reject": { "code": null, "stage": null },
+  "PASS_CLAIMED": false,
+  "notes": ""
+}

@@ -1,0 +1,58 @@
+{
+  "title": "R558_D01_D02_INDEPENDENT_LAB",
+  "ranAt": "2026-12-13T16:36:29.721Z",
+  "ROOT_CAUSE_CONFIRMED": false,
+  "D01_D08_PASS": "0/8",
+  "PASS_CLAIMED": false,
+  "scenarios": {
+    "valid": {
+      "fill": {
+        "source": "inventory",
+        "deviceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "g405": "pass",
+      "startOk": true,
+      "createdApprovalRequest": true,
+      "autoReplaced": false
+    },
+    "staleInvalid": {
+      "fill": {
+        "source": "sessionStorage",
+        "deviceId": "37331fdea4d9b8c1ebc28ac4827519fda494d09741dacf28ccb53c10b752d898"
+      },
+      "inventoryWouldPick": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "precedenceKeepsStale": true,
+      "g405": "fail",
+      "startOk": false,
+      "failCode": "DEVICE_NOT_PAIRED",
+      "failStage": "PAIRING_LOOKUP",
+      "createdApprovalRequest": false,
+      "deviceRequestId": null
+    },
+    "missing": {
+      "fill": {
+        "source": "none",
+        "deviceId": null
+      },
+      "clientRejectedBeforeServer": true,
+      "createdApprovalRequest": false
+    },
+    "sessionRestart": {
+      "staleCleared": true,
+      "fillAfterRestart": {
+        "source": "inventory",
+        "deviceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "boundDeviceCountStillZero": true,
+      "approvalNotGrantedByRestart": true,
+      "keyVaultNotAccessed": true
+    }
+  },
+  "observations": {
+    "d01_sessionStoragePrecedenceCanRetainStale": true,
+    "d02_localServerMismatchDetectableViaG405": true,
+    "invalidNeverCreatesApprovalInLab": true,
+    "noAutoReplaceWhenSessionHasStale": true
+  },
+  "note": "Lab reproduces sessionStorage precedence + reject-without-approval. Does not confirm production root cause. D01/D02 remain NOT_RUN for acceptance PASS."
+}

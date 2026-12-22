@@ -1,0 +1,62 @@
+{
+  "id": "U03",
+  "name": "JOSE",
+  "version": "6.3.1",
+  "ok": true,
+  "engine": "jose@6.3.1",
+  "cases": [
+    {
+      "name": "jwk_export_ok",
+      "pass": true,
+      "jwk_kty": "OKP"
+    },
+    {
+      "name": "jwt_jws_verify_ok",
+      "pass": true
+    },
+    {
+      "name": "jwt_forged_rejected",
+      "pass": true
+    },
+    {
+      "name": "jwt_wrong_key_rejected",
+      "pass": true
+    },
+    {
+      "name": "jwt_expired_rejected",
+      "pass": true
+    },
+    {
+      "name": "jwks_verify_ok",
+      "pass": true
+    },
+    {
+      "name": "jwk_import_sign_ok",
+      "pass": true
+    },
+    {
+      "name": "jwe_roundtrip_ok",
+      "pass": true
+    },
+    {
+      "name": "jwe_wrong_key_rejected",
+      "pass": true
+    },
+    {
+      "name": "audit_redacted_no_private",
+      "pass": true
+    },
+    {
+      "name": "jose_ok_does_not_flip_formal_verified",
+      "pass": true
+    }
+  ],
+  "formalPassAdded": false,
+  "REPLACE_R5591": false,
+  "pass": 11,
+  "fail": 0,
+  "JOSE": "REPORTED_PASS_11/11",
+  "UPSTREAM_VERIFIED": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T07:55:37.930Z"
+}

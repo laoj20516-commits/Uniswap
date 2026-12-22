@@ -2,7 +2,7 @@
 
 TypeScript SDK for [Permit2](https://github.com/Uniswap/permit2) EIP-712 permits and on-chain allowance reads.
 
-Aligned with official [Uniswap/sdks](https://github.com/Uniswap/sdks) `permit2-sdk` **main** (no npm dependency on the Solidity package).
+Aligned with official [Uniswap/sdks](https://github.com/Uniswap/sdks) `permit2-sdk` **main** / npm `@uniswap/permit2-sdk@1.4.0` (no npm dependency on the Solidity package).
 
 ## Upstream parity checklist
 
@@ -39,6 +39,13 @@ Intentional monorepo-only deltas (behavior unchanged):
 - `abis/Permit2.abi.ts` + `generate:abi` (extra packaging)
 - `SignatureProvider` RPC tests use mocked Permit2/`getBlock` (upstream hits live `FORK_URL`; same behaviors offline)
 - `foundry.toml` sets `optimizer = true` (Foundry 1.3.x + solc 0.8.17 needs this with `via_ir` to avoid stack-too-deep)
+- Yarn 4 + Jest + semantic-release kept (upstream moved to Bun + Changesets in 2026; monorepo tooling, no SDK effect)
+- `tslib` stays in `dependencies` because `tsconfig.base.json` sets `importHelpers: true` (upstream lists it as a dev dependency)
+
+Intentional behavior fixes over upstream (keep when re-syncing):
+
+- `SignatureProvider.isPermitValid` / `validatePermit` take the signer `owner`: Permit2 keys `nonceBitmap` by owner, while upstream queries `permit.spender`. Breaking vs upstream signatures.
+- `SignatureTransfer.getPermitData` with a witness returns `{ ...permit, witness }` instead of mutating the caller's `permit` via `Object.assign`. Digests unchanged.
 
 ```sh
 yarn test:all   # unit + lint + interop digests + forge

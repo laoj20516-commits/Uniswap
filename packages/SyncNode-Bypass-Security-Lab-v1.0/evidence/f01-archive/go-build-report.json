@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-12T02:54:08.409Z",
+  "goImage": "golang:1.27-bookworm",
+  "goVersion": {
+    "ok": true,
+    "detail": "go version go1.27.5 linux/amd64"
+  },
+  "components": {
+    "opa": {
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "go build -trimpath -ldflags=-s -w -o /out/opa . ; binary=evidence/f01-archive/bin/opa 43.3MB"
+      },
+      "policyTests": {
+        "attempted": true,
+        "ok": true,
+        "detail": "opa test /policies -v PASS 5/5"
+      },
+      "version": "1.24.0-dev Rego v1"
+    },
+    "OpenSSF-Scorecard": {
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "go build -trimpath -ldflags=-s -w -o /out/scorecard . ; binary=evidence/f01-archive/bin/scorecard 79.4MB"
+      },
+      "version": {
+        "attempted": true,
+        "ok": true,
+        "detail": "scorecard version ok; GitVersion=devel GoVersion=go1.27.5"
+      }
+    }
+  },
+  "diskNote": "Docker VHDX grew ~1.6GB for module cache volumes; host D: free dropped after builds"
+}

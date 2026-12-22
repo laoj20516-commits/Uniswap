@@ -1,0 +1,39 @@
+{
+  "id": "U10",
+  "name": "TLA+",
+  "layer": "L03",
+  "officialSource": "https://github.com/tlaplus/tlaplus",
+  "version": "1.8.0",
+  "tag": "v1.8.0",
+  "obtainedAt": "2026-12-15T07:29:35.333Z",
+  "acquireMethod": "github-tag-tarball+release-jar",
+  "clone": {
+    "ok": true,
+    "reused": true,
+    "commit": "5e4bb0c6d36f18541dce9c5b22bc077b8445d5ff",
+    "path": "upstream/trees/tlaplus",
+    "archiveSha256": null,
+    "error": null
+  },
+  "tla2toolsJar": {
+    "ok": true,
+    "reused": true,
+    "url": "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar",
+    "path": "upstream/tlc/tla2tools.jar",
+    "sha1": "e7d7d8591a73fc3caaf03d7f10db883d9bf2665b",
+    "sha256": "23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d",
+    "sha1Expected": "e7d7d8591a73fc3caaf03d7f10db883d9bf2665b",
+    "error": null
+  },
+  "license": {
+    "path": "upstream/trees/tlaplus/LICENSE",
+    "sha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "TLC_REPORTED_PASS_NO_ERROR",
+  "TLC_EVIDENCE": "evidence/u10-tlaplus/U10-TLC-CHECK.json",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "SOURCE_ARCHIVED = tag tarball extracted + tla2tools.jar sha1 match. Full git clone avoided for disk."
+}

@@ -1,0 +1,14 @@
+{
+  "archiveDevDependencies": {
+    "typescript": "5.8.3",
+    "@types/node": "22.15.3",
+    "@playwright/test": "1.51.1"
+  },
+  "rootLockHash": "ab730c2726429a1b636ddabe15038505e663d99381d1bb8284587b467571a03a",
+  "packageLockHash": "2feb51ba11bba904ebea60871cd3d7b6f279f7284ae4460f40e70087af14a8b4",
+  "installed": {
+    "typescript": "5.9.3",
+    "@playwright/test": "1.49.1",
+    "playwright": "1.49.1"
+  }
+}

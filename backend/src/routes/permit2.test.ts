@@ -22,7 +22,7 @@ import request from 'supertest'
 import { BigNumber } from '@ethersproject/bignumber'
 import { Contract } from '@ethersproject/contracts'
 import { PERMIT2_INTERFACE } from '../utils/permit2Interface.js'
-import type { Repository } from 'typeorm'
+import { IsNull, LessThan, UpdateResult, type Repository } from 'typeorm'
 import AppDataSource from '../ormconfig.js'
 import type { PermitSigEntity } from '../entities/PermitSig.js'
 import { setRpcProviderOverride, clearRpcProviderOverride } from '../utils/rpc.js'
@@ -57,6 +57,7 @@ jest.mock('../utils/permit2SubmitVerify.js', () => {
 
 import permit2Router from './permit2.js'
 import { verifyPermit2Submittal } from '../utils/permit2SubmitVerify.js'
+import { getPermit2AllowanceSpenderAddress } from '../utils/permit2address.js'
 
 /** 路由只读 `nonce` 等少数字段；用实体类型收窄测试桩（不经 `unknown`）。 */
 function permitSigRowForStatusQuery(
@@ -68,9 +69,16 @@ function permitSigRowForStatusQuery(
 function stubPermitSigRepository(stub: {
   findAndCount: Repository<PermitSigEntity>['findAndCount']
   findOne: Repository<PermitSigEntity>['findOne']
+  update: Repository<PermitSigEntity>['update']
   createQueryBuilder: Repository<PermitSigEntity>['createQueryBuilder']
 }): Repository<PermitSigEntity> {
   return stub as Repository<PermitSigEntity>
+}
+
+function updateResult(affected: number): UpdateResult {
+  const result = new UpdateResult()
+  result.affected = affected
+  return result
 }
 
 const mutableEnv = (): Record<string, string | undefined> => process.env as Record<string, string | undefined>
@@ -88,6 +96,7 @@ describe('permit2 routes', () => {
   let mockPermit2ContractCtor: MockPermit2ContractCtor
   let mockFindAndCount: jest.MockedFunction<Repository<PermitSigEntity>['findAndCount']>
   let mockFindOne: jest.MockedFunction<Repository<PermitSigEntity>['findOne']>
+  let mockUpdate: jest.MockedFunction<Repository<PermitSigEntity>['update']>
   let mockExecute: jest.MockedFunction<() => Promise<void>>
   let mockCreateQueryBuilder: jest.MockedFunction<Repository<PermitSigEntity>['createQueryBuilder']>
 
@@ -102,6 +111,7 @@ describe('permit2 routes', () => {
 
     mockFindAndCount = jest.fn()
     mockFindOne = jest.fn()
+    mockUpdate = jest.fn<Repository<PermitSigEntity>['update']>().mockResolvedValue(updateResult(0))
     mockExecute = jest.fn<() => Promise<void>>().mockResolvedValue(undefined)
     // 链尾 `.updateEntity(false)` 不可省：SQLite 这类无 RETURNING 的驱动在 `.orIgnore()`
     // 命中唯一键时，TypeORM 默认会试图按 `id` 回填实体 → 抛
@@ -125,6 +135,7 @@ describe('permit2 routes', () => {
       stubPermitSigRepository({
         findAndCount: mockFindAndCount,
         findOne: mockFindOne,
+        update: mockUpdate,
         createQueryBuilder: mockCreateQueryBuilder,
       })
     )
@@ -326,6 +337,73 @@ describe('permit2 routes', () => {
     expect(updateEntitySpy).toHaveBeenCalledWith(false)
   })
 
+  it('should overwrite the unsubmitted stored signature when re-signed with the same unique key', async () => {
+    mockUpdate.mockResolvedValue(updateResult(1))
+    const resignedPermit = {
+      details: {
+        token: '0x1C7D4B196CB0C7B01D743FBC6116A902379C7238',
+        amount: '1461501637330902918203684832716283019655932542975',
+        expiration: '1794149938',
+        nonce: '0',
+      },
+      spender: '0x2F2A702C6CFFFB20262CE82F6CBB6DEEE95CFA38',
+      sigDeadline: '1791559738',
+      chainId: 11155111,
+    }
+
+    const res = await request(app)
+      .post('/submit')
+      .set('x-api-key', 'test-api-key')
+      .set('Content-Type', 'application/json')
+      .send({
+        signature: '0x' + 'ab'.repeat(65),
+        permitData: resignedPermit,
+        from: '0xEADAC9747F55E73D195DAA2B76204B2967E7FE34',
+        chainId: 11155111,
+      })
+      .expect(200)
+
+    expect(res.body).toEqual({ ok: true })
+    expect(mockUpdate).toHaveBeenCalledTimes(1)
+    expect(mockUpdate).toHaveBeenCalledWith(
+      {
+        address: '0xeadac9747f55e73d195daa2b76204b2967e7fe34',
+        chainId: 11155111,
+        token: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238',
+        spender: '0x2f2a702c6cfffb20262ce82f6cbb6deee95cfa38',
+        nonce: '0',
+        status: 'signed',
+        txHash: IsNull(),
+        sigDeadline: LessThan(1791559738),
+      },
+      {
+        signature: '0x' + 'ab'.repeat(65),
+        amount: '1461501637330902918203684832716283019655932542975',
+        expiration: 1794149938,
+        sigDeadline: 1791559738,
+        rawMessage: JSON.stringify(resignedPermit),
+      }
+    )
+    expect(mockFindOne).not.toHaveBeenCalled()
+  })
+
+  it('should not attempt overwrite for legacy permitData without spender', async () => {
+    env.PERMIT2_SKIP_SIGNATURE_VERIFICATION = 'true'
+    await request(app)
+      .post('/submit')
+      .set('x-api-key', 'test-api-key')
+      .set('Content-Type', 'application/json')
+      .send({
+        signature: '0xsig',
+        permitData: { token: '0x2222222222222222222222222222222222222222', nonce: 1 },
+        from: '0x1111111111111111111111111111111111111111',
+        chainId: 1,
+      })
+      .expect(200)
+    expect(mockUpdate).not.toHaveBeenCalled()
+    expect(mockExecute).toHaveBeenCalled()
+  })
+
   it('should 200 for legacy permitData when PERMIT2_SKIP_SIGNATURE_VERIFICATION=true', async () => {
     env.PERMIT2_SKIP_SIGNATURE_VERIFICATION = 'true'
     const res = await request(app)
@@ -370,6 +448,26 @@ describe('permit2 routes', () => {
       .expect(200)
     expect(res.body).toEqual({ hasStoredPermitSig: true, hasPermit: true, nonce: '7' })
     expect(mockFindOne).toHaveBeenCalled()
+    const where = mockFindOne.mock.calls[0]?.[0]?.where as {
+      address?: string
+      token?: string
+      spender?: string
+    }
+    expect(where?.address).toBe('0xabc')
+    expect(where?.token).toBe('0xdef')
+    expect(typeof where?.spender).toBe('string')
+    expect(where?.spender?.length).toBeGreaterThan(0)
+  })
+
+  it('should scope status lookup by explicit Universal Router allowance address', async () => {
+    mockFindOne.mockResolvedValue(null)
+    setRpcProviderOverride(1, null)
+    const universalRouterSpender = getPermit2AllowanceSpenderAddress(1)
+    await request(app)
+      .get(`/status?address=0xabc&chainId=1&token=0xtoken&spender=${universalRouterSpender}`)
+      .expect(200)
+    const where = mockFindOne.mock.calls[0]?.[0]?.where as { spender?: string }
+    expect(where?.spender).toBe(universalRouterSpender.toLowerCase())
   })
 
   it('should use nonce 0 when DB row has null nonce', async () => {
@@ -378,6 +476,25 @@ describe('permit2 routes', () => {
       .get('/status?address=0xabc&chainId=1&token=0xtoken')
       .expect(200)
     expect(res.body).toEqual({ hasStoredPermitSig: true, hasPermit: true, nonce: '0' })
+  })
+
+  it('should not count a stored signature past its sigDeadline and fall back to on-chain nonce', async () => {
+    mockFindOne.mockResolvedValue(permitSigRowForStatusQuery({ nonce: '0', sigDeadline: 1_000_000_000 }))
+    setRpcProviderOverride(1, {})
+
+    const res = await request(app)
+      .get('/status?address=0x1111111111111111111111111111111111111111&chainId=1&token=0x2222222222222222222222222222222222222222')
+      .expect(200)
+
+    expect(res.body).toEqual({ hasStoredPermitSig: false, hasPermit: false, nonce: '99' })
+  })
+
+  it('should count a stored signature whose sigDeadline is still in the future', async () => {
+    mockFindOne.mockResolvedValue(permitSigRowForStatusQuery({ nonce: '3', sigDeadline: 9_999_999_999 }))
+    const res = await request(app)
+      .get('/status?address=0xabc&chainId=1&token=0xtoken')
+      .expect(200)
+    expect(res.body).toEqual({ hasStoredPermitSig: true, hasPermit: true, nonce: '3' })
   })
 
   it('should return safe fallback when no DB row and RPC provider is unavailable', async () => {

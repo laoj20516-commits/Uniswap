@@ -649,6 +649,10 @@ export interface LocalPoolDataSource {
    * ✅ 不需要默认值，与 schema 定义完全一致
    */
   hook?: V4PoolHookDataSource | null
+  /**
+   * V4 tick spacing（可选；子图 / 本地 SOR 池文件）
+   */
+  tickSpacing?: string | number
   /** Token0 */
   token0: PoolToken
   /** Token1 */

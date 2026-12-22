@@ -1,0 +1,18 @@
+{
+  "id": "NATIVE-TEST-REPORT",
+  "updatedAt": "2026-12-16T03:30:00.000Z",
+  "passed": 0,
+  "results": [
+    { "id": "U11", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U08", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U17", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U09", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U07", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U02", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U13", "status": "NOT_RUN", "nativeTestsVerified": false, "reason": "ENOSPC_HOST_SHELL_BLOCKED" },
+    { "id": "U32", "status": "FAIL", "nativeTestsVerified": false, "reason": "NEEDS_PNPM_WORKSPACE" },
+    { "id": "U34", "status": "NOT_RUN", "nativeTestsVerified": false },
+    { "id": "U29", "status": "BLOCKED", "nativeTestsVerified": false, "reason": "SDK_REQUIRES_MACOS_XCODE" }
+  ],
+  "note": "No native/smoke tests claimed PASS this round after host ENOSPC."
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://chainlist.org/rpcs.schema.json",
+  "title": "Chainlist RPCs",
+  "description": "Array of chain definitions with RPC endpoints (chainlist.org format)",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["name", "chain", "rpc"],
+    "properties": {
+      "name": { "type": "string", "description": "Chain display name" },
+      "chain": { "type": "string", "description": "Chain ticker (e.g. ETH)" },
+      "icon": { "type": "string", "description": "Icon identifier" },
+      "rpc": {
+        "type": "array",
+        "description": "RPC endpoint list",
+        "items": {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "tracking": { "type": "string", "enum": ["none", "yes", "limited", "unspecified"] },
+            "isOpenSource": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  }
+}

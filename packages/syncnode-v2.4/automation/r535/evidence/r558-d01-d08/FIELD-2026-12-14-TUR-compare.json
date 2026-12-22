@@ -1,0 +1,40 @@
+{
+  "id": "FIELD-2026-12-14-TUR-COMPARE",
+  "FIELD_REPRODUCTION_COUNT": 7,
+  "FIELD_REPRODUCTION_RATE": "7/7",
+  "FIELD_REPRODUCTION_PHASE": "CLOSED",
+  "ROOT_CAUSE_REVIEW": "PENDING",
+  "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "ROOT_CAUSE_CONFIRMED": false,
+  "PASS_CLAIMED": false,
+  "doNotRepeatIdenticalConnect": true,
+  "rejectMs": [246, 249, 254, 257, 466, 1136, 254],
+  "rejectMsMeanApprox": 409,
+  "rejectMsMedian": 254,
+  "effectiveApprovalRequests": 0,
+  "successfulBindings": 0,
+  "next": "root_cause_review: server_logs + device_registry_history + running_rev + lab_deviceId_lifecycle",
+  "runs": [
+    { "run": 1, "cst": "03:54", "walletBindingId": "ef9186f0-ea93-4703-9347-57dc3a8003ab", "rejectLatencyMs": 246 },
+    { "run": 2, "cst": "03:57", "walletBindingId": "20e9f83f-a5dd-47f1-9571-e7fdcd9e97be", "rejectLatencyMs": 249 },
+    { "run": 3, "cst": "04:00", "walletBindingId": "9f212759-2595-4f36-944f-37a22407d3c6", "rejectLatencyMs": 254 },
+    { "run": 4, "cst": "04:03", "walletBindingId": "688028b4-f84b-454e-a666-80d3cb0a009e", "rejectLatencyMs": 257 },
+    { "run": 5, "cst": "04:06", "walletBindingId": "23c654db-5758-4603-9112-686b6e03ada4", "rejectLatencyMs": 466 },
+    { "run": 6, "cst": "04:08", "walletBindingId": "d22969b8-72bc-4268-a12f-7b104675a4d0", "rejectLatencyMs": 1136 },
+    {
+      "run": 7,
+      "cst": "04:11",
+      "file": "FIELD-2026-12-14-TUR-run7-observation.json",
+      "walletBindingId": "fbbf1e04-d97a-48e4-905d-a462c58e9632",
+      "rejectLatencyMs": 254
+    }
+  ],
+  "unchanged": [
+    "staleCandidate=37331fde…52d898",
+    "paired=14",
+    "bound=0",
+    "PAIRING_LOOKUP DEVICE_NOT_PAIRED",
+    "deviceRequestId=null"
+  ],
+  "note": "7/7 PAIRING_LOOKUP. Latency returned to 254ms; no new auth stage. More identical connects do not add root-cause evidence."
+}

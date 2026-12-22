@@ -1,0 +1,2 @@
+server/web entries=199 changed=1 missing=0 (re-run after Batch06, vs ST01-tree-hashes-AFTER-batch03.sha256; checked 2026-12-17T21:06:05.159Z)
+DRIFT: web/pwa-dist/service-worker.js (PWA build artifact; mtime 2026-12-17T18:18:27Z). NOT among Batch06 intentional changed files (lab src/p09, lab tests/tools, test-v25 diagnostics hookups only). Author-side mechanical check only — independent = IR01/IR04.

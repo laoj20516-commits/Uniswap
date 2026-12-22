@@ -33,7 +33,7 @@ If upstream and local diverge, **upstream typing/mock pattern wins** unless a to
 ## Forbidden (do not add new instances)
 
 | Pattern | Why |
-|--------|-----|
+| -------- | ----- |
 | `x as unknown as SomeType` | Smuggles values the type system rejected |
 | `null as unknown as T` / `undefined as unknown as T` | Illegal for upstream `Maybe<T> = T \| undefined` and most domain types |
 | `jest.fn() as unknown as typeof fetch` | Mock fn ≠ `fetch`; upstream-style: **`jest.spyOn(globalThis, 'fetch')`** → **`jest.SpiedFunction<typeof fetch>`** |

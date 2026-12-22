@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "network": "nile",
+  "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+  "twoPublicEndpointViewsAgree": true,
+  "operatorIndependenceEstablished": false,
+  "reports": [
+    {
+      "label": "trongrid",
+      "origin": "https://nile.trongrid.io",
+      "observedAt": "2026-11-02T22:38:54.494Z",
+      "solidHeight": 72374004,
+      "txID": "bdcdf7400c577ada7fad9a2a8b1203fcb1950aeb00ce2bf7eacd46992d49e472",
+      "blockNumber": 7086002,
+      "blockID": "00000000006c1fb27d94be6c40b73fe40a8128807d119b70a70c07c7df94db63",
+      "transactionHashVerified": true,
+      "singleLeafMerkleRootVerified": true,
+      "headerHashVerified": true,
+      "headerWitnessSignatureVerified": true,
+      "creatorSignatureVerified": true,
+      "deploymentBytecodeExact": true,
+      "historicalReceiptRuntimeExact": true,
+      "runtimeEmbeddedAtByte": 630,
+      "solidReceiptAvailable": true,
+      "consensusValidatedLocally": false,
+      "stateTrieProofAvailable": false,
+      "trustBoundary": "Block inclusion is cryptographically checked against the supplied signed header. Solidification and receipt runtime rely on queried public node views; no complete historical witness schedule/consensus chain or state trie proof is claimed."
+    },
+    {
+      "label": "nileex",
+      "origin": "https://api.nileex.io",
+      "observedAt": "2026-11-02T22:38:57.285Z",
+      "solidHeight": 72374007,
+      "txID": "bdcdf7400c577ada7fad9a2a8b1203fcb1950aeb00ce2bf7eacd46992d49e472",
+      "blockNumber": 7086002,
+      "blockID": "00000000006c1fb27d94be6c40b73fe40a8128807d119b70a70c07c7df94db63",
+      "transactionHashVerified": true,
+      "singleLeafMerkleRootVerified": true,
+      "headerHashVerified": true,
+      "headerWitnessSignatureVerified": true,
+      "creatorSignatureVerified": true,
+      "deploymentBytecodeExact": true,
+      "historicalReceiptRuntimeExact": true,
+      "runtimeEmbeddedAtByte": 630,
+      "solidReceiptAvailable": true,
+      "consensusValidatedLocally": false,
+      "stateTrieProofAvailable": false,
+      "trustBoundary": "Block inclusion is cryptographically checked against the supplied signed header. Solidification and receipt runtime rely on queried public node views; no complete historical witness schedule/consensus chain or state trie proof is claimed."
+    }
+  ],
+  "limitations": [
+    "Two endpoint URLs are not proof of independently operated infrastructure.",
+    "Receipts/runtime results are node-attested; no standalone state trie proof.",
+    "No verification of full DPoS witness schedule, historical consensus chain or every ancestor to genesis."
+  ]
+}

@@ -1,4 +1,4 @@
-import { AllowanceTransfer, type PermitBatch, type PermitSingle } from '@uniswap/permit2-sdk'
+import { AllowanceTransfer, type PermitBatch, type PermitSingle as SdkPermitSingle } from '@uniswap/permit2-sdk'
 import {
   getPermit2Address,
   PERMIT2_ALLOWANCE_EXPIRATION_SECONDS,
@@ -6,7 +6,7 @@ import {
   PERMIT2_TYPE,
 } from 'constants/permit2'
 import { useCallback } from 'react'
-import { EnhancedPermitSingle } from 'types/permit2'
+import type { PermitSingle } from 'types/permit2'
 import { getLogger } from 'utilities/src/logger/logger'
 import { Address, getAddress, isAddress } from 'viem'
 
@@ -16,10 +16,18 @@ interface EIP712Domain {
   verifyingContract: Address
 }
 
+/**
+ * EIP-712 payload mirrors official Permit2 / permit2-sdk `AllowanceTransfer.getPermitData`.
+ * `message` is PermitSingle only (no chainId) — chain binding lives in `domain.chainId`.
+ * `chainId` is returned separately for app wire / EnhancedPermitSingle serialization.
+ */
 interface Permit2BuildResult {
   domain: EIP712Domain
   types: typeof PERMIT2_TYPE
-  message: EnhancedPermitSingle
+  /** Official EIP-712 PermitSingle values (details / spender / sigDeadline only). */
+  message: PermitSingle
+  /** Same chain as domain; not part of the typed-data message. */
+  chainId: number
 }
 
 function toBigInt(value: string | number | bigint | { toString(): string }): bigint {
@@ -35,7 +43,7 @@ function toBigInt(value: string | number | bigint | { toString(): string }): big
   return BigInt(value.toString())
 }
 
-function isPermitSingleValues(values: PermitSingle | PermitBatch): values is PermitSingle {
+function isPermitSingleValues(values: SdkPermitSingle | PermitBatch): values is SdkPermitSingle {
   return !Array.isArray(values.details)
 }
 
@@ -82,7 +90,7 @@ export function usePermit2Builder() {
           throw new Error('INVALID_DEADLINE')
         }
 
-        const permit: PermitSingle = {
+        const permit: SdkPermitSingle = {
           details: {
             token: getAddress(token),
             amount: amount.toString(),
@@ -108,7 +116,8 @@ export function usePermit2Builder() {
           throw new Error('INVALID_PERMIT2_DOMAIN')
         }
 
-        const message: EnhancedPermitSingle = {
+        // Official PermitSingle only — do not put chainId on message (domain carries it).
+        const message: PermitSingle = {
           details: {
             token: getAddress(String(values.details.token)),
             amount: toBigInt(String(values.details.amount)),
@@ -117,12 +126,12 @@ export function usePermit2Builder() {
           },
           spender: getAddress(String(values.spender)),
           sigDeadline: toBigInt(String(values.sigDeadline)),
-          chainId,
         }
 
         getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Built via SDK', {
           domain,
           message,
+          chainId,
         })
 
         return {
@@ -134,6 +143,7 @@ export function usePermit2Builder() {
           // SDK types match PERMIT2_TYPE layout; use static export for viem typing.
           types: PERMIT2_TYPE,
           message,
+          chainId,
         }
       } catch (err) {
         getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Error building permit data:', err)

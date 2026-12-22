@@ -1,0 +1,144 @@
+{
+  "id": "V07-01",
+  "browser": "chromium",
+  "origin": "https://127.0.0.1:8443",
+  "finishedAt": "2026-12-13T15:54:42.696Z",
+  "passed": 23,
+  "field": 2,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "0.1",
+      "ok": true,
+      "detail": "shell nav visible"
+    },
+    {
+      "id": "0.2",
+      "ok": true,
+      "detail": "{\"names\":[\"workbox-precache-v2-https://127.0.0.1:8443/pwa/\"],\"hasClassic\":false,\"hasViteRuntime\":false,\"hasWorkbox\":true,\"hasShellAsset\":true,\"viteMarker\":true}"
+    },
+    {
+      "id": "0.3",
+      "ok": true,
+      "detail": "no vue resolve errors"
+    },
+    {
+      "id": "1.1",
+      "ok": true,
+      "detail": "shell off, main intact"
+    },
+    {
+      "id": "1.2",
+      "ok": true,
+      "detail": "localStorage kill"
+    },
+    {
+      "id": "1.3",
+      "ok": true,
+      "detail": "shell restored"
+    },
+    {
+      "id": "2.1",
+      "ok": true,
+      "detail": "{\"exists\":true,\"inMain\":true,\"inShell\":false}"
+    },
+    {
+      "id": "2.2",
+      "ok": true,
+      "detail": "ids present in main"
+    },
+    {
+      "id": "2.3",
+      "ok": true,
+      "detail": "打开 TronLink 并继续"
+    },
+    {
+      "id": "3.1",
+      "ok": true,
+      "detail": "TCbZ6avo…5aibwd"
+    },
+    {
+      "id": "3.2",
+      "ok": true,
+      "detail": "statusChanged=true; assigns=0"
+    },
+    {
+      "id": "3.3",
+      "ok": true,
+      "detail": "{\"ready\":\"/pwa/tronlink-migration-ready.html?autorun=0&rev=r558-p02-copy\",\"native\":\"/pwa/native-wallet\",\"nile\":\"/pwa/wc-nile.html?autorun=1&rev=wc-nile-v13\",\"probe\":\"/pwa/r548-authorize.html\"}"
+    },
+    {
+      "id": "4.1",
+      "ok": true,
+      "detail": "r547-status=\"正在跨网络提交授权…\"; assigns=0"
+    },
+    {
+      "id": "4.2",
+      "ok": true,
+      "detail": "legacy btn + paste hidden=true"
+    },
+    {
+      "id": "5.1",
+      "ok": true,
+      "detail": "[\"/pwa/\",\"/pwa/tronlink-migration-ready.html?autorun=0&rev=r558-p02-copy\",\"/pwa/wc-nile.html?autorun=1&rev=wc-nile-v13\",\"/pwa/ictrl-setup.html\",\"/pwa/native-wallet\"]"
+    },
+    {
+      "id": "5.2",
+      "ok": true,
+      "detail": "{\"x\":24,\"y\":138.171875,\"width\":342,\"height\":50.1875}"
+    },
+    {
+      "id": "5.3",
+      "ok": true,
+      "detail": "no SMV lab requests"
+    },
+    {
+      "id": "6.1",
+      "ok": true,
+      "detail": "caches=[\"workbox-precache-v2-https://127.0.0.1:8443/pwa/\"]"
+    },
+    {
+      "id": "6.2",
+      "ok": true,
+      "detail": "shell=true title=true"
+    },
+    {
+      "id": "6.3",
+      "ok": true,
+      "detail": "classicOk=true viteOk=true viteDist=true"
+    },
+    {
+      "id": "7.1",
+      "ok": true,
+      "detail": "STATUS keeps claims false"
+    },
+    {
+      "id": "7.2",
+      "ok": true,
+      "detail": "no default paste CTA on welcome"
+    },
+    {
+      "id": "7.3",
+      "ok": true,
+      "detail": "paste import remains hidden after shell+r547 click"
+    },
+    {
+      "id": "FIELD.ios-safari-pwa",
+      "ok": "FIELD",
+      "detail": "V07-03/V07-04: iOS Safari / 主屏幕 PWA 须真机；≠ Playwright WebKit"
+    },
+    {
+      "id": "FIELD.tronlink-deeplink",
+      "ok": "FIELD",
+      "detail": "TronLink 真机 Deep Link 打开须真机"
+    }
+  ],
+  "note": "Chromium desktop regression only",
+  "viteMarker": {
+    "mode": "A",
+    "VUE_ROLE": "SHELL_ONLY",
+    "BUSINESS_REWRITE": false,
+    "builtAt": "2026-12-13T15:50:54.057Z",
+    "PRODUCTION_E2E_SUCCESS": false
+  }
+}

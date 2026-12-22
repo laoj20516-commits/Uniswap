@@ -1,0 +1,4 @@
+﻿6415CE6FBD7AA778  P5-R07-full-run-after.log
+70849520C84329E2  P5-R08-before-after.patch
+CE2E3531EBA07A3F  workflow-static-module-graph.test.mjs
+7C67E811DB442B35  device-trust-gate-rejections.test.mjs

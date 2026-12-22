@@ -1,0 +1,31 @@
+{
+  "id": "U04",
+  "name": "OpenSSL",
+  "coreComponent": "C10",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "openssl-3.4.1",
+  "tag": "openssl-3.4.1",
+  "commit": "a26d85337dbdcd33c971f38eb3fa5150e75cea87",
+  "archivePath": "upstream/source-archives/U04/U04-tag-openssl-3.4.1.tar.gz",
+  "sha256": "d4b22527a645acf76b53e44487a8db687c6eed621d7246891d025e38ba8c9651",
+  "sha256Recomputed": "d4b22527a645acf76b53e44487a8db687c6eed621d7246891d025e38ba8c9651",
+  "licensePath": "upstream/licenses/U04-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.4.1",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U04.json",
+    "upstream/source-cache/U04.acquisition.json",
+    "upstream/source-archives/U04/U04-tag-openssl-3.4.1.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.727Z"
+}

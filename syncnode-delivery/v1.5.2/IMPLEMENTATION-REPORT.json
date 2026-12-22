@@ -1,0 +1,10 @@
+{
+  "version": "1.5.2",
+  "sources": "RC3 fixture, RC3.1 matrix, RC4.2 stubbed block probe, shared Lab runtime from three crash/readiness variants, monorepo Mock Wallet",
+  "limits": [
+    "LAB 使用单实例内存状态，进程重启丢弃会话。仅供本机实验。",
+    "实验金库沿用 Mock 的配置及完整性标志。未验证真实密钥材料。",
+    "主机响应提示不能证明在线、送达、界面显示或持有人批准。真实超时根因未确认。",
+    "原归档 262 条清单已核对，未复制历史交付包或部署真实服务。"
+  ]
+}

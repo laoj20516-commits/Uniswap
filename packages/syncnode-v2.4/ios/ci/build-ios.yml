@@ -1,0 +1,26 @@
+name: build-ios-unsigned
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodebuild -version
+      - name: Swift canonical JSON equals Node (planHash)
+        run: |
+          # DeviceIdentity uses iOS Secure Enclave APIs; canonical JSON is a separate macOS-safe module.
+          swiftc ios/Sources/DeviceError.swift ios/Sources/CanonicalJSON.swift ios/ci/canonical/main.swift -o "$RUNNER_TEMP/canonical-check"
+          "$RUNNER_TEMP/canonical-check" ios/ci/canonical-fixture.json
+      - run: bash scripts/build-ios-unsigned.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyncNodeDevice-unsigned
+          path: |
+            ios/build/SyncNodeDevice-unsigned.ipa
+            ios/build/SyncNodeDevice-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 7

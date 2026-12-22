@@ -1,0 +1,189 @@
+{
+  "licenses": "Existing dependency and upstream notices retained; no new public license inferred for application sources",
+  "protectedFilesUnchanged": true,
+  "files": [
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/cli.mjs",
+      "sha256": "857e0c7be2c061b31fab93b2b986c05751a6e24614c5f1a06a28cba0ef5e2ff9"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/device-approval.mjs",
+      "sha256": "a66f64f1a763c727bb0a7d301f98417f0645444263f5018b466a300a298c9228"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/engine.mjs",
+      "sha256": "3f2bce200dc5b68712c0da5e346f0d68222efa3c6f325945548601ba41b339c7"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/index.mjs",
+      "sha256": "ad4e0de401e669d3ced9ee67d945e2dff1f5bd923881e4403f4c11655db2baa7"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/owner-vault-service.mjs",
+      "sha256": "161ed362dc4a5596a35b226b3bbc27cdcbb734fb33585a8c236b87f30d232160"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/owner-vault-signer.mjs",
+      "sha256": "749794689e302b922cd0bbec429ba7ecb3b58a29faa5e94cd6b4eed811a49e64"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/policy.mjs",
+      "sha256": "e49102b452eab0c660b626f928595695c1ebbf25e6808f191cbdd74724ee7b12"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/signer.mjs",
+      "sha256": "a1caa33517f4d7266d2471c1475770c8002a62f2c59a2b2f7eaf0534ad817fea"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/store.mjs",
+      "sha256": "a327b9e027f7180154b28269f89a18685fb4a9967793bd473ac191fda6c1054f"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/tron-adapters.mjs",
+      "sha256": "e788484f3f23af000e9c41c01acb1b4eef90ae805a70c14e4fb4dd44cbd5d209"
+    },
+    {
+      "path": "packages/sync-node-tron/scripts/unified-workflow/unified-authorization.mjs",
+      "sha256": "ca6d817b7be3e1038c7236e0829d8a5da6489fe678e68e77ba3f627649b4ae32"
+    },
+    {
+      "path": "packages/sync-node-tron/test-node/helpers/paired-device.mjs",
+      "sha256": "218aecf395bb17e1f037811cda5573e8af548a80f19a1e862be12c83f3029a24"
+    },
+    {
+      "path": "packages/sync-node-tron/test-node/unified-workflow-r52.test.mjs",
+      "sha256": "b0798272e5cdb5478b7cfe2a48fc4a3b9c72719c7d168ee261ede1de6e3c289a"
+    },
+    {
+      "path": "packages/syncnode-v2.4/ios/project.yml",
+      "sha256": "cc07dd8d77efdb292daf95641804ec252f5eb715b966b10555292e13570f3ec1"
+    },
+    {
+      "path": "packages/syncnode-v2.4/ios/Sources/DeviceIdentity.swift",
+      "sha256": "ac9802b21afa1cb7ccc2ea799a7798fcd21cd5079d7e12880d41e181f416964e"
+    },
+    {
+      "path": "packages/syncnode-v2.4/ios/Sources/RelayClient.swift",
+      "sha256": "281d7298efda0e4046681c3db1dd75464e06f83cc851e717dc37df8224f45703"
+    },
+    {
+      "path": "packages/syncnode-v2.4/ios/Sources/SyncNodeApp.swift",
+      "sha256": "92992fe3b12b9d2666a06faf5f4f5ba72f3f82455a37ed8da9236a5f8ea35fdb"
+    },
+    {
+      "path": "packages/syncnode-v2.4/mobile/app/src/main/AndroidManifest.xml",
+      "sha256": "274caa5cedf2c201ee96b82d81fede256eb0c97bf76189282edc2f56b7243ab1"
+    },
+    {
+      "path": "packages/syncnode-v2.4/mobile/app/src/main/java/com/syncnode/test/DeviceApproval.java",
+      "sha256": "f82ac21eaff4ad6fa98543f51eec2e4b4256736bc7c847d7d3cbd50e56e8ca29"
+    },
+    {
+      "path": "packages/syncnode-v2.4/mobile/app/src/main/java/com/syncnode/test/MainActivity.java",
+      "sha256": "ac1b390d005b2ce38d8e9e3446a9b05c14fb354aebad32b9aa6a4757721175b9"
+    },
+    {
+      "path": "packages/syncnode-v2.4/mobile/app/src/main/res/xml/data_extraction_rules.xml",
+      "sha256": "eda9dddce1e895de1efd716fe75e244187bf8f91a3bb7444c6ea1731e51c74a8"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/app.mjs",
+      "sha256": "d7bcac4e6b8ad5fdd5c3c0b8adbae2a253e345c8c671fa8972c89900060634b6"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/device-approval-routes.mjs",
+      "sha256": "d77892163a6dc1652701f7465aca95eba017c512b058b732f423c74f88c1b56b"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/main.mjs",
+      "sha256": "905ebfab420cf2096cf6badf0ced27ee76616ff2f10d170892290669e93e72a8"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/v24-approval-client.mjs",
+      "sha256": "13a6ce1a5399a2c6c988d63995b8d0a734a6beb58a385f3de7b8a3366ab13416"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/v25-main.mjs",
+      "sha256": "ba76f05c00129f8d36fa4e2f02d1f671fda0232cb8e21b0217f31b266bc87011"
+    },
+    {
+      "path": "packages/syncnode-v2.4/server/v25-workflow.mjs",
+      "sha256": "f3d162009fb9319470224479bca891889c0db9d60cd4384c6ed0fb47c6c03c6a"
+    },
+    {
+      "path": "packages/syncnode-v2.4/test-v25/r52-http.test.mjs",
+      "sha256": "57784a7dc612510c10277e306edfae3ea6fac4904919764345c69b1817da07c9"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/app.mjs",
+      "sha256": "0af669ba61696e3023739cd1176608ec42bd7f85d1c080bdf37c895d9eb71b2b"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/index.html",
+      "sha256": "064e951bd1beb9af65b285cb026e20e5bc8e22806e5537fb943ae52e056350ae"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/passkey.mjs",
+      "sha256": "a0a5fb0c235e20c06d944aec0194bf842150776fd56335aacf1b6fc25d181136"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/style.css",
+      "sha256": "017c125efe15dd67872f0389c58739f6b1520fc262abb707df72634ea95a9b3f"
+    },
+    {
+      "path": "packages/syncnode-v2.4/web/v25/tronlink.mjs",
+      "sha256": "567fe67415ae8a6456ea4f29d2dd34f0fcf266dfa2ae3f9d6859a7e3b051327d"
+    }
+  ],
+  "source": "Incremental integration over local R5.1; no new upstream clone or dependency version changes",
+  "iosBuild": "PENDING",
+  "inputSpecSha256": "415795d48dd9b15af91ce0fa1b779f9d0383f84a156396804597522c7a7ce074",
+  "protectedFiles": [
+    {
+      "path": ".cursor/rules/tron-kdf-parameter-baseline.mdc",
+      "sha256": "474FD0BFF95A98E0E7A99E19AD66264556BE3076362FDDA59F63473ACC7FEDC4"
+    },
+    {
+      "path": "packages/sync-node-tron/TronLink-解锁实现流程与验证.zh-CN.md",
+      "sha256": "453F9910B79F26A2B2795F044274C80D813AFB9FC0C8B3F21C4E79BFC97CAECC"
+    },
+    {
+      "path": "packages/sync-node-tron/TronLink-解锁实现流程与验证逐步说明.zh-CN.md",
+      "sha256": "1B2BBEAB5567E6286BF42B9013D331FB90D6DAB11E3F3EECE73058C5407E9F32"
+    },
+    {
+      "path": "packages/syncnode-v2.4/provenance/android-validation.json",
+      "sha256": "F12F7B2BCFBD50C362D37EFA7FD638822A6BC3B87F9E55F44745833B80DB7836"
+    },
+    {
+      "path": "yarn.lock",
+      "sha256": "AB730C2726429A1B636DDABE15038505E663D99381D1BB8284587B467571A03A"
+    },
+    {
+      "path": "packages/sync-node-tron/package-lock.json",
+      "sha256": "2270603CFC82D9D9E584686E1E284237265868953A5FA737C612EDF22595C8B0"
+    },
+    {
+      "path": "packages/syncnode-v2.4/package-lock.json",
+      "sha256": "CB86949C06671C58AB82A96E2FAA2DB8069F3CD74E245B5208A14B30C8A90B42"
+    }
+  ],
+  "realNileBroadcasts": 0,
+  "android": {
+    "signatureV2": "PASS",
+    "lint": "PASS",
+    "unitTests": "NO_SOURCE",
+    "build": "PASS",
+    "apk": "packages/syncnode-v2.4/artifacts/r52/syncnode-v25-r52-debug.apk",
+    "sha256": "087f8ddd0433a7c5a3fe31d571305d3ca5689844400224ee25047388fdd5cc61"
+  },
+  "version": "R5.2",
+  "realDevices": "PENDING",
+  "tests": {
+    "workflowPassed": 69,
+    "v24RegressionPassed": 4,
+    "nativeRegressionPassed": 63,
+    "failed": 0
+  },
+  "date": "2026-11-07"
+}

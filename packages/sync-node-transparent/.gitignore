@@ -1,0 +1,13 @@
+node_modules
+artifacts
+cache
+types/generated
+dist
+coverage
+coverage.json
+deployments
+security-reports
+out
+cache_forge
+.env
+.npmrc

@@ -1,0 +1,84 @@
+{
+  "status": "PERMISSION_CHANGE_EFFECTIVE",
+  "txID": "0ea5b9ddbca2fe1741d39a84f45c1466c51bfa25ef5474145ff30ffdd9c9726c",
+  "blockNumber": 72398164,
+  "before": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "after": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "expectedActives": [
+    {
+      "id": 2,
+      "type": 2,
+      "name": "active",
+      "threshold": 1,
+      "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@
 ## 1. 执行摘要
 
 | 指标 | 数值 |
-|------|------|
+| ------ | ------ |
 | 通过 | 118 |
 | 失败 | 67 |
 | 跳过 | 7（多为 Smart Wallet / SwapExecution 依赖链上的 `test.skip`） |
@@ -54,7 +54,7 @@ TimeoutError: The operation was aborted due to timeout  (viem → 127.0.0.1:8545
 **已有生产实现（直接复用，不新造轮子）**
 
 | 模块 | 路径 | 作用 |
-|------|------|------|
+| ------ | ------ | ------ |
 | Fork URL 候选 + 公共 fallback | `apps/web/scripts/anvilForkUrlCandidates.mjs` | Tenderly/Ankr/publicnode 等；过滤非 preserve 的 Infura |
 | 启动前 probe 排序 | `apps/web/scripts/probeRpcUrl.mjs` | Node fetch 探测 `eth_chainId` + pinned block |
 | 多 URL 启动 + Foundry retries | `apps/web/scripts/run-anvil-fork.mjs` | `--retries` / `--fork-retry-backoff` / `--timeout` |
@@ -81,7 +81,7 @@ TimeoutError: The operation was aborted due to timeout  (viem → 127.0.0.1:8545
 ### 2.3 P2 — UI / 选择器 / GraphQL mock（15 失败）
 
 | 类型 | 代表用例 | 典型错误 |
-|------|----------|----------|
+| ------ | ---------- | ---------- |
 | Strict mode 重复元素 | `TokenDetails.tdpSwap.e2e.test.ts`（6） | `getByTestId('token-option-1-USDT') resolved to 2 elements` |
 | 可见性/文案 | `TokenDetails.uni.e2e.test.ts`、`NavBar.e2e.test.ts` | `toBeVisible` / `toContainText` timeout |
 | GraphQL 拦截 | `TokenDetails.chartStale.e2e.test.ts` | `waitForResponse` 30s 无匹配 |
@@ -93,7 +93,7 @@ TimeoutError: The operation was aborted due to timeout  (viem → 127.0.0.1:8545
 ### 2.4 P3 — Buy / Wrap / UniversalSearch / WalletDropdown（长超时，14 失败）
 
 | 套件 | 失败数 | 特征 |
-|------|--------|------|
+| ------ | -------- | ------ |
 | `Buy.e2e.test.ts` | 4 timedOut @ 180s | MoonPay / Buy stub 未就绪或 selector 漂移 |
 | `Wrap.e2e.test.ts` | 2 timedOut @ 180s | 可能依赖 Anvil + 表单 gate |
 | `UniversalSearch.e2e.test.ts` | 2 timedOut @ 180s | 搜索索引 / recent searches UI |
@@ -182,7 +182,7 @@ Anvil 日志 **不得** 再出现 `mainnet.infura.io` + `tls handshake eof`（�
 ### Phase 2 — UI / GraphQL / Mock 契约（15 失败）
 
 | 任务 | 文件 | 做法 |
-|------|------|------|
+| ------ | ------ | ------ |
 | TDP swap token picker 唯一性 | `TokenDetails.tdpSwap.e2e.test.ts` + 组件 | `getByTestId('token-option-1-USDT')` 改 scoping（swap 面板内）或产品侧保证单实例 |
 | UNI TDP 信息 | `TokenDetails.uni.e2e.test.ts` | 对齐 GraphQL mock / 本地 unifiedDataSource；检查 h1 响应式 |
 | chart stale | `TokenDetails.chartStale.e2e.test.ts` | `graphql.intercept` 与 OHLC 字段 alias 对齐 backend |
@@ -208,7 +208,7 @@ Anvil 日志 **不得** 再出现 `mainnet.infura.io` + `tls handshake eof`（�
 ### Phase 4 — CI / 本地生产闭环
 
 | 项 | 实现 |
-|----|------|
+| ---- | ------ |
 | Backend parity | 已有 `backend/scripts/verify-local-production-parity.ts` + `localProductionParityHttpProbes` |
 | GitHub workflow | `.github/workflows/local-production-parity.yml` |
 | Anvil 预检 step | CI 跑 `probeRpcUrl` 对 `ANVIL_FORK_URL` + pinned block |
@@ -266,7 +266,7 @@ Redirects ×10、Limit ×4、RemoveLiquidity ×1、Swap Settings ×2、Fees（UI
 ## 5. 禁止事项（Anti-patterns）
 
 | 禁止 | 原因 |
-|------|------|
+| ------ | ------ |
 | 全局加大 `timeout` 到 5min+ | 掩盖 lifecycle / Anvil 根因（违反 lifecycle-testing-ci-parity） |
 | 用 `test.skip` 批量跳过 Anvil 套件 | 失去 swap/send/liquidity 生产闭环 |
 | 改用 `run-integ-shards.mjs` 替代 `run-anvil-fork.mjs` | 丢失 probe/prepare/bytecode/pinned |
@@ -278,7 +278,7 @@ Redirects ×10、Limit ×4、RemoveLiquidity ×1、Swap Settings ×2、Fees（UI
 ## 6. 实施顺序与估时
 
 | Phase | 内容 | 预期恢复失败数 | 估时 |
-|-------|------|----------------|------|
+| ------- | ------ | ---------------- | ------ |
 | P0 | Anvil env + start-anvil-e2e 默认值 | ~36 | 0.5d |
 | P1 | ERC20 bytecode seed | 叠加稳定性 | 0.5d |
 | P2 | UI/GraphQL/mock | ~15 | 1–2d |
@@ -318,7 +318,7 @@ Redirects ×10、Limit ×4、RemoveLiquidity ×1、Swap Settings ×2、Fees（UI
 ### 9.1 产物定位
 
 | 步骤 | 做什么 | 路径 / 命令 |
-|------|--------|-------------|
+| ------ | -------- | ------------- |
 | 1 | 找到本次 run diary | `apps/web/.tmp/playwright/test/<timestamp>/` 或 `.tmp/playwright/.current-run-dir` |
 | 2 | 打开失败用例 trace | `apps/web/test-results/**/trace.zip` |
 | 3 | 可选 GUI | `yarn playwright show-trace <path/to/trace.zip>` |
@@ -331,7 +331,7 @@ Redirects ×10、Limit ×4、RemoveLiquidity ×1、Swap Settings ×2、Fees（UI
 对失败时间窗内的 GraphQL / API，每条请求归类为 **一种**：
 
 | 分类 | 含义 | 典型下一步 |
-|------|------|------------|
+| ------ | ------ | ------------ |
 | **A. 无请求** | 未发出 `/v1/graphql` 或 op 从未出现 | 查 feature flag 分支、`skip`、lifecycle gate、输入是否进错 UI |
 | **B. 错 op / 错 variables** | 有 POST 但 `operationName` 或 `searchQuery` 与用例不一致 | 查 debounce、stub 匹配条件、双路径（legacy vs revamp） |
 | **C. 空 data / 过滤掉** | 200 但 `searchTokens: []` 或 client filter 清空 | 查 stub 字段、`isExploreSupportedToken`、backend 契约 |
@@ -363,7 +363,7 @@ Redirects ×10、Limit ×4、RemoveLiquidity ×1、Swap Settings ×2、Fees（UI
 ### 9.4 禁止事项（单条 failure 级）
 
 | 禁止 | 原因 |
-|------|------|
+| ------ | ------ |
 | 未开 trace 就加 stub + flag + helper | 无法区分 B/C/D/E |
 | 用 run-diary trace JSON 代替 Network | 搜索等路径 collector 空 |
 | 一次 PR 混多条 unrelated 猜测修复 | 无法回归归因 |

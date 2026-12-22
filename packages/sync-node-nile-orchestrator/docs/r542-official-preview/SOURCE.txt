@@ -1,0 +1,16 @@
+Source (local preview extract, not production merge):
+C:\Users\Administrator\AppData\Local\Temp\codex-file-preview-pLeEgR\SyncNode-R542-Official-Integration
+
+Nature (from that package README):
+- R5.42 first-auth flow documentation update
+- Keeps R5.41 offline demo platform source (npm start → :8787 OFFLINE_DEMO)
+- Not a completed real wallet migration / KeyVault / Active #3 / Nile broadcast build
+
+Monorepo mapping:
+- Capability evidence + unified gates → packages/sync-node-nile-orchestrator/src/wallet/
+  (pinned-evidence, unified-adapter, r542-authorization, r542-transaction)
+- Docs → docs/R5.42-UNIFIED-AUTH.zh-CN.md
+- V2.4/V2.5 stack → packages/syncnode-v2.4 (stack:restart :8443+:8785)
+- Bridge note → packages/syncnode-v2.4/automation/r535/docs/R5.42-NILE-CAPABILITY-BRIDGE.zh.md
+
+Do not treat this preview's 8 offline demo tests (or unreproduced 45/45 claims) as SyncNode production acceptance.

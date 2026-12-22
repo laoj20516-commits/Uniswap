@@ -1,0 +1,6 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 818B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] booting buildkit
+#2 pulling image moby/buildkit:buildx-stable-1

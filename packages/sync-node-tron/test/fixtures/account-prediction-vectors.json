@@ -1,0 +1,22 @@
+{
+  "description": "CREATE2 prediction parity: test/SyncAccountWebAuthn.t.sol checks EvmCreate2SyncAccountFactory.predictAccount* against these addresses; test-node/account-core.test.mjs recomputes them with predictAccountAddress (0xff prefix, forge out/ TRC1967Proxy bytecode). factory / implementation are the deterministic Foundry setUp addresses.",
+  "factory": "0x5615deb798bb3e4dfa0139dfa1b3d433cc23b72f",
+  "implementation": "0x104fbc016f4bb334d775a19e8a6510109ac63e00",
+  "salt": "0x0000000000000000000000000000000000000000000000000000000000000007",
+  "qx": "0xd360332fad9bc83afaff4a740de8a516bf1b8fb3fde360ff1d03979c1f943ee2",
+  "qy": "0xe8a66007fd276b0271265c6db092c4a0c5eb8c45fdc436502c8a095f5d5745f2",
+  "signerId": "0xc96f74d444ecf7b9e1560c80526a1a46bc375645dbc4b9cd796bc6acde867687",
+  "rpIdHash": "0xa379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+  "originHashesA": [
+    "0xd474762fc5bd702e485acf4f2ff107637df40494e65dcf738ec523c1af93aeab"
+  ],
+  "originHashesB": [
+    "0xd474762fc5bd702e485acf4f2ff107637df40494e65dcf738ec523c1af93aeab",
+    "0xbd37c71a3d59e2c1ce343bbd32aee23d1ea5d720f4ef029df9d1c6bc84017c80"
+  ],
+  "proxyCreationCodeHash": "0x1bf7e6dd2648f407844f5ff521cbdd3dd6489ccf2bc35b76746e382f96128c31",
+  "predictedNoPolicy": "0x8deb387f49cb0a0e89e08c89f51b62b3a4812bce",
+  "predictedEmptyPolicies": "0x8819456d120eec1200b683f01e6e0b491e6179f6",
+  "predictedPolicyA": "0x83984c8779b068b6115a86d01f309433fd8f4acc",
+  "predictedPolicyB": "0xc61748d9c4820dc0f2ad2c74d54d60af46e3d810"
+}

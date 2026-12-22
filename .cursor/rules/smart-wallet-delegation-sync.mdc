@@ -12,10 +12,10 @@ Clients must **not** run a second parallel browser-side `getCode` loop to sync o
 
 ## Architecture (correct)
 
-```
+``
 Wallet connect / refresh
   └─ POST check_delegation (backend eth_getCode) → buildDelegationUpdatesFromCheckApi → Redux
-```
+``
 
 ## Anti-patterns (do not reintroduce)
 

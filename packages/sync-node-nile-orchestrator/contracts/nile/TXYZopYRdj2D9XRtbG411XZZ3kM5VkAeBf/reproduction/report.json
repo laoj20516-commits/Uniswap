@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "sourceCompilationPerformed": true,
+  "compiler": "0.4.25+commit.d2936a3b.mod.Emscripten.clang",
+  "explorerCompilerLabel": "tron_v0.4.25+commit.69a1e72",
+  "suppliedMainMatchesAfterLineEndingNormalization": true,
+  "sources": {
+    "BasicToken.sol": "5a0e4432774f7e01e6d92f37600db688bb624e6179017b483746d800ede44012",
+    "BlackList.sol": "1f2bd0f718e37d4b3053f6245285f7cab3f97627a437f50ffa3c399a92b03111",
+    "Migrations.sol": "055be26c235266736fe868ce3405d7745f68d5ba28bccb5bd69567b80fd84732",
+    "MultiSigWallet.sol": "71f77a0b996115906fc3a285d5fc6fba3820f7ad8409ed4a4ae2cc9c90e8d8e4",
+    "Ownable.sol": "f15c62ac38ca6d911f0c3b45510bae4a0c986990b0ff7f3aad6fd3c86036cdad",
+    "Pausable.sol": "8dadda366c6e4eb8cc57f15f67acf32caf1a34fcb645746c73723e65e73b2eed",
+    "SafeMath.sol": "4dd7d61031c8a3174207f676091cd06b4fe8debddc71531eb0ee9c843858953b",
+    "StandardToken.sol": "9a6f0b6d9cdb88368a3e8cfd10d5d8722ebc70d2ede0eeba20f54cf6fd7e7ada",
+    "StandardTokenWithFees.sol": "41db4721b2ec6808c41f490531e610b7ef569724c11be2aa88680c0323462a1e",
+    "TetherToken.sol": "0591417a72cad2bdeb8837b5ac3e31a576defa290f0bd0b9d18eb3273c59b61c"
+  },
+  "runtimeBytes": 14689,
+  "executableBytes": 14646,
+  "runtimeExecutableExact": true,
+  "initExecutableAndConstructorArgumentsExact": true,
+  "abiExact": true,
+  "fullRuntimeExact": false,
+  "fullDeploymentWithArgumentsExact": false,
+  "metadataOnlyDifference": true,
+  "metadataBytes": 43,
+  "onChainMetadata": "a165627a7a72305820ebc7abb2eb78f3b47e72fe9da09012eb7735aa2af8f739851b7e93bb4f8f81340029",
+  "compiledMetadata": "a165627a7a7230582082157d5415a5cab9cadbba6fa43d399805cc6b5f2ca9ff286f69fcb1cc7ca0250029",
+  "originalFilesUntouched": true,
+  "limitation": "Executable code and constructor args match. Full bytecode hashes do not match because metadata differs; compiler output has not been patched or copied from chain."
+}

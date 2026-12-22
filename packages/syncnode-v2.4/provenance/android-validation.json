@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-11-05T17:20:33.662Z",
+  "packagePath": "D:/my-uniswap-interface-main/packages/syncnode-v2.4",
+  "build": {
+    "packageId": "com.syncnode.test",
+    "build": "debug",
+    "jdk": "javac 17.0.20.1",
+    "deviceAcceptance": "see independent emulator/physical status below",
+    "versionName": "2.4",
+    "sha256": "0FCD705B006912B7388018B8A4976FA0C02B4C1440C450A77C90A90629EC96EA",
+    "builtAt": "2026-11-05T17:14:34.4905841Z",
+    "compileSdk": 35,
+    "buildTools": "35.0.0",
+    "gradle": "8.9",
+    "agp": "8.7.3",
+    "lintErrors": 0,
+    "lintWarnings": 6,
+    "androidUnitTests": "NO-SOURCE; not counted as passed"
+  },
+  "nodeTests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "emulator": {
+    "status": "passed for the listed cases",
+    "serial": "emulator-5580",
+    "fingerprint": "Android/sdk_phone64_x86_64/emu64x:15/AE3A.240806.019/12368160:userdebug/test-keys",
+    "appUid": 10148,
+    "cancelPairing": "passed",
+    "keystoreSignature": "passed",
+    "windowsCli": "passed",
+    "stop": "passed",
+    "restart": "passed",
+    "backgroundStop": "passed",
+    "foregroundResume": "passed",
+    "serverRestartReconnect": "passed",
+    "confirmation": "automated UI confirmation on a dedicated emulator",
+    "transport": "verified HTTPS over ADB reverse; not cross-network",
+    "exportedSignedResultsReverified": 4
+  },
+  "pending": [
+    "physical Android phone",
+    "successful biometric authentication / enrollment change",
+    "cross-network deployment",
+    "independent Root Lab UID 0"
+  ],
+  "biometricObserved": "No enrollment: key creation correctly reported unavailable; success authentication not tested",
+  "rootLabGuard": "App acceptance AVD rejected before adb root",
+  "protectedSnapshotFilesCompared": 414,
+  "protectedSnapshotFilesChanged": 0,
+  "tronLink": "No writes to TronLink sources, frozen rules or acceptance table; remains 1 frozen item and 7 pending steps; Google Play then yarn tron:apk-acquire",
+  "evidence": {
+    "apk": "syncnode-v2.4-debug.apk",
+    "signature": "apk-signature.txt",
+    "rawAndroidResults": "device-results.json",
+    "emulatorReport": "emulator-acceptance.json",
+    "screen": "device-info-screen.png"
+  }
+}

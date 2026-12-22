@@ -20,8 +20,6 @@ import {
   GetOrdersResponse,
   GetSwappableTokensResponse,
   GetSwapsResponse,
-  IndicativeQuoteRequest,
-  IndicativeQuoteResponse,
   OrderRequest,
   OrderResponse,
   QuoteRequest,
@@ -149,31 +147,6 @@ export async function fetchQuote({
     }
     throw error
   }
-}
-
-export async function fetchIndicativeQuote(
-  params: IndicativeQuoteRequest,
-): Promise<IndicativeQuoteResponse> {
-  return await __request<IndicativeQuoteResponse>(
-    OpenAPI,
-    {
-      method: 'POST',
-      url: '/indicative_quote',
-      headers: {
-        ...getFeatureFlaggedHeaders(),
-      },
-      body: params,
-      mediaType: 'application/json',
-      errors: {
-        400: `RequestValidationError, Bad Input`,
-        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
-        419: `Ratelimited`,
-        500: `Unexpected error`,
-        504: `Request duration limit reached.`,
-      },
-    },
-    configuredAxiosClient,
-  )
 }
 
 export async function fetchSwap(params: WithV4Flag<CreateSwapRequest>): Promise<CreateSwapResponse> {

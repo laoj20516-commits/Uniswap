@@ -1,0 +1,7 @@
+R6 在线联调候选版
+Windows 91/91，Docker 91/91，保留 R5 的 89 项。
+Windows 与 Docker 分别实测来自 WalletGuide 的 TRON 查询，均返回 38 项。
+Docker 发布到本机回环端口后，目录与 SyncNode 状态接口均返回 HTTP 200。
+V2.4 PWA 可达，V2.5 状态可读，广播关闭，WalletConnect 已配置。
+异常缓存和恢复用模拟上游测试。
+真实钱包唤起、当前 SDK 真机兼容性、长期稳定性和独立安全审查待验收。

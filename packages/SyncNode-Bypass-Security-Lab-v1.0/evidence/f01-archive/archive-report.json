@@ -1,0 +1,280 @@
+{
+  "standard": "FULL_SOURCE_ARCHIVE_REQUIRED",
+  "obtainedAt": "2026-12-11T20:22:02.966Z",
+  "checks": {
+    "F01-01_official_source": true,
+    "F01-02_cloned": true,
+    "F01-03_commit_pinned": true,
+    "F01-04_tree_digest": true,
+    "F01-05_license": true,
+    "F01-06_dependency_notes": true,
+    "F01-07_runtime_correspondence": [
+      "SimpleWebAuthn",
+      "jose"
+    ],
+    "F01-08_build_verified": [
+      "playwright",
+      "sqlite",
+      "OWASP-ASVS"
+    ],
+    "F01-09_defensive_integration": [
+      "SimpleWebAuthn",
+      "jose"
+    ],
+    "F01-10_zip_pending": true
+  },
+  "components": [
+    {
+      "id": "SimpleWebAuthn",
+      "upId": "SimpleWebAuthn",
+      "directory": "upstream/simplewebauthn",
+      "repository": "https://github.com/MasterKale/SimpleWebAuthn.git",
+      "expectedCommit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "checkedOutCommit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "e52adf440a6207a4d2cc9fd991b35fd9922a0ebe492bf0bd1cf80a274f84f26a",
+        "fileCount": 203
+      },
+      "license": {
+        "file": "licenses/simplewebauthn-LICENSE.md",
+        "sha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7",
+        "source": "LICENSE.md"
+      },
+      "npm": "@simplewebauthn/server",
+      "npmVersion": "14.2.0",
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": false,
+        "detail": "packages/server/package.json missing"
+      },
+      "integration": {
+        "status": "INTEGRATION_VERIFIED",
+        "note": "web/webauthn-lab.mjs calls @simplewebauthn/server verifyAuthenticationResponse; runtime npm package pinned to archived line"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "jose",
+      "upId": "jose",
+      "directory": "upstream/jose",
+      "repository": "https://github.com/panva/jose.git",
+      "expectedCommit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+      "checkedOutCommit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "a1d7bb3e4ff0750eff32020bd6f6b6a9494aa00e8502704b99596361aa388898",
+        "fileCount": 359
+      },
+      "license": {
+        "file": "licenses/jose-LICENSE.md",
+        "sha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e",
+        "source": "LICENSE.md"
+      },
+      "npm": "jose",
+      "npmVersion": "6.3.1",
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": false,
+        "detail": "npm_install_status=null; tree_ok=true"
+      },
+      "integration": {
+        "status": "INTEGRATION_VERIFIED",
+        "note": "web/verify-jose.mjs imports jose; EdDSA round-trip in acceptance"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "opa",
+      "upId": "opa",
+      "directory": "upstream/opa",
+      "repository": "https://github.com/open-policy-agent/opa.git",
+      "expectedCommit": "50c02e9189b47c49d953d4adca452478d15d9772",
+      "checkedOutCommit": "50c02e9189b47c49d953d4adca452478d15d9772",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "9234302aae619dd7b565ef897202f3abcf5bcf35b9aabf64fea439b2e4cbc352",
+        "fileCount": 8124
+      },
+      "license": {
+        "file": "licenses/opa-LICENSE",
+        "sha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85",
+        "source": "LICENSE"
+      },
+      "npm": null,
+      "npmVersion": null,
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": false,
+        "detail": "go_not_available"
+      },
+      "integration": {
+        "status": "SOURCE_ARCHIVED",
+        "note": "policies/authorization.rego present; lab uses in-process permission_engine, not compiled OPA binary — not INTEGRATION_VERIFIED against upstream opa"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "playwright",
+      "upId": "playwright",
+      "directory": "upstream/playwright",
+      "repository": "https://github.com/microsoft/playwright.git",
+      "expectedCommit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+      "checkedOutCommit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "dcf3b5e2a1a861a5750487af0624d2c06bae9b869ae64ffa40899e976fbfe101",
+        "fileCount": 3178
+      },
+      "license": {
+        "file": "licenses/playwright-LICENSE",
+        "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+        "source": "LICENSE"
+      },
+      "npm": "playwright",
+      "npmVersion": "1.66.0",
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "source_tree_metadata_only; browser_binary_build_not_run"
+      },
+      "integration": {
+        "status": "SOURCE_ARCHIVED",
+        "note": "archived for supply-chain review; lab regression does not drive Playwright browsers yet"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "sqlite",
+      "upId": "sqlite",
+      "directory": "upstream/sqlite",
+      "repository": "https://github.com/sqlite/sqlite.git",
+      "expectedCommit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "checkedOutCommit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "0e6ec662f7eef88307904aa3ac4eced3231cf2000865c306e863da832975eceb",
+        "fileCount": 2334
+      },
+      "license": {
+        "file": "licenses/sqlite-LICENSE.md",
+        "sha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49",
+        "source": "LICENSE.md"
+      },
+      "npm": null,
+      "npmVersion": null,
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "source_markers=false,false,true,true; C_compile_smoke_not_run"
+      },
+      "integration": {
+        "status": "SOURCE_ARCHIVED",
+        "note": "runtime uses Python stdlib sqlite3; C amalgamation archived for correspondence, not linked into the lab process"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "OWASP-ASVS",
+      "upId": "OWASP-ASVS",
+      "directory": "upstream/asvs",
+      "repository": "https://github.com/OWASP/ASVS.git",
+      "expectedCommit": "55c2dab2cbfc9b80c8e838c114febf3b9dea733d",
+      "checkedOutCommit": "55c2dab2cbfc9b80c8e838c114febf3b9dea733d",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "46d5ac7f07fa940223ff29e05b1cabddb2b62f9214512f42efcf702670f16ec3",
+        "fileCount": 488
+      },
+      "license": {
+        "file": "licenses/asvs-LICENSE.md",
+        "sha256": "0bdfb0201d1803634f268cdff0993b8349d2c70e956a06dbb667c8dd65254ec5",
+        "source": "LICENSE.md"
+      },
+      "npm": null,
+      "npmVersion": null,
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "documentation_standard; no_compile_step"
+      },
+      "integration": {
+        "status": "SOURCE_ARCHIVED",
+        "note": "security standard reference only; not a runtime dependency"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "OpenSSF-Scorecard",
+      "upId": "OpenSSF-Scorecard",
+      "directory": "upstream/scorecard",
+      "repository": "https://github.com/ossf/scorecard.git",
+      "expectedCommit": "315fcf486ec33d15721263037cf7d5394251e386",
+      "checkedOutCommit": "315fcf486ec33d15721263037cf7d5394251e386",
+      "commitMatch": true,
+      "tree": {
+        "sha256": "37c20afd4af058738f8193fed6590d585b79a8ebf9e06c087a19ef46bd2767f2",
+        "fileCount": 1167
+      },
+      "license": {
+        "file": "licenses/scorecard-LICENSE",
+        "sha256": "a5b202061648fe88d7057f16d26d96895bbac48de03385a758381c68aa9971cb",
+        "source": "LICENSE"
+      },
+      "npm": null,
+      "npmVersion": null,
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": false,
+        "detail": "go_not_available"
+      },
+      "integration": {
+        "status": "SOURCE_ARCHIVED",
+        "note": "supply-chain scanner source archived; not invoked in lab regression"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    }
+  ]
+}

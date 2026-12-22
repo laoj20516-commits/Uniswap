@@ -1,0 +1,86 @@
+
+> syncnode-ictrl-bridge@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: all mock navigation steps complete
+ok 1 - all mock navigation steps complete
+  ---
+  duration_ms: 3.745083
+  type: 'test'
+  ...
+# Subtest: requires approval
+ok 2 - requires approval
+  ---
+  duration_ms: 0.677782
+  type: 'test'
+  ...
+# Subtest: requires owner
+ok 3 - requires owner
+  ---
+  duration_ms: 0.327266
+  type: 'test'
+  ...
+# Subtest: requires device ID
+ok 4 - requires device ID
+  ---
+  duration_ms: 0.227966
+  type: 'test'
+  ...
+# Subtest: requires nonce
+ok 5 - requires nonce
+  ---
+  duration_ms: 0.297978
+  type: 'test'
+  ...
+# Subtest: rejects expiry
+ok 6 - rejects expiry
+  ---
+  duration_ms: 0.261353
+  type: 'test'
+  ...
+# Subtest: rejects excessive expiry
+ok 7 - rejects excessive expiry
+  ---
+  duration_ms: 0.318489
+  type: 'test'
+  ...
+# Subtest: rejects unavailable adapter
+ok 8 - rejects unavailable adapter
+  ---
+  duration_ms: 0.227036
+  type: 'test'
+  ...
+# Subtest: rejects wrong device
+ok 9 - rejects wrong device
+  ---
+  duration_ms: 0.535843
+  type: 'test'
+  ...
+# Subtest: detects navigation failure
+ok 10 - detects navigation failure
+  ---
+  duration_ms: 0.742025
+  type: 'test'
+  ...
+# Subtest: rejects nonce replay
+ok 11 - rejects nonce replay
+  ---
+  duration_ms: 0.337813
+  type: 'test'
+  ...
+# Subtest: real adapter requires actual bindings
+ok 12 - real adapter requires actual bindings
+  ---
+  duration_ms: 0.191268
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 127.174118

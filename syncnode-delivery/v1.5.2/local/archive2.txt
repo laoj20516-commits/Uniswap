@@ -1,0 +1,395 @@
+TAP version 13
+# (node:22752) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: application ledger crash recovery: committed=false
+ok 1 - application ledger crash recovery: committed=false
+  ---
+  duration_ms: 291.0772
+  ...
+# Subtest: application ledger crash recovery: committed=true
+ok 2 - application ledger crash recovery: committed=true
+  ---
+  duration_ms: 208.9733
+  ...
+# Subtest: HTTP full virtual lifecycle and resume
+ok 3 - HTTP full virtual lifecycle and resume
+  ---
+  duration_ms: 412.3513
+  ...
+# Subtest: foreign origin denied
+ok 4 - foreign origin denied
+  ---
+  duration_ms: 3.6349
+  ...
+# Subtest: null body denied
+ok 5 - null body denied
+  ---
+  duration_ms: 3.2329
+  ...
+# Subtest: array body denied
+ok 6 - array body denied
+  ---
+  duration_ms: 2.8373
+  ...
+# Subtest: unknown endpoint denied
+ok 7 - unknown endpoint denied
+  ---
+  duration_ms: 2.8031
+  ...
+# Subtest: oversized body denied
+ok 8 - oversized body denied
+  ---
+  duration_ms: 3.9524
+  ...
+# Subtest: dashboard CSP
+ok 9 - dashboard CSP
+  ---
+  duration_ms: 4.8378
+  ...
+# Subtest: audit endpoint integrity
+ok 10 - audit endpoint integrity
+  ---
+  duration_ms: 5.8699
+  ...
+# (node:23936) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: connection is not permission
+ok 11 - connection is not permission
+  ---
+  duration_ms: 12.0908
+  ...
+# Subtest: invalid session
+ok 12 - invalid session
+  ---
+  duration_ms: 1.7336
+  ...
+# Subtest: challenge replay
+ok 13 - challenge replay
+  ---
+  duration_ms: 2.4113
+  ...
+# Subtest: challenge expires
+ok 14 - challenge expires
+  ---
+  duration_ms: 1.7517
+  ...
+# Subtest: identity confirmation required
+ok 15 - identity confirmation required
+  ---
+  duration_ms: 1.5538
+  ...
+# Subtest: identity not permission
+ok 16 - identity not permission
+  ---
+  duration_ms: 1.4705
+  ...
+# Subtest: owner requires identity
+ok 17 - owner requires identity
+  ---
+  duration_ms: 2.4366
+  ...
+# Subtest: owner confirmation required
+ok 18 - owner confirmation required
+  ---
+  duration_ms: 2.4913
+  ...
+# Subtest: owner plan replay
+ok 19 - owner plan replay
+  ---
+  duration_ms: 4.535
+  ...
+# Subtest: points execution
+ok 20 - points execution
+  ---
+  duration_ms: 4.1969
+  ...
+# Subtest: invalid amount 0
+ok 21 - invalid amount 0
+  ---
+  duration_ms: 3.368
+  ...
+# Subtest: invalid amount -1
+ok 22 - invalid amount -1
+  ---
+  duration_ms: 3.249
+  ...
+# Subtest: invalid amount 0.5
+ok 23 - invalid amount 0.5
+  ---
+  duration_ms: 2.7805
+  ...
+# Subtest: invalid amount 1001
+ok 24 - invalid amount 1001
+  ---
+  duration_ms: 2.9281
+  ...
+# Subtest: invalid amount NaN
+ok 25 - invalid amount NaN
+  ---
+  duration_ms: 3.1374
+  ...
+# Subtest: invalid amount Infinity
+ok 26 - invalid amount Infinity
+  ---
+  duration_ms: 4.2428
+  ...
+# Subtest: invalid amount 1
+ok 27 - invalid amount 1
+  ---
+  duration_ms: 9.1355
+  ...
+# Subtest: revoke blocks
+ok 28 - revoke blocks
+  ---
+  duration_ms: 3.2617
+  ...
+# Subtest: expiry blocks
+ok 29 - expiry blocks
+  ---
+  duration_ms: 2.8411
+  ...
+# Subtest: disconnect blocks
+ok 30 - disconnect blocks
+  ---
+  duration_ms: 2.9054
+  ...
+# Subtest: new session invalidates old
+ok 31 - new session invalidates old
+  ---
+  duration_ms: 2.7311
+  ...
+# Subtest: audit valid
+ok 32 - audit valid
+  ---
+  duration_ms: 3.4589
+  ...
+# Subtest: audit detects modification
+ok 33 - audit detects modification
+  ---
+  duration_ms: 3.1507
+  ...
+# Subtest: sqlite restart persists points but not authority
+ok 34 - sqlite restart persists points but not authority
+  ---
+  duration_ms: 105.5755
+  ...
+# Subtest: resume preserves current session without granting authority
+ok 35 - resume preserves current session without granting authority
+  ---
+  duration_ms: 1.1528
+  ...
+# Subtest: resume rejects stale session
+ok 36 - resume rejects stale session
+  ---
+  duration_ms: 1.2161
+  ...
+# Subtest: owner plan expires
+ok 37 - owner plan expires
+  ---
+  duration_ms: 1.3055
+  ...
+# Subtest: new identity challenge clears pending owner plan
+ok 38 - new identity challenge clears pending owner plan
+  ---
+  duration_ms: 1.565
+  ...
+# Subtest: new identity challenge revokes existing permission
+ok 39 - new identity challenge revokes existing permission
+  ---
+  duration_ms: 1.3388
+  ...
+# Subtest: new challenge invalidates prior challenge
+ok 40 - new challenge invalidates prior challenge
+  ---
+  duration_ms: 1.1329
+  ...
+# Subtest: new owner plan invalidates prior plan
+ok 41 - new owner plan invalidates prior plan
+  ---
+  duration_ms: 1.3291
+  ...
+# Subtest: revoke clears pending plan
+ok 42 - revoke clears pending plan
+  ---
+  duration_ms: 1.1953
+  ...
+# Subtest: exact balance allowed and further spend blocked
+ok 43 - exact balance allowed and further spend blocked
+  ---
+  duration_ms: 1.539
+  ...
+# Subtest: audit detects digest corruption
+ok 44 - audit detects digest corruption
+  ---
+  duration_ms: 0.9229
+  ...
+# Subtest: audit detects interior deletion
+ok 45 - audit detects interior deletion
+  ---
+  duration_ms: 1.9621
+  ...
+# Subtest: audit does not expose session token
+ok 46 - audit does not expose session token
+  ---
+  duration_ms: 2.3335
+  ...
+# Subtest: session boundary ["",""]
+ok 47 - session boundary ["",""]
+  ---
+  duration_ms: 3.7173
+  ...
+# Subtest: session boundary ["x","x"]
+ok 48 - session boundary ["x","x"]
+  ---
+  duration_ms: 0.4568
+  ...
+# Subtest: session boundary ["x",null]
+ok 49 - session boundary ["x",null]
+  ---
+  duration_ms: 2.7132
+  ...
+# Subtest: session boundary ["x","X"]
+ok 50 - session boundary ["x","X"]
+  ---
+  duration_ms: 0.6205
+  ...
+# Subtest: session boundary ["x",1]
+ok 51 - session boundary ["x",1]
+  ---
+  duration_ms: 0.2698
+  ...
+# Subtest: permission boundary [true,10,9]
+ok 52 - permission boundary [true,10,9]
+  ---
+  duration_ms: 0.6473
+  ...
+# Subtest: permission boundary [true,10,10]
+ok 53 - permission boundary [true,10,10]
+  ---
+  duration_ms: 0.3625
+  ...
+# Subtest: permission boundary [true,10,11]
+ok 54 - permission boundary [true,10,11]
+  ---
+  duration_ms: 0.293
+  ...
+# Subtest: permission boundary [false,10,9]
+ok 55 - permission boundary [false,10,9]
+  ---
+  duration_ms: 1.7234
+  ...
+# Subtest: amount boundary 1/1
+ok 56 - amount boundary 1/1
+  ---
+  duration_ms: 1.6695
+  ...
+# Subtest: amount boundary 1/0
+ok 57 - amount boundary 1/0
+  ---
+  duration_ms: 0.6058
+  ...
+# Subtest: amount boundary 2/1
+ok 58 - amount boundary 2/1
+  ---
+  duration_ms: 0.2479
+  ...
+# Subtest: amount boundary 9007199254740991/9007199254740991
+ok 59 - amount boundary 9007199254740991/9007199254740991
+  ---
+  duration_ms: 0.1929
+  ...
+# Subtest: amount boundary 9007199254740992/Infinity
+ok 60 - amount boundary 9007199254740992/Infinity
+  ---
+  duration_ms: 0.1429
+  ...
+# Subtest: challenge boundary ["x","x",10,9]
+ok 61 - challenge boundary ["x","x",10,9]
+  ---
+  duration_ms: 0.3804
+  ...
+# Subtest: challenge boundary ["x","x",10,10]
+ok 62 - challenge boundary ["x","x",10,10]
+  ---
+  duration_ms: 0.1765
+  ...
+# Subtest: challenge boundary ["","",10,9]
+ok 63 - challenge boundary ["","",10,9]
+  ---
+  duration_ms: 0.1446
+  ...
+# Subtest: challenge boundary ["x","y",10,9]
+ok 64 - challenge boundary ["x","y",10,9]
+  ---
+  duration_ms: 0.1394
+  ...
+# Subtest: audit rejects malformed JSON
+ok 65 - audit rejects malformed JSON
+  ---
+  duration_ms: 2.1432
+  ...
+# Subtest: audit rejects wrong genesis
+ok 66 - audit rejects wrong genesis
+  ---
+  duration_ms: 0.5989
+  ...
+# (node:5008) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reopen preserves virtual ledger and fails closed
+ok 67 - reopen preserves virtual ledger and fails closed
+  ---
+  duration_ms: 80.7779
+  ...
+# Subtest: audit detects altered digest
+ok 68 - audit detects altered digest
+  ---
+  duration_ms: 0.5088
+  ...
+# Subtest: audit detects altered sequence
+ok 69 - audit detects altered sequence
+  ---
+  duration_ms: 0.4076
+  ...
+# Subtest: audit detects altered event
+ok 70 - audit detects altered event
+  ---
+  duration_ms: 0.7673
+  ...
+# (node:10748) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: uncommitted synthetic ledger update rolls back on close
+ok 71 - uncommitted synthetic ledger update rolls back on close
+  ---
+  duration_ms: 68.0754
+  ...
+# Subtest: audit rejects malformed JSON even with matching digest
+ok 72 - audit rejects malformed JSON even with matching digest
+  ---
+  duration_ms: 0.6059
+  ...
+# Subtest: audit rejects broken predecessor link even with matching digest
+ok 73 - audit rejects broken predecessor link even with matching digest
+  ---
+  duration_ms: 0.4975
+  ...
+# (node:19804) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: synthetic database abrupt exit: committed=false
+ok 74 - synthetic database abrupt exit: committed=false
+  ---
+  duration_ms: 658.6082
+  ...
+# Subtest: synthetic database abrupt exit: committed=true
+ok 75 - synthetic database abrupt exit: committed=true
+  ---
+  duration_ms: 1257.6925
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2287.5672

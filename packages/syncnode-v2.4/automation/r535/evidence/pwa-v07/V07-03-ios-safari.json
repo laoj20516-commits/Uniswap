@@ -1,0 +1,20 @@
+{
+  "id": "V07-03",
+  "status": "NOT_RUN",
+  "device": "",
+  "iosVersion": "",
+  "safariBuild": "",
+  "origin": "https://<relay-host>:8443/pwa/",
+  "criteria": {
+    "pageLoads": false,
+    "vueShellVisible": false,
+    "legacyMainVisible": false,
+    "noCriticalScriptErrors": false,
+    "swRegistered": false
+  },
+  "consoleNotes": "",
+  "screenshots": [],
+  "operator": "",
+  "testedAt": null,
+  "note": "Windows cannot substitute. Playwright WebKit PASS does not satisfy this item."
+}

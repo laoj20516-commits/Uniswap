@@ -1,0 +1,31 @@
+{
+  "id": "U10",
+  "name": "OpenBao",
+  "coreComponent": "C11",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v2.7.3",
+  "tag": "v2.7.3",
+  "commit": "0439ef5812538733afb277b4445a54706edc1db7",
+  "archivePath": "upstream/source-archives/U10/U10-tag-v2.7.3.tar.gz",
+  "sha256": "8e8007ecaf08c4a17d64257f415a4459de32f1760537ade0000f4220d66f417d",
+  "sha256Recomputed": "8e8007ecaf08c4a17d64257f415a4459de32f1760537ade0000f4220d66f417d",
+  "licensePath": "upstream/licenses/U10-LICENSE.txt",
+  "licenseSpdx": "MPL-2.0",
+  "licenseSha256": "d6b1a865f1c8c697d343bd4e0ce61025f91898486a1f00d727f32e8644af77d3",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/openbao/openbao/tar.gz/refs/tags/v2.7.3",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U10.json",
+    "upstream/source-cache/U10.acquisition.json",
+    "upstream/source-archives/U10/U10-tag-v2.7.3.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.915Z"
+}

@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+:root { font: 16px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif; color: #152235; background: #edf1f6; }
+body { margin: 0; }
+main { max-width: 58rem; margin: auto; padding: 2rem 1rem; }
+header { border-bottom: 1px solid #c3cfdd; padding-bottom: 1rem; }
+header span { color: #4c5a6e; font-weight: 700; font-size: .8rem; }
+h1 { margin: .2rem 0; }
+section { background: white; border: 1px solid #cdd6e2; border-radius: .9rem; padding: clamp(1rem, 4vw, 2rem); }
+h2 { margin-top: 0; }
+a { color: #234d83; }
+label { display: block; }
+fieldset { border: 1px solid #cdd6e2; margin: 1rem 0; padding: .8rem; }
+button, input, select { font: inherit; }
+button, select, input:not([type=radio]) { border: 1px solid #8698ae; border-radius: .4rem; padding: .45rem .65rem; }
+input:not([type=radio]) { width: 100%; }
+button { background: #214777; color: white; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #1873be; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .7rem; }
+.balances div, #review { padding: .8rem; background: #edf3fa; border-radius: .55rem; margin-top: .8rem; }
+dd { margin: 0; font-weight: 700; }
+form { display: grid; gap: .6rem; justify-items: start; }
+form label { width: min(100%, 32rem); }
+#account, #terms, #outcome, li { overflow-wrap: anywhere; }
+#qr { max-width: 100%; height: auto; }
+[hidden] { display: none !important; }
+
+#reown-diagnostic{white-space:pre-wrap;word-break:break-all;font-size:12px}

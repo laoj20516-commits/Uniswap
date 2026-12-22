@@ -1,0 +1,46 @@
+﻿{
+ "block": "11965524",
+ "baseFeeGwei": "0.000000014",
+ "eoaBalanceWei": "0",
+ "v1Policy": {
+  "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "guardian": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+  "operator": "0x979e3c91D6e9B03BDD8bD269C5FD5af4E3535af6"
+ },
+ "v1State": {
+  "activated": true,
+  "paused": false,
+  "revoked": false
+ },
+ "permit2": {
+  "v1": {
+   "amount": "5000000",
+   "expiration": "1795132800",
+   "nonce": "0"
+  },
+  "v2": {
+   "amount": "5000000",
+   "expiration": "1795219200"
+  }
+ },
+ "calls": {
+  "revokeV1": {
+   "to": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+   "data": "0xb6549f75",
+   "simulate": "ok",
+   "estimateGas": "55158"
+  },
+  "lockdownV1": {
+   "to": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "data": "0xcc53287f00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000801a52e09193e533770075fe4e1f15065ea390160000000000000000000000008a73f9097727b3501dba26d632caf178c5dab662",
+   "simulate": "ok",
+   "estimateGas": "31474"
+  }
+ },
+ "revokeAs_0xD480": "revert: Execution reverted for an unknown reason.",
+ "revokeAs_0x979e": "revert: Execution reverted for an unknown reason.",
+ "fees": {
+  "maxFeeGwei": "0.000000021",
+  "priorityGwei": "0.000000005"
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "V07-06",
+  "status": "NOT_RUN",
+  "deviceOrEngine": "",
+  "criteria": {
+    "offlineShellConsistent": false,
+    "onlineRecoveryConsistent": false,
+    "noDuplicateSensitiveSubmits": false
+  },
+  "sensitiveEndpointsWatched": [
+    "/pwa/pairing-image",
+    "/pwa/pairing-image/session",
+    "authorize / device-approval APIs"
+  ],
+  "operator": "",
+  "testedAt": null,
+  "note": "Playwright WebKit offline nav on self-signed :8443 is not authoritative for this gate."
+}

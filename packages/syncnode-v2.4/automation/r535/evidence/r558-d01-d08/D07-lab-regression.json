@@ -1,0 +1,8 @@
+{
+  "id": "D07",
+  "status": "NOT_RUN",
+  "passStandard": "mock/experimental account verifies security mechanism",
+  "assetsPolicy": "experimental_accounts_mock_wallets_lab_keys_only",
+  "operator": "",
+  "testedAt": null
+}

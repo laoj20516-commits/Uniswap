@@ -1,0 +1,25 @@
+{
+  "id": "SECURITY-REPORT",
+  "updatedAt": "2026-12-16T03:30:00.000Z",
+  "sbom": {
+    "generated": false,
+    "tool": "syft v1.21.0 (planned)",
+    "output": null,
+    "reason": "phase04:sbom not executed — host ENOSPC blocked shell after dependency stage"
+  },
+  "osv": {
+    "scanned": false,
+    "tool": "osv-scanner v2.0.1 (planned)",
+    "reason": "NOT_RUN_ENOSPC"
+  },
+  "scorecard": {
+    "ran": false,
+    "status": "NOT_RUN"
+  },
+  "sigstore": {
+    "ran": false,
+    "status": "NOT_RUN"
+  },
+  "supplyChainVerified": false,
+  "note": "No SBOM/OSV/Scorecard/Sigstore success claimed."
+}

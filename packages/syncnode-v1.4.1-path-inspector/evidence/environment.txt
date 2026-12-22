@@ -1,0 +1,6 @@
+javac 21.0.12.1
+Python 3.13.5
+gradle NOT FOUND
+adb NOT FOUND
+emulator NOT FOUND
+ANDROID_HOME=UNSET

@@ -1,0 +1,14 @@
+﻿diff --git a/P5-R09-INDEPENDENT-REVIEW/15-BATCH06-ADDENDUM/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md b/batch06/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md
+index 0cc618b1..b7788b73 100644
+--- a/P5-R09-INDEPENDENT-REVIEW/15-BATCH06-ADDENDUM/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md
++++ b/batch06/08-BROWSER-DIAGNOSTICS/BROWSER-DIAGNOSTICS-STATUS.zh.md
+@@ -1,7 +1,7 @@
+ # 浏览器/HTTP 诊断状态(沿用 Batch05 结论;本批仅新增 2 个接入点)
+ 
+-| 项 | 状态 | 说明 |
+-| --- | --- | --- |
++| 项 | 状态 / 说明 |
++| --- | --- |
+ | 覆盖 | `REPORTED_4_OF_4` → 本批接入后:Batch05 的 4 个浏览器类测试 + BF05-01(HTTP/worker)+ BF05-02(浏览器)共 6 个测试已接入同一 helper;其中"4 of 4"的 Batch05 状态口径不变 |
+ | 通过时静默 | `REPORTED_PASS`(Batch05);本批对 BF05-01/02 再次验证:通过运行 0 条 `FAILURE-DIAG` |
+ | 受控失败 | `REPORTED_PASS`(Batch05 4 个);本批 BF05-01/02 受控失败各恰 1 条,保留原断言 |

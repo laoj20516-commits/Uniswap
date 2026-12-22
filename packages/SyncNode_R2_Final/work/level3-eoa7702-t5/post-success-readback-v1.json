@@ -1,0 +1,24 @@
+﻿{
+  "at": "2026-10-21T16:06:20.908Z",
+  "blockNumber": "11963492",
+  "blockHash": "0x3f7edb31536feff2bfdb16340ee4d2166cdef00e1e61e1df1088cd19f22539d7",
+  "delegation": {
+    "state": "AMBIRE_DELEGATED",
+    "code": "0xef01005a7fc11397e9a8ad41bf10bf13f22b0a63f96f6d",
+    "implementationCodeMatchesPin": true,
+    "eoaNonce": 1,
+    "entryPointNonce": "2"
+  },
+  "business": {
+    "erc20Allowance": "5000000",
+    "permit2Amount": "5000000",
+    "permit2Expiration": "1795132800",
+    "permit2Nonce": "0",
+    "activated": true,
+    "paused": false,
+    "revoked": false,
+    "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+    "policyOwner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+    "spentLifetime": "0"
+  }
+}

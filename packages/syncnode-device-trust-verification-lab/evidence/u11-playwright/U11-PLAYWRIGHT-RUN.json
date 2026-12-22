@@ -1,0 +1,68 @@
+{
+  "id": "U11",
+  "name": "Playwright",
+  "version": "1.66.0",
+  "browsersPath": "C:\\SyncNode-Bypass-Lab-backup\\pw-browsers",
+  "PW03_Vue3": "PENDING_NOT_INTEGRATED",
+  "PW04_PWA": "PENDING_NOT_INTEGRATED",
+  "webkitStatus": "PENDING_BROWSER_MISSING_IN_REUSED_CACHE",
+  "webkitNote": "Does not substitute real iPhone Safari FIELD acceptance",
+  "cases": [
+    {
+      "id": "PW01_Chromium",
+      "ok": true
+    },
+    {
+      "id": "PW03_Vue3_Dashboard",
+      "ok": true,
+      "status": "PENDING_NOT_INTEGRATED",
+      "detail": "PENDING_NOT_INTEGRATED"
+    },
+    {
+      "id": "PW04_PWA",
+      "ok": true,
+      "status": "PENDING_NOT_INTEGRATED",
+      "detail": "PENDING_NOT_INTEGRATED"
+    },
+    {
+      "id": "PW05_Zod",
+      "ok": true
+    },
+    {
+      "id": "PW06_XState",
+      "ok": true
+    },
+    {
+      "id": "PW07_OPA",
+      "ok": true
+    },
+    {
+      "id": "PW08_DeviceApproval",
+      "ok": true
+    },
+    {
+      "id": "PW09_EvidenceCenter",
+      "ok": true
+    },
+    {
+      "id": "PW_origin_and_no_secret",
+      "ok": true
+    },
+    {
+      "id": "PW02_WebKit",
+      "ok": true,
+      "status": "PENDING_BROWSER_MISSING_IN_REUSED_CACHE",
+      "detail": "Error: browserType.launch: Executable doesn't exist at C:\\SyncNode-Bypass-Lab-backup\\pw-browsers\\webkit-2405\\Playwright.exe\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ",
+      "note": "Did not download new browsers (disk). WebKit ≠ real iPhone Safari FIELD."
+    }
+  ],
+  "executablePass": 7,
+  "executableFail": 0,
+  "PLAYWRIGHT": "REPORTED_PASS_EXECUTABLE_CASES",
+  "PW10_Regression": "SEE_npm_test_41_plus_node_guard",
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T07:48:54.629Z"
+}

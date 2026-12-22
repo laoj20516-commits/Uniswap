@@ -1,0 +1,9 @@
+{
+  "id": "D06",
+  "status": "NOT_RUN",
+  "passStandard": "invalid candidate does not create valid approval request",
+  "deviceRequestIdCreated": null,
+  "rejectBeforeRequest": null,
+  "operator": "",
+  "testedAt": null
+}

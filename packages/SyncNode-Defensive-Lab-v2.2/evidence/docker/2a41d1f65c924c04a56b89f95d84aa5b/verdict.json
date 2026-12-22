@@ -1,0 +1,20 @@
+{
+  "status": "FAIL",
+  "run_id": "2a41d1f65c924c04a56b89f95d84aa5b",
+  "time_utc": "2026-12-05T08:21:05.250255+00:00",
+  "stages": [
+    {
+      "name": "version",
+      "exit_code": 0
+    },
+    {
+      "name": "config",
+      "exit_code": 0
+    },
+    {
+      "name": "build",
+      "exit_code": 4294967295
+    }
+  ],
+  "reason": "build exited 4294967295"
+}

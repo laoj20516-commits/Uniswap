@@ -1,0 +1,31 @@
+{
+  "id": "U24",
+  "name": "OpenSSF Scorecard",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v5.1.1",
+  "tag": "v5.1.1",
+  "commit": "cd152cb6742c5b8f2f3d2b5193b41d9c50905198",
+  "archivePath": "upstream/source-archives/U24/U24-tag-v5.1.1.tar.gz",
+  "sha256": "f6d98f9270316ae71b50bd30c0cfac06a25af1ec57e47a02b1b6a9a33b9e6a82",
+  "sha256Recomputed": "f6d98f9270316ae71b50bd30c0cfac06a25af1ec57e47a02b1b6a9a33b9e6a82",
+  "licensePath": "upstream/licenses/U24-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "61324beb8841ff62645c758ff5b121164592ec163056dda34d76a0526a0b3b5e",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/ossf/scorecard/tar.gz/refs/tags/v5.1.1",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U24.json",
+    "upstream/source-cache/U24.acquisition.json",
+    "upstream/source-archives/U24/U24-tag-v5.1.1.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.189Z"
+}

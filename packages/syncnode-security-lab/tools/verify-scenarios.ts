@@ -1,0 +1,2 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import{verifyConfirmedScenarios}from'../src/scenarios.js';
+const report={timestamp:new Date().toISOString(),...verifyConfirmedScenarios()};assert.equal(report.passed,true);fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/confirmed-scenarios.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({passed:report.passed,scenarios:report.rows.map(r=>({id:r.scenario,status:r.actual}))}));

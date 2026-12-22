@@ -25,12 +25,15 @@
 ## 验证构建结果
 
 ### 自动验证
+
 ```bash
 yarn test-build
 ```
 
 ### 手动验证
+
 检查以下文件是否存在：
+
 - `public/web/index.html` - 前端入口文件
 - `public/csp.json` - CSP 配置文件
 - `dist/index.js` - 服务器入口文件
@@ -39,6 +42,7 @@ yarn test-build
 ## 部署流程
 
 ### 开发环境
+
 ```bash
 # 1. 构建前端（如果需要）
 cd apps/web && npm run build
@@ -51,6 +55,7 @@ yarn dev
 ```
 
 ### 生产环境
+
 ```bash
 # 1. 完整构建
 yarn build
@@ -63,6 +68,7 @@ yarn start:prod
 ```
 
 ### 一键部署
+
 ```bash
 # 自动化部署（包含构建和启动）
 yarn deploy:full
@@ -71,7 +77,7 @@ yarn deploy:full
 ## 脚本说明
 
 | 脚本 | 功能 | 使用场景 |
-|------|------|----------|
+| ------ | ------ | ---------- |
 | `yarn build` | 完整构建流程 | 生产环境构建 |
 | `yarn copy-web` | 仅复制前端文件 | 开发时更新前端 |
 | `yarn test-build` | 验证构建结果 | 部署前检查 |
@@ -81,11 +87,13 @@ yarn deploy:full
 ## 环境区分
 
 ### 开发环境
+
 - 运行时自动复制前端文件（如果不存在）
 - 详细的日志输出
 - 容错处理
 
 ### 生产环境
+
 - 构建时完成文件复制
 - 严格的文件检查
 - 精简的日志输出
@@ -95,24 +103,31 @@ yarn deploy:full
 ### 常见问题
 
 1. **前端文件未找到**
+
    ```
    ❌ Source directory not found: apps/web/build
    ```
+
    **解决方案**：先构建前端 `cd apps/web && npm run build`
 
 2. **构建失败**
+
    ```
    ❌ Copy failed: ENOENT: no such file or directory
    ```
+
    **解决方案**：检查文件权限和路径
 
 3. **TypeScript 编译错误**
+
    ```
    ❌ TypeScript compilation failed
    ```
+
    **解决方案**：修复 TypeScript 错误后重新构建
 
 ### 验证命令
+
 ```bash
 # 检查构建结果
 yarn test-build
@@ -138,6 +153,7 @@ yarn start:prod
    - 使用 `yarn start:prod` 启动生产服务
 
 3. **CI/CD 集成**
+
    ```yaml
    - name: Build Application
      run: |
@@ -163,4 +179,4 @@ yarn start:prod
 ✅ **构建验证** - 提供验证脚本确保构建完整性  
 ✅ **环境适配** - 开发和生产环境的不同处理策略  
 
-这个流程确保了开发和生产环境的一致性，简化了部署过程，提高了开发效率。 
+这个流程确保了开发和生产环境的一致性，简化了部署过程，提高了开发效率。

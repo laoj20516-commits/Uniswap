@@ -9,7 +9,7 @@ Cross-package guardrails. Details: [permit2-sdk README](../../packages/permit2-s
 ## Three paths (intentional — same as Uniswap/sdks)
 
 | Path | Git pin | Purpose |
-|------|---------|---------|
+| ------ | --------- | --------- |
 | **`packages/permit2`** | `Uniswap/permit2` @ **cc56ad0** (`solmate/src/…`) | **Solidity SoT** — edit contracts, `PermitSignature.sol`, UR dependency |
 | **`universal-router/lib/permit2`** | Copy of **`packages/permit2`** (via sync scripts) | **UR compile** — `remappings: permit2/=lib/permit2/`; do not hand-edit |
 | **`packages/permit2-sdk/permit2`** | `Uniswap/permit2` @ **0ded3a98** (`solmate/tokens/…`) | **SDK forge interop only** — `yarn test:forge`, `writeInterop.cjs` |
@@ -72,7 +72,7 @@ Changed permit2-sdk TS or interop?
 ## Runtime matrix
 
 | Scenario | Contract source | Signing |
-|----------|-----------------|---------|
+| ---------- | ----------------- | --------- |
 | UR Hardhat fork | On-chain Permit2 @ `0x0000…22D4…` | `@laotl5342/permit2-sdk` TS (`getPermitData` + local signer) |
 | UR compile | `lib/permit2` ← `packages/permit2` | N/A |
 | `permit2-sdk test:forge` | nested @ 0ded3a98 | TS ↔ Solidity digest lock |

@@ -1,0 +1,100 @@
+{
+  "id": "F05-F10-FIELD-GATE-STATUS",
+  "generatedAt": "2026-12-15T15:54:58.331Z",
+  "FIELD_BASELINE": "SyncNode R5.48 + V2.5 — FIELD VALIDATION BASELINE",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "stages": [
+    {
+      "id": "F05",
+      "title": "iPhone Safari 真机测试",
+      "status": "PENDING_FIELD",
+      "note": "Requires physical Safari session against served pwa-dist; not runnable on this host alone"
+    },
+    {
+      "id": "F06",
+      "title": "CSP 安全验证",
+      "status": "REPORTED_HEADER_PRESENT",
+      "detail": {
+        "cspPresent": true,
+        "cspPreview": "connect-src 'self' https://*.trongrid.io https://*.nileex.io https://*.walletconnect.com https://*.walletconnect.org wss://*.walletconnect.com wss://*.walletcon",
+        "indexStatus": 302,
+        "note": "Header presence ≠ policy adequacy; independent CSP review still required"
+      }
+    },
+    {
+      "id": "F07",
+      "title": "Service Worker 验证",
+      "status": "REPORTED_ARTIFACT_PRESENT",
+      "detail": {
+        "swPath": "web/pwa-dist/service-worker.js",
+        "present": true,
+        "note": "Artifact present after pwa:vite:build; Safari SW update/no-mix still FIELD"
+      }
+    },
+    {
+      "id": "F08",
+      "title": "实验密钥边界验证",
+      "status": "REPORTED_PASS_LAB",
+      "detail": {
+        "labKeyVaultTestExit": 0,
+        "ACCOUNT_KEYVAULT_CONFIGURED": false,
+        "REAL_WALLET_KEY_IMPORT": false,
+        "note": "Lab synthetic keys only; independent account isolation still required"
+      }
+    },
+    {
+      "id": "F09",
+      "title": "授权防御回归",
+      "status": "REPORTED_PASS_LAB",
+      "detail": {
+        "cases": [
+          {
+            "id": "AT11",
+            "status": "REPORTED_PASS"
+          },
+          {
+            "id": "AT12",
+            "status": "REPORTED_PASS"
+          },
+          {
+            "id": "AT13",
+            "status": "REPORTED_PASS"
+          },
+          {
+            "id": "AT14",
+            "status": "REPORTED_PASS"
+          }
+        ],
+        "DEVICE_APPROVAL_REQUIRED": true,
+        "BROADCAST_ENABLED": false
+      }
+    },
+    {
+      "id": "F10",
+      "title": "最终独立复核",
+      "status": "BLOCKED",
+      "detail": {
+        "AT_INDEPENDENT_VERIFIED": "0/16",
+        "DEVICE_TRUST_VERIFIED": false,
+        "FINAL_RELEASE": "BLOCKED",
+        "formalPassAdded": false,
+        "f04": "REPORTED_LOCAL_PASS",
+        "priorAlign": true,
+        "r52": {
+          "enabled": true,
+          "version": "R5.2",
+          "broadcastEnabled": false
+        }
+      }
+    }
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "AT_INDEPENDENT_VERIFIED": "0/16",
+  "note": "F05 Safari + full CSP/SW field paint remain PENDING. F08/F09 lab-reported only. F10 blocked until independent sign-off."
+}

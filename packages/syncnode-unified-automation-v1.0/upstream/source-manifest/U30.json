@@ -1,0 +1,70 @@
+{
+  "id": "U30",
+  "name": "Swift",
+  "resourceType": "PLATFORM_SDK",
+  "category": "IOS_LAB",
+  "coreComponent": null,
+  "officialOrganization": "swiftlang",
+  "maintainers": [
+    "Apple / Swift project"
+  ],
+  "officialRepository": "https://github.com/swiftlang/swift",
+  "officialDocumentation": "https://www.swift.org/documentation/",
+  "releaseChannel": "https://www.swift.org/download/",
+  "licenseReference": "https://github.com/swiftlang/swift/blob/main/LICENSE.txt",
+  "expectedLicenseFamily": "Apache-2.0 WITH Swift-exception",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/swiftlang/swift",
+      "elapsedMs": 1214,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.swift.org/documentation/",
+      "elapsedMs": 652,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.swift.org/download/",
+      "elapsedMs": 586,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/swiftlang/swift/blob/main/LICENSE.txt",
+      "elapsedMs": 824,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U30",
+    "upstream/source-manifest/U30.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:23.378Z"
+}

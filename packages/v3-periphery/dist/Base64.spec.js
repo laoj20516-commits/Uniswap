@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2913,6 +2917,22 @@ var require_bn = __commonJS({
   }
 });
 
+// ../v3-hardhat-network/index.js
+var require_v3_hardhat_network = __commonJS({
+  "../v3-hardhat-network/index.js"(exports2, module2) {
+    "use strict";
+    var EIP7825_TX_GAS_CAP2 = 16777216;
+    var v3HardhatNetwork = {
+      allowUnlimitedContractSize: false,
+      hardfork: "osaka"
+    };
+    module2.exports = {
+      EIP7825_TX_GAS_CAP: EIP7825_TX_GAS_CAP2,
+      v3HardhatNetwork
+    };
+  }
+});
+
 // test/Base64.spec.ts
 var import_hardhat = require("hardhat");
 
@@ -3617,6 +3637,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({
@@ -3631,6 +3654,10 @@ async function snapshotGasCost(x) {
   }
 }
 __name(snapshotGasCost, "snapshotGasCost");
+
+// test/shared/eip7825.ts
+var import_v3_hardhat_network = __toESM(require_v3_hardhat_network());
+var eip7825GasOverrides = { gasLimit: import_v3_hardhat_network.EIP7825_TX_GAS_CAP };
 
 // test/Base64.spec.ts
 function stringToHex(str) {
@@ -3674,10 +3701,10 @@ describe("Base64", () => {
         str = "a".repeat(24 * 1024);
       });
       it("correctness", async () => {
-        (0, import_chai.expect)(await base64.encode(stringToHex(str))).to.eq(base64Encode(str));
+        (0, import_chai.expect)(await base64.encode(stringToHex(str), eip7825GasOverrides)).to.eq(base64Encode(str));
       });
       it("gas cost", async () => {
-        await snapshotGasCost(base64.getGasCostOfEncode(stringToHex(str)));
+        await snapshotGasCost(base64.getGasCostOfEncode(stringToHex(str), eip7825GasOverrides));
       });
     });
     it("tiny fuzzing", async () => {

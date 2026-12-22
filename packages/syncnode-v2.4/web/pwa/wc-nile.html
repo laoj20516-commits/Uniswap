@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1116">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SyncNode WC">
+  <link rel="manifest" href="/pwa/manifest.json">
+  <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
+  <title>SyncNode · WalletConnect Nile</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0e1116; color: #f4f7fb; }
+    main { max-width: 28rem; margin: 0 auto; padding: 1.5rem; }
+    h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+    p { line-height: 1.5; color: #c5ccd6; }
+    .muted { color: #8b95a5; font-size: .875rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; word-break: break-all; }
+    button {
+      width: 100%; box-sizing: border-box; margin: .5rem 0; padding: .85rem 1rem;
+      border-radius: .75rem; border: 1px solid #2a3340; background: #171c24; color: inherit; font-size: 1rem;
+    }
+    button.primary { background: #3d7eff; border-color: #3d7eff; font-weight: 600; }
+    button:disabled { opacity: .5; }
+    #status { min-height: 3rem; margin-top: 1rem; font-size: .9rem; }
+    #qr-wrap { margin: 1rem 0; text-align: center; }
+    #qr-img { width: min(100%, 18rem); height: auto; background: #fff; border-radius: .5rem; }
+    #camera { width: 100%; max-height: 16rem; background: #000; border-radius: .5rem; margin: .5rem 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>WalletConnect Nile</h1>
+  <p class="muted">出码并 jsQR 解析后会<strong>继续等待</strong> TronLink「扫一扫」批准（与电脑端轮询相同），不会停在「已解析」。</p>
+  <p class="muted">请用 <strong>Safari</strong>。勿裸点 <code>wc:</code>（易弹 MetaMask）。不宣称 PRODUCTION_E2E_SUCCESS。</p>
+  <button class="primary" id="btn-fetch" type="button">获取电脑上的 WalletConnect 二维码</button>
+  <button id="btn-camera" type="button">摄像头扫描电脑上的 WC 码</button>
+  <video id="camera" muted hidden></video>
+  <button id="btn-copy" type="button" hidden>复制 WalletConnect URI</button>
+  <div id="qr-wrap" hidden>
+    <img id="qr-img" alt="WalletConnect pairing QR">
+    <p class="muted">请用 TronLink「扫一扫」对准此码；页面会一直等到连接成功或超时</p>
+  </div>
+  <p class="mono" id="uri-line" hidden></p>
+  <p id="status" role="status">正在准备 WalletConnect 二维码…</p>
+  <p class="muted"><a href="/pwa/" style="color:#8bb4ff">返回 SyncNode PWA</a></p>
+</main>
+<script type="module" src="/pwa/wc-nile-app.js?rev=wc-nile-v13"></script>
+</body>
+</html>

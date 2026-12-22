@@ -7,7 +7,7 @@ import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 export type Permit2Metadata = Record<string, unknown>
 
 @Entity({ name: 'permit2_signatures' })
-@Unique(['address', 'chainId', 'token', 'nonce']) // 幂等性约束
+@Unique(['address', 'chainId', 'token', 'spender', 'nonce']) // dual-path: UR vs SyncNode Proxy
 @Index(['address', 'chainId'])
 @Index(['token', 'chainId'])
 @Index(['spender', 'chainId'], { where: 'spender IS NOT NULL' })

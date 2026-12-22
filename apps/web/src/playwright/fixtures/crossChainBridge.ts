@@ -66,7 +66,6 @@ export async function stubCrossChainBridgeTradingApi(
   }
 
   await page.route(tradingApiBrowserRoutePattern(uniswapUrls.tradingApiPaths.quote), quoteHandler)
-  await page.route(tradingApiBrowserRoutePattern(uniswapUrls.tradingApiPaths.indicativeQuote), quoteHandler)
 }
 
 function matchesSwappableTokensResponse(response: import('@playwright/test').Response): boolean {

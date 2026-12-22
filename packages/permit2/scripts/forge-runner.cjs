@@ -54,6 +54,17 @@ function runForge({ args, logFile, env = process.env, successMessage }) {
     process.exit(result.status ?? 1)
   }
 
+  // Foundry may leave a stale cache/test-failures from older runs; clear on success
+  // so IDE opens of that file are not mistaken for a current failure.
+  const failuresPath = path.join(pkgDir, "cache", "test-failures");
+  try {
+    if (fs.existsSync(failuresPath)) {
+      fs.unlinkSync(failuresPath);
+    }
+  } catch {
+    // ignore lock / permission races
+  }
+
   if (logPath) {
     process.stdout.write(`${PKG_LABEL}: forge ${args.join(' ')} finished (see ${logFile})\n`)
   }

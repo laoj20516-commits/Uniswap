@@ -1,0 +1,70 @@
+{
+  "id": "U12",
+  "name": "JSON Schema",
+  "resourceType": "STANDARD_SPEC",
+  "category": "POLICY_AND_DATA",
+  "coreComponent": null,
+  "officialOrganization": "json-schema-org",
+  "maintainers": [
+    "JSON Schema Org"
+  ],
+  "officialRepository": "https://github.com/json-schema-org/json-schema-spec",
+  "officialDocumentation": "https://json-schema.org/specification",
+  "releaseChannel": "https://json-schema.org/specification",
+  "licenseReference": "https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0 / BSD-ish (spec repo)",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/json-schema-org/json-schema-spec",
+      "elapsedMs": 726,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://json-schema.org/specification",
+      "elapsedMs": 313,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://json-schema.org/specification",
+      "elapsedMs": 235,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE",
+      "elapsedMs": 1080,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U12",
+    "upstream/source-manifest/U12.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:26.816Z"
+}

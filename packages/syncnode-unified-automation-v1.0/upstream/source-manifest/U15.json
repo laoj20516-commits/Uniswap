@@ -1,0 +1,70 @@
+{
+  "id": "U15",
+  "name": "Vite",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "WEB_AND_FRONTEND",
+  "coreComponent": null,
+  "officialOrganization": "vitejs",
+  "maintainers": [
+    "Vite / VoidZero"
+  ],
+  "officialRepository": "https://github.com/vitejs/vite",
+  "officialDocumentation": "https://vite.dev/",
+  "releaseChannel": "https://registry.npmjs.org/vite",
+  "licenseReference": "https://api.github.com/repos/vitejs/vite/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/vitejs/vite",
+      "elapsedMs": 741,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://vite.dev/",
+      "elapsedMs": 504,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/vite",
+      "elapsedMs": 183,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/vitejs/vite/license",
+      "elapsedMs": 478,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U15",
+    "upstream/source-manifest/U15.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:33.476Z"
+}

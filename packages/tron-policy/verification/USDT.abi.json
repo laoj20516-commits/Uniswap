@@ -1,0 +1,613 @@
+[
+  {
+    "constant": true,
+    "name": "name",
+    "outputs": [
+      {
+        "type": "string"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "deprecated",
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "addBlackList",
+    "inputs": [
+      {
+        "name": "_evilUser",
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "upgradedAddress",
+    "outputs": [
+      {
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "decimals",
+    "outputs": [
+      {
+        "type": "uint8"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "maximumFee",
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "_totalSupply",
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "unpause",
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "getBlackListStatus",
+    "inputs": [
+      {
+        "name": "_maker",
+        "type": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "paused",
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "calcFee",
+    "inputs": [
+      {
+        "name": "_value",
+        "type": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "pause",
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "owner",
+    "outputs": [
+      {
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "symbol",
+    "outputs": [
+      {
+        "type": "string"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "setParams",
+    "inputs": [
+      {
+        "name": "newBasisPoints",
+        "type": "uint256"
+      },
+      {
+        "name": "newMaxFee",
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "basisPointsRate",
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "isBlackListed",
+    "inputs": [
+      {
+        "type": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "removeBlackList",
+    "inputs": [
+      {
+        "name": "_clearedUser",
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "MAX_UINT",
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "transferOwnership",
+    "inputs": [
+      {
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "inputs": [
+      {
+        "name": "_initialSupply",
+        "type": "uint256"
+      },
+      {
+        "name": "_name",
+        "type": "string"
+      },
+      {
+        "name": "_symbol",
+        "type": "string"
+      },
+      {
+        "name": "_decimals",
+        "type": "uint8"
+      }
+    ],
+    "type": "constructor",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "name": "DestroyedBlackFunds",
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "_blackListedUser",
+        "type": "address"
+      },
+      {
+        "name": "_balance",
+        "type": "uint256"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Issue",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Redeem",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Deprecate",
+    "inputs": [
+      {
+        "name": "newAddress",
+        "type": "address"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "AddedBlackList",
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "_user",
+        "type": "address"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "RemovedBlackList",
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "_user",
+        "type": "address"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Params",
+    "inputs": [
+      {
+        "name": "feeBasisPoints",
+        "type": "uint256"
+      },
+      {
+        "name": "maxFee",
+        "type": "uint256"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Pause",
+    "type": "event"
+  },
+  {
+    "name": "Unpause",
+    "type": "event"
+  },
+  {
+    "name": "OwnershipTransferred",
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "previousOwner",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Approval",
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "owner",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "name": "spender",
+        "type": "address"
+      },
+      {
+        "name": "value",
+        "type": "uint256"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "Transfer",
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "from",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "name": "to",
+        "type": "address"
+      },
+      {
+        "name": "value",
+        "type": "uint256"
+      }
+    ],
+    "type": "event"
+  },
+  {
+    "name": "transfer",
+    "inputs": [
+      {
+        "name": "_to",
+        "type": "address"
+      },
+      {
+        "name": "_value",
+        "type": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "name": "transferFrom",
+    "inputs": [
+      {
+        "name": "_from",
+        "type": "address"
+      },
+      {
+        "name": "_to",
+        "type": "address"
+      },
+      {
+        "name": "_value",
+        "type": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "balanceOf",
+    "inputs": [
+      {
+        "name": "who",
+        "type": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "constant": true,
+    "name": "oldBalanceOf",
+    "inputs": [
+      {
+        "name": "who",
+        "type": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "approve",
+    "inputs": [
+      {
+        "name": "_spender",
+        "type": "address"
+      },
+      {
+        "name": "_value",
+        "type": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "name": "increaseApproval",
+    "inputs": [
+      {
+        "name": "_spender",
+        "type": "address"
+      },
+      {
+        "name": "_addedValue",
+        "type": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "name": "decreaseApproval",
+    "inputs": [
+      {
+        "name": "_spender",
+        "type": "address"
+      },
+      {
+        "name": "_subtractedValue",
+        "type": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "bool"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "allowance",
+    "inputs": [
+      {
+        "name": "_owner",
+        "type": "address"
+      },
+      {
+        "name": "_spender",
+        "type": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "remaining",
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "deprecate",
+    "inputs": [
+      {
+        "name": "_upgradedAddress",
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "constant": true,
+    "name": "totalSupply",
+    "outputs": [
+      {
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "view"
+  },
+  {
+    "name": "issue",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "name": "redeem",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  },
+  {
+    "name": "destroyBlackFunds",
+    "inputs": [
+      {
+        "name": "_blackListedUser",
+        "type": "address"
+      }
+    ],
+    "type": "function",
+    "stateMutability": "nonpayable"
+  }
+]

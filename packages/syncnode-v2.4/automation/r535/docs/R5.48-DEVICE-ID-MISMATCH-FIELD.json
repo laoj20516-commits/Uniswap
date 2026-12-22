@@ -1,0 +1,46 @@
+{
+  "title": "R548_FIELD_DEVICE_ID_MISMATCH",
+  "registeredAt": "2026-12-14",
+  "address": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "path": "OWNER_SESSION_VERIFIED_DEVICE_BINDING_REQUIRED",
+  "error": "DEVICE_NOT_PAIRED",
+  "errorStage": "PAIRING_LOOKUP",
+  "not": ["holder_rejection", "approval_timeout", "DeviceApproval_bypass"],
+  "blockers": {
+    "P01_invalidCandidateDeviceId": true,
+    "P02_noBoundDeviceNoApprovalRequest": true,
+    "P03_accountKeyVaultNotConfigured": true
+  },
+  "observations": {
+    "localDeviceIdPresent": true,
+    "localDeviceIdPrefix": "37331fde",
+    "pairedDeviceCount": 14,
+    "boundDeviceCount": 0,
+    "candidatePaired": false,
+    "readyForDeviceApproval": false,
+    "vaultConfigured": false,
+    "vaultIntegrityReason": "NOT_CONFIGURED",
+    "broadcastEnabled": false
+  },
+  "gates": {
+    "WALLET_CONNECTED": true,
+    "OWNER_SESSION_VERIFIED": true,
+    "CANDIDATE_DEVICE_PAIRED": false,
+    "DEVICE_BINDING_COMPLETED": false,
+    "DEVICE_APPROVAL_COMPLETED": false,
+    "ACCOUNT_KEYVAULT_CONFIGURED": false,
+    "ACTIVE_3_CREATED": false,
+    "SIGNER_S_READY": false,
+    "PRODUCTION_E2E_SUCCESS": false,
+    "FINAL_RELEASE": "BLOCKED"
+  },
+  "diagnosticsNext": ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08"],
+  "uiFix": {
+    "describeAutoBindFailure": true,
+    "rev": "r558-p03-notpaired",
+    "note": "DEVICE_NOT_PAIRED must not be labeled as lab-host approval timeout"
+  },
+  "failClosedPreserved": true,
+  "independentReview": "PENDING",
+  "note": "Based on operator JSON/page diagnosis; source DB and audit logs not independently verified in this registration"
+}

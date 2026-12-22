@@ -1,0 +1,11 @@
+WebKit / JavaScriptCore (U01 / U02) — MS01 license provenance note
+
+Official source: https://github.com/WebKit/WebKit
+Primary project site: https://webkit.org/
+
+WebKit components are typically distributed under a mix of BSD-style and LGPL
+licenses (exact file set is inside the full source tree). MS01 does not vendor
+the full WebKit tree (disk budget). This note records that license review for
+U01/U02 continues at first full or sparse checkout (MS02+).
+
+Do not treat this note as a substitute for in-tree LICENSE files once SOURCE_ARCHIVED=true.

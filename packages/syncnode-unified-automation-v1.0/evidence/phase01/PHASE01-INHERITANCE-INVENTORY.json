@@ -1,0 +1,138 @@
+{
+  "id": "PHASE01-INHERITANCE-INVENTORY",
+  "project": "SyncNode-Unified-Automation",
+  "version": "1.0",
+  "phase": "PHASE_01",
+  "inventoriedAt": "2026-12-16T02:45:00.000Z",
+  "host": {
+    "os": "win32",
+    "wsl": {
+      "Ubuntu": "Stopped",
+      "docker-desktop": "Stopped",
+      "version": 2,
+      "note": "WSL 2 present; not a substitute for macOS/Xcode/XCTest (K09 / G13 / G14)."
+    }
+  },
+  "ipniPackagePresent": false,
+  "iosSecurityBoundaryLabPackagePresent": false,
+  "unifiedPackageCreated": "packages/syncnode-unified-automation-v1.0",
+  "inheritables": [
+    {
+      "id": "INH-01",
+      "name": "R5.48 + V2.5 unified PWA entry",
+      "path": "packages/syncnode-v2.4/web/pwa",
+      "role": "UNIFIED_PWA_ENTRY_REPORTED_EXISTING",
+      "entryUrl": "https://syncnode.tail99c1b6.ts.net:8443/pwa/",
+      "labMayWriteProductionAuth": false,
+      "diagnosticsOnly": true,
+      "keyFiles": [
+        {
+          "path": "packages/syncnode-v2.4/web/pwa/device-binding-ui.js",
+          "sha256": "88f1e9b62e3d956c03a1abfb29e39dfe4924399b703cf803cb36cb18c2a8c7cf"
+        },
+        {
+          "path": "packages/syncnode-v2.4/web/pwa/device-trust-validator.js",
+          "sha256": "997b0c43346f0467d6362c435bafec03f9c2e7e283d94b6735fceee6c50cf967"
+        },
+        {
+          "path": "packages/syncnode-v2.4/web/pwa/r548-executor-page.js",
+          "sha256": "52aa8e273c2dc239998df7461cd1d06caf2e0dab1e2d21ee71f53abe03f6851c"
+        }
+      ]
+    },
+    {
+      "id": "INH-02",
+      "name": "Device Trust Verification Lab (Field Validation Candidate)",
+      "path": "packages/syncnode-device-trust-verification-lab",
+      "role": "CORE_14_COMPONENT_PINS_AND_FIELD_GATES",
+      "statusSha256": "563001d89a7b4724096c5cfb981872b33952f39cd2aae9ab7d9770c5a7839dd8",
+      "upstreamCandidatesSha256": "0f66be8c2977c932d7e6564fa69896a5fc6c315fa859dfef0ecc80fbfceda815",
+      "pinManifestCount": 14,
+      "pinIds": ["U01", "U02", "U03", "U04", "U05", "U06", "U07", "U08", "U09", "U10", "U11", "U12", "U13", "U14"],
+      "pinNote": "Lab-local U-numbering (U01=XState). Maps to Unified C01–C14 / subset of Unified U01–U34 — do not conflate with SMV Lab U-ids.",
+      "UPSTREAM_VERIFIED": false,
+      "fieldCandidateActive": true,
+      "finalRelease": "BLOCKED"
+    },
+    {
+      "id": "INH-03",
+      "name": "SMV Lab v3.0",
+      "path": "packages/syncnode-security-mechanism-lab-v3",
+      "role": "SISTER_PLATFORM_M01-M12_AND_ENV_SKELETONS",
+      "statusSha256": "adf39dd932efadd6766ee1ee59931308cea08cc9e49471b0a7b7f22bff4ac262",
+      "upstreamManifestSha256": "65f9e9b9fa5ee71c55ed9d0e425c359c8877ce4347602802346e846f8963526a",
+      "designBaseline": "FROZEN",
+      "ms01": "COMPLETE",
+      "realComponentIntegrationVerified": false,
+      "environments": ["windows", "wsl", "docker", "macos", "android"]
+    },
+    {
+      "id": "INH-04",
+      "name": "Bypass Security Lab v1.0",
+      "path": "packages/SyncNode-Bypass-Security-Lab-v1.0",
+      "role": "UPSTREAM_TREE_REUSE",
+      "baselineSha256": "e57b521cc40b83763ef856fd0e2feb39568f28bbe6f92e60a11c22cb092eb5ed",
+      "upstreamManifestSha256": "badef9d447c628a0ffe8e17be9e20cb7bbec9646af890a6b3360057d34874a60",
+      "archivedTreesObserved": ["simplewebauthn", "jose", "opa", "playwright", "sqlite", "asvs", "scorecard"],
+      "note": "SOURCE_ARCHIVED in Bypass Lab ≠ Unified UPSTREAM_VERIFIED."
+    },
+    {
+      "id": "INH-05",
+      "name": "Defensive Lab v2.3 iOS Sandbox Lab",
+      "path": "packages/SyncNode-Defensive-Lab-v2.3/iOS-Sandbox-Lab",
+      "role": "T01_VIRTUAL_APP_CONTROL_CANDIDATE",
+      "readmeSha256": "333cf072e9d76dcd7aa42bc20cdb5f282a5f30767cac93fb7f6852c2ee075cb0",
+      "swiftFileCount": 3,
+      "xctestOnThisHost": false,
+      "g13g14": "REQUIRE_MACOS_AND_AUTHORIZED_DEVICE"
+    },
+    {
+      "id": "INH-06",
+      "name": "syncnode-security-lab",
+      "path": "packages/syncnode-security-lab",
+      "role": "LEGACY_SECURITY_LAB_REFERENCE",
+      "integratedIntoUnified": false
+    },
+    {
+      "id": "INH-07",
+      "name": "IPNI CLI / automation package",
+      "path": null,
+      "role": "MISSING_STANDALONE_PACKAGE",
+      "ipniPackagesFound": 0,
+      "commandsRequired": 27,
+      "commandsImplemented": 0,
+      "contractStub": "automation/contracts/IPNI-COMMANDS.json"
+    }
+  ],
+  "coreComponentMapPreview": [
+    { "C": "C01", "name": "XState", "inheritHint": "device-trust U01" },
+    { "C": "C02", "name": "Zod", "inheritHint": "device-trust U05" },
+    { "C": "C03", "name": "SQLite", "inheritHint": "device-trust U06 / Bypass sqlite" },
+    { "C": "C04", "name": "OpenTelemetry", "inheritHint": "device-trust U13" },
+    { "C": "C05", "name": "TLA+", "inheritHint": "device-trust U10" },
+    { "C": "C06", "name": "fast-check", "inheritHint": "device-trust U14" },
+    { "C": "C07", "name": "Vitest", "inheritHint": "device-trust U12" },
+    { "C": "C08", "name": "Playwright", "inheritHint": "device-trust U11 / Bypass playwright" },
+    { "C": "C09", "name": "Web Crypto API", "inheritHint": "device-trust U09" },
+    { "C": "C10", "name": "OpenSSL", "inheritHint": "device-trust U08 / SMV openssl tree" },
+    { "C": "C11", "name": "OpenBao", "inheritHint": "device-trust U07" },
+    { "C": "C12", "name": "SimpleWebAuthn", "inheritHint": "device-trust U02 / Bypass" },
+    { "C": "C13", "name": "JOSE", "inheritHint": "device-trust U03 / Bypass" },
+    { "C": "C14", "name": "OPA", "inheritHint": "device-trust U04 / Bypass" }
+  ],
+  "gapsForPhase02": [
+    "No standalone IPNI package or 27-command CLI implementation",
+    "No dedicated iOS Security Boundary Simulation Lab package (only Defensive Lab iOS-Sandbox-Lab fragment)",
+    "Unified U15–U34 (Vue/Vite/Hypothesis/pytest/FastAPI/Docker/Syft/OSV/Sigstore/ASVS/MASVS/Apple/XCTest/Swift/…) not yet re-pinned under this package",
+    "Device Trust 14 pins are SOURCE_ARCHIVED / LAB_INTEGRATED REPORTED — UPSTREAM_VERIFIED remains false",
+    "Field Candidate F05 Safari evidence still operator-pending; Unified must not claim production success from lab REPORTED tests"
+  ],
+  "claimsForbidden": [
+    "acceptancePassed > 0",
+    "releaseGatesPassed > 0",
+    "formalPackagesGenerated > 0",
+    "productionReady",
+    "releaseAuthorized",
+    "previousTestsIndependentlyVerified"
+  ]
+}

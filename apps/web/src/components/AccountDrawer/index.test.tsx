@@ -9,6 +9,7 @@ import { mocked } from 'test-utils/mocked'
 import { fireEvent, screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { useMedia } from 'ui/src/tamagui/useMedia'
+import { blurActiveElementBeforeOverlay } from 'ui/src/components/modal/blurActiveElementBeforeOverlay'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 jest.mock('components/AccountDrawer/MiniPortfolio/hooks', () => ({
@@ -27,6 +28,18 @@ jest.mock('hooks/useIsUniExtensionConnected', () => ({
 jest.mock('ui/src/tamagui/useMedia', () => ({
   useMedia: jest.fn(),
 }))
+
+jest.mock('ui/src/components/modal/blurActiveElementBeforeOverlay', () => {
+  const actual = jest.requireActual<
+    typeof import('ui/src/components/modal/blurActiveElementBeforeOverlay')
+  >('ui/src/components/modal/blurActiveElementBeforeOverlay')
+  return {
+    ...actual,
+    blurActiveElementBeforeOverlay: jest.fn((...args: Parameters<typeof actual.blurActiveElementBeforeOverlay>) =>
+      actual.blurActiveElementBeforeOverlay(...args),
+    ),
+  }
+})
 
 describe('AccountDrawer tests', () => {
   const close = jest.fn()
@@ -78,5 +91,14 @@ describe('AccountDrawer tests', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(close).not.toHaveBeenCalled()
+  })
+
+  it('should blur page focus when drawer opens over a focused swap input', async () => {
+    mocked(blurActiveElementBeforeOverlay).mockClear()
+    // First paint open: usePrevious is undefined → treat as open transition and blur page focus.
+    mocked(useAccountDrawer).mockReturnValue({ isOpen: true, close, open, toggle })
+    await renderAndFlush(<AccountDrawer />)
+
+    expect(blurActiveElementBeforeOverlay).toHaveBeenCalled()
   })
 })

@@ -1,0 +1,6 @@
+﻿{
+    "supersededAt":  "2026-11-02T08:29:58.8322173+08:00",
+    "reason":  "Redeploy for virtualAddress + USDT payout balance-delta _callToken; do not use as active NILE_VAULT_C",
+    "previousVault":  "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd",
+    "previousTxID":  "d4fd74325de863e5ede55490ead6316a06285a6688559af567b672b06680e8c6"
+}

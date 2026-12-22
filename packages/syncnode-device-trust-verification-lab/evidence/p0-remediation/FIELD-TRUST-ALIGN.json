@@ -1,0 +1,29 @@
+{
+  "id": "FIELD-TRUST-ALIGN",
+  "generatedAt": "2026-12-15T10:40:00.000Z",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "observedContradiction": {
+    "handoffDEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+    "handoffDEVICE_TRUST_VERIFIED": false,
+    "handoffSummaryZhClaimed": "DEVICE_TRUST_VERIFIED=true",
+    "g4DEVICE_TRUST_STATUS": "INCONSISTENT",
+    "DEPOSIT_DEVICE_READY": true,
+    "depositReady": false,
+    "blockedReason": "ACCOUNT_V3_DEPOSIT_REQUIRED"
+  },
+  "rootCause": [
+    "validateDeviceTrust inferred DEVICE_TRUST_VERIFIED from STATUS===TRUST_VERIFIED",
+    "API/snapshot forced VERIFIED=false but reused validator summaryZh that still said true",
+    "handoff without browser candidate could show TRUST_VERIFIED while G4 with unpaired session deviceId showed INCONSISTENT"
+  ],
+  "remediation": [
+    "web/pwa/device-trust-validator.js: formal VERIFIED only when formalVerified===true",
+    "web/pwa/device-binding-ui.js: moreRestrictiveTrustStatus merge; depositReadyEffective no longer requires formal VERIFIED",
+    "server/v25-workflow.mjs: rebuild summaryZh from forced VERIFIED=false + DEPOSIT_DEVICE_READY lane",
+    "Lab Zod/OPA: SUMMARY_CLAIMS_FORMAL_VERIFIED + INCONSISTENT + deposit/device ready separation"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "formalPassAdded": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "note": "Eliminates false trust display; does not auto-promote DEVICE_TRUST_VERIFIED or skip DeviceApproval / Owner gates"
+}

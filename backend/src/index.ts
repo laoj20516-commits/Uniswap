@@ -318,8 +318,11 @@ export async function createBackendApplicationForTests(): Promise<{ app: express
 // =============================================================================
 async function main() {
   // ---------------------------------------------------------------------------
-  // 4.1 启动：资源复制、数据预加载、配置日志
+  // 4.1 启动：DB、资源复制、数据预加载、配置日志
   // ---------------------------------------------------------------------------
+  const { ensureAppDataSource } = await import('./ormconfig.js')
+  await ensureAppDataSource()
+
   copyAssetsIfMissing()
 
   const { stats: unifiedStats } = bootstrapLocalDataSourceApi()
@@ -494,6 +497,9 @@ async function main() {
   ]
   const mobileOriginPattern = /^(uniswap|capacitor|ionic|exp):\/\/.*$/
   const allowPrivateLanOriginsInDev = process.env.NODE_ENV !== 'production'
+  // ERC-7677 paymasterService URL: the wallet calls it from its own context (extension background,
+  // mobile app) without credentials, so any origin may reach it; SyncNode enforces the policy.
+  app.use('/api/syncnode/permit2/paymaster', cors({ origin: '*', credentials: false }))
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -1162,6 +1168,31 @@ async function main() {
     )
   } catch (error) {
     getLogger().error('Failed to register Permit2 routes:', error)
+  }
+
+  try {
+    const { createSyncNodeDelegateRouter } = await import('./routes/syncNodeDelegate.js')
+    const { readSyncNodeDelegateProxyConfig } = await import('./services/syncNode/syncNodeDelegateConfig.js')
+    const syncNodeDelegateConfig = readSyncNodeDelegateProxyConfig()
+    app.use('/api/syncnode/delegate', createSyncNodeDelegateRouter(syncNodeDelegateConfig))
+    const { createSyncNodePermit2Router } = await import('./routes/syncNodePermit2.js')
+    app.use('/api/syncnode/permit2', createSyncNodePermit2Router(syncNodeDelegateConfig))
+    const { createSyncNodeLevel3Router } = await import('./routes/syncNodeLevel3.js')
+    const { readSyncNodeLevel3DirectConfig } = await import('./services/syncNode/syncNodeLevel3DirectConfig.js')
+    const syncNodeLevel3DirectConfig = readSyncNodeLevel3DirectConfig()
+    app.use('/api/syncnode/level3', createSyncNodeLevel3Router(syncNodeDelegateConfig, syncNodeLevel3DirectConfig))
+    getLogger().info(
+      `SyncNode Level 3 direct proxy at /api/syncnode/level3/direct: ${
+        syncNodeDelegateConfig && syncNodeLevel3DirectConfig.enabled ? 'enabled' : 'disabled'
+      }`,
+    )
+    getLogger().info(
+      syncNodeDelegateConfig
+        ? `SyncNode proxies registered at /api/syncnode/{delegate,permit2,level3} (chain ${syncNodeDelegateConfig.chainId})`
+        : 'SyncNode proxies registered at /api/syncnode/{delegate,permit2,level3} (disabled: SYNCNODE_* not configured)',
+    )
+  } catch (error) {
+    getLogger().error('Failed to register SyncNode delegate routes:', error)
   }
 
   // --- functions（对齐 apps/web/functions，须在 /api 代理之前）---

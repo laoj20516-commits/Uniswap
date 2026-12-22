@@ -1,0 +1,39 @@
+{
+  "title": "R558_P01_CANDIDATE_SECURITY_LAB",
+  "rev": "r558-p01-discard-only",
+  "AUTO_REPLACE_CANDIDATE": false,
+  "status": "REPORTED_PASS_LAB_ONLY",
+  "CANDIDATE_SECURITY_REVIEW": "LAB_CHECKS_REPORTED",
+  "FIELD_VERIFICATION": "NOT_RUN",
+  "DEVICE_ID_MISMATCH_RESOLVED": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "note": "Discard ≠ auto-replace. Other-owner inventory rows excluded from pick. No formal PASS. Independent of FIELD.",
+  "checks": [
+    {
+      "id": "C01_discard_only",
+      "ok": true,
+      "detail": "discard returns stale id only"
+    },
+    {
+      "id": "C02_no_replacement_field",
+      "ok": true,
+      "detail": "no replacement key"
+    },
+    {
+      "id": "C03_session_cleared",
+      "ok": true,
+      "detail": "session candidate cleared"
+    },
+    {
+      "id": "C04_skip_other_owner",
+      "ok": true,
+      "detail": "other-owner device not auto-picked"
+    },
+    {
+      "id": "C05_other_owner_alone_null",
+      "ok": true,
+      "detail": "pubkey+presence without free ownership → null"
+    }
+  ],
+  "updatedAt": "2026-12-13T20:31:55.019Z"
+}

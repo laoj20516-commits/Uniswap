@@ -1,7 +1,8 @@
 /**
  * Warm POST /v1/quote swap paths before first browser request (tier C production closed loop).
  *
- * Production FASTEST: DUTCH_V2 attempt → CLASSIC fallback within one HTTP deadline.
+ * Production paths: CLASSIC (AMM / FASTEST preview) and DUTCH_V2 (BEST_PRICE + UNISWAPX_V2)
+ * with CLASSIC fallback within one HTTP deadline.
  * Cold first swap after listen can exceed QUOTE_REQUEST_DEADLINE_MS when graphPool / tokenInfo /
  * UniswapX encode are still cold — same class of issue as limitMarketPriceWarmup for E2E Limit tab.
  *
@@ -60,7 +61,7 @@ function buildSwapClassicWarmupRequest(): QuoteRequest {
   }
 }
 
-function buildSwapFastestWarmupRequest(): QuoteRequest {
+function buildSwapDutchV2WarmupRequest(): QuoteRequest {
   return {
     tokenIn: mainnetNativeTokenInForUnifiedQuote(),
     tokenInChainId: WARMUP_MAINNET_CHAIN_ID,
@@ -106,7 +107,7 @@ function assertWarmupQuoteHasOutputs(ura: URAQuoteResponse, label: string): void
 }
 
 /**
- * Primes generateUnifiedRoutingQuote for Swap (CLASSIC + FASTEST/DUTCH_V2 paths).
+ * Primes generateUnifiedRoutingQuote for Swap (CLASSIC + DUTCH_V2 / UniswapX paths).
  * Failures are non-fatal in dev — log and continue listen (E2E Limit warmup is stricter).
  */
 export async function warmupSwapQuoteOnStartup(): Promise<void> {
@@ -124,15 +125,15 @@ export async function warmupSwapQuoteOnStartup(): Promise<void> {
   const usdSpotUra = await generateUnifiedRoutingQuote(usdSpotRequest)
   assertWarmupQuoteHasOutputs(usdSpotUra, 'swapQuoteWarmup USD spot')
 
-  let fastestRouting: string | undefined
+  let dutchV2Routing: string | undefined
   if (process.env.SWAP_QUOTE_WARMUP_UNISWAPX !== 'false') {
     try {
-      const fastestRequest = buildSwapFastestWarmupRequest()
-      const fastestUra = await generateUnifiedRoutingQuote(fastestRequest)
-      assertWarmupQuoteHasOutputs(fastestUra, 'swapQuoteWarmup FASTEST')
-      fastestRouting = fastestUra.routing
+      const dutchV2Request = buildSwapDutchV2WarmupRequest()
+      const dutchV2Ura = await generateUnifiedRoutingQuote(dutchV2Request)
+      assertWarmupQuoteHasOutputs(dutchV2Ura, 'swapQuoteWarmup DUTCH_V2')
+      dutchV2Routing = dutchV2Ura.routing
     } catch (error) {
-      getLogger().warn('tradingApiWarmup: FASTEST/DUTCH_V2 swap quote warmup failed (CLASSIC path still warm)', {
+      getLogger().warn('tradingApiWarmup: DUTCH_V2 swap quote warmup failed (CLASSIC path still warm)', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -144,7 +145,7 @@ export async function warmupSwapQuoteOnStartup(): Promise<void> {
     tokenOut: WARMUP_USDC_MAINNET,
     classicRouting: classicUra.routing,
     usdSpotRouting: usdSpotUra.routing,
-    fastestRouting,
+    dutchV2Routing,
     durationMs: elapsedMonotonicMs(startMark),
   })
 }

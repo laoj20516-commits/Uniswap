@@ -253,7 +253,7 @@ currentTab === SwapTab.Limit
   )
 ```
 
-**说明**: 
+**说明**:
 
 - ✅ 点击 Limit Tab → 导航到 `/limit`
 - ✅ 访问 `/limit` → 自动选择 Limit Tab
@@ -275,7 +275,7 @@ currentTab === SwapTab.Limit
 ### Limit 相关组件列表
 
 | 组件 | 文件路径 | 说明 |
-|------|---------|------|
+| ------ | --------- | ------ |
 | `LimitForm` | `pages/Swap/Limit/LimitForm.tsx` | 限价单主表单 |
 | `LimitFormWrapper` | `pages/Swap/Limit/LimitForm.tsx` | LimitForm 的包装器（带 Context） |
 | `LimitExpirySection` | `pages/Swap/Limit/LimitExpirySection.tsx` | 过期时间设置 |
@@ -303,6 +303,7 @@ currentTab === SwapTab.Limit
 **文件**: `apps/web/src/state/swap/SwapContext.tsx`
 
 **提供**:
+
 - `currencyState` - 货币选择状态（输入/输出）
 - `setCurrencyState` - 更新货币状态
 

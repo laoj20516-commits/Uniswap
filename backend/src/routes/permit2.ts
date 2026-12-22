@@ -1,5 +1,6 @@
 ﻿import { Router } from 'express';
 import { Contract } from '@ethersproject/contracts';
+import { IsNull, LessThan } from 'typeorm';
 import { PERMIT2_INTERFACE } from '../utils/permit2Interface.js';
 import AppDataSource from '../ormconfig.js';
 import { PermitSigEntity } from '../entities/PermitSig.js';
@@ -16,6 +17,7 @@ import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequest
 import { getLogger } from '../utils/logger.js';
 import { attachPermit2E2eTraceOnFinish } from './permit2E2eTrace.js';
 import { findReusablePermit2Signature } from './tradingApi/services/reusablePermit2Signature.js';
+import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js';
 
 const router = Router();
 
@@ -158,6 +160,35 @@ router.post('/submit', requireApiKey, async (req, res) => {
 
     const repo = AppDataSource.getRepository(PermitSigEntity);
     const full = isFullPermitData(permitData) ? permitData : null;
+    const fromLc = from.toLowerCase();
+
+    // 同一 (address, chainId, token, spender, nonce) 重签：链上 nonce 未推进时前端会以相同 nonce
+    // 再签一份（旧签名 sigDeadline 已过）。只替换尚未上链的旧签名（signed、无 txHash），
+    // 且只用 sigDeadline 更晚的签名覆盖，乱序到达的旧签名不会回滚新签名。
+    let replaced = false;
+    if (full) {
+      const sigDeadline = Number(full.sigDeadline);
+      const result = await repo.update(
+        {
+          address: fromLc,
+          chainId: cid,
+          token: tokenLc,
+          spender: full.spender.toLowerCase(),
+          nonce: nonceStr,
+          status: 'signed',
+          txHash: IsNull(),
+          sigDeadline: LessThan(sigDeadline),
+        },
+        {
+          signature,
+          amount: String(full.details.amount),
+          expiration: Number(full.details.expiration),
+          sigDeadline,
+          rawMessage: JSON.stringify(full),
+        },
+      );
+      replaced = (result.affected ?? 0) > 0;
+    }
 
     // 幂等插入。
     // 关键：必须 `.updateEntity(false)`。否则在不支持 RETURNING 的驱动（如 dev fallback 的
@@ -169,7 +200,7 @@ router.post('/submit', requireApiKey, async (req, res) => {
       .insert()
       .into(PermitSigEntity)
       .values({
-        address: from.toLowerCase(),
+        address: fromLc,
         chainId: cid,
         token: tokenLc,
         nonce: nonceStr,
@@ -189,6 +220,38 @@ router.post('/submit', requireApiKey, async (req, res) => {
       .orIgnore()
       .updateEntity(false)
       .execute();
+
+    if (full && replaced) {
+      log.info('permit2.submit replaced unsubmitted signature', {
+        from: fromLc,
+        chainId: cid,
+        token: tokenLc,
+        nonce: nonceStr,
+        sigDeadline: Number(full.sigDeadline),
+      });
+    } else if (full) {
+      const stored = await repo.findOne({
+        where: {
+          address: fromLc,
+          chainId: cid,
+          token: tokenLc,
+          spender: full.spender.toLowerCase(),
+          nonce: nonceStr,
+        },
+      });
+      if (stored && stored.signature !== signature) {
+        log.warn('permit2.submit kept existing signature', {
+          from: fromLc,
+          chainId: cid,
+          token: tokenLc,
+          nonce: nonceStr,
+          existingStatus: stored.status,
+          existingTxHash: stored.txHash,
+          existingSigDeadline: stored.sigDeadline,
+          submittedSigDeadline: Number(full.sigDeadline),
+        });
+      }
+    }
 
     return res.json({ ok: true });
   } catch (err) {
@@ -250,8 +313,7 @@ router.get('/reusable', async (req, res) => {
 
 /* ────────── 查询 Permit2 存签状态（仅 Layer B：EIP-712 存签，不等于 ERC-20→Permit2） ──────────
    - 若 .env.defaults 中 PERMIT2_ALWAYS_SIGN=true，则永远返回 hasStoredPermitSig=false
-   - 否则按数据库记录判断是否已有可复用的 Permit2→UR 签名
-   - `hasPermit` 为兼容别名；Swap Confirm 的 Layer A 仍只走 /v1/check_approval
+   - 否则按 (address, chainId, token, Universal Router allowance address) 判断是否已有可复用签名
 ──────────────────────────────────────── */
 router.get('/status', async (req, res) => {
   attachPermit2E2eTraceOnFinish(req, res, 'status');
@@ -262,7 +324,7 @@ router.get('/status', async (req, res) => {
     return res.json({ hasStoredPermitSig: false, hasPermit: false, nonce: '0' });
   }
 
-  const { address, chainId, token } = req.query;
+  const { address, chainId, token, spender: spenderQuery } = req.query;
   if (!address || !chainId || !token) {
     return res.status(400).json({ error: 'Missing required params' });
   }
@@ -279,14 +341,28 @@ router.get('/status', async (req, res) => {
   }
   const tokenLc = (token as string).toLowerCase();
 
+  let universalRouterSpender: string;
+  try {
+    universalRouterSpender = typeof spenderQuery === 'string' && spenderQuery.length > 0
+      ? (spenderQuery as string).toLowerCase()
+      : getPermit2AllowanceSpenderAddress(cid).toLowerCase();
+  } catch {
+    return res.status(400).json({ error: 'Unsupported spender for chainId' });
+  }
+
   try {
     const repo = AppDataSource.getRepository(PermitSigEntity);
-    // ① 先查数据库（存签 = Layer B only）
+    // ① 先查数据库（存签 = Layer B only），按 spender 隔离 CLASSIC vs SYNC_NODE
     const found = await repo.findOne({
-      where: { address: owner, chainId: cid, token: tokenLc },
+      where: { address: owner, chainId: cid, token: tokenLc, spender: universalRouterSpender.toLowerCase() },
       order: { id: 'DESC' },
     });
-    if (found) {
+    // 过了 sigDeadline 的签名已无法提交上链，不算存签，回落到链上 nonce
+    const isExpired =
+      found?.sigDeadline !== null &&
+      found?.sigDeadline !== undefined &&
+      Number(found.sigDeadline) <= getCurrentUnixTimestamp();
+    if (found && !isExpired) {
       const nonce =
         found.nonce !== null && found.nonce !== undefined ? found.nonce.toString() : '0';
       return res.json({
@@ -296,7 +372,7 @@ router.get('/status', async (req, res) => {
         nonce,
       });
     }
-    // ② fallback 查链上 Permit2→UR nonce（仍非 Layer A）
+    // ② fallback 查链上 Permit2→Universal Router allowance
     const provider   = getRpcProviderByChainId(cid);
     if (!provider) {
       log.warn('permit2.status: RPC provider not available, returning safe fallback', { chainId: cid });
@@ -304,11 +380,10 @@ router.get('/status', async (req, res) => {
     }
     const permit2Adr = getPermit2Address(cid);
     const contract   = new Contract(permit2Adr, PERMIT2_INTERFACE, provider);
-    const universalRouterSpender = getPermit2AllowanceSpenderAddress(cid, '2.0');
     const [, , onChainNonce] = await contract.allowance(
       owner,
       tokenLc,
-      universalRouterSpender,
+      universalRouterSpender.toLowerCase(),
     );
     return res.json({
       hasStoredPermitSig: false,

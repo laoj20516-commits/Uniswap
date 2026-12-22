@@ -7,15 +7,18 @@
 ### 1. ✅ RPC URL 缺失错误（已修复）
 
 **错误信息：**
+
 ```
 Error fetching token info on-chain for 0xd286511359a0b7f3d77d96a4fce06a9226a24353 on chain 1: Missing RPC URL for chainId 1 (tried RPC_URL_1, RPC_URL, MAINNET_RPC_URL)
 ```
 
 **原因：**
+
 - `getRpcProviderByChainId` 函数在找不到 RPC URL 时会抛出错误
 - 环境变量 `RPC_URL_1`、`RPC_URL` 或 `MAINNET_RPC_URL` 未配置
 
 **修复方案：**
+
 1. ✅ 修改 `server/src/utils/rpc.ts`：
    - `getRpcProviderByChainId` 现在返回 `JsonRpcProvider | null` 而不是抛出错误
    - 添加了警告日志而不是错误日志
@@ -31,6 +34,7 @@ Error fetching token info on-chain for 0xd286511359a0b7f3d77d96a4fce06a9226a2435
 
 **配置方法：**
 在 `.env` 文件中添加以下环境变量之一：
+
 ```bash
 # 方式 1: 为每个链配置独立的 RPC URL（推荐）
 RPC_URL_1=https://eth-mainnet.g.alchemy.com/v2/YOUR_API_KEY
@@ -45,6 +49,7 @@ MAINNET_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/YOUR_API_KEY
 ```
 
 **注意：**
+
 - 如果没有配置 RPC URL，相关功能会优雅降级（返回 null 或使用默认值）
 - 不会影响其他功能的正常运行
 - 日志会记录警告信息，但不会抛出错误
@@ -52,6 +57,7 @@ MAINNET_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/YOUR_API_KEY
 ### 2. ✅ QueryResolver 查询失败（正常行为）
 
 **错误信息：**
+
 ```
 QueryResolver: v4Pool failed
 QueryResolver: v2Pair failed
@@ -59,17 +65,20 @@ QueryResolver: v3Pool failed
 ```
 
 **原因：**
+
 - 这些错误是正常的，当查询的 pool/pair 不存在时会记录此错误
 - `logErrorWithContext` 函数会记录所有查询失败的情况
 - 这包括：pool 不存在、subgraph 查询失败、数据验证失败等情况
 
 **当前行为：**
+
 - ✅ 错误已被正确捕获和处理
 - ✅ 返回 `null` 而不是抛出未处理的错误
 - ✅ 有完整的错误日志记录
 
 **改进建议（可选）：**
 如果需要更详细的错误信息，可以：
+
 1. 区分不同类型的错误（验证错误 vs 网络错误 vs 数据不存在）
 2. 为常见错误（如 pool 不存在）使用 `logger.debug` 而不是 `logger.error`
 3. 添加错误分类和统计
@@ -77,16 +86,19 @@ QueryResolver: v3Pool failed
 ### 3. ✅ getListPositions 错误（正常行为）
 
 **错误信息：**
+
 ```
 Error in getListPositions: Owner address is required. Please connect your wallet to view your positions.
 ```
 
 **原因：**
+
 - 这是**正常的业务逻辑错误**，不是 bug
 - 当用户未提供 `owner` 地址时，API 会返回 400 错误
 - 错误处理已正确实现
 
 **当前行为：**
+
 - ✅ 错误被正确捕获
 - ✅ 返回适当的 HTTP 状态码（400）
 - ✅ 错误消息清晰明确
@@ -116,6 +128,7 @@ Error in getListPositions: Owner address is required. Please connect your wallet
 ### 📝 配置要求
 
 **必须配置的环境变量：**
+
 ```bash
 # 至少配置以下之一：
 RPC_URL_1=https://your-ethereum-rpc-url
@@ -126,6 +139,7 @@ MAINNET_RPC_URL=https://your-ethereum-rpc-url
 ```
 
 **推荐的 RPC 提供商：**
+
 - Alchemy: `https://eth-mainnet.g.alchemy.com/v2/YOUR_API_KEY`
 - Infura: `https://mainnet.infura.io/v3/YOUR_PROJECT_ID`
 - QuickNode: `https://your-endpoint.quiknode.pro/YOUR_API_KEY`
@@ -134,6 +148,7 @@ MAINNET_RPC_URL=https://your-ethereum-rpc-url
 ### 🔍 验证修复
 
 运行以下命令验证修复：
+
 ```bash
 # 检查 TypeScript 编译错误
 npm run type-check
@@ -163,4 +178,3 @@ npm start
 1. **配置 RPC URL**：在 `.env` 文件中添加 RPC URL 配置
 2. **监控日志**：观察错误日志，确认错误已减少
 3. **测试功能**：验证所有功能正常工作
-

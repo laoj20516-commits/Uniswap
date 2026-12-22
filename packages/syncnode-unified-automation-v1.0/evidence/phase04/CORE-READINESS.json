@@ -1,0 +1,23 @@
+{
+  "id": "CORE-READINESS",
+  "updatedAt": "2026-12-16T03:30:00.000Z",
+  "ready": 0,
+  "required": 14,
+  "components": [
+    { "core": "C01", "upstreamId": "U01", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C02", "upstreamId": "U11", "status": "DEPS_ONLY", "depsInstalled": true, "buildVerified": false, "nativeTestsVerified": false },
+    { "core": "C03", "upstreamId": "U06", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C04", "upstreamId": "U18", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C05", "upstreamId": "U31", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C06", "upstreamId": "U32", "status": "FAIL", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "NEEDS_PNPM_WORKSPACE" },
+    { "core": "C07", "upstreamId": "U33", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C08", "upstreamId": "U16", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C09", "upstreamId": "U34", "status": "PENDING", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false },
+    { "core": "C10", "upstreamId": "U04", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C11", "upstreamId": "U10", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" },
+    { "core": "C12", "upstreamId": "U09", "status": "DEPS_ONLY", "depsInstalled": true, "buildVerified": false, "nativeTestsVerified": false },
+    { "core": "C13", "upstreamId": "U08", "status": "DEPS_ONLY", "depsInstalled": true, "buildVerified": false, "nativeTestsVerified": false },
+    { "core": "C14", "upstreamId": "U05", "status": "BLOCKED", "depsInstalled": false, "buildVerified": false, "nativeTestsVerified": false, "reason": "ARCHIVE_PURGED_DISK_EMERGENCY" }
+  ],
+  "note": "Phase 04 readiness ≠ Phase 05 business integration. ready=0/14 — no false READY_* claims."
+}

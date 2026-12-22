@@ -1,0 +1,22 @@
+{
+  "version": "SyncNode V2.5-R5.2",
+  "date": "2026-11-07",
+  "timezone": "Asia/Shanghai",
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "productionAcceptance": "PENDING",
+  "realNileBroadcasts": 0,
+  "physicalPRF": "PENDING",
+  "verification": "@simplewebauthn/server 13.1.0 real ES256",
+  "checks": [
+    "origin",
+    "rpId",
+    "userVerification",
+    "credential",
+    "one-time challenge",
+    "purpose",
+    "PRF AES-GCM decryption",
+    "persistent counter"
+  ],
+  "fixture": "PASS",
+  "secretPersistence": false
+}

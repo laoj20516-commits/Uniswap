@@ -1,0 +1,22 @@
+{
+  "mode": "wc-print-wait-connect",
+  "href": "https://syncnode.tail99c1b6.ts.net:8443/workflow/?autorun=wc&launch=0fc9c143-6e69-4f2c-b2b0-ead969ce62df&started=1795523078787&wcPairId=a9df82c1-bcd5-4439-b950-416a55792e59",
+  "phoneHref": "https://syncnode.tail99c1b6.ts.net:8443/pwa/wc-nile.html?autorun=1&workflowOrigin=https%3A%2F%2Fsyncnode.tail99c1b6.ts.net%3A8443&rev=wc-nile-v3",
+  "watchHref": "https://syncnode.tail99c1b6.ts.net:8443/pwa/wc-watch.html?autorun=1&workflowOrigin=https%3A%2F%2Fsyncnode.tail99c1b6.ts.net%3A8443&rev=wc-watch-v1",
+  "bridgeHref": "https://syncnode.tail99c1b6.ts.net:8443/pwa/wc-phone-bridge.html?phoneHref=https%3A%2F%2Fsyncnode.tail99c1b6.ts.net%3A8443%2Fpwa%2Fwc-nile.html%3Fautorun%3D1%26workflowOrigin%3Dhttps%253A%252F%252Fsyncnode.tail99c1b6.ts.net%253A8443%26rev%3Dwc-nile-v3&workflowOrigin=https%3A%2F%2Fsyncnode.tail99c1b6.ts.net%3A8443",
+  "workflowOrigin": "https://syncnode.tail99c1b6.ts.net:8443",
+  "siteRoot": "https://syncnode.tail99c1b6.ts.net:8443",
+  "pairId": "a9df82c1-bcd5-4439-b950-416a55792e59",
+  "uriPrefix": "wc:a1e01d99f4f5a3cb4d56b971fd1ae1d4dda8ee91c2073…",
+  "openBrowser": true,
+  "waitConnect": true,
+  "autorun": false,
+  "urlsFile": "D:\\my-uniswap-interface-main\\packages\\syncnode-v2.4\\automation\\r564-physical\\wc-session-last-urls.json",
+  "PRODUCTION_E2E_SUCCESS": false,
+  "tips": [
+    "出码 + 剪贴板 phoneHref + phone-handoff 已发布。",
+    "Safari：① 预先打开 watchHref 守望页（autorun 后自动跳转）；或 ② 相机扫桌面 bridgeHref 大码打开 PWA。",
+    "autorun 会开桌面 QR + bridge，并舵机点 TronLink 按钮。",
+    "不宣称 PRODUCTION_E2E_SUCCESS。"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "fetchedAt": "2026-10-21T00:14:08.968Z",
+  "rpc": "https://nile.trongrid.io",
+  "contracts": {
+    "permit2": {
+      "address": "TCJjTtzwRJYPapGTdyJdKcr7MqkngRRWQx",
+      "creationBytes": 9386,
+      "runtimeBytes": 9193,
+      "runtimeKeccak256": "0x0729957730fd345f27cf7939c5811812cfc1648a8caf866ca0c570c9f4ee7510",
+      "functions": [
+        "DOMAIN_SEPARATOR",
+        "allowance",
+        "approve",
+        "invalidateNonces",
+        "invalidateUnorderedNonces",
+        "lockdown",
+        "nonceBitmap",
+        "permit",
+        "permit",
+        "permitTransferFrom",
+        "permitTransferFrom",
+        "permitWitnessTransferFrom",
+        "permitWitnessTransferFrom",
+        "transferFrom",
+        "transferFrom"
+      ]
+    }
+  },
+  "calls": {
+    "domain": {
+      "actual": "0x10b53e47110084fa7c01566ba87fb809a4535ad79f332a8af3d69b96b0030f8a",
+      "expected": "0x10b53e47110084fa7c01566ba87fb809a4535ad79f332a8af3d69b96b0030f8a",
+      "matches": true
+    }
+  },
+  "limitations": [
+    "ABI absence is not a bytecode proof of no permit extension",
+    "No state-changing USDT transaction broadcast",
+    "Source reproduction must be checked separately"
+  ]
+}

@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A 绑定 · 密钥来源</title><style>body{font:16px/1.7 system-ui;max-width:850px;margin:28px auto;padding:0 18px;background:#f6f8fb;color:#172033}section{background:white;border:1px solid #dce1e9;border-radius:12px;padding:22px;margin:18px 0}label{display:block;margin-top:14px}button,input,select{font:inherit;padding:10px;margin:8px 8px 8px 0}input[type=password],select{box-sizing:border-box;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f8;padding:14px}.error{color:#a21d1d}button:disabled{opacity:.5}.note{color:#526078}</style></head><body>
+<h1>A bind：选择密钥来源</h1><p id="message" role="status">正在连接本机服务…</p>
+<section><h2>固定审阅范围</h2><pre id="scope"></pre><p>仅 A → Registry 的 setController(TUXU…)；0 TRX，硬性费用上限50 TRX。不包含 grant，不开启自动策略。本页没有广播按钮或广播接口。</p></section>
+<section><h2>1. 选择签名来源</h2><label for="source">密钥保管位置</label><select id="source"><option value="TRONLINK">官方 TronLink 钱包签名（A 模式）</option><option value="KEYVAULT">本地 KeyVault 单次密码签名（B 模式）</option></select>
+<p id="source-note"></p><p id="import-note" hidden>如果此 A 尚未导入本机代理，请先<a href="/#owner=TCbZ6avoQM3isTbw1AbyU5598aze5aibwd" target="_blank" rel="noopener">打开本地 KeyVault 配置</a>。仅使用用户主动导入的密文，不读取 .env 密码、不使用中继 R 私钥。</p>
+<button id="prepare">只读检查并准备绑定</button><button id="cancel">取消并清除待签计划</button><p class="note">准备操作只查询链并构建未签交易；若controller或epoch变化，停止重审。切换来源会使旧计划失效。</p><pre id="plan">尚未准备</pre></section>
+<section><h2>2. 本人确认本笔签名</h2><div id="password-box" hidden><label for="password">原 TronLink 密码（只交本机服务，仅本次使用）</label><input id="password" type="password" autocomplete="off" spellcheck="false"><p class="note">只恢复本次绑定所需的密钥，用完清理可控缓冲区；不会解锁通用签名器，不走 DPAPI，不绕过转账 grant 门禁。</p></div>
+<label><input id="consent" type="checkbox"> 我已核对 A、Registry、控制者与50 TRX上限，仅请求本笔绑定签名，不广播。</label><button id="sign" disabled>本人确认后签名（不广播）</button>
+<p class="note">签名结果本身可被用于广播此绑定交易。请只在你决定签署时操作；代理不会自动发送。复制或下载结果也不等于广播。</p></section>
+<section><h2>签名结果</h2><pre id="result">尚未签名</pre><button id="download" disabled>下载本笔已签交易</button><p><a href="/">返回本地钱包代理</a></p></section>
+<script src="/vendor/ethers.umd.min.js"></script><script src="/vendor/TronWeb.js"></script><script type="module" src="/local-wallet-agent-bind-page.mjs"></script></body></html>

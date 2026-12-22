@@ -1,0 +1,1 @@
+在仓库外空目录 git init，按相对路径复制 changed 的当前文件并核对 post。使用 git -c core.autocrlf=false apply -R 指定本包 SOURCE-DIFF.patch 的绝对路径。核对 orig 后仅还原本次涉及的文件，新增测试如有后续修改请保留。原件位于 local/before。

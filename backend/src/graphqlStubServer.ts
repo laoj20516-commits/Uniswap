@@ -70,6 +70,9 @@ async function registerDevParityRoutes(app: express.Express): Promise<void> {
 async function main(): Promise<void> {
   applyGraphqlStubEnvDefaults()
 
+  const { ensureAppDataSource } = await import('./ormconfig.js')
+  await ensureAppDataSource()
+
   const { stats: unifiedStats } = bootstrapLocalDataSourceApi()
   if (unifiedStats.fileExists && (unifiedStats.poolsCount > 0 || unifiedStats.tokensCount > 0)) {
     getLogger().info('[graphql-stub] unified data source preloaded', {
@@ -127,7 +130,6 @@ async function main(): Promise<void> {
         `POST ${graphqlHttpPath}`,
         `WebSocket ${graphqlHttpPath} (graphql-ws)`,
         'POST /api/trading/v1/quote',
-        'POST /api/trading/v1/indicative_quote',
         'POST /api/trading/v1/check_approval',
         'POST /api/trading/v1/swap_7702',
         'GET /api/trading/v1/swappable_tokens',
@@ -160,7 +162,7 @@ async function main(): Promise<void> {
 
   app.use('/api/trading', tradingApiRouter)
   getLogger().info(
-    '[graphql-stub] Trading API at /api/trading/v1/* (quote, indicative_quote, swap_7702, …)',
+    '[graphql-stub] Trading API at /api/trading/v1/* (quote, swap_7702, …)',
   )
 
   await registerDevParityRoutes(app)

@@ -1,0 +1,70 @@
+{
+  "id": "U34",
+  "name": "Web Crypto API",
+  "resourceType": "BROWSER_STANDARD",
+  "category": "CRYPTO_AND_IDENTITY",
+  "coreComponent": "C09",
+  "officialOrganization": "W3C",
+  "maintainers": [
+    "W3C Web Cryptography Working Group"
+  ],
+  "officialRepository": "https://github.com/w3c/webcrypto",
+  "officialDocumentation": "https://www.w3.org/TR/WebCryptoAPI/",
+  "releaseChannel": "https://www.w3.org/TR/WebCryptoAPI/",
+  "licenseReference": "https://www.w3.org/copyright/software-license-2023/",
+  "expectedLicenseFamily": "W3C Software and Document License",
+  "notes": "Browser standard interface — not an ordinary library compile target.",
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/w3c/webcrypto",
+      "elapsedMs": 1096,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.w3.org/TR/webcrypto/",
+      "elapsedMs": 690,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.w3.org/TR/webcrypto/",
+      "elapsedMs": 404,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.w3.org/copyright/software-license-2023/",
+      "elapsedMs": 195,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U34",
+    "upstream/source-manifest/U34.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:35.603Z"
+}

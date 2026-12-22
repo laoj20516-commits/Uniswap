@@ -1,0 +1,69 @@
+{
+  "tool": "p5-rc2-diag-mutation-check",
+  "control": "PASS",
+  "total": 10,
+  "killed": 10,
+  "results": [
+    {
+      "id": "D1",
+      "desc": "abort after a normal finish reports (noise on pass)",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D2",
+      "desc": "error swallowed instead of rethrown",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D3",
+      "desc": "can report more than once",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D4",
+      "desc": "query string kept in page URLs",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D5",
+      "desc": "free-text redaction disabled",
+      "status": "KILLED",
+      "failedTests": 3
+    },
+    {
+      "id": "D6",
+      "desc": "path segment redaction disabled",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D7",
+      "desc": "in-flight requests never tracked",
+      "status": "KILLED",
+      "failedTests": 2
+    },
+    {
+      "id": "D8",
+      "desc": "http lifecycle not recorded",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D9",
+      "desc": "phase timeline never closes previous phase",
+      "status": "KILLED",
+      "failedTests": 1
+    },
+    {
+      "id": "D10",
+      "desc": "request-failed event not recorded",
+      "status": "KILLED",
+      "failedTests": 1
+    }
+  ],
+  "note": "REPORTED; temp copies only; not independently reviewed"
+}

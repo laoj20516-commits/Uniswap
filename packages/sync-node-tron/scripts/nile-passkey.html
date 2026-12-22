@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncAccount · Nile 真实 passkey</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #1b1b1f; }
+    h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; }
+    pre { background: #f4f4f6; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
+    button { margin: 4px 8px 4px 0; padding: 6px 12px; }
+    .error { color: #b00020; } .note { color: #555; } .warn { color: #8a4b08; background: #fff6e8; padding: 8px 10px; border-radius: 6px; }
+    .mono { font-family: ui-monospace, monospace; }
+    section { border-top: 1px solid #ddd; }
+    input[type=text] { width: 420px; }
+  </style>
+</head>
+<body>
+  <h1>SyncAccount · Nile 真实 passkey 一轮</h1>
+  <p class="note">passkey 只在你的浏览器 / 系统认证器里，本页只拿到公钥和每次的签名断言。签名之前页面会列出签名内容；中继交易由本地服务的中继账户发送并支付能量，你不需要钱包。</p>
+  <p id="mode" class="note"></p>
+  <p id="authenticator" class="note">正在检测本机认证器…</p>
+  <pre id="config">读取中…</pre>
+  <p id="status"></p>
+
+  <section>
+    <h2>0. SyncAccount v1.1 · 单主 Passkey 注册＋签名核对（创建账户用）</h2>
+    <p class="note">只需一个 Windows Hello 主 Passkey，注册后完成一次本人 UV 签名核对；无需备用安全密钥。私钥留在认证器。已有主凭据可直接核对，无需重新注册。历史备用记录保留，但不加入新账户签名人。</p>
+    <p class="note"><strong>A 是代理授权的恢复控制者。</strong>本轮 A：<span class="mono">TCbZ6avoQM3isTbw1AbyU5598aze5aibwd</span>。主 Passkey 丢失后，A 可用原私钥通过 Registry 的 setController / revokeAll 更换控制者或撤销授权；这不恢复旧 SyncAccount 的控制权或其中资产，控制账户建议不放业务资产。合约地址本身不是恢复凭据。</p>
+    <p class="note">本区只保存注册与核对记录，生成创建审阅稿不代表部署或广播授权。</p>
+    <pre id="v11-status">尚未读取</pre>
+    <button id="v11-refresh" type="button">刷新注册状态</button>
+    <button id="v11-register-hello" type="button">注册主 Passkey（Windows Hello）</button>
+    <button id="v11-prove-hello" type="button">主 Passkey 签名核对</button><br>
+    <button id="v11-clear" class="secondary" type="button">清空主凭据本地记录</button>
+  </section>
+
+  <section><h2>0b. A bind · 密钥来源对接</h2><p>原账户A使用TronLink官方钱包或本地KeyVault签署固定的setController。仅签名、不广播；不包含grant，不开启自动策略。请先启动Local Wallet Agent。</p><a href="http://localhost:18790/agent-bind" target="_blank" rel="noopener">选择绑定密钥来源并核对本笔签名</a></section>
+  <section>
+    <h2>1. 创建 passkey，推导反事实账户（旧版单 Passkey / 可选 K1）</h2>
+    <p class="note">账户签名人：passkey（权重 1）；可选再加一个 K1 恢复地址（权重 1，例如你自己的 TronLink 地址）。门槛 1：任一签名人即可操作账户。v1.1 单主 Passkey 请用上方第 0 节。</p>
+    <label>K1 恢复地址（可留空）：<input id="recovery" type="text" placeholder="T…"></label><br>
+    <button id="register">创建 passkey</button>
+    <button id="reset">放弃当前 passkey（仅在账户部署前）</button>
+  </section>
+
+  <section>
+    <h2>2. createAndExecuteWithSignatures：部署账户 + approve(Permit2, 无限)</h2>
+    <button id="sign-create">用 passkey 签名并在 Nile 模拟</button>
+    <button id="relay-create">中继广播</button>
+    <button id="recheck-create">查链</button>
+  </section>
+
+  <section>
+    <h2>3. 给账户转入测试 USDT（中继账户普通转账）</h2>
+    <button id="relay-fund">转入并广播</button>
+    <button id="recheck-fund">查链</button>
+  </section>
+
+  <section>
+    <h2>4. TRC-1271：passkey 签 Permit2 转账，经节点 syncWithPermit 转给 ops</h2>
+    <button id="sign-permit">用 passkey 签名并在 Nile 模拟</button>
+    <button id="relay-permit">中继广播</button>
+    <button id="recheck-permit">查链</button>
+  </section>
+
+  <section>
+    <h2>5. 已部署账户：passkey 签 Execute → executeWithSignatures（可重复）</h2>
+    <p class="note">账户已部署后可用。调用序列与钱包签名人页相同（精确额度 USDT→Permit2→节点），由 passkey 单独达到门槛 1。每份计划最多中继一次；可再生成新计划。与 TC9FRA… 的 TIP-712 路径对等，只是签名方式不同。</p>
+    <button id="sign-execute">构建并用 passkey 签名、Nile 模拟</button>
+    <button id="relay-execute">中继广播</button>
+    <button id="recheck-execute">查链（最近一份）</button>
+  </section>
+
+  <section>
+    <h2>6. 外部钱包 A 长期授权给本账户 S（两层最大值）</h2>
+    <p class="note">最终链上关系：USDT.allowance(A, Permit2)=uint256.max；Permit2.allowance(A, USDT, S)=(uint160.max, uint48.max)。Spender 必须是 S 的合约地址，覆盖整个账户。第一层由 A 的钱包签署（调用者仍是 A）；第二层 A 签 PermitSingle，中继提交 Permit2.permit。若 A 已是 TRON 原生多签，不要走 PermitSingle，改用原生权限共同签署的 Permit2.approve。</p>
+    <label>原钱包 A：<input id="ext-owner" type="text" placeholder="T…"></label>
+    <button type="button" id="ext-status">读取两层额度</button><br>
+    <button type="button" id="ext-layer1">构建第一层 approve（TronLink 签署并发送）</button>
+    <button type="button" id="ext-layer1-confirm">核对第一层链上额度</button><br>
+    <button type="button" id="ext-permit-prepare">准备第二层 PermitSingle（TronLink TIP-712）</button>
+    <button type="button" id="ext-permit-relay">中继提交 Permit2.permit</button>
+  </section>
+
+  <section>
+    <h2>7. 日常：S 用 A 的长期额度划转（EXTERNAL_ALLOWANCE_TRANSFER）</h2>
+    <p class="note">不再请求 A 签名，也不重复设置两层授权。由 passkey（或达到门槛的其他签名人）批准 S 调用 Permit2.transferFrom(A, B, amount, USDT)。金额、收款人、S nonce、截止时间写入独立计划哈希。</p>
+    <label>原钱包 A：<input id="ext-transfer-owner" type="text" placeholder="T…（可留空沿用上方）"></label><br>
+    <label>收款人 B：<input id="ext-recipient" type="text" placeholder="T…"></label><br>
+    <label>金额（最小单位整数）：<input id="ext-amount" type="text" placeholder="1000000" style="width: 180px"></label><br>
+    <button id="sign-external-transfer">构建并用 passkey 签名、Nile 模拟</button>
+    <button id="relay-external-transfer">中继广播</button>
+    <button id="recheck-external-transfer">查链</button>
+  </section>
+
+  <section>
+    <h2>8. 签名人管理：passkey 签 Execute → 账户对自己调用 addSigner / removeSigner / setThreshold</h2>
+    <p class="note">这三个函数只能由账户自己调用（onlySelf），所以计划里只有一条“账户 → 账户”的调用，签名同样要达到当前门槛；执行后校验签名人权重和门槛，不符整笔回滚。新增的 K1 地址权重 ≥ 门槛时，它单独就能操作账户（钱包签名人页 8794 的 TIP-712 路径）。</p>
+    <label>K1 地址：<input id="admin-signer" type="text" placeholder="T…"></label>
+    <label>权重：<input id="admin-weight" type="number" min="1" value="1" style="width: 60px"></label><br>
+    <button id="sign-add-signer">添加 K1 签名人：passkey 签名、Nile 模拟</button>
+    <button id="sign-remove-signer">移除 K1 签名人：passkey 签名、Nile 模拟</button><br>
+    <label>新门槛：<input id="admin-threshold" type="number" min="1" value="1" style="width: 60px"></label>
+    <button id="sign-set-threshold">修改门槛：passkey 签名、Nile 模拟</button><br>
+    <button id="relay-admin">中继广播</button>
+    <button id="recheck-admin">查链（最近一份）</button>
+  </section>
+
+  <section>
+    <h2>8b. LocalAgentRegistry：本人 Passkey 授权 / 撤销代理（AGENT_GRANT）</h2>
+    <p class="note">这是「Passkey 授权代理，代理在授权范围内自动执行」的授权入口：创建/修改/撤销 grant 必须本人 Passkey（Windows Hello 或安全密钥 UV），不能由 DPAPI 或自动执行策略代替。自动执行策略只免除范围内逐笔确认，不创建 grant，不广播。</p>
+    <p class="note">接线顺序：① §0 主 Passkey 已 prove → ② 明确接入已审阅 v1.1 控制账户（TUXU… / 0x9ca6…，归档旧 TF2GG 状态）→ ③ 填入审阅稿固定参数 → ④ 核对完整签名摘要（含 200 TRX 费用上限）→ ⑤ 另授权后才广播。未授权前不要点签名。</p>
+    <p class="note">凭据分两栏：§0「当前注册凭据」与「工作账户凭据」。不一致时只提示，不自动替换工作凭据；签名 / AGENT_GRANT 始终用工作账户凭据。</p>
+    <p id="v11-credential-warn" class="warn" hidden></p>
+    <pre id="v11-adopt-status">尚未读取接入状态</pre>
+    <button id="v11-adopt-refresh" type="button">刷新接入状态</button>
+    <button id="v11-adopt" type="button">接入已审阅 v1.1 账户（归档旧状态）</button>
+    <button id="agent-fill-draft" type="button">填入审阅稿固定参数</button><br>
+    <label>原钱包 A：<input id="agent-owner" type="text" placeholder="TCbZ6avoQM3isTbw1AbyU5598aze5aibwd"></label><br>
+    <label>agentId（0x…64）：<input id="agent-id" type="text" placeholder="0x…" style="width: 520px"></label><br>
+    <label>固定收款人 B：<input id="agent-recipient" type="text" placeholder="TXX5AmtQzq8BAo9yny31hAWXmgoHK5CUyx"></label><br>
+    <label>单笔上限（最小单位）：<input id="agent-max" type="text" value="1000000" style="width: 180px"></label>
+    <label>有效秒数（≤86400）：<input id="agent-validity" type="number" value="86400" style="width: 120px"></label><br>
+    <button id="sign-agent-grant" type="button">AGENT_GRANT：Passkey 签名并模拟</button>
+    <button id="sign-agent-revoke" type="button">AGENT_REVOKE：按 grantId</button>
+    <label>grantId：<input id="agent-grant-id" type="text" placeholder="1" style="width: 80px"></label><br>
+    <button id="sign-agent-revoke-all" type="button">AGENT_REVOKE_ALL</button>
+    <button id="relay-agent" type="button">中继广播（需 --enable-broadcast）</button>
+    <button id="recheck-agent" type="button">查链</button>
+  </section>
+
+  <section>
+    <h2>9. 直接授权（无 Permit2）：开通一次，以后 passkey 确认转账</h2>
+    <p class="note">首次点「服务方提供资源并开通长期授权」：检查账户 → 服务方激活（如需）→ 检查资源 → 补充资源 → 等待钱包签名 → 授权确认 → 已开通（另可显示「资源回收中」）。默认带宽模式 STAKED_POOL_ONLY：只认 A 的质押／委托带宽池，免费带宽不计入充足判断；不足由 R 委托 BANDWIDTH（ENERGY 质押不能当带宽）。A 无需事先有足额带宽／能量。未激活账户由服务方 CreateAccount，不会重复激活。R 可委托份额不足时停在「等待服务方补充资源」（resourceState = WAITING_CAPACITY）；任务自最近一次检查起保留 30 分钟（详情显示「任务保留至」），期间补足后再点同一按钮继续本任务，超时则自动取消并收回已委托份额，再点会新建任务（不会重复激活 A）。额度已是 max 则跳过；为 0 只需一笔 approve；非 0 非 max 时先清零再设 max。刷新按同一 requestId／sponsorId 续跑。TronLink 请勾选「信任该合约并授权默认值」。钱包拒绝会取消并回收。日常「确认转账」由中继支付资源。「未知项目」提示由钱包标签决定，页面无法消除。</p>
+
+    <h3>首次设置</h3>
+    <label>原钱包 A：<input id="direct-owner" type="text" placeholder="T…"></label><br>
+    <button type="button" id="enable-direct">服务方提供资源并开通长期授权</button>
+    <button type="button" id="direct-query-status">查询交易状态</button>
+    <button type="button" id="direct-revoke">撤销长期授权</button>
+    <p id="direct-auth-status" class="note">授权状态：未读取</p>
+
+    <h3>日常转账</h3>
+    <label>收款人 B：<input id="direct-recipient" type="text" placeholder="T…"></label><br>
+    <label>金额（最小单位整数）：<input id="direct-amount" type="text" placeholder="1000000" style="width: 180px"></label><br>
+    <button type="button" id="confirm-direct-transfer">确认转账</button>
+    <p id="direct-transfer-status" class="note">转账状态：空闲</p>
+  </section>
+
+  <section>
+    <h2>签名内容 / 结果</h2>
+    <pre id="detail">（无）</pre>
+    <h2>链上事实</h2>
+    <button id="refresh">重新读取</button>
+    <pre id="facts">（未读取）</pre>
+  </section>
+  <script type="module" src="/nile-passkey.mjs"></script>
+</body>
+</html>

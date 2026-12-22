@@ -1,0 +1,11 @@
+{
+  "network": "nile",
+  "token": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU",
+  "ops": "T_VAULT_C_BASE58_AFTER_STAGE3",
+  "engineAddress": null,
+  "checkpoint": {
+    "height": 72339934,
+    "blockId": "00000000044fd1de74d6238501208c69de9fca9cb80414177066430ce2585941"
+  },
+  "note": "ops must be the deployed multi-sig vault C. engineAddress is set only after Engine is on-chain. This file never authorizes broadcast."
+}

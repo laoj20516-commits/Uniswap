@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="155px" height="212px" viewBox="0 0 155 212" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <!-- Generator: Sketch 53.2 (72643) - https://sketchapp.com -->
+    <title>Group 2 Copy 4</title>
+    <desc>Created with Sketch.</desc>
+    <defs>
+        <linearGradient x1="76.288648%" y1="0%" x2="23.711352%" y2="100%" id="linearGradient-1">
+            <stop stop-color="#1E81D3" offset="0%"></stop>
+            <stop stop-color="#1E81D3" stop-opacity="0" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="3-page" transform="translate(-1367.000000, -611.000000)">
+            <g id="Group-2-Copy-4" transform="translate(1369.118774, 613.008666)">
+                <path d="M0,208.045721 L147.505747,3.59792028" id="Path-2" stroke="url(#linearGradient-1)" stroke-width="4.8"></path>
+                <ellipse id="Oval" stroke="#318CD7" stroke-width="2.4" fill="#FFFFFF" cx="143.908046" cy="7.19584055" rx="7.1954023" ry="7.19584055"></ellipse>
+            </g>
+        </g>
+    </g>
+</svg>

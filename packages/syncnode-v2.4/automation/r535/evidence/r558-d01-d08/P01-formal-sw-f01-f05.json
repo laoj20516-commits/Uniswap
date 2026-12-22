@@ -1,0 +1,60 @@
+{
+  "title": "R558_P01_FORMAL_SW_F01_F05",
+  "EXPECTED_REV": "r558-p01-diag-display",
+  "origin": "https://127.0.0.1:8443",
+  "HTTP_DISK_SHA_MATCH": true,
+  "bootRev": "r558-p01-diag-display",
+  "diskSha": {
+    "r548-executor-boot.js": "6ef008637d95bda35ce0821adf1cc4f09a99ba2ffb07bd3ed81bacc8e70fd2fa",
+    "device-binding-ui.js": "4ced4b5591d4eab522da1d9f19eb79ed47ce7035035bb738e969aac4bd75a136",
+    "r548-executor-page.js": "07faa6f79fa2c6085ed95a477c9157818b7a958a38784905922074cd990e9d0d",
+    "tronlink-migration-ready.html": "600c1b7556000906dafe55778ceefef7b6fe2c3e40bf2c2d86a76dd7032e1dc0",
+    "service-worker.js": "cefe1bd7bf5ab28c82e8ab5fbcddc10c34500afff1aa8af5c8b4b3058feb5f0a"
+  },
+  "httpSha": {
+    "boot": "6ef008637d95bda35ce0821adf1cc4f09a99ba2ffb07bd3ed81bacc8e70fd2fa",
+    "binding": "4ced4b5591d4eab522da1d9f19eb79ed47ce7035035bb738e969aac4bd75a136",
+    "page": "07faa6f79fa2c6085ed95a477c9157818b7a958a38784905922074cd990e9d0d",
+    "html": "600c1b7556000906dafe55778ceefef7b6fe2c3e40bf2c2d86a76dd7032e1dc0",
+    "sw": "cefe1bd7bf5ab28c82e8ab5fbcddc10c34500afff1aa8af5c8b4b3058feb5f0a"
+  },
+  "PHONE_SW_VERIFIED": false,
+  "PHONE_SW_BLOCKER": "NO_DEVICE_CHANNEL_ACTIVE_SW_INSPECT",
+  "FIELD_SECURITY_PASS": "0/5",
+  "F01_F05": {
+    "F01": {
+      "field": true,
+      "formal": "NOT_PASS",
+      "note": "session empty + historical labeled; clear-event/SW independent verify still required for formal"
+    },
+    "F02": {
+      "field": true,
+      "formal": "NOT_PASS",
+      "note": "run10: no auto fill; formal gated on PHONE_SW_VERIFIED"
+    },
+    "F03": {
+      "field": true,
+      "formal": "NOT_PASS"
+    },
+    "F04": {
+      "field": true,
+      "formal": "NOT_PASS"
+    },
+    "F05": {
+      "field": true,
+      "formal": "NOT_PASS",
+      "note": "safe stop + DeviceApproval blocked observed; independent server reject log still recommended"
+    }
+  },
+  "P01_FORMALLY_RESOLVED": false,
+  "next": "OPERATOR_CONFIRM_IPHONE_SW_THEN_RE_SCORE",
+  "operatorSwChecklist": [
+    "Open https://syncnode.tail99c1b6.ts.net:8443/pwa/?rev=r558-p01-diag-display",
+    "Safari: settings → website data / SW — confirm service-worker.js updated after hard refresh",
+    "Confirm boot REV in Network = r558-p01-diag-display",
+    "Paste SW controller scriptURL + cache names"
+  ],
+  "run10Ref": "FIELD-IPHONE-run10-observation.json",
+  "formalPassAdded": false,
+  "updatedAt": "2026-12-13T21:00:37.215Z"
+}

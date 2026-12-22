@@ -1,0 +1,502 @@
+{
+  "id": "SOURCE-MANIFEST",
+  "project": "SyncNode-Device-Trust-Verification-Lab",
+  "version": "1.0",
+  "kind": "REVIEW_CANDIDATE",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "UPSTREAM_VERIFIED": "0/14",
+  "SOURCE_ARCHIVED": "14/14",
+  "components": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "officialSource": "https://github.com/statelyai/xstate",
+      "version": "5.33.5",
+      "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+      "tag": "v5.33.5",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U01-XSTATE-PIN.json",
+      "evidence": "evidence/u01-xstate/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U02",
+      "name": "SimpleWebAuthn",
+      "officialSource": "https://github.com/MasterKale/SimpleWebAuthn",
+      "version": "14.2.0",
+      "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "tag": "v14.2.0",
+      "sourceReuse": "smv-lab-v3/upstream/trees/simplewebauthn",
+      "pinManifest": "upstream/manifests/U02-SIMPLEWEBAUTHN-PIN.json",
+      "evidence": "evidence/u02-simplewebauthn/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_REUSED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U03",
+      "name": "JOSE",
+      "officialSource": "https://github.com/panva/jose",
+      "version": "6.3.1",
+      "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+      "tag": null,
+      "sourceReuse": "SyncNode-Bypass-Security-Lab-v1.0/upstream/jose",
+      "pinManifest": "upstream/manifests/U03-JOSE-PIN.json",
+      "evidence": "evidence/u03-jose/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_REUSED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U04",
+      "name": "OPA",
+      "officialSource": "https://github.com/open-policy-agent/opa",
+      "version": null,
+      "commit": null,
+      "tag": null,
+      "sourceReuse": "smv-lab-v3/upstream/trees/opa",
+      "pinManifest": "upstream/manifests/U04-OPA-PIN.json",
+      "evidence": "evidence/u04-opa/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_REUSED_POLICY_PASS",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U05",
+      "name": "Zod",
+      "officialSource": "https://github.com/colinhacks/zod",
+      "version": "3.22.4",
+      "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+      "tag": "v3.22.4",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U05-ZOD-PIN.json",
+      "evidence": "evidence/u05-zod/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_NATIVE_PASS",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "officialSource": "https://sqlite.org/src",
+      "version": "3.56.0",
+      "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "tag": null,
+      "sourceReuse": "SyncNode-Bypass-Security-Lab-v1.0/upstream/sqlite",
+      "pinManifest": "upstream/manifests/U06-SQLITE-PIN.json",
+      "evidence": "evidence/u06-sqlite/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_REUSED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": [
+        "Source pin 3.56.0; lab runtime is Node bundled SQLite 3.47.2 — versions recorded separately."
+      ]
+    },
+    {
+      "id": "U07",
+      "name": "OpenBao",
+      "officialSource": "https://github.com/openbao/openbao",
+      "version": "2.7.3",
+      "commit": "0439ef5812538733afb277b4445a54706edc1db7",
+      "tag": "v2.7.3",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U07-OPENBAO-PIN.json",
+      "evidence": "evidence/u07-openbao/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U08",
+      "name": "OpenSSL",
+      "officialSource": "https://github.com/openssl/openssl",
+      "version": "4.2.0-dev",
+      "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "tag": null,
+      "sourceReuse": "syncnode-security-mechanism-lab-v3/upstream/trees/openssl",
+      "pinManifest": "upstream/manifests/U08-OPENSSL-PIN.json",
+      "evidence": "evidence/u08-openssl/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_REUSED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": false,
+      "notes": []
+    },
+    {
+      "id": "U09",
+      "name": "Web Crypto API",
+      "officialSource": "https://github.com/w3c/webcrypto",
+      "version": null,
+      "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+      "tag": null,
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U09-WEBCRYPTO-PIN.json",
+      "evidence": "evidence/u09-webcrypto/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": [
+        "PENDING"
+      ]
+    },
+    {
+      "id": "U10",
+      "name": "TLA+",
+      "officialSource": "https://github.com/tlaplus/tlaplus",
+      "version": "1.8.0",
+      "commit": "5e4bb0c6d36f18541dce9c5b22bc077b8445d5ff",
+      "tag": "v1.8.0",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U10-TLAPLUS-PIN.json",
+      "evidence": "evidence/u10-tlaplus/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_TLC_PASS",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U11",
+      "name": "Playwright",
+      "officialSource": "https://github.com/microsoft/playwright",
+      "version": "1.66.0",
+      "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+      "tag": null,
+      "sourceReuse": "SyncNode-Bypass-Security-Lab-v1.0/upstream/playwright",
+      "pinManifest": "upstream/manifests/U11-PLAYWRIGHT-PIN.json",
+      "evidence": "evidence/u11-playwright/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_REUSED_CHROMIUM_WEBKIT_LAB",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U12",
+      "name": "Vitest",
+      "officialSource": "https://github.com/vitest-dev/vitest",
+      "version": "3.2.7",
+      "commit": "c666d149a4516761bae92ca56ce1336d2fd352c3",
+      "tag": "v3.2.7",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U12-VITEST-PIN.json",
+      "evidence": "evidence/u12-vitest/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    },
+    {
+      "id": "U13",
+      "name": "OpenTelemetry",
+      "officialSource": "https://github.com/open-telemetry/opentelemetry-js",
+      "version": "2.12.1",
+      "commit": "8795a06d2c025d5dc454d85cec785849844cc5d9",
+      "tag": "v2.12.1",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U13-OTEL-PIN.json",
+      "evidence": "evidence/u13-otel/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": [
+        "SDK 2.12.1 for Node 22.13.1; OTel JS 3.x requires >=22.15.0"
+      ]
+    },
+    {
+      "id": "U14",
+      "name": "fast-check",
+      "officialSource": "https://github.com/dubzzz/fast-check",
+      "version": "4.11.0",
+      "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+      "tag": "v4.11.0",
+      "sourceReuse": null,
+      "pinManifest": "upstream/manifests/U14-FAST-CHECK-PIN.json",
+      "evidence": "evidence/u14-fast-check/",
+      "UPSTREAM_VERIFIED": false,
+      "status": "SOURCE_ARCHIVED_PINNED_LAB_INTEGRATED",
+      "SOURCE_RUNTIME_MATCH": null,
+      "notes": []
+    }
+  ],
+  "pins": [
+    {
+      "file": "upstream/manifests/U01-XSTATE-PIN.json",
+      "id": "U01",
+      "name": "XState",
+      "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+      "version": "5.33.5",
+      "shaFields": {
+        "npmTarballSha256": "0c6e39a3255ecf6772dfeeff2a2424d18794203e63515ae4f7de88601f4cfa75",
+        "licenseSha256": "c0c3ea60f176a12273922ac56cea086547b4b3830be0532867eecba25e81fedd"
+      }
+    },
+    {
+      "file": "upstream/manifests/U02-SIMPLEWEBAUTHN-PIN.json",
+      "id": "U02",
+      "name": "SimpleWebAuthn",
+      "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "version": "14.2.0",
+      "shaFields": {
+        "npmTarballSha256": "dd3ac748dec7b5c5e8f7ca5b56bfb39d1f4571142d2abaabe4eccfb53144aaea",
+        "licenseSha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7"
+      }
+    },
+    {
+      "file": "upstream/manifests/U03-JOSE-PIN.json",
+      "id": "U03",
+      "name": "JOSE",
+      "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+      "version": "6.3.1",
+      "shaFields": {
+        "npmTarballSha256": "02f2a6868ce73e86add2805a1dc0d2e427499ae7fdb9578fe57d723c1842effb",
+        "licenseSha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e"
+      }
+    },
+    {
+      "file": "upstream/manifests/U04-OPA-PIN.json",
+      "id": "U04",
+      "name": "OPA",
+      "commit": null,
+      "version": null,
+      "shaFields": {
+        "runtimeSha256": "756e0cef0728faa766bdb3658398cc2217d54d131f8a9fb1fe1736f1172b9f56",
+        "licenseSha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85"
+      }
+    },
+    {
+      "file": "upstream/manifests/U05-ZOD-PIN.json",
+      "id": "U05",
+      "name": "Zod",
+      "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+      "version": "3.22.4",
+      "shaFields": {
+        "npmTarballSha256": "223589510fcb008fea6ae0f22bf3003b11df5525cf60309f6f371a5b7cca4bf4",
+        "licenseSha256": "49f641c71bdfecaec4653547de3536f5706781d7a8549273972e1a2da6dca939",
+        "packageJsonSha256": "36269731342a42c36867cef5bee9731d75e0a00ff2bd22b219c0e517405b683f"
+      }
+    },
+    {
+      "file": "upstream/manifests/U06-SQLITE-PIN.json",
+      "id": "U06",
+      "name": "SQLite",
+      "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "version": "3.56.0",
+      "shaFields": {
+        "licenseSha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49"
+      }
+    },
+    {
+      "file": "upstream/manifests/U07-OPENBAO-PIN.json",
+      "id": "U07",
+      "name": "OpenBao",
+      "commit": "0439ef5812538733afb277b4445a54706edc1db7",
+      "version": "2.7.3",
+      "shaFields": {
+        "windowsZipSha256": "969e4872b21eeee7c9b4cd312e77027e624528ca7bc9dc2361311b97e34e6e90",
+        "windowsZipSha256Expected": "969e4872b21eeee7c9b4cd312e77027e624528ca7bc9dc2361311b97e34e6e90",
+        "licenseSha256": "74e67407d1629afd30fccfe079cb554b037190feed8ed98a00761844ebef2bc4"
+      }
+    },
+    {
+      "file": "upstream/manifests/U08-OPENSSL-PIN.json",
+      "id": "U08",
+      "name": "OpenSSL",
+      "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "version": "4.2.0-dev",
+      "shaFields": {
+        "cliSha256": "e7c10875d990b320a6000653b3a8c12f5aa06442c1937a246d2daeb342b7c9c5"
+      }
+    },
+    {
+      "file": "upstream/manifests/U09-WEBCRYPTO-PIN.json",
+      "id": "U09",
+      "name": "Web Crypto API",
+      "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+      "version": null,
+      "shaFields": {}
+    },
+    {
+      "file": "upstream/manifests/U10-TLAPLUS-PIN.json",
+      "id": "U10",
+      "name": "TLA+",
+      "commit": "5e4bb0c6d36f18541dce9c5b22bc077b8445d5ff",
+      "version": "1.8.0",
+      "shaFields": {
+        "jarSha256": "23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d",
+        "archiveSha256": null,
+        "licenseSha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf"
+      }
+    },
+    {
+      "file": "upstream/manifests/U11-PLAYWRIGHT-PIN.json",
+      "id": "U11",
+      "name": "Playwright",
+      "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+      "version": "1.66.0",
+      "shaFields": {
+        "npmTarballSha256": "b32ea4c01fcedb2ed06dbb1c220834880fd7429f5f34070430fd44f0d1ea4569",
+        "licenseSha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+      }
+    },
+    {
+      "file": "upstream/manifests/U12-VITEST-PIN.json",
+      "id": "U12",
+      "name": "Vitest",
+      "commit": "c0c203db7ae2948536ad54f93e3a2b168334e245",
+      "version": "3.2.7",
+      "shaFields": {
+        "npmTarballSha256": "a0482aec3c26ac6ca2e22ef8e0ca711b165e7c582d46aba8e5d35a6ff8ed103d",
+        "licenseSha256": "ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6"
+      }
+    },
+    {
+      "file": "upstream/manifests/U13-OTEL-PIN.json",
+      "id": "U13",
+      "name": "OpenTelemetry",
+      "commit": "8795a06d2c025d5dc454d85cec785849844cc5d9",
+      "version": "2.12.1",
+      "shaFields": {
+        "npmPackSha256": {
+          "@opentelemetry/api@1.9.0": "19a3321bfb87b4ab24532233c6014916a3c711af071959d9147ddf96d8a3da8b",
+          "@opentelemetry/sdk-trace-base@2.12.1": "ac747b36ffea8edb56e7fa967ff2acf1b5e71a9e41dd1d32df2c0b25e3e28797",
+          "@opentelemetry/sdk-trace-node@2.12.1": "195203e668cc410eb84485008e541c616c9bbbef0b362f861cafa7be39b186f3",
+          "@opentelemetry/resources@2.12.1": "8ac7233e77db6b9f3412b057ae045d37663379ba15553ef8f78ffb6b2382c269",
+          "@opentelemetry/sdk-metrics@2.12.1": "12c5a617054717978ed5508f096362169358801d941d98f38d7f60acb5571685"
+        },
+        "licenseSha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+      }
+    },
+    {
+      "file": "upstream/manifests/U14-FAST-CHECK-PIN.json",
+      "id": "U14",
+      "name": "fast-check",
+      "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+      "version": "4.11.0",
+      "shaFields": {
+        "npmTarballSha256": "bf5721ede5fd693682a44ebf5e34c74b33de5ca8bb5586dc557b7d9c76e9d5bc",
+        "licenseSha256": "599bc753fca21934283f2a61145a8f196c3f784b7fb9d82fb10762f5da7414b9"
+      }
+    }
+  ],
+  "trees": [
+    {
+      "name": "fast-check",
+      "path": "upstream/trees/fast-check",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+      "note": "Local tree present"
+    },
+    {
+      "name": "jose",
+      "path": "upstream/trees/jose",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": null,
+      "note": "Local tree present"
+    },
+    {
+      "name": "opa",
+      "path": "upstream/trees/opa",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "2a9196d117a0e4aca67eb4866dbda2cd445e19ee",
+      "note": "Local tree present"
+    },
+    {
+      "name": "openbao",
+      "path": "upstream/trees/openbao",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "0439ef5812538733afb277b4445a54706edc1db7",
+      "note": "Local tree present"
+    },
+    {
+      "name": "openssl",
+      "path": "upstream/trees/openssl",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "note": "Local tree present"
+    },
+    {
+      "name": "opentelemetry-js",
+      "path": "upstream/trees/opentelemetry-js",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "8795a06d2c025d5dc454d85cec785849844cc5d9",
+      "note": "Local tree present"
+    },
+    {
+      "name": "playwright",
+      "path": "upstream/trees/playwright",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": null,
+      "note": "Local tree present"
+    },
+    {
+      "name": "simplewebauthn",
+      "path": "upstream/trees/simplewebauthn",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "note": "Local tree present"
+    },
+    {
+      "name": "sqlite",
+      "path": "upstream/trees/sqlite",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": null,
+      "note": "Local tree present"
+    },
+    {
+      "name": "tlaplus",
+      "path": "upstream/trees/tlaplus",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": null,
+      "note": "Local tree present"
+    },
+    {
+      "name": "vitest",
+      "path": "upstream/trees/vitest",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "c0c203db7ae2948536ad54f93e3a2b168334e245",
+      "note": "Local tree present"
+    },
+    {
+      "name": "webcrypto",
+      "path": "upstream/trees/webcrypto",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+      "note": "Local tree present"
+    },
+    {
+      "name": "xstate",
+      "path": "upstream/trees/xstate",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+      "note": "Local tree present"
+    },
+    {
+      "name": "zod",
+      "path": "upstream/trees/zod",
+      "junctionOrReparse": false,
+      "portableArchiveInCandidateZip": true,
+      "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+      "note": "Local tree present"
+    }
+  ],
+  "formalPassAdded": false
+}

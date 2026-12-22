@@ -1,0 +1,8 @@
+{
+  "id": "BUILD-REPORT",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "nativeRebuild": "NOT_RUN",
+  "note": "Review Candidate records current Lab JS integration; full native rebuild of OpenSSL/SQLite/OpenBao not claimed.",
+  "nodeModulesPresent": true,
+  "UPSTREAM_VERIFIED": false
+}

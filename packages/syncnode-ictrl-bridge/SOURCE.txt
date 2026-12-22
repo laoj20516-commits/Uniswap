@@ -1,0 +1,9 @@
+Source preview extract (2026-11-19):
+  C:\Users\Administrator\AppData\Local\Temp\codex-file-preview-YctVXN\SyncNode-iCTRL-Bridge
+  SyncNode-iCTRL-Bridge-Source.zip (same folder / copied beside package)
+
+Nature: offline orchestration + MockIctrlAdapter + RealIctrlAdapter injection points.
+NOT real iPhone iCTRL control, NOT Keystore export, NOT chain broadcast.
+
+Integrates with packages/syncnode-v2.4 automation/r545 via optional MOCK HTTP surface
+(SYNCNODE_ICTRL_BASE_URL=http://127.0.0.1:8794) — responses are labeled MOCK_ONLY.

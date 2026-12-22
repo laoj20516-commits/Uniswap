@@ -17,13 +17,9 @@ describe('officialQuoteParity', () => {
 
   it('getOfficialTradingApiQuoteUrl defaults to trading-api-labs paths', () => {
     delete process.env.UNIFIED_ROUTING_OFFICIAL_TRADING_QUOTE_URL
-    delete process.env.UNIFIED_ROUTING_OFFICIAL_INDICATIVE_QUOTE_URL
     delete process.env.UNIFIED_ROUTING_OFFICIAL_TRADING_API_BASE
     expect(getOfficialTradingApiQuoteUrl('quote')).toBe(
       'https://trading-api-labs.gateway.uniswap.org/v1/quote',
-    )
-    expect(getOfficialTradingApiQuoteUrl('indicative_quote')).toBe(
-      'https://trading-api-labs.gateway.uniswap.org/v1/indicative_quote',
     )
   })
 

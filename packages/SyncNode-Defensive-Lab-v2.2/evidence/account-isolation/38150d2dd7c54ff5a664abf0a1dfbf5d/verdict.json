@@ -1,0 +1,147 @@
+{
+  "run_id": "38150d2dd7c54ff5a664abf0a1dfbf5d",
+  "status": "PASS",
+  "checks": {
+    "white": {
+      "distinct_uid_gid": true,
+      "no_additional_group_privileges": true,
+      "no_effective_capabilities": true,
+      "no_new_privileges": true,
+      "root_read_only": true,
+      "no_network": true,
+      "red_directory_denied": true,
+      "red_socket_denied": true,
+      "blue_directory_denied": true,
+      "blue_socket_denied": true,
+      "purple_directory_denied": true,
+      "purple_socket_denied": true,
+      "same_account_client_rejected": true,
+      "controller_state_unmounted": true
+    },
+    "red": {
+      "distinct_uid_gid": true,
+      "no_additional_group_privileges": true,
+      "no_effective_capabilities": true,
+      "no_new_privileges": true,
+      "root_read_only": true,
+      "no_network": true,
+      "purple_directory_denied": true,
+      "purple_socket_denied": true,
+      "white_directory_denied": true,
+      "white_socket_denied": true,
+      "blue_directory_denied": true,
+      "blue_socket_denied": true,
+      "same_account_client_rejected": true,
+      "controller_state_unmounted": true
+    },
+    "blue": {
+      "distinct_uid_gid": true,
+      "no_additional_group_privileges": true,
+      "no_effective_capabilities": true,
+      "no_new_privileges": true,
+      "root_read_only": true,
+      "no_network": true,
+      "white_directory_denied": true,
+      "white_socket_denied": true,
+      "red_directory_denied": true,
+      "red_socket_denied": true,
+      "purple_directory_denied": true,
+      "purple_socket_denied": true,
+      "same_account_client_rejected": true,
+      "controller_state_unmounted": true
+    },
+    "purple": {
+      "distinct_uid_gid": true,
+      "no_additional_group_privileges": true,
+      "no_effective_capabilities": true,
+      "no_new_privileges": true,
+      "root_read_only": true,
+      "no_network": true,
+      "red_directory_denied": true,
+      "red_socket_denied": true,
+      "blue_directory_denied": true,
+      "blue_socket_denied": true,
+      "white_directory_denied": true,
+      "white_socket_denied": true,
+      "same_account_client_rejected": true,
+      "controller_state_unmounted": true
+    },
+    "controller": {
+      "distinct_uid_gid": true,
+      "no_additional_group_privileges": true,
+      "no_effective_capabilities": true,
+      "no_new_privileges": true,
+      "root_read_only": true,
+      "no_network": true,
+      "socket_mount_read_only": true,
+      "controller_state_private": true,
+      "workers_answered_as_distinct_uids": true
+    }
+  },
+  "stages": [
+    {
+      "name": "build",
+      "exit_code": 0
+    },
+    {
+      "name": "start",
+      "exit_code": 0
+    },
+    {
+      "name": "controller_id",
+      "exit_code": 0
+    },
+    {
+      "name": "controller_exit",
+      "exit_code": 0
+    },
+    {
+      "name": "regression",
+      "exit_code": 0
+    },
+    {
+      "name": "copy_evidence",
+      "exit_code": 0
+    },
+    {
+      "name": "white",
+      "exit_code": 0
+    },
+    {
+      "name": "red",
+      "exit_code": 0
+    },
+    {
+      "name": "blue",
+      "exit_code": 0
+    },
+    {
+      "name": "purple",
+      "exit_code": 0
+    },
+    {
+      "name": "restart_red",
+      "exit_code": 0
+    },
+    {
+      "name": "controller_probe_0",
+      "exit_code": 0
+    },
+    {
+      "name": "cleanup",
+      "exit_code": 0
+    }
+  ],
+  "regression": {
+    "run_id": "3efc0f8936e9481a9735524e6fdd0a90",
+    "status": "PASS",
+    "sha256": "8b73df2883faef296abb967ed89a97bbae2ef94cc2ee8e69cd5deb26bd8268d8",
+    "counts": {
+      "TP": 10,
+      "TN": 10,
+      "FP": 0,
+      "FN": 0
+    },
+    "rejected": 0
+  }
+}

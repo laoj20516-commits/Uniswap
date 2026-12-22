@@ -1,0 +1,13 @@
+﻿diff --git a/P5-R09-INDEPENDENT-REVIEW/14-BATCH05-ADDENDUM/P5-BATCH05-REPORT.zh.md b/batch05/P5-BATCH05-REPORT.zh.md
+index 2f6957d0..6f47e6bc 100644
+--- a/P5-R09-INDEPENDENT-REVIEW/14-BATCH05-ADDENDUM/P5-BATCH05-REPORT.zh.md
++++ b/batch05/P5-BATCH05-REPORT.zh.md
+@@ -73,7 +73,7 @@
+ | 文件 | 内容 |
+ | --- | --- |
+ | `AT09-causal-15x15.json` | 复用 vs `Connection: close`,无负载,15 轮/组:均 15/15 通过(复用请求 279 vs 0) |
+-| `AT09-causal-10x10-load12.json` | 同上,12 烧机,10 轮/组:各失败 1/10(`ND_EXCEPTION | fetch failed | ECONNRESET | ND03_Unseal`),**两个失败均是新建连接**,处理组复用 0 |
++| `AT09-causal-10x10-load12.json` | 同上,12 烧机,10 轮/组:各失败 1/10(`ND_EXCEPTION / fetch failed / ECONNRESET / ND03_Unseal`),**两个失败均是新建连接**,处理组复用 0 |
+ | `AB-new-uninstrumented-rerun.json` | 无观测代码、无负载 15/15 通过(说明失败率随主机状态变化,15/15 不能证明稳定) |
+ | `AT09-unseal-window-noload-15.json` / `-load12-15.json` | unseal 窗口探针:15 轮(30 次执行)无负载失败 3、12 烧机失败 2 |
+ | `AT09-stall-vs-failure-25.json` | 事件循环停滞直接测量 vs 结果(25 轮) |

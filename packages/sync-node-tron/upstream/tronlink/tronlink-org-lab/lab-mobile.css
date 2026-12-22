@@ -1,0 +1,35 @@
+/* Mobile-first tweaks for login.html (keeps styles.css brand shell). */
+@media (max-width: 640px) {
+  .login-shell {
+    padding: 1rem;
+  }
+
+  .login-card {
+    border-radius: 22px;
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .login-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .login-actions .btn {
+    width: 100%;
+    padding: 0.95rem 1rem;
+    font-size: 1rem;
+  }
+
+  .panel-mini .row {
+    font-size: 0.9rem;
+  }
+
+  .panel-mini code {
+    word-break: break-all;
+  }
+}
+
+.login-body .btn.primary {
+  font-weight: 700;
+}

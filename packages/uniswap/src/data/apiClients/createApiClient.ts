@@ -178,7 +178,6 @@ export function urlLooksLikeTradingApiRequest(url: string | undefined): boolean 
     p.includes('/v1/orders') ||
     p.includes('/v1/swaps') ||
     p.includes('/v1/check_approval') ||
-    p.includes('/v1/indicative_quote') ||
     p.includes('/v1/send') ||
     p.includes('/v1/limit_order_quote') ||
     p.includes('/v1/swap_5792') ||

@@ -1,0 +1,94 @@
+{
+  "id": "SBOM-LICENSE-INVENTORY",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "note": "License file inventory only — not a full CycloneDX/SPDX SBOM of transitive npm graph",
+  "licenses": [
+    {
+      "file": "upstream/licenses/U01-XSTATE-LICENSE.txt",
+      "sha256": "c0c3ea60f176a12273922ac56cea086547b4b3830be0532867eecba25e81fedd",
+      "bytes": 1105
+    },
+    {
+      "file": "upstream/licenses/U02-SIMPLEWEBAUTHN-LICENSE.md",
+      "sha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7",
+      "bytes": 1089
+    },
+    {
+      "file": "upstream/licenses/U03-JOSE-LICENSE.md",
+      "sha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e",
+      "bytes": 1100
+    },
+    {
+      "file": "upstream/licenses/U04-OPA-LICENSE.txt",
+      "sha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85",
+      "bytes": 11560
+    },
+    {
+      "file": "upstream/licenses/U05-ZOD-LICENSE.txt",
+      "sha256": "49f641c71bdfecaec4653547de3536f5706781d7a8549273972e1a2da6dca939",
+      "bytes": 1093
+    },
+    {
+      "file": "upstream/licenses/U06-SQLITE-LICENSE.md",
+      "sha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49",
+      "bytes": 3914
+    },
+    {
+      "file": "upstream/licenses/U07-OPENBAO-LICENSE.txt",
+      "sha256": "74e67407d1629afd30fccfe079cb554b037190feed8ed98a00761844ebef2bc4",
+      "bytes": 16323
+    },
+    {
+      "file": "upstream/licenses/U08-OPENSSL-LICENSE.txt",
+      "sha256": "ed72ce2b51ee58f117e5a021e2e04af158857f40269fbc03491f0b2a99dbcc96",
+      "bytes": 10352
+    },
+    {
+      "file": "upstream/licenses/U09-WEBCRYPTO-LICENSE.txt",
+      "sha256": "2a1a04e2a98dbf5b4bd84763cccbbf7e87048d21010b403174ddce11d4c45908",
+      "bytes": 159
+    },
+    {
+      "file": "upstream/licenses/U10-TLAPLUS-LICENSE.txt",
+      "sha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf",
+      "bytes": 1149
+    },
+    {
+      "file": "upstream/licenses/U11-PLAYWRIGHT-LICENSE.txt",
+      "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+      "bytes": 11601
+    },
+    {
+      "file": "upstream/licenses/U12-VITEST-LICENSE.txt",
+      "sha256": "ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6",
+      "bytes": 1076
+    },
+    {
+      "file": "upstream/licenses/U13-OTEL-LICENSE.txt",
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+      "bytes": 11558
+    },
+    {
+      "file": "upstream/licenses/U14-FAST-CHECK-LICENSE.txt",
+      "sha256": "599bc753fca21934283f2a61145a8f196c3f784b7fb9d82fb10762f5da7414b9",
+      "bytes": 1092
+    }
+  ],
+  "npmDependencies": [
+    "@opentelemetry/api",
+    "@opentelemetry/resources",
+    "@opentelemetry/sdk-metrics",
+    "@opentelemetry/sdk-trace-base",
+    "@opentelemetry/sdk-trace-node",
+    "@simplewebauthn/server",
+    "fast-check",
+    "jose",
+    "playwright",
+    "vitest",
+    "vue",
+    "xstate",
+    "zod"
+  ],
+  "UPSTREAM_VERIFIED": false,
+  "supplyChainScan": "NOT_RUN_INDEPENDENTLY"
+}

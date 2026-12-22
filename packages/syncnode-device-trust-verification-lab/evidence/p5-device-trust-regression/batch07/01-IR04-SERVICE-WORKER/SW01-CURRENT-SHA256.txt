@@ -1,0 +1,4 @@
+22d8bf26b86f18b622f23c814669fd83a370a8c5888eb2da6544125395bf2d7f  CURRENT-service-worker.js
+size=21481
+mtime=2026-12-17T18:18:27.554Z
+source=web/pwa-dist/service-worker.js

@@ -1,0 +1,14 @@
+{
+  "id": "U02",
+  "name": "SimpleWebAuthn",
+  "version": "14.2.0",
+  "tag": "v14.2.0",
+  "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+  "npmPackage": "@simplewebauthn/server",
+  "npmTarballSha256": "dd3ac748dec7b5c5e8f7ca5b56bfb39d1f4571142d2abaabe4eccfb53144aaea",
+  "licenseSha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7",
+  "officialSource": "https://github.com/MasterKale/SimpleWebAuthn",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:52:12.602Z"
+}

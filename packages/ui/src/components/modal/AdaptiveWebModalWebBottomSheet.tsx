@@ -13,8 +13,10 @@ import { Sheet, useIsTouchDevice } from 'tamagui'
 import { Flex, FlexProps } from 'ui/src/components/layout'
 import type { WebBottomSheetProps } from 'ui/src/components/modal/AdaptiveWebModal.types'
 import { WEB_MODAL_EXIT_FALLBACK_MS } from 'ui/src/components/modal/adaptiveWebModalConstants'
+import { useBlurFocusUnderAriaHiddenAncestor } from 'ui/src/components/modal/useBlurFocusUnderAriaHiddenAncestor'
+import { useWebModalStackLayer } from 'ui/src/components/modal/webModalStackLayer'
 import { RemoveScroll } from 'ui/src/components/RemoveScroll/RemoveScroll'
-import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
+import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme'
 import { coalesceTestIdProps } from 'ui/src/utils/coalesceTestIdProps'
 import { isInterface } from 'utilities/src/platform'
 
@@ -42,6 +44,10 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
   const [isHandlePressed, setHandlePressed] = useState(false)
   const exitFiredRef = useRef(false)
   const exitFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Sheet.modal aria-hides page siblings; blur page focus on open (e.g. swap #amount-input-in).
+  const { contentZIndex, backdropZIndex } = useWebModalStackLayer(isOpen)
+  useBlurFocusUnderAriaHiddenAncestor(isOpen)
 
   // WEB-6258 (https://linear.app/uniswap/issue/WEB-6258): On web, Sheet must not be in the tree on initial load or it won't render when opened.
   // Defer mounting until after client hydration, then only mount Sheet subtree after first open so the first open mounts with open=true.
@@ -160,7 +166,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
         forceRemoveScrollEnabled={false}
         open={isOpen}
         snapPointsMode="fit"
-        zIndex={zIndexes.modal}
+        zIndex={contentZIndex}
         onOpenChange={handleClose}
       >
         <SheetFrame
@@ -170,7 +176,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
           borderTopRightRadius="$rounded16"
           borderWidth="$spacing1"
           px="$spacing8"
-          zIndex={zIndexes.modal}
+          zIndex={contentZIndex}
           data-state={isOpen ? 'open' : 'closed'}
           onTransitionEnd={onFrameTransitionEnd}
           {...sheetOverrideStyles}
@@ -208,7 +214,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
           backgroundColor="$scrim"
           enterStyle={{ opacity: 0 }}
           exitStyle={{ opacity: 0 }}
-          zIndex={zIndexes.modalBackdrop}
+          zIndex={backdropZIndex}
           $platform-web={{ overscrollBehavior: 'contain' }}
         />
       </Sheet>

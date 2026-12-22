@@ -1,0 +1,15 @@
+{
+  "candidate": "SyncNode Unified Authentication RC",
+  "freezeDate": "2026-12-07",
+  "repositoryBase": "37344f0f389bfcd7b4fa316f34b88264b277d46d",
+  "windowsNode": "v22.13.1",
+  "wslNode": "v22.13.1",
+  "dockerNode": "v22.23.5",
+  "dockerImage": "sha256:de7244e6fdabd806a77625205b782e2882e4450624e9f5fc1151c2c53dd4e32a",
+  "playwright": "1.49.1",
+  "webauthn": "13.1.0",
+  "releaseStatus": "BLOCKED",
+  "productionReady": false,
+  "scope": "selected authentication files and supporting manifests, requires full repository",
+  "sourceFileCount": 34
+}

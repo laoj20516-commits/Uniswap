@@ -1,0 +1,5 @@
+
+> syncnode-v2.4@2.4.0 walletconnect:bundle
+> node scripts/bundle-walletconnect.mjs
+
+walletconnect bundle → web\v25\vendor\walletconnect-adapter.bundle.js (2780 KiB)

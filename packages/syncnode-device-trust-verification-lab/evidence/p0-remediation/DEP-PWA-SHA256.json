@@ -1,0 +1,8 @@
+﻿{
+    "web\\pwa-dist\\device-binding-ui.js":  "03185ce1ae340b046eef24bc5febf388a1b211fae2df641c8580a3b34cd42a77",
+    "web\\pwa\\r548-executor-boot.js":  "7ed2b90d85f0bc79b03fb780c743593819414b9c42345b4e9d5b55fef210e740",
+    "web\\pwa-dist\\r548-executor-page.js":  "6fdd564d8966b9d4b6a87e16c54b2bbd67753de4c6bcc87727f381ce08040135",
+    "web\\pwa\\device-binding-ui.js":  "03185ce1ae340b046eef24bc5febf388a1b211fae2df641c8580a3b34cd42a77",
+    "web\\pwa\\r548-executor-page.js":  "6fdd564d8966b9d4b6a87e16c54b2bbd67753de4c6bcc87727f381ce08040135",
+    "web\\pwa-dist\\r548-executor-boot.js":  "7ed2b90d85f0bc79b03fb780c743593819414b9c42345b4e9d5b55fef210e740"
+}

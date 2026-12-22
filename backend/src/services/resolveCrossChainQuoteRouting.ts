@@ -1,12 +1,14 @@
 /**
  * Production routing alignment for quoteService / Trading API / URA.
  *
- * Rules (official Uniswap production path):
- * - Cross-chain → BRIDGE (Across); same as POST /v1/quote BEST_PRICE + indicative_quote.
- * - Same-chain routingPreference: FASTEST→DUTCH_V2, UNISWAPX→DUTCH_V3, else CLASSIC.
- * - WRAP/UNWRAP only when native↔wrapped on the same chain (detected by Trading API / quoteService).
- * - URA response.routing must equal the *aligned* final routing type — never echo raw
- *   configs[0].routingType after WRAP/UNWRAP validation or other fallbacks.
+ * Rules (official Uniswap Trading API — developers.uniswap.org):
+ * - Cross-chain → BRIDGE (Across); same as POST /v1/quote BEST_PRICE.
+ * - Same-chain `routingPreference=FASTEST` → CLASSIC only (AMM). Official: UniswapX is NOT considered.
+ * - Same-chain `BEST_PRICE` (or omitted) + `protocols` including UNISWAPX_* → UniswapX (DUTCH_V2/V3),
+ *   with CLASSIC fallback in the quote handler when X fails.
+ * - Same-chain AMM-only `protocols` (or no UniswapX protocols) → CLASSIC.
+ * - WRAP/UNWRAP only when native↔wrapped on the same chain.
+ * - URA response.routing must equal the *aligned* final routing type.
  * - Invalid WRAP/UNWRAP → CLASSIC; DUTCH_V3 unavailable → CLASSIC.
  */
 
@@ -14,7 +16,7 @@ export function isCrossChainQuote(tokenInChainId: number, tokenOutChainId: numbe
   return tokenInChainId !== tokenOutChainId
 }
 
-/** Same rule as Trading API BEST_PRICE + indicative_quote: cross-chain → BRIDGE. */
+/** Same rule as Trading API BEST_PRICE: cross-chain → BRIDGE. */
 export function resolveSameOrCrossChainRoutingType(
   tokenInChainId: number,
   tokenOutChainId: number,
@@ -38,13 +40,10 @@ export function alignRoutingTypeForCrossChainSwap<T extends string>(
 }
 
 /**
- * Trading API POST /v1/quote routing selection (production closed loop).
- * WRAP/UNWRAP win on same-chain native↔wrapped; any cross-chain pair is BRIDGE;
- * same-chain preference maps to UniswapX / CLASSIC.
+ * Trading API POST /v1/quote routing selection (official closed loop).
  *
- * Production web (`useQuoteRoutingParams`) often omits `routingPreference` on same-chain
- * swaps and only sends `protocols` including `UNISWAPX_V2`. Honor that the same way as
- * `FASTEST` (DUTCH_V2); quote handler still falls back to CLASSIC when UniswapX fails.
+ * @see https://developers.uniswap.org/docs/api-reference/aggregator_quote
+ * @see AMM vs UniswapX Routing — FASTEST excludes UniswapX; BEST_PRICE + protocols controls X.
  */
 export function resolveTradingApiQuoteRoutingType(params: {
   tokenInChainId: number
@@ -67,29 +66,26 @@ export function resolveTradingApiQuoteRoutingType(params: {
     // (including FASTEST/UNISWAPX) — UniswapX is same-chain only.
     return 'BRIDGE'
   }
+
+  // Official: FASTEST prioritizes quote response speed and does NOT consider UniswapX.
   if (routingPreference === 'FASTEST') {
-    return 'DUTCH_V2'
+    return 'CLASSIC'
   }
+
   if (routingPreference === 'UNISWAPX') {
     return 'DUTCH_V3'
   }
-  // Explicit classic / best-price preferences win over UniswapX protocol flags.
-  if (
-    routingPreference === 'CLASSIC' ||
-    routingPreference === 'BEST_PRICE' ||
-    routingPreference === 'BEST_PRICE_V2' ||
-    routingPreference === 'V2_ONLY' ||
-    routingPreference === 'V3_ONLY'
-  ) {
-    return 'CLASSIC'
-  }
+
   const protocolSet = new Set((protocols ?? []).map((p) => String(p).toUpperCase()))
-  if (protocolSet.has('UNISWAPX_V3')) {
+  // BEST_PRICE (default) with UniswapX protocols — X is eligible; handler falls back to CLASSIC.
+  if (protocolSet.has('UNISWAPX_V3') || protocolSet.has('UNISWAPX_LATEST')) {
     return 'DUTCH_V3'
   }
   if (protocolSet.has('UNISWAPX_V2') || protocolSet.has('UNISWAPX')) {
     return 'DUTCH_V2'
   }
+
+  // Explicit classic-only prefs, BEST_PRICE without UniswapX protocols, or AMM-only protocols.
   return 'CLASSIC'
 }
 

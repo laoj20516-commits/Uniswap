@@ -52,6 +52,8 @@ type PendingReg = {
 
 type StoredCredential = {
   credential: WebAuthnCredential
+  /** WebAuthn RP the passkey is scoped to; records persisted before this field default to the local loopback RP. */
+  rpID?: string
   walletAddress: string
   authenticator: {
     id: string
@@ -185,29 +187,35 @@ function trimEnv(key: string): string {
  * whoever called Challenge. Extension Passkey import fetches Challenge from
  * `chrome-extension://…` but the ceremony runs in the web popup (`/auth/passkey/extension`).
  *
- * Local parity: prefer `EMBEDDED_WALLET_LOCAL_RP_ID` (`.env.defaults` → `localhost`). Never use a
- * chrome-extension hostname as rpID — Chromium will reject / hang the popup ceremony.
+ * Public HTTPS origins (e.g. a Tailscale Funnel host) use their own hostname, exactly like production
+ * uses app.uniswap.org — browsers only accept an rpId that is a registrable suffix of the page host.
+ *
+ * Loopback / chrome-extension origins use `EMBEDDED_WALLET_LOCAL_RP_ID` (`.env.defaults` → `localhost`).
+ * Never use a chrome-extension hostname as rpID — Chromium will reject / hang the popup ceremony, and
+ * Chromium rejects IP-literal rpIds, so 127.0.0.1 / ::1 map to the loopback RP as well.
  */
+function getLocalLoopbackRpId(): string {
+  return trimEnv('EMBEDDED_WALLET_LOCAL_RP_ID') || 'localhost'
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1'
+}
+
 function getChallengeRpId(originStr: string): string {
-  const configured = trimEnv('EMBEDDED_WALLET_LOCAL_RP_ID')
-  if (configured) {
-    return configured
-  }
   try {
     const url = new URL(originStr)
-    if (url.protocol === 'chrome-extension:') {
-      // Env unset: still match CreateWallet / popup on http://localhost:3000.
-      return 'localhost'
+    if (url.protocol === 'chrome-extension:' || isLoopbackHostname(url.hostname)) {
+      return getLocalLoopbackRpId()
     }
-    const hostname = url.hostname
-    // Chromium rejects IP-literal rpIds; loopback dev must use `localhost` (see embeddedWalletPasskeySignup E2E).
-    if (hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1') {
-      return 'localhost'
-    }
-    return hostname
+    return url.hostname
   } catch {
-    return 'localhost'
+    return getLocalLoopbackRpId()
   }
+}
+
+function getStoredCredentialRpId(stored: StoredCredential): string {
+  return stored.rpID ?? getLocalLoopbackRpId()
 }
 
 function getExpectedOrigin(req: Request): string | null {
@@ -810,7 +818,10 @@ export async function tryEmbeddedWalletLocalStub(
         if (isPasskeyAuthenticationType(authType)) {
           // Prefer allowCredentials so ListAuthenticators / verify pick a known stub credential
           // when multiple resident keys exist after RegisterNewAuthenticator.
-          const allowCredentials = [...credentialByCredentialId.values()].map((stored) => ({
+          // Passkeys are RP-scoped: only offer credentials registered for this RP (localhost vs public host).
+          const allowCredentials = [...credentialByCredentialId.values()]
+            .filter((stored) => getStoredCredentialRpId(stored) === rpID)
+            .map((stored) => ({
             id: stored.credential.id,
             type: 'public-key' as const,
             transports: stored.credential.transports,
@@ -960,6 +971,7 @@ export async function tryEmbeddedWalletLocalStub(
         const walletAddress = resolveEmbeddedWalletStubWalletAddress()
         credentialByCredentialId.set(idKey, {
           credential: cred,
+          rpID: pending.rpID,
           walletAddress,
           authenticator: {
             id: idKey,
@@ -1191,6 +1203,7 @@ export async function tryEmbeddedWalletLocalStub(
         const idKey = cred.id
         credentialByCredentialId.set(idKey, {
           credential: cred,
+          rpID: pending.rpID,
           walletAddress: existing.walletAddress,
           authenticator: {
             id: idKey,
@@ -1334,6 +1347,7 @@ export function seedEmbeddedWalletLocalStubCredentialForTests(input: {
   credentialId: string
   publicKey?: Uint8Array
   walletAddress?: string
+  rpID?: string
 }): void {
   const id = input.credentialId
   credentialByCredentialId.set(id, {
@@ -1342,6 +1356,7 @@ export function seedEmbeddedWalletLocalStubCredentialForTests(input: {
       publicKey: input.publicKey ?? new Uint8Array([1, 2, 3]),
       counter: 0,
     },
+    rpID: input.rpID,
     walletAddress: input.walletAddress ?? getEmbeddedWalletStubAccount().address,
     authenticator: {
       id,

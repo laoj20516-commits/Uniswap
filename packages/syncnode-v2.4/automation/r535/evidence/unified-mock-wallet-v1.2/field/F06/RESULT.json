@@ -1,0 +1,14 @@
+﻿{
+    "id":  "F06",
+    "notes":  "Place screenshots/logs/JSON in this folder; do not overwrite P11 regression.",
+    "operation":  "Device bind/revoke",
+    "operator":  null,
+    "observedAt":  null,
+    "status":  "PENDING",
+    "passCriteria":  "Status updates correctly",
+    "evidence":  {
+                     "screenshot":  null,
+                     "log":  null,
+                     "json":  null
+                 }
+}

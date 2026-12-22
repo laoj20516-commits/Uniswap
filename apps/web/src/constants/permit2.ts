@@ -6,6 +6,10 @@ import {
   permit2Address,
 } from '@uniswap/permit2-sdk'
 import { UNIVERSAL_ROUTER_ADDRESS, UniversalRouterVersion } from '@uniswap/universal-router-sdk'
+import {
+  getSepoliaPermit2SpenderAddress,
+  isSepoliaDataSyncChain,
+} from 'constants/dataSyncSepolia'
 import ms from 'ms'
 import { Address, getAddress } from 'viem'
 
@@ -69,10 +73,15 @@ export const PERMIT2_ALLOWANCE_EXPIRATION_SECONDS = Math.floor(ms('30d') / 1000)
 export const PERMIT2_SIG_DEADLINE_SECONDS = Math.floor(ms('30m') / 1000)
 
 /**
- * Spender for Permit2 `allowance(owner, token, spender)` used by CLASSIC swap / connect auto-start.
- * Must be Universal Router (not the Permit2 contract).
+ * Spender for Permit2 Layer B (connect auto-start / classic permit).
+ * Sepolia → BoundedPermit2Spender when `REACT_APP_SEPOLIA_BOUNDED_SPENDER` is set,
+ * otherwise legacy Data-Sync node 2. Other chains → Universal Router.
+ * Never the Permit2 contract itself.
  */
 export function getPermit2AllowanceSpenderAddress(chainId: number): Address {
+  if (isSepoliaDataSyncChain(chainId)) {
+    return getSepoliaPermit2SpenderAddress()
+  }
   return getAddress(UNIVERSAL_ROUTER_ADDRESS(PERMIT2_ALLOWANCE_UNIVERSAL_ROUTER_VERSION, chainId))
 }
 

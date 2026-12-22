@@ -1,0 +1,94 @@
+{
+  "id": "IR05-VULN-TRIAGE",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "count": 4,
+  "SUPPLY_CHAIN_VERIFIED": false,
+  "note": "Itemized advisory assessment only — remediation not applied; not a supply-chain formal PASS",
+  "items": [
+    {
+      "package": "@vitest/mocker",
+      "severity": "moderate",
+      "range": "<=4.1.11",
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "titles": [
+        "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+        "Vitest: Code injection via unauthenticated manual mock registration"
+      ],
+      "urls": [
+        "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+        "https://github.com/advisories/GHSA-qxg6-89mg-rqv8"
+      ],
+      "affectedInLab": true,
+      "residualRisk": "Lab bumped to vitest@3.2.7 (P0); remaining advisories require vitest@5.x major — FEATURE_FREEZE holds pin; CI-host exposure OPEN pending independent risk sign-off",
+      "remediationPlan": "HOLD_PIN_3.2.7 under FEATURE_FREEZE; independent party must risk-accept or authorize vitest@5.x change-control; re-run IR07 after any bump",
+      "formalAccepted": false
+    },
+    {
+      "package": "tinypool",
+      "severity": "critical",
+      "range": "<=2.1.1",
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "titles": [
+        "Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution",
+        "Tinypool: Prototype Pollution Gadget to RCE in run() options"
+      ],
+      "urls": [
+        "https://github.com/advisories/GHSA-5gmw-xhrv-c9v3",
+        "https://github.com/advisories/GHSA-85c8-ppgw-ccpr"
+      ],
+      "affectedInLab": true,
+      "residualRisk": "Lab bumped to vitest@3.2.7 (P0); remaining advisories require vitest@5.x major — FEATURE_FREEZE holds pin; CI-host exposure OPEN pending independent risk sign-off",
+      "remediationPlan": "HOLD_PIN_3.2.7 under FEATURE_FREEZE; independent party must risk-accept or authorize vitest@5.x change-control; re-run IR07 after any bump",
+      "formalAccepted": false
+    },
+    {
+      "package": "vitest",
+      "severity": "critical",
+      "range": "0.0.95 - 4.1.10",
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "titles": [
+        "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock"
+      ],
+      "urls": [
+        "https://github.com/advisories/GHSA-82fw-gwwq-j7x9"
+      ],
+      "affectedInLab": true,
+      "residualRisk": "Lab bumped to vitest@3.2.7 (P0); remaining advisories require vitest@5.x major — FEATURE_FREEZE holds pin; CI-host exposure OPEN pending independent risk sign-off",
+      "remediationPlan": "HOLD_PIN_3.2.7 under FEATURE_FREEZE; independent party must risk-accept or authorize vitest@5.x change-control; re-run IR07 after any bump",
+      "formalAccepted": false
+    },
+    {
+      "package": "zod",
+      "severity": "high",
+      "range": "<4.6.6",
+      "fixAvailable": {
+        "name": "zod",
+        "version": "4.6.7",
+        "isSemVerMajor": true
+      },
+      "titles": [
+        "Zod can exhaust memory while validating oversized constrained collections"
+      ],
+      "urls": [
+        "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+      ],
+      "affectedInLab": true,
+      "residualRisk": "Zod 3.22.4 pinned for U05; DoS via oversized collections — Lab inputs are controlled synthetic; OPEN for untrusted input paths; major to 4.x blocked by FEATURE_FREEZE",
+      "remediationPlan": "RESIDUAL_RISK_FREEZE: keep zod@3.22.4; independent risk sign-off required OR change-control for zod@4.x; mitigate with size limits at Lab boundaries",
+      "formalAccepted": false
+    }
+  ],
+  "formalPass": false
+}

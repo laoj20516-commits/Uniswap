@@ -9,13 +9,14 @@ export declare enum ReactQueryCacheKey {
     PositionTokenURI = "PositionTokenURI",
     SignatureToActivity = "SignatureToActivity",
     TradingApi = "TradingApi",
+    LiquidityService = "LiquidityService",
     TransactionToActivity = "TransactionToActivity",
     UniswapApi = "UniswapApi",
     UnitagsApi = "UnitagsApi",
     WalletGetCapabilities = "WalletGetCapabilities",
-    WalletSignAuthorizationProbe = "WalletSignAuthorizationProbe",
     MismatchAccount = "MismatchAccount",
     IsSmartContractAddress = "IsSmartContractAddress",
-    TokenList = "TokenList"
+    TokenList = "TokenList",
+    PermissionedTokenStatus = "PermissionedTokenStatus"
 }
 //# sourceMappingURL=cache.d.ts.map

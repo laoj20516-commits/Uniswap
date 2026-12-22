@@ -1,0 +1,83 @@
+{
+  "id": "F04-VUE-SUPPLY-CHAIN",
+  "generatedAt": "2026-12-15T15:54:22.165Z",
+  "FIELD_BASELINE": "SyncNode R5.48 + V2.5 — FIELD VALIDATION BASELINE",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "expected": {
+    "version": "3.5.47",
+    "sha256": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+  },
+  "cases": [
+    {
+      "id": "F04-01_PinPresent",
+      "pass": true,
+      "path": "web/pwa/vendor/VUE-PIN.json",
+      "version": "3.5.47",
+      "sha256": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "id": "F04-02_PinVersion34547",
+      "pass": true,
+      "version": "3.5.47",
+      "resolvedVersion": "3.5.47"
+    },
+    {
+      "id": "F04-03_PinShaMatchesDeclared",
+      "pass": true,
+      "pinSha": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd",
+      "expected": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "id": "F04-04_ClassicVendorSha",
+      "pass": true,
+      "path": "web/pwa/vendor/vue.esm-browser.prod.js",
+      "sha256": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "id": "F04-05_PwaDistVendorSha",
+      "pass": true,
+      "path": "web/pwa-dist/vendor/vue.esm-browser.prod.js",
+      "sha256": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "id": "F04-06_DualTreeConsistent",
+      "pass": true,
+      "classicSha": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd",
+      "distSha": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd"
+    },
+    {
+      "id": "F04-07_PwaViteDependencyPin",
+      "pass": true,
+      "vueDependency": "3.5.47"
+    },
+    {
+      "id": "F04-08_LicenseArtifactPresent",
+      "pass": true,
+      "path": "web/pwa-vite/node_modules/vue/LICENSE",
+      "licensePreview": "The MIT License (MIT) Copyright (c) 2018-present, Yuxi (Evan) You Permission i"
+    },
+    {
+      "id": "F04-09_OfficialSourceRecorded",
+      "pass": true,
+      "officialSource": "https://github.com/vuejs/core",
+      "npmPackage": "vue"
+    },
+    {
+      "id": "F04-10_UpstreamVerifiedStillFalse",
+      "pass": true,
+      "UPSTREAM_VERIFIED": false
+    }
+  ],
+  "F04": "REPORTED_LOCAL_PASS",
+  "UPSTREAM_VERIFIED": false,
+  "V01": "PENDING_INDEPENDENT",
+  "V02": "REPORTED_LOCAL_MATCH",
+  "V03": "PENDING_INDEPENDENT",
+  "V04": "REPORTED_LOCAL_DIST_HAS_VENDOR",
+  "AT_INDEPENDENT_VERIFIED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "note": "Local pin/hash/license re-verify only. Independent supply-chain sign-off still required (V01/V03)."
+}

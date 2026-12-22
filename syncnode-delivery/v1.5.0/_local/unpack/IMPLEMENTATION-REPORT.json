@@ -1,0 +1,35 @@
+{
+  "changed": [
+    "server/lab/mock-lab-service.mjs",
+    "automation/tron-wallet-adapter/src/main.jsx",
+    "automation/tron-wallet-adapter-v1.1/src/main.jsx",
+    "automation/tron-wallet-adapter-v1.2/src/main.jsx",
+    "web/pwa/service-worker.js",
+    "web/pwa/r548-executor-page.js",
+    "web/pwa/r548-executor-boot.js",
+    "web/pwa/tronlink-migration-ready.html",
+    "web/pwa/device-binding-ui.js",
+    "web/pwa/index.html",
+    "web/pwa/vue-shell-app.js",
+    "server/pwa-static.mjs"
+  ],
+  "added": [
+    "Start-LAB-150.cmd",
+    "test-v25/unified150.test.mjs",
+    "web/pwa/interaction.js",
+    "server/lab/unified150.mjs"
+  ],
+  "patchRoundTrip": true,
+  "changes": [
+    "Account 空值保护、异步错误状态、稳定回调、错误边界重挂载",
+    "PWA 单页互斥、待批准请求去重、失效清理、账户变化重载、G3/G4/G5 摘要、版本核对",
+    "KeyVault 展示要求配置、归属和完整性同时满足",
+    "服务端静态资源优先级、缓存隔离、独立 Mock 实验及回归测试"
+  ],
+  "limits": [
+    "未取得真机 React 堆栈，已验证合成异常",
+    "页面刷新不持久化 Owner 令牌，账户级状态需要重新连接",
+    "去重限当前页面及实验进程，未验证跨标签、跨刷新去重",
+    "未执行真机 Service Worker 升级或真实钱包确认"
+  ]
+}

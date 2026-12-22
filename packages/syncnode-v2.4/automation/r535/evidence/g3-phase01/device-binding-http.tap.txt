@@ -1,0 +1,102 @@
+﻿TAP version 13
+# (node:13476) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: device holder approval appends account B to a device bound to wallet A, once
+ok 1 - device holder approval appends account B to a device bound to wallet A, once
+  ---
+  duration_ms: 671.958
+  ...
+# Subtest: device binding rejects malformed, unpaired and mismatched requests without touching bindings
+ok 2 - device binding rejects malformed, unpaired and mismatched requests without touching bindings
+  ---
+  duration_ms: 342.0627
+  ...
+# Subtest: handoff-status reports DEVICE_BINDING_REQUIRED, not DONE, for an Owner without a bound device
+ok 3 - handoff-status reports DEVICE_BINDING_REQUIRED, not DONE, for an Owner without a bound device
+  ---
+  duration_ms: 342.9176
+  ...
+# Subtest: an Owner unbinds its own device without the device, immediately and only for itself
+ok 4 - an Owner unbinds its own device without the device, immediately and only for itself
+  ---
+  duration_ms: 578.9293
+  ...
+# Subtest: a second pending unbind for the same device and Owner cannot commit twice
+ok 5 - a second pending unbind for the same device and Owner cannot commit twice
+  ---
+  duration_ms: 447.9576
+  ...
+# Subtest: unbinding requires a recent sign-in and leaves memory and config unchanged when saving fails
+ok 6 - unbinding requires a recent sign-in and leaves memory and config unchanged when saving fails
+  ---
+  duration_ms: 202.03
+  ...
+# Subtest: after a restart the unbound device stays unbound and autobind does not rebind it
+ok 7 - after a restart the unbound device stays unbound and autobind does not rebind it
+  ---
+  duration_ms: 169.1256
+  ...
+# Subtest: unbind rejects malformed ids and devices bound only to other Owners without revealing them
+ok 8 - unbind rejects malformed ids and devices bound only to other Owners without revealing them
+  ---
+  duration_ms: 286.7344
+  ...
+# Subtest: G4 diagnostics distinguish paired relay devices from session Owner binding without listing other Owners
+ok 9 - G4 diagnostics distinguish paired relay devices from session Owner binding without listing other Owners
+  ---
+  duration_ms: 238.5695
+  ...
+# Subtest: G5 preflight rejects unpaired ids without creating a binding request
+ok 10 - G5 preflight rejects unpaired ids without creating a binding request
+  ---
+  duration_ms: 329.1539
+  ...
+# Subtest: R5.59 server trust: orphan bound+unpaired candidate → INCONSISTENT diagnostics and preflight/options reject
+ok 11 - R5.59 server trust: orphan bound+unpaired candidate → INCONSISTENT diagnostics and preflight/options reject
+  ---
+  duration_ms: 282.2371
+  ...
+# Subtest: verifyBinding only accepts a binding plan signed by the device being bound
+ok 12 - verifyBinding only accepts a binding plan signed by the device being bound
+  ---
+  duration_ms: 20.0715
+  ...
+# Subtest: G3-F03 a binding whose device was unpaired is reported as revoked, not as still waiting
+ok 13 - G3-F03 a binding whose device was unpaired is reported as revoked, not as still waiting
+  ---
+  duration_ms: 236.6812
+  ...
+# Subtest: G3-F04 binding lifecycle is fully audited (requested → pending → bound) without secrets
+ok 14 - G3-F04 binding lifecycle is fully audited (requested → pending → bound) without secrets
+  ---
+  duration_ms: 423.4197
+  ...
+# Subtest: G3-F05/F07 an approved binding cannot be committed after the server window or after a restart
+ok 15 - G3-F05/F07 an approved binding cannot be committed after the server window or after a restart
+  ---
+  duration_ms: 728.8737
+  ...
+# Subtest: G3-F06 duplicate binding requests and replays never produce a second binding
+ok 16 - G3-F06 duplicate binding requests and replays never produce a second binding
+  ---
+  duration_ms: 409.36
+  ...
+# Subtest: G3-F09 an approval issued for one account cannot bind or be committed by another
+ok 17 - G3-F09 an approval issued for one account cannot bind or be committed by another
+  ---
+  duration_ms: 323.3666
+  ...
+# Subtest: G3-F08 handoff (G3), diagnostics (G4) and preflight (G5) agree through request, expiry and binding
+ok 18 - G3-F08 handoff (G3), diagnostics (G4) and preflight (G5) agree through request, expiry and binding
+  ---
+  duration_ms: 518.7447
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8455.036

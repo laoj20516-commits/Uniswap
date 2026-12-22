@@ -1,0 +1,176 @@
+{
+  "id": "F03-AT-INDEPENDENT-SIGNOFF-PACK",
+  "generatedAt": "2026-12-15T15:53:34.190Z",
+  "FIELD_BASELINE": "SyncNode R5.48 + V2.5 — FIELD VALIDATION BASELINE",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "AT_REPORTED_PASS": "16/16",
+  "AT_INDEPENDENT_VERIFIED": "0/16",
+  "independentCases": [
+    {
+      "id": "AT01",
+      "title": "G4/G5/P02 同源验证",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/p0-remediation/F02-G4-G5-P02-SNAPSHOT-CHECK.json"
+    },
+    {
+      "id": "AT02",
+      "title": "过期浏览器候选：不误判账户、不授予候选权限",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT03",
+      "title": "孤立设备绑定强制阻断",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT04",
+      "title": "设备凭证撤销拒绝失效凭证",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT05",
+      "title": "浏览器刷新：会话候选可清除且不发明替代 id",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT06",
+      "title": "服务端重启持久化",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT06-SERVER-RESTART-CHECK.json"
+    },
+    {
+      "id": "AT07",
+      "title": "账户切换不跨账户污染",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT08",
+      "title": "空 inventory 不产生虚假通过或错误矛盾",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT09",
+      "title": "独立实验 KeyVault 账户隔离",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT10",
+      "title": "实验密钥完整性（JOSE 验签）",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT11",
+      "title": "DeviceApproval 必须明确批准（未签发 ≠ 已批准）",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT12",
+      "title": "重放/篡改验证强制拒绝",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT13",
+      "title": "越权/跨账户验证强制拒绝",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT14",
+      "title": "三通道独立性（无授权替代）",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT15",
+      "title": "审计证据可独立复核",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    },
+    {
+      "id": "AT16",
+      "title": "发布门禁保持阻断",
+      "labStatus": "REPORTED_PASS",
+      "independentVerified": false,
+      "evidenceHint": "evidence/at-defense/AT01-AT16-CHECK.json"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "evidence/at-defense/AT01-AT16-CHECK.json",
+      "present": true,
+      "sha256": "cf5b01727ec14af3438e420235874de61a17a0a83cb7f14430e472b610cf43fb"
+    },
+    {
+      "path": "evidence/at-defense/AT06-SERVER-RESTART-CHECK.json",
+      "present": true,
+      "sha256": "7e4c0df85b7e386056a8408d2e9eea96fe730df6a55c516bfe57f063747204de"
+    },
+    {
+      "path": "evidence/p0-remediation/F02-G4-G5-P02-SNAPSHOT-CHECK.json",
+      "present": true,
+      "sha256": "c15ab41f5669b646bfa171166c76eaa164f99cf371db66131399efbd42352434"
+    },
+    {
+      "path": "evidence/p0-remediation/FIELD-TRUST-R02-ALIGN.json",
+      "present": true,
+      "sha256": "486eb399ef8e2ff22a68f1868ecec790a6f49bf61a3d76f83b166eba6480ab26"
+    },
+    {
+      "path": "evidence/p0-remediation/V01-V14-FIELD-HANDOFF.json",
+      "present": true,
+      "sha256": "86f713b39d9bdef6b2b63baee0c1661cb6127cbbc4422ce46f0cab82215c53ca"
+    },
+    {
+      "path": "STATUS.json",
+      "present": true,
+      "sha256": "1e813a4edab14e4af3ad41334bd4924d46f855252e62cf43713ad0ab68c7066b"
+    },
+    {
+      "path": "../syncnode-v2.4/web/pwa/vendor/VUE-PIN.json",
+      "present": true,
+      "sha256": "c14ef3571f9f99b7d0107d67c4a6e99d5ef72d94242e5d2e29f3ca48da086950"
+    }
+  ],
+  "reviewerChecklist": [
+    "Re-run npm run at:defense on a clean checkout; compare AT01-AT16-CHECK.json sha256",
+    "Re-run npm run at06:restart; confirm isolated 11/11 and live owners/sha stable",
+    "Re-run npm run f02:snapshot; confirm G4/G5 soft-stale ≠ INCONSISTENT and P02 validBoundCount shared",
+    "Confirm DEVICE_TRUST_VERIFIED remains false in STATUS.json and all evidence files",
+    "Do not accept Lab REPORTED_PASS as independent PASS",
+    "Do not upload real wallet V3 / mnemonic / password"
+  ],
+  "F03": "PACK_READY_0_OF_16",
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "note": "Package only. Independent party must sign each AT01—AT16; this tool never increments AT_INDEPENDENT_VERIFIED."
+}

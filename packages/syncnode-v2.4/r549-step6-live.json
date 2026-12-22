@@ -1,0 +1,67 @@
+﻿node : (node:10132) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+所在位置 行:1 字符: 527
++ ... MEOUT_MS='180000'; node scripts/r549-confirm-receipt.mjs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:10132) Ex...nge at any time:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "schemaVersion": 1,
+  "phase": "R5.49_STEP_6",
+  "startedAt": "2026-11-21T08:17:43.080Z",
+  "network": "nile",
+  "chainId": 3448148188,
+  "txID": "b9926a55e9dec9d667ea286847ed8c616ed7e9402d0b4f5d07780c25e14de5d7",
+  "expected": {
+    "ownerHex41": "411cd0003aa1d04336de69f4adbb6d25e043211dda",
+    "signerHex41": "41a4e8fcc43688196dcf574bf6c86b0f87d7201c8b",
+    "toHex41": "41a4e8fcc43688196dcf574bf6c86b0f87d7201c8b",
+    "tokenHex41": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+    "amount": "1",
+    "permissionId": 3,
+    "feeLimit": 100000000,
+    "txID": "b9926a55e9dec9d667ea286847ed8c616ed7e9402d0b4f5d07780c25e14de5d7"
+  },
+  "chainStatus": {
+    "status": "SUCCESS",
+    "blockNumber": 72902218,
+    "receiptResult": "SUCCESS",
+    "resMessage": null,
+    "revert": null,
+    "contractHex41": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+    "energy": 14650,
+    "feeSun": 0
+  },
+  "receipt": {
+    "blockNumber": 72902218,
+    "receiptResult": "SUCCESS",
+    "feeSun": 0,
+    "energy": 14650,
+    "contractRet": "SUCCESS"
+  },
+  "transferEvents": [
+    {
+      "fromHex41": "411cd0003aa1d04336de69f4adbb6d25e043211dda",
+      "toHex41": "41a4e8fcc43688196dcf574bf6c86b0f87d7201c8b",
+      "amount": "1"
+    }
+  ],
+  "evidenceFile": "C:\\Users\\Administrator\\SyncNodeEvidence\\R549\\r549-step6-b9926a55e9dec9d6-1795249072297.json",
+  "checks": {
+    "tokenIsNileUsdt": true,
+    "nileChainId": true,
+    "confirmed": true,
+    "transferVerified": true,
+    "transferCount": true,
+    "evidenceOnDisk": true,
+    "productionE2eSuccess": true
+  },
+  "ok": true,
+  "errors": [],
+  "signed": true,
+  "broadcastAttempted": true,
+  "PRODUCTION_E2E_SUCCESS": true,
+  "note": "PRODUCTION_E2E_SUCCESS only when SUCCESS receipt + matching Transfer + evidence on disk",
+  "completedAt": "2026-11-21T08:17:54.169Z"
+}

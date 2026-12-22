@@ -104,6 +104,35 @@
         "reveal": "always",
         "panel": "dedicated"
       }
+    },
+    {
+      "label": "Data-Sync-Utils: hardhat node",
+      "type": "shell",
+      "command": "npm run node",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/Data-Sync-Utils-",
+        "env": {
+          "YARN_IGNORE_PATH": "1"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "data-sync-utils-node",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Started HTTP and WebSocket JSON-RPC server"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "showReuseMessage": false
+      },
+      "detail": "Uses npm run (packageManager=npm). Avoid bare yarn from monorepo Yarn 4."
     }
   ]
 }

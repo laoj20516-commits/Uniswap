@@ -7,14 +7,18 @@
 ## 配置文件位置
 
 ### 1. 统一链 ID 定义（单一数据源）
+
 **文件**: `server/src/constants/chainAddresses.ts`
+
 - `SUPPORTED_CHAIN_IDS` / `SUPPORTED_TESTNET_CHAIN_IDS` / `ALL_CHAIN_IDS`：支持的链 ID 列表
 - `CHAIN_ID_TO_CHAIN`：chainId → Chain 枚举映射
 - `getChainFromChainId()`、`isUniverseChainId()`：校验与转换
 - **与前端** `packages/uniswap/src/features/chains/types.ts` 中 `UniverseChainId` / `ALL_CHAIN_IDS` 保持一致
 
 ### 2. Quote Service 配置
+
 **文件**: `server/src/services/config/quoteServiceConfig.ts`
+
 - 链列表来自 `chainAddresses.ALL_CHAIN_IDS`，无需单独维护链 ID 列表
 - `gasPriceMultiplierOverrides`：每链 Gas 价格乘数（与 ALL_CHAIN_IDS 一致，fallback 1.0）
 - `defaultBlockNumberOverrides`：每链默认区块号（与 ALL_CHAIN_IDS 一致，fallback 0）
@@ -22,11 +26,15 @@
 - 通过 `buildRecordFromChainList(ALL_CHAIN_IDS, fallback, overrides)` 生成最终 `gasPriceMultipliers` / `defaultBlockNumbers` / `defaultGasPrices`
 
 ### 3. 地址配置
+
 **文件**: `server/src/services/quoteService.addresses.ts`
+
 - 使用的链/地址应与 `chainAddresses.ts` 一致
 
 ### 4. 区块链工具
+
 **文件**: `server/src/services/quoteService.blockchain.ts`
+
 - 区块号、Gas 价格仅使用本地/配置（无外网 RPC）；代币价格来自本地数据
 
 ## 添加新链的步骤
@@ -34,6 +42,7 @@
 ### 步骤 1: 更新链 ID 定义（唯一必改处）
 
 在 `server/src/constants/chainAddresses.ts` 中：
+
 - 在 `SUPPORTED_CHAIN_IDS` 或 `SUPPORTED_TESTNET_CHAIN_IDS` 中追加新链（如 `ChainId._12345`）
 - 在 `CHAIN_ID_TO_CHAIN` 中增加 `[ChainId._12345]: ChainEnum.NewChain`
 - 如有需要，补充 `WRAPPED_NATIVE_CURRENCY_ADDRESSES`、`NATIVE_CURRENCY_BY_CHAIN_ID` 等
@@ -69,7 +78,7 @@
 ## 当前支持的链（与 chainAddresses.ALL_CHAIN_IDS 一致）
 
 | 链名称 | Chain ID | 配置状态 |
-|--------|----------|----------|
+| -------- | ---------- | ---------- |
 | Ethereum Mainnet | 1 | ✅ |
 | Unichain | 130 | ✅ |
 | Polygon | 137 | ✅ |
@@ -112,6 +121,7 @@
 ## 前端同步
 
 前端支持的链定义在：
+
 - `packages/uniswap/src/features/chains/types.ts` - UniverseChainId、ALL_CHAIN_IDS
 - 后端 `chainAddresses.ts` 与前端该文件保持取值与顺序一致
 

@@ -20,6 +20,7 @@ import {
 import { normalizeGraphqlWsSubscribeError } from 'uniswap/src/data/graphqlWsClientError'
 import { stripOriginHeaders } from 'uniswap/src/data/sanitizeRequestHeaders'
 import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
+import { isLoopbackHttpOrigin } from 'uniswap/src/utils/isLoopbackHttpOrigin'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 
@@ -44,8 +45,13 @@ export function computeGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string 
 
   const isLoopbackHost =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  const backendBase = getBackendBaseUrlForGraphqlSubscriptionWs()
+  // A loopback backend base (e.g. http://127.0.0.1:4000) is the *visitor's* machine on remote pages
+  // (Tailscale Funnel, LAN IP); the dev server forwards same-origin `/v1/graphql` upgrades instead.
+  const loopbackBackendOnRemotePage =
+    !isLoopbackHost && backendBase !== '' && isLoopbackHttpOrigin(backendBase)
 
-  if (graphqlHttpUrl.startsWith('/') && isLoopbackHost) {
+  if (graphqlHttpUrl.startsWith('/') && (isLoopbackHost || loopbackBackendOnRemotePage)) {
     const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const wsUrl = `${wsProto}//${window.location.host}${graphqlHttpUrl}`
     if (wsUrl.includes('localhost') || wsUrl.includes('127.0.0.1')) {
@@ -57,8 +63,6 @@ export function computeGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string 
     }
     return wsUrl
   }
-
-  const backendBase = getBackendBaseUrlForGraphqlSubscriptionWs()
 
   if (backendBase) {
     try {

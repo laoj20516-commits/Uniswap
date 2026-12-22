@@ -126,6 +126,24 @@ describe('quoteService.addresses (real SDK + repo data)', () => {
       expect(areAddressesEqual(reactor, getReactor(1, OrderType.Dutch_V2))).toBe(true)
       expectValidEvmContract(reactor, 'reactor')
     })
+
+    it('should use local cosigner address when UNISWAPX_LOCAL_COSIGNER=1 (DUTCH_V2 closed loop)', async () => {
+      const prev = process.env.UNISWAPX_LOCAL_COSIGNER
+      process.env.UNISWAPX_LOCAL_COSIGNER = '1'
+      try {
+        const { getLocalUniswapXCosignerAddress } = await import('./uniswapxLocalCosigner.js')
+        const local = getLocalUniswapXCosignerAddress()
+        expect(local).toBeTruthy()
+        const { cosigner } = await getChainAddressesV2(ChainId._1)
+        expect(areAddressesEqual(cosigner, local!)).toBe(true)
+      } finally {
+        if (prev === undefined) {
+          delete process.env.UNISWAPX_LOCAL_COSIGNER
+        } else {
+          process.env.UNISWAPX_LOCAL_COSIGNER = prev
+        }
+      }
+    })
   })
 
   describe('getChainAddressesV3', () => {

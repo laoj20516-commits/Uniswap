@@ -1,0 +1,168 @@
+﻿TAP version 13
+# (node:28288) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should import P once through the separately approved InitializeOnly, sign all three from the vault read back from disk, and keep using it after restart
+ok 1 - should import P once through the separately approved InitializeOnly, sign all three from the vault read back from disk, and keep using it after restart
+  ---
+  duration_ms: 3190.558
+  ...
+# Subtest: should need both the server key and the V3 password to decrypt the stored key
+ok 2 - should need both the server key and the V3 password to decrypt the stored key
+  ---
+  duration_ms: 1566.0164
+  ...
+# Subtest: should pause before any plan or decryption when the keystore declares another wallet
+ok 3 - should pause before any plan or decryption when the keystore declares another wallet
+  ---
+  duration_ms: 41.8478
+  ...
+# Subtest: should refuse at issue, before any device request, a backup that does not hold the session Owner key
+    # Subtest: other key
+    ok 1 - other key
+      ---
+      duration_ms: 48.8903
+      ...
+    # Subtest: declared address
+    ok 2 - declared address
+      ---
+      duration_ms: 54.2189
+      ...
+    # Subtest: keystore digest
+    ok 3 - keystore digest
+      ---
+      duration_ms: 34.7853
+      ...
+    1..3
+ok 4 - should refuse at issue, before any device request, a backup that does not hold the session Owner key
+  ---
+  duration_ms: 138.7295
+  ...
+# Subtest: should import nothing when the consent is missing, carries a key, or carries an extra field
+    # Subtest: no consent
+    ok 1 - no consent
+      ---
+      duration_ms: 65.9001
+      ...
+    # Subtest: browser supplies the key
+    ok 2 - browser supplies the key
+      ---
+      duration_ms: 63.1823
+      ...
+    # Subtest: extra field
+    ok 3 - extra field
+      ---
+      duration_ms: 50.1423
+      ...
+    # Subtest: wider scope
+    ok 4 - wider scope
+      ---
+      duration_ms: 53.5058
+      ...
+    1..4
+ok 5 - should import nothing when the consent is missing, carries a key, or carries an extra field
+  ---
+  duration_ms: 233.8221
+  ...
+# Subtest: should report the missing condition and import nothing when the configured backup or credential disappears
+    # Subtest: backup
+    ok 1 - backup
+      ---
+      duration_ms: 56.6613
+      ...
+    # Subtest: credential
+    ok 2 - credential
+      ---
+      duration_ms: 70.4042
+      ...
+    1..2
+ok 6 - should report the missing condition and import nothing when the configured backup or credential disappears
+  ---
+  duration_ms: 127.5447
+  ...
+# Subtest: should reject a credential or a backup changed after approval
+    # Subtest: credential replaced
+    ok 1 - credential replaced
+      ---
+      duration_ms: 63.96
+      ...
+    # Subtest: backup swapped
+    ok 2 - backup swapped
+      ---
+      duration_ms: 76.2276
+      ...
+    1..2
+ok 7 - should reject a credential or a backup changed after approval
+  ---
+  duration_ms: 140.7267
+  ...
+# Subtest: should import from a pbkdf2 backup and refuse a KDF or a source outside the supported bounds
+    # Subtest: kdf too small
+    ok 1 - kdf too small
+      ---
+      duration_ms: 20.1779
+      ...
+    # Subtest: backup absent
+    ok 2 - backup absent
+      ---
+      duration_ms: 10.1076
+      ...
+    1..2
+ok 8 - should import from a pbkdf2 backup and refuse a KDF or a source outside the supported bounds
+  ---
+  duration_ms: 1088.7246
+  ...
+# Subtest: should reject a Passkey registration or assertion in place of the password InitializeOnly
+ok 9 - should reject a Passkey registration or assertion in place of the password InitializeOnly
+  ---
+  duration_ms: 53.1119
+  ...
+# Subtest: should stop at the device gate, before the backup is read, when the device or the approved plan does not match
+    # Subtest: unpaired
+    ok 1 - unpaired
+      ---
+      duration_ms: 59.53
+      ...
+    # Subtest: planHash
+    ok 2 - planHash
+      ---
+      duration_ms: 53.1723
+      ...
+    # Subtest: nonce
+    ok 3 - nonce
+      ---
+      duration_ms: 52.1741
+      ...
+    1..3
+ok 10 - should stop at the device gate, before the backup is read, when the device or the approved plan does not match
+  ---
+  duration_ms: 165.678
+  ...
+# Subtest: should delete the new vault and enable no signature when read-back fails
+ok 11 - should delete the new vault and enable no signature when read-back fails
+  ---
+  duration_ms: 1216.2264
+  ...
+# Subtest: should revoke the vault only for A with a fresh password unlock, erasing the ciphertext
+ok 12 - should revoke the vault only for A with a fresh password unlock, erasing the ciphertext
+  ---
+  duration_ms: 1566.1372
+  ...
+# Subtest: should keep the server key private, outside the repository and exactly 32 bytes
+ok 13 - should keep the server key private, outside the repository and exactly 32 bytes
+  ---
+  duration_ms: 77.7146
+  ...
+# Subtest: should refuse to start on a vault record bound to another rpId or not private
+ok 14 - should refuse to start on a vault record bound to another rpId or not private
+  ---
+  duration_ms: 1179.9904
+  ...
+1..14
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12070.5371

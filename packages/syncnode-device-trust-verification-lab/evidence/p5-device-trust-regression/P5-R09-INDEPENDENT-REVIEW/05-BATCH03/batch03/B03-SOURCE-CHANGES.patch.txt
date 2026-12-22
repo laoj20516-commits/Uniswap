@@ -1,0 +1,31 @@
+P5 BATCH03 source changes (hand-written before/after; the tree is not under git so no machine diff exists).
+All changes are test infrastructure. NOTHING under packages/syncnode-v2.4/server or web was modified (see ST01-scope-proof-cumulative-since-pre-batch02.txt).
+
+=== B03-01  syncnode-v2.4/test-v25/g5-security-acceptance.test.mjs  (+ new helper test-v25/helpers/tron-hex-leak.mjs)
+- assert.doesNotMatch(JSON.stringify(diag.body.inventory), /41[0-9a-f]{40}/i);
++ assert.deepEqual(findTronHexAddresses(JSON.stringify(diag.body.inventory)), []);
++ import { findTronHexAddresses } from './helpers/tron-hex-leak.mjs'
+helper pattern:  /(?<![0-9a-f])41[0-9a-f]{40}(?![0-9a-f])/gi   (standalone 42-hex token; a 64-hex deviceId is not an address)
+Defect: random 64-hex deviceIds containing "41"+40 hex digits (~9%) matched the old window pattern.
+The leak check is NOT weakened: a disclosed 42-hex address token is still detected (BS01/BS02 + mutation B1-B3).
+
+=== B03-02  syncnode-v2.4/test-v25/device-binding-http.test.mjs  (test "verifyBinding only accepts a binding plan signed by the device being bound")
+- await assert.rejects(gate.verifyBinding({...bindingPlan,expiresAt:Date.now()-1},sig({...bindingPlan,expiresAt:Date.now()-1},{expiresAt:Date.now()-1})),{code:'DEVICE_APPROVAL_REJECTED'});
++ const expiredAt=expiresAt-240000;
++ const expiredPlan={...bindingPlan,expiresAt:expiredAt};
++ await assert.rejects(gate.verifyBinding(expiredPlan,sig(expiredPlan,{expiresAt:expiredAt})),{code:'DEVICE_APPROVAL_REJECTED'});
+Defect: three Date.now() calls could straddle a millisecond => plan and signed plan differ => PLAN_HASH_MISMATCH instead of the expiry rejection.
+Expected code is unchanged (DEVICE_APPROVAL_REJECTED); production signature/approval/plan-integrity code untouched.
+Deterministic reproduction: a Date.now() preload that advances 1 ms per call makes the OLD form fail with PLAN_HASH_MISMATCH and the NEW form pass (BS03-tick-skew-evidence.txt).
+
+=== B03-03  syncnode-v2.4/test-v25/explicit-migration-browser.test.mjs  (observation only)
++ server-side TLS/request timeline + event-loop lag + free memory, printed ONLY when the first page.goto fails.
+No expectation, timeout, retry or exception handling was changed; the original failure still throws.
+
+=== B03-04  syncnode-device-trust-verification-lab/src/p09/openbao-nondev-lab.mjs
+- const WORK = path.join(root, 'evidence', 'u07-openbao', 'nondev-work');   (shared by every caller; initial fs.rmSync(WORK))
++ const WORK_ROOT = same path;  per call: const WORK = fs.mkdtempSync(path.join(WORK_ROOT, 'run-'));  removed in cleanup()
+Root cause: concurrent callers (p09 test and AT09; also tools/u07-openbao-nondev-check) deleted each other's raft storage => ND01_FileServerListening failed.
+Reproduction: tools/p5-at09-collision-repro.mjs  OLD variant 1/3 ok per round (3 of 3 rounds failed), NEW variant 3/3 ok (AT09-repro-*.json).
+
+=== lab package.json test script: + test/p17-batch03-test-infra-guards.test.mjs

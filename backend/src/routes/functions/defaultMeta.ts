@@ -76,6 +76,12 @@ function doesMatchPath(pathname: string): boolean {
 const router = express.Router()
 
 router.get('*', async (req, res, next) => {
+  // Dev: the backend is a data source only; the app shell (bundle.js, fonts, legacy-path-redirect.js)
+  // is served by the CRA dev server on :3000. Serving index.html here would return a 200 whose
+  // referenced assets 404 on :4000, so defer to the dev catch-all that points callers to :3000.
+  if (process.env.NODE_ENV !== 'production') {
+    return next()
+  }
   const pathname = (req.originalUrl || req.url || '/').split('?')[0]
   if (pathname.startsWith('/api') || pathname.startsWith('/v1') || pathname.startsWith('/v2') || pathname.startsWith('/web')) {
     return next()

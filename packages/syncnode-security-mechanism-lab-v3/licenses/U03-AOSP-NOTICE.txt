@@ -1,0 +1,1 @@
+AOSP is covered by multiple licenses (Apache-2.0 dominant for platform). Full NOTICE requires repo sync. MS01 records provenance only.

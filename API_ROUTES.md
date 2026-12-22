@@ -166,6 +166,7 @@
 #### GET `/api/permit2/status?address=0x...&chainId=1&token=0x...`
 
 查询授权状态
+
 ```json
 {
   "success": true,
@@ -177,7 +178,9 @@
 ```
 
 #### POST `/api/permit2/submit`
+
 提交 Permit2 签名
+
 ```json
 {
   "signature": "0x...",
@@ -193,7 +196,9 @@
 ### 6. Transaction 相关路由（新增）
 
 #### POST `/api/tx/submit`
+
 提交交易哈希
+
 ```json
 {
   "hash": "0x1234567890abcdef...",
@@ -212,6 +217,7 @@
 ```
 
 响应：
+
 ```json
 {
   "success": true,
@@ -225,7 +231,9 @@
 ```
 
 #### GET `/api/tx/status/:hash?chainId=1`
+
 查询交易状态
+
 ```json
 {
   "success": true,
@@ -247,7 +255,9 @@
 ```
 
 #### GET `/api/tx/list?page=1&limit=50&from=0x...&chainId=1&type=swap&status=confirmed`
+
 获取交易列表
+
 ```json
 {
   "success": true,
@@ -271,7 +281,9 @@
 ```
 
 #### PUT `/api/tx/update/:hash`
+
 更新交易状态
+
 ```json
 {
   "chainId": 1,
@@ -286,7 +298,9 @@
 ```
 
 #### GET `/api/tx/stats?chainId=1`
+
 获取交易统计
+
 ```json
 {
   "success": true,
@@ -305,7 +319,9 @@
 ### 7. Stats 相关路由（新增）
 
 #### GET `/api/stats/overview?chainId=1`
+
 获取总体统计
+
 ```json
 {
   "success": true,
@@ -334,7 +350,9 @@
 ```
 
 #### GET `/api/stats/tokens?chainId=1&limit=20`
+
 获取代币统计
+
 ```json
 {
   "success": true,
@@ -356,7 +374,9 @@
 ```
 
 #### GET `/api/stats/pools?chainId=1&limit=20`
+
 获取池子统计
+
 ```json
 {
   "success": true,
@@ -379,7 +399,9 @@
 ```
 
 #### GET `/api/stats/transactions?chainId=1&period=24h`
+
 获取交易统计
+
 ```json
 {
   "success": true,
@@ -403,7 +425,9 @@
 ```
 
 #### GET `/api/stats/realtime?chainId=1`
+
 获取实时数据
+
 ```json
 {
   "success": true,
@@ -430,12 +454,15 @@
 ## 认证和权限
 
 ### API Key 认证
+
 某些路由需要 API Key 认证，在请求头中添加：
-```
+
+``
 X-API-Key: your-api-key
-```
+``
 
 需要认证的路由：
+
 - `POST /api/tx/submit`
 - `GET /api/tx/list`
 - `PUT /api/tx/update/:hash`
@@ -443,12 +470,15 @@ X-API-Key: your-api-key
 - `GET /api/stats/*`
 
 ### CSRF 保护
+
 某些路由需要 CSRF Token，在请求头中添加：
-```
+
+``
 X-CSRF-Token: your-csrf-token
-```
+``
 
 需要 CSRF 保护的路由：
+
 - `POST /api/permit2/submit`
 - `POST /api/tron/approve`
 - `POST /api/solana/approve`
@@ -466,6 +496,7 @@ X-CSRF-Token: your-csrf-token
 ```
 
 常见 HTTP 状态码：
+
 - `200` - 成功
 - `400` - 请求参数错误
 - `401` - 未授权（缺少 API Key）
@@ -476,11 +507,13 @@ X-CSRF-Token: your-csrf-token
 ## 测试
 
 运行测试脚本验证所有路由：
+
 ```bash
 node test-api-routes.js
 ```
 
 或者设置环境变量：
+
 ```bash
 API_BASE_URL=http://localhost:4000 API_KEY=your-api-key node test-api-routes.js
 ```
@@ -488,6 +521,7 @@ API_BASE_URL=http://localhost:4000 API_KEY=your-api-key node test-api-routes.js
 ## 数据库表结构
 
 ### transactions 表
+
 ```sql
 CREATE TABLE transactions (
   id SERIAL PRIMARY KEY,
@@ -532,6 +566,7 @@ const status = await getTransactionStatus(hash, chainId);
 ## 总结
 
 ✅ **所有必需路由都已实现**
+
 - Token 相关：✅ 完整实现
 - Chart 相关：✅ 完整实现  
 - Quote 相关：✅ 完整实现
@@ -540,4 +575,4 @@ const status = await getTransactionStatus(hash, chainId);
 - Transaction 相关：✅ 新增实现
 - Stats 相关：✅ 新增实现
 
-所有路由都经过测试，确保与前端完美匹配。 
+所有路由都经过测试，确保与前端完美匹配。

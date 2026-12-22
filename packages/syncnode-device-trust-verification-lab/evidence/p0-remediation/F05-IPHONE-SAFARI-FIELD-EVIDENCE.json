@@ -1,0 +1,65 @@
+{
+  "id": "F05-IPHONE-SAFARI-FIELD-EVIDENCE",
+  "generatedAt": "2026-12-15T16:03:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate（现场验收候选版）",
+  "F05_STATUS": "PENDING_OPERATOR",
+  "F06_STATUS": "PENDING_OPERATOR",
+  "F07_STATUS": "PENDING_OPERATOR",
+  "SAFARI_FIELD_VALIDATION": "PENDING",
+  "CSP_FIELD_VALIDATION": "PENDING",
+  "SW_FIELD_VALIDATION": "PENDING",
+  "AT_INDEPENDENT_VERIFIED": "0/16",
+  "UPSTREAM_VERIFIED": false,
+  "operator": "",
+  "device": {
+    "model": "",
+    "iosVersion": "",
+    "safariVersion": "",
+    "network": "tailscale|lan|other"
+  },
+  "entryPoints": {
+    "formal": "https://syncnode.tail99c1b6.ts.net:8443/pwa/",
+    "compatible": "https://syncnode.tail99c1b6.ts.net:8443/pwa",
+    "f05Validation": "https://syncnode.tail99c1b6.ts.net:8443/pwa/?rev=field-f05",
+    "revIsBatchMarkerOnly": true,
+    "revDoesNotGuaranteeSwBypass": true
+  },
+  "originUsed": "",
+  "urlActuallyOpened": "",
+  "entryKind": "formal|/pwa/|f05Validation|other",
+  "expectedDiskSha256": {
+    "service-worker.js": "e17c4a5b9d924f519983b6c9e5230dbbfb696a370fb9aa1d0dd0b346c913a33b",
+    "vendor/vue.esm-browser.prod.js": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd",
+    "vue-shell-app.js": "ca1732ca649d54e3ff6b1684d55286044d33e35f6b8d4a837da430292ded5cc6",
+    "tronlink-migration-ready.html": "9ff3064fcd2a03e26d68937f4c9ed9010be60ec476f09f1839a2ae334ca6d6fc",
+    "index.html": "34b8fd8cc86c47b5ba9325e13b75caa88defd125135d8c328c70fe567c17d92f"
+  },
+  "observations": {
+    "F05_pageLoaded": null,
+    "F05_vueShellVisible": null,
+    "F05_initErrorAbsent": null,
+    "F05_networkStatuses": {
+      "/pwa/": null,
+      "/pwa/vendor/vue.esm-browser.prod.js": null,
+      "/pwa/vue-shell-app.js": null,
+      "/pwa/service-worker.js": null
+    },
+    "F05_screenshots": [],
+    "F06_cspInlineRejected": null,
+    "F06_cspExternalRejected": null,
+    "F06_cspHeaderObserved": null,
+    "F07_swScriptURL": null,
+    "F07_swAfterHardRefresh": null,
+    "F07_noForeignWorker": null,
+    "F07_cacheNames": []
+  },
+  "desktopContrastRef": "evidence/p0-remediation/F05-F07-FIELD-VALIDATION.json",
+  "runbookRef": "evidence/p0-remediation/F05-IPHONE-SAFARI-FIELD-RUNBOOK.json",
+  "ACCOUNT_USED": "EXPERIMENTAL_ONLY",
+  "REAL_WALLET_KEY_IMPORT": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "note": "Operator fills observations from iPhone Safari only. Record exact URL (formal /pwa/ or F05 ?rev=field-f05). rev ≠ SW cache bypass (F07). Null/empty = not yet field-verified. Do not treat desktop WebKit as Safari PASS. No formal gate promotion without independent evidence review."
+}

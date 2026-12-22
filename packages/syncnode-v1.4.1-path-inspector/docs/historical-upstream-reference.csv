@@ -1,0 +1,19 @@
+﻿编号,组件,实际状态,版本,官方入口,用途
+U01,Android Studio,必需；未安装,兼容 AGP 8.7.3 的版本,https://developer.android.com/studio/,IDE、SDK Manager
+U02,Temurin JDK,必需；目标未验证,17；本次复测为 JDK 21,https://adoptium.net/temurin/releases?version=17,Java 编译环境
+U03,Android Gradle Plugin,已声明；未解析,8.7.3,https://developer.android.com/build/releases/agp-8-7-0-release-notes,Android 构建插件
+U04,Gradle,必需；未安装,8.9,https://docs.gradle.org/8.9/release-notes.html,构建工具
+U05,Gradle Wrapper,必需；未打包,8.9,https://docs.gradle.org/current/userguide/gradle_wrapper.html,可复现构建
+U06,Android SDK / Platform Tools,已声明 API；工具缺失,API 35；工具版本待锁,https://developer.android.com/tools,SDK 与自有模拟器调试
+U07,Android Virtual Device,必需；未安装,API 35 独立镜像,https://developer.android.com/studio/run/managing-avds,隔离模拟器
+U08,Android 文件 API,源码已调用；实机未验,minSdk 26；compileSdk 35,https://developer.android.com/training/data-storage/app-specific,应用私有报告
+U09,Python,复测可用；Windows 未验,本次 3.13.5,https://www.python.org/downloads/windows/,标准库离线验证器
+U10,AndroidX Test / Espresso,拟补充；未引入,待兼容性核验,https://developer.android.com/training/testing/instrumented-tests,自建 APP 的 UI 测试
+U11,Android Testing Samples,参考；未下载,Commit 待锁,https://github.com/android/testing-samples,测试参考源码
+U12,AndroidX Biometric,可选；未引入,待锁定,https://developer.android.com/jetpack/androidx/releases/biometric,自有 APP 身份确认
+U13,Android Keystore,安全研究参考；未调用,平台 API,https://developer.android.com/privacy-and-security/keystore,不可导出性验证
+U14,Room,可选；未引入,待锁定,https://developer.android.com/jetpack/androidx/releases/room,脱敏实验历史
+U15,Tkinter,可选；未实现,匹配 Python,https://docs.python.org/3/library/tkinter.html,Windows 离线报告界面
+U16,Gradle 源码,参考；未打包,对应 8.9 tag 待核,https://github.com/gradle/gradle,构建工具源码
+U17,AOSP,独立防御研究；未集成,镜像及提交待锁,https://source.android.com/docs/setup/download,官方源码获取入口
+U18,SELinux,安全研究参考；未验证,保持 Enforcing,https://source.android.com/docs/security/features/selinux,隔离与权限边界

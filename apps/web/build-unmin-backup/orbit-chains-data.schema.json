@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://arbitrum-token-lists/orbit-chains-data.schema.json",
+  "title": "Orbit Chains Data",
+  "description": "Arbitrum orbit chains config (data array of chain definitions)",
+  "type": "object",
+  "required": ["data"],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chainId", "name", "slug"],
+        "properties": {
+          "chainId": { "type": "integer" },
+          "confirmPeriodBlocks": { "type": "integer" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "parentChainId": { "type": "integer" },
+          "rpcUrl": { "type": "string", "format": "uri" },
+          "explorerUrl": { "type": "string", "format": "uri" },
+          "nativeToken": { "type": "string" },
+          "isCustom": { "type": "boolean" },
+          "isTestnet": { "type": "boolean" },
+          "ethBridge": { "type": "object" },
+          "tokenBridge": { "type": "object" },
+          "bridgeUiConfig": { "type": "object" }
+        }
+      }
+    }
+  }
+}

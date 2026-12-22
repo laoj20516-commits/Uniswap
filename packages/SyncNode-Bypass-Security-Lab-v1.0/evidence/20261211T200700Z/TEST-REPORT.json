@@ -1,0 +1,144 @@
+{
+  "project": "SyncNode Bypass Security Lab",
+  "version": "1.0",
+  "baseline": "BYPASS-V1",
+  "status": "IMPLEMENTATION_IN_PROGRESS",
+  "generatedAt": "2026-12-11T20:07:01.932962+00:00",
+  "environment": {
+    "os": "Windows",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "cwd": "D:\\my-uniswap-interface-main\\packages\\SyncNode-Bypass-Security-Lab-v1.0"
+  },
+  "unitTests": {
+    "testsRun": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 13,
+    "ok": true
+  },
+  "regression": {
+    "path": "D:\\my-uniswap-interface-main\\packages\\SyncNode-Bypass-Security-Lab-v1.0\\evidence\\20261211T200700Z\\regression.json",
+    "summary": {
+      "cases": 10,
+      "records": 20,
+      "TP": 10,
+      "TN": 10,
+      "FP": 0,
+      "FN": 0,
+      "pass": true
+    },
+    "sha256": "d04ad437be447a938e0d6573924610fbcf88ae67384a444897045c80adcb6c28"
+  },
+  "authScenarios": {
+    "A_explicit": {
+      "pass": true
+    },
+    "B_implicit_refused": {
+      "pass": true,
+      "code": "PERMISSION_REQUIRED"
+    },
+    "C_cross_account_policy": {
+      "pass": true,
+      "reason": "CROSS_ACCOUNT_REFUSED"
+    }
+  },
+  "webauthn": {
+    "ok": true,
+    "engine": "@simplewebauthn/server verifyAuthenticationResponse",
+    "authenticator": "software P-256 lab key (per-run, synthetic)",
+    "rpId": "lab.syncnode.invalid",
+    "cases": [
+      {
+        "name": "valid_assertion",
+        "expectVerified": true,
+        "verified": true,
+        "newCounter": 1,
+        "pass": true
+      },
+      {
+        "name": "wrong_challenge",
+        "expectVerified": false,
+        "verified": false,
+        "error": "Unexpected authentication response challenge \"2aA6UEbtGcw7-ccP2Tu3rr-wqQRq7rCQTX4SmMwaKpE\", expected \"Vla5ku1G9dIUFl52syGrsvTFKdkrmvdq5q3vQ0KC6ds\"",
+        "pass": true
+      },
+      {
+        "name": "wrong_origin",
+        "expectVerified": false,
+        "verified": false,
+        "error": "Unexpected response origin \"https://evil.invalid\", expected one of: https://lab.syncnode.invalid",
+        "pass": true
+      },
+      {
+        "name": "wrong_rp_id",
+        "expectVerified": false,
+        "verified": false,
+        "error": "Unexpected RP ID hash",
+        "pass": true
+      },
+      {
+        "name": "wrong_type",
+        "expectVerified": false,
+        "verified": false,
+        "error": "Unexpected authentication response type: webauthn.create",
+        "pass": true
+      },
+      {
+        "name": "user_verification_missing",
+        "expectVerified": false,
+        "verified": false,
+        "error": "User verification required, but user could not be verified",
+        "pass": true
+      },
+      {
+        "name": "counter_replay",
+        "expectVerified": false,
+        "verified": false,
+        "error": "Response counter value 1 was lower than expected 1",
+        "pass": true
+      },
+      {
+        "name": "tampered_signature",
+        "expectVerified": false,
+        "verified": false,
+        "newCounter": 2,
+        "pass": true
+      },
+      {
+        "name": "signed_by_other_key",
+        "expectVerified": false,
+        "verified": false,
+        "newCounter": 2,
+        "pass": true
+      }
+    ],
+    "node": "D:\\tools\\node-v22.13.1-win-x64\\node.EXE",
+    "exitCode": 0
+  },
+  "jose": {
+    "ok": true,
+    "alg": "EdDSA",
+    "jwk_kty": "OKP",
+    "owner": "A",
+    "forgedRejected": true,
+    "node": "D:\\tools\\node-v22.13.1-win-x64\\node.EXE"
+  },
+  "gates": {
+    "F03_webauthn": true,
+    "F04_signature": true,
+    "F05_policy_isolation": true,
+    "F06_r01_r10": true,
+    "F07_sqlite": true,
+    "F09_tests": true,
+    "F11_json_sha256": true
+  },
+  "scope": "SYNTHETIC_ONLY",
+  "productionClaims": {
+    "PRODUCTION_E2E_SUCCESS": false,
+    "BROADCAST_ENABLED": false,
+    "REAL_DEVICE_VERIFIED": false,
+    "iOS_NOT_TESTED": true
+  }
+}

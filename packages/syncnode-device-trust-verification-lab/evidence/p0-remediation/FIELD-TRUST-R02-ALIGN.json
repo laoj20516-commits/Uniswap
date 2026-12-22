@@ -1,0 +1,30 @@
+{
+  "id": "FIELD-TRUST-R02-ALIGN",
+  "generatedAt": "2026-12-15T15:30:00.000Z",
+  "account": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "fieldObservation": {
+    "g4": "INCONSISTENT (stale session candidate unpaired)",
+    "g5": "INCONSISTENT",
+    "p02": "DEPOSIT_DEVICE_READY=true",
+    "handoff": "TRUST_VERIFIED",
+    "formal": "DEVICE_TRUST_VERIFIED=false",
+    "blockedReason": "ACCOUNT_V3_DEPOSIT_REQUIRED"
+  },
+  "rootCause": [
+    "BOUND_BUT_CANDIDATE_UNPAIRED treated unpaired browser session deviceId as account orphan",
+    "G4/G5 diagnosis did not share handoff classification / validBoundCount snapshot with P02",
+    "probeDeviceApprovalHandoff conflated KeyVault InitializeOnly block with all DeviceApproval"
+  ],
+  "remediation": [
+    "device-trust-validator.js: STALE_BROWSER_CANDIDATE soft finding when candidateBoundToThisOwner=false; orphan remains hard INCONSISTENT",
+    "device-binding-ui.js: G4-05 warn on stale when bound>0; merge handoff trustVersion/classification; soft-only must not invent INCONSISTENT",
+    "v25-owner-session.js: KEYVAULT_INIT_BLOCKED + lanes.deviceBindingReady vs keyVaultInitializeReady",
+    "Lab KV07: DeviceApproval lane ≠ KeyVault lane (synthetic keys only)"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "BROADCAST_ENABLED": false,
+  "formalPassAdded": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "note": "R02 alignment of judgment — not formal PASS; do not upload real V3 to unverified servers"
+}

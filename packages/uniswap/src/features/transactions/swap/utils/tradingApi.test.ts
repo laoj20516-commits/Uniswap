@@ -116,6 +116,7 @@ describe('useQuoteRoutingParams', () => {
       expect(mockUseProtocolsForChain).toHaveBeenCalledWith(selectedProtocols, tokenInChainId)
       expect(result.current).toEqual({
         protocols: selectedProtocols,
+        routingPreference: RoutingPreference.BEST_PRICE,
       })
     })
 
@@ -135,6 +136,7 @@ describe('useQuoteRoutingParams', () => {
       expect(mockUseProtocolsForChain).toHaveBeenCalledWith(selectedProtocols, tokenInChainId)
       expect(result.current).toEqual({
         protocols: selectedProtocols,
+        routingPreference: RoutingPreference.BEST_PRICE,
       })
     })
   })
@@ -172,6 +174,7 @@ describe('useQuoteRoutingParams', () => {
         expect(result.current).toEqual({
           protocols: selectedProtocols,
           hooksOptions: HooksOptions.V4_HOOKS_INCLUSIVE,
+          routingPreference: RoutingPreference.BEST_PRICE,
         })
       })
 
@@ -195,6 +198,7 @@ describe('useQuoteRoutingParams', () => {
         expect(result.current).toEqual({
           protocols: expectedProtocols, // V4 is added
           hooksOptions: HooksOptions.V4_HOOKS_ONLY,
+          routingPreference: RoutingPreference.BEST_PRICE,
         })
       })
     })
@@ -225,6 +229,7 @@ describe('useQuoteRoutingParams', () => {
         expect(result.current).toEqual({
           protocols: selectedProtocols,
           hooksOptions: HooksOptions.V4_NO_HOOKS,
+          routingPreference: RoutingPreference.BEST_PRICE,
         })
       })
 
@@ -247,6 +252,7 @@ describe('useQuoteRoutingParams', () => {
         expect(result.current).toEqual({
           protocols: selectedProtocols,
           hooksOptions: HooksOptions.V4_NO_HOOKS,
+          routingPreference: RoutingPreference.BEST_PRICE,
         })
       })
     })

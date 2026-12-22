@@ -1,0 +1,17 @@
+{
+  "name": "syncnode-ictrl-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "iCTRL Bridge — Mock lab + RealIctrlAdapter injection via verified manifest",
+  "scripts": {
+    "test": "node --test",
+    "smoke": "node src/smoke.mjs",
+    "start": "node src/server.mjs",
+    "inject:real": "node scripts/inject-real.mjs",
+    "start:require-real": "node scripts/start-require-real.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "syncnode-r56-root-lab",
+  "version": "5.6.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/owner-migration.test.mjs",
+    "demo": "node src/demo.mjs"
+  }
+}

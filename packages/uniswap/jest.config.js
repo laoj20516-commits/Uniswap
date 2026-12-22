@@ -62,6 +62,8 @@ module.exports = {
   testPathIgnorePatterns: [
     ...(preset.testPathIgnorePatterns ?? []),
     'api\\.anvil\\.integration\\.test\\.ts$',
+    // hand/ is the editable source for restore-hand; smoke runs from __generated__/ only
+    'src[/\\\\]data[/\\\\]tradingApi[/\\\\]hand[/\\\\]',
   ],
   // we map core to tamagui's test bundle, this just makes setup simpler for jest
   moduleNameMapper: {

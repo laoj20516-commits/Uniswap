@@ -1,0 +1,41 @@
+﻿{
+  "module": "src/p09/zz-old-openbao.tmp.mjs",
+  "instances": 3,
+  "rounds": 3,
+  "perRound": [
+    {
+      "ok": 1,
+      "failedSets": [
+        [
+          "ND01_FileServerListening"
+        ],
+        [
+          "ND01_FileServerListening"
+        ]
+      ]
+    },
+    {
+      "ok": 1,
+      "failedSets": [
+        [
+          "ND01_FileServerListening"
+        ],
+        [
+          "ND01_FileServerListening"
+        ]
+      ]
+    },
+    {
+      "ok": 1,
+      "failedSets": [
+        [
+          "ND01_FileServerListening"
+        ],
+        [
+          "ND01_FileServerListening"
+        ]
+      ]
+    }
+  ],
+  "allOk": false
+}

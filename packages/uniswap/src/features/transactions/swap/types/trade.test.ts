@@ -2,6 +2,7 @@ import { CurrencyAmount, Percent, TradeType } from '@uniswap/sdk-core'
 import { FeeAmount, Pool, Route as V3Route } from '@laotl5342/v3-sdk'
 import { MAX_AUTO_SLIPPAGE_TOLERANCE } from 'uniswap/src/constants/transactions'
 import { USDC_MAINNET, USDC_SOLANA, UNI, WBTC } from 'uniswap/src/constants/tokens'
+import type { ClassicQuoteResponse, DutchQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import type { IndicativeQuoteResponse } from 'uniswap/src/data/tradingApi/__generated__'
 import { Routing, TradeType as TradingApiTradeType } from 'uniswap/src/data/tradingApi/__generated__'
 import { ChainId } from 'uniswap/src/data/tradingApi/__generated__/models/ChainId'
@@ -12,6 +13,7 @@ import {
   ClassicTrade,
   IndicativeTrade,
   UniswapXV2Trade,
+  mapDiscriminatedQuoteToIndicativeResponse,
   normalizeSlippageTolerance,
   validateIndicativeQuoteResponse,
 } from 'uniswap/src/features/transactions/swap/types/trade'
@@ -335,6 +337,73 @@ describe('IndicativeTrade', () => {
     expect(trade.executionPrice.baseCurrency.equals(UNI[MAINNET])).toBe(true)
     expect(trade.quoteOutputAmount).toEqual(trade.outputAmount)
     expect(trade.slippageTolerance).toBe(0.5)
+  })
+})
+
+describe('mapDiscriminatedQuoteToIndicativeResponse', () => {
+  const mainnetChainId = toTradingApiSupportedChainId(MAINNET)!
+
+  it('should map CLASSIC quote input/output amounts', () => {
+    const mapped = mapDiscriminatedQuoteToIndicativeResponse(
+      {
+        requestId: 'classic-1',
+        routing: Routing.CLASSIC,
+        quote: {
+          input: { token: UNI[MAINNET].address, amount: '1000' },
+          output: { token: WBTC.address, amount: '2000' },
+          chainId: mainnetChainId,
+        },
+      } as ClassicQuoteResponse,
+      {
+        tokenIn: UNI[MAINNET].address,
+        tokenOut: WBTC.address,
+        tokenInChainId: mainnetChainId,
+        tokenOutChainId: mainnetChainId,
+        type: TradingApiTradeType.EXACT_INPUT,
+      },
+    )
+    expect(mapped?.input.amount).toBe('1000')
+    expect(mapped?.output.amount).toBe('2000')
+  })
+
+  it('should map DUTCH_V2 startAmount fields (UniswapXBackendOrder shape)', () => {
+    const mapped = mapDiscriminatedQuoteToIndicativeResponse(
+      {
+        requestId: 'dutch-1',
+        routing: Routing.DUTCH_V2,
+        quote: {
+          orderInfo: {
+            chainId: mainnetChainId,
+            nonce: '1',
+            reactor: '0x0000000000000000000000000000000000000001',
+            swapper: '0x0000000000000000000000000000000000000002',
+            deadline: 1,
+            input: {
+              token: UNI[MAINNET].address,
+              startAmount: '111',
+              endAmount: '100',
+            },
+            outputs: [
+              {
+                token: WBTC.address,
+                startAmount: '222',
+                endAmount: '200',
+                recipient: '0x0000000000000000000000000000000000000002',
+              },
+            ],
+          },
+        },
+      } as DutchQuoteResponse,
+      {
+        tokenIn: UNI[MAINNET].address,
+        tokenOut: WBTC.address,
+        tokenInChainId: mainnetChainId,
+        tokenOutChainId: mainnetChainId,
+        type: TradingApiTradeType.EXACT_INPUT,
+      },
+    )
+    expect(mapped?.input.amount).toBe('111')
+    expect(mapped?.output.amount).toBe('222')
   })
 })
 

@@ -9,9 +9,11 @@
 ### 1. 修复路由类型验证逻辑 (`server/src/services/quoteService.ts`)
 
 #### 问题
+
 验证路由类型后只是警告，但没有实际回退到 CLASSIC。
 
 #### 修复前
+
 ```typescript
 // ❌ 只警告，不实际回退
 if (!SUPPORTED_ROUTING_TYPES.includes(routingType)) {
@@ -25,6 +27,7 @@ if (routingType === 'DUTCH_LIMIT') { ... }
 ```
 
 #### 修复后
+
 ```typescript
 // ✅ 实际回退到 CLASSIC
 let finalRoutingType: RoutingType = routingType
@@ -40,6 +43,7 @@ if (finalRoutingType === 'DUTCH_LIMIT') { ... }
 ```
 
 **改进点**:
+
 - ✅ 实际回退到 CLASSIC，而不是只警告
 - ✅ 所有路由类型判断都使用 `finalRoutingType`
 - ✅ 确保不支持的路由类型不会被执行
@@ -49,9 +53,11 @@ if (finalRoutingType === 'DUTCH_LIMIT') { ... }
 ### 2. 提取重复的输入验证代码 (`server/src/services/quoteService.orderUtils.ts`)
 
 #### 问题
+
 每个订单生成函数都有相同的输入验证逻辑，代码重复。
 
 #### 修复前
+
 ```typescript
 // ❌ 每个函数都重复相同的验证代码
 export async function generateDutchV1Quote(...) {
@@ -78,6 +84,7 @@ export async function generateDutchV2Quote(...) {
 ```
 
 #### 修复后
+
 ```typescript
 // ✅ 提取公共验证函数
 /**
@@ -111,12 +118,14 @@ export async function generateDutchV2Quote(...) {
 ```
 
 **改进点**:
+
 - ✅ 提取公共验证函数 `validateOrderRequest`
 - ✅ 所有订单生成函数使用公共验证函数
 - ✅ 减少代码重复，提高可维护性
 - ✅ 统一错误消息格式
 
 **应用的函数**:
+
 - ✅ `generateDutchV1Quote`
 - ✅ `generateDutchV2Quote`
 - ✅ `generateDutchV3Quote`
@@ -127,9 +136,11 @@ export async function generateDutchV2Quote(...) {
 ### 3. 统一路由类型使用 (`server/src/services/quoteService.ts`)
 
 #### 问题
+
 路由类型判断使用 `routingType`，但验证后应该使用 `finalRoutingType`。
 
 #### 修复
+
 所有路由类型判断都改为使用 `finalRoutingType`:
 
 ```typescript
@@ -144,6 +155,7 @@ if (finalRoutingType === 'LIMIT_ORDER') { ... }
 ```
 
 **改进点**:
+
 - ✅ 确保使用验证后的路由类型
 - ✅ 统一路由类型判断逻辑
 - ✅ 提高代码一致性
@@ -176,14 +188,17 @@ if (finalRoutingType === 'LIMIT_ORDER') { ... }
 ## ✅ 验证结果
 
 ### TypeScript 编译检查
+
 - ✅ 所有文件通过类型检查
 - ✅ 无类型错误
 
 ### Lint 检查
+
 - ✅ 无 lint 错误
 - ✅ 代码风格一致
 
 ### 逻辑验证
+
 - ✅ 路由类型验证正确回退
 - ✅ 所有路由类型判断使用 `finalRoutingType`
 - ✅ 公共验证函数正确应用
@@ -193,16 +208,17 @@ if (finalRoutingType === 'LIMIT_ORDER') { ... }
 ## 📝 总结
 
 ### 完成的优化
+
 1. ✅ 修复路由类型验证逻辑，实际回退到 CLASSIC
 2. ✅ 提取重复的输入验证代码为公共函数
 3. ✅ 统一所有路由类型判断使用 `finalRoutingType`
 4. ✅ 提高代码可维护性和一致性
 
 ### 代码质量状态
+
 - ✅ **代码重复减少**
 - ✅ **逻辑正确性改进**
 - ✅ **代码可维护性提升**
 - ✅ **类型安全保持**
 
 **状态**: 🎉 **最终优化完成**
-

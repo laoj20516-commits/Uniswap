@@ -1,0 +1,93 @@
+{
+  "before": {
+    "lab": {
+      "args": [
+        "--test",
+        "test-v25/lab-mock-api.test.mjs",
+        "test-v25/lab-mock-api.at01-at40.test.mjs"
+      ],
+      "exit": 0,
+      "summary": [
+        "# tests 47",
+        "# pass 47",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    "ui": {
+      "args": [
+        "--test",
+        "automation/r548/tests/device-binding-ui.test.mjs",
+        "automation/r548/tests/diagnostics.test.mjs",
+        "automation/r548/tests/boot-shell.test.mjs",
+        "automation/r548/tests/fix01-state-consistency.test.mjs",
+        "automation/r548/tests/fix04-state-semantics.test.mjs",
+        "automation/tron-wallet-adapter/test/read-only.test.mjs"
+      ],
+      "exit": 0,
+      "summary": [
+        "# tests 101",
+        "# pass 101",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    }
+  },
+  "after": {
+    "lab": {
+      "args": [
+        "--test",
+        "test-v25/lab-mock-api.test.mjs",
+        "test-v25/lab-mock-api.at01-at40.test.mjs"
+      ],
+      "exit": 0,
+      "summary": [
+        "# tests 47",
+        "# pass 47",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    "ui": {
+      "args": [
+        "--test",
+        "automation/r548/tests/device-binding-ui.test.mjs",
+        "automation/r548/tests/diagnostics.test.mjs",
+        "automation/r548/tests/boot-shell.test.mjs",
+        "automation/r548/tests/fix01-state-consistency.test.mjs",
+        "automation/r548/tests/fix04-state-semantics.test.mjs",
+        "automation/tron-wallet-adapter/test/read-only.test.mjs",
+        "test-v25/unified150.test.mjs"
+      ],
+      "exit": 0,
+      "summary": [
+        "# tests 108",
+        "# pass 108",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    }
+  },
+  "build": {
+    "cmd": "npm run build",
+    "adapter": "automation/tron-wallet-adapter",
+    "scope": "isolated copy",
+    "exit": 0
+  },
+  "types": {
+    "cmd": "tsc --allowJs --checkJs --noEmit --skipLibCheck --types node --target es2022 --module esnext --moduleResolution bundler web/pwa/interaction.js server/lab/unified150.mjs",
+    "initial": 1,
+    "retryWithNode": 1,
+    "final": 0
+  },
+  "rawLocalOnly": "_local/{beforelab,beforeui,afterlab,afterui,build,types,full,check}.txt",
+  "notRun": [
+    "monorepo build and full typecheck",
+    "adapter v1.1/v1.2 builds",
+    "real wallet, production API, chain and device E2E"
+  ]
+}

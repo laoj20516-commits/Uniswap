@@ -1,0 +1,12 @@
+{
+  "txHash": "0xdf2dea01134ea82bd8cee0d04702513f4fdfcf9a5c4b59e6dc06d353589b3a0c",
+  "chainId": 11155111,
+  "from": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+  "to": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "value": "1000000000000000",
+  "gas": "40000",
+  "maxFeePerGas": "3000000000",
+  "maxPriorityFeePerGas": "1000000000",
+  "nonce": 178,
+  "signedAt": "2026-10-23T14:20:18.287Z"
+}

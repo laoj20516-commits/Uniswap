@@ -1,0 +1,25 @@
+{
+  "id": "U04",
+  "name": "OPA",
+  "binary": "upstream/opa-bin/opa.exe",
+  "versionStdout": "Version: 1.23.2\nBuild Commit: 9ac2f8c92bde3bc3e5fce0d115c60351b5fc3568\nBuild Timestamp: 2026-12-09T21:48:56Z\nBuild Hostname: \nGo Version: go1.27.5\nPlatform: windows/amd64\nRego Version: v1\nWebAssembly: available",
+  "opaTest": {
+    "exitCode": 0,
+    "pass": 14,
+    "fail": 0,
+    "ok": true,
+    "log": "evidence/u04-opa/U04-OPA-TEST.log"
+  },
+  "opaEval": {
+    "allow": "true",
+    "denyMissingDeviceApproval": "false",
+    "ok": true
+  },
+  "OPA": "REPORTED_PASS_POLICY_TEST_AND_EVAL",
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "note": "Policy tests are Lab-local Rego. Runtime is official Windows release binary; source tree reused from sibling Lab.",
+  "updatedAt": "2026-12-15T10:46:36.542Z"
+}

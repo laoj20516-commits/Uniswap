@@ -1,0 +1,24 @@
+{
+  "schema": "P5-R09-INDEPENDENT-REVIEW/v1",
+  "status": "PENDING_INDEPENDENT_REVIEW",
+  "authorStatement": "This file is a TEMPLATE prepared by the author. The author has not performed, and cannot perform, any item below; every result is NOT_PERFORMED until a reviewer who is not the author fills it in from their own runs.",
+  "reviewer": {"name": null, "independentOfAuthor": null, "date": null, "environment": null},
+  "rules": [
+    "Author tools (p5-b0x-*.mjs, hashes written by the author) are INPUT only; recompute with reviewer-owned tooling or the minimal scripts in this folder.",
+    "A result may only be PASS/FAIL if the reviewer ran it. Anything not run stays NOT_PERFORMED.",
+    "Reproducing a mechanism is not proof that every historical AT09 failure had that mechanism."
+  ],
+  "items": [
+    {"id": "IR01", "task": "Batch03-05 evidence integrity: independent hash verification of the frozen packages (SHA256SUMS, SHA256SUMS-ADDENDUM, SHA256SUMS-ADDENDUM-BATCH05, SHA256SUMS-ADDENDUM-BATCH06) and of 00-BASELINE", "how": "node verify-sha256.mjs <sums> <base>", "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR02", "task": "Re-read the raw data behind the Batch05 / Batch06 numbers (not the summaries)", "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR03", "task": "Independently reproduce the AT09 mechanism (event-loop freeze >= ~10 s with an accepted-but-unwritten connection -> ECONNRESET) on the PRE-B06 lab copy", "inputs": ["batch06/00-BASELINE/PRE-B06-openbao-nondev-lab.mjs", "batch05/at09-causal/"], "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR04", "task": "Recompute all statistics (execution level and round level, zero-failure upper bounds, Fisher) from raw JSON", "how": "node recompute-stability.mjs ../06-CONCURRENCY-STABILITY/ST*.json", "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR05", "task": "Code review of the async CLI remediation: lifecycle (early return, exception propagation, leftover children, cleanup races), no retry, no timeout change, no skipped readiness", "inputs": ["src/p09/async-cli.mjs", "src/p09/openbao-nondev-lab.mjs diff vs 00-BASELINE/PRE-B06-openbao-nondev-lab.mjs", "01-SOURCE-REVIEW/"], "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR06", "task": "Security invariants INV01-INV12 (p17 concurrency, no new retry, timeouts, readiness, DeviceApproval, KeyVault isolation, fail-closed, exit-code propagation, ECONNRESET still a failure, no secrets in diagnostics, assertions not lowered, formal stack untouched)", "inputs": ["07-SECURITY-INVARIANTS/"], "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR07", "task": "Review the browser/HTTP failure-diagnostics helper and its hookups (unified-authentication, key-import-http, explicit-migration-browser, tron-wallet-rc2-browser, password-unlock-http-r535 [BF05-01], passkey-probe [BF05-02]): observation only, silent on pass, no secrets", "inputs": ["packages/syncnode-v2.4/test-v25/helpers/failure-diagnostics.mjs", "08-BROWSER-DIAGNOSTICS/", "09-BF05-01-MIGRATION-TIMEOUT/", "10-BF05-02-PASSKEY-TIMEOUT/"], "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR08", "task": "Re-check redaction and mutation results (re-run the mutation tools; check that each surviving/killed verdict is real, that no mutant is a no-op)", "inputs": ["04-MUTATION-TESTS/", "tools/p5-b06-async-cli-mutation-check.mjs", "tools/p5-rc2-diag-mutation-check.mjs"], "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR09", "task": "Review the full-suite failure set (11-FULL-REGRESSION): which tests fail, are they the known A/C-family failures, any new ones", "inputs": ["11-FULL-REGRESSION/"], "result": "NOT_PERFORMED", "findings": []},
+    {"id": "IR10", "task": "Final sign-off review of B06-G01..G14 and of every claim in P5-BATCH06-REPORT.zh.md", "result": "NOT_PERFORMED", "findings": []}
+  ],
+  "overall": {"independentReviewCompleted": false, "recommendation": null, "blockingFindings": []}
+}

@@ -1,0 +1,45 @@
+{
+  "id": "P0-VULN-RESIDUAL-RISK-FREEZE",
+  "generatedAt": "2026-12-15T08:50:00.000Z",
+  "FEATURE_FREEZE": true,
+  "SUPPLY_CHAIN_VERIFIED": false,
+  "formalPass": false,
+  "remediated": [
+    {
+      "package": "vue",
+      "from": "3.5.13",
+      "to": "3.5.47",
+      "status": "LAB_BUMP_APPLIED",
+      "note": "Advisory path closed at pin; VUE3_INTEGRATED remains false"
+    },
+    {
+      "package": "vitest",
+      "from": "3.2.4",
+      "to": "3.2.7",
+      "status": "LAB_BUMP_APPLIED_PARTIAL",
+      "note": "npm audit still reports advisories whose fixAvailable is vitest@5.1.2 (semver major)"
+    }
+  ],
+  "residualOpen": [
+    {
+      "package": "vitest / @vitest/mocker / tinypool",
+      "severity": "critical/moderate",
+      "fixAvailable": "vitest@5.1.2 (major)",
+      "decision": "HOLD_PIN_3.2.7",
+      "reason": "FEATURE_FREEZE; major bump requires independent change-control",
+      "requires": "independent risk sign-off OR authorized vitest@5.x pin change"
+    },
+    {
+      "package": "zod",
+      "pinned": "3.22.4",
+      "severity": "high",
+      "fixAvailable": "zod@4.6.7 (major)",
+      "decision": "RESIDUAL_RISK_FREEZE",
+      "reason": "U05 pin + FEATURE_FREEZE; Lab synthetic inputs only",
+      "requires": "independent risk sign-off OR change-control for zod@4.x"
+    }
+  ],
+  "DEPENDENCY_VULNERABILITIES_REPORTED": 4,
+  "INDEPENDENT_SIGN_OFF_REQUIRED": true,
+  "note": "Lab remediation does not grant SUPPLY_CHAIN_VERIFIED or formal IR05 PASS"
+}

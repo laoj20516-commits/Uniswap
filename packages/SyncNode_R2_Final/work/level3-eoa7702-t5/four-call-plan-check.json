@@ -1,0 +1,74 @@
+﻿{
+  "at": "2026-10-21T14:20:25.655Z",
+  "blockNumber": "11962969",
+  "current": {
+    "erc20AllowanceToPermit2": "5000000",
+    "equalsLifetimeBudget": true,
+    "permit2ToV1": {
+      "amount": "5000000",
+      "expiration": 1795132800,
+      "nonce": 0
+    },
+    "permit2ToV2Predicted": {
+      "amount": "0",
+      "expiration": 0,
+      "nonce": 0
+    },
+    "v1": {
+      "activated": true,
+      "revoked": false,
+      "paused": false,
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db"
+    }
+  },
+  "planShape": {
+    "callCount": 4,
+    "expectsFourBecauseAllowanceNonZero": true,
+    "steps": [
+      {
+        "step": 1,
+        "to": "0x801a52e09193e533770075fe4e1F15065EA39016",
+        "fn": "ERC20.approve",
+        "args": {
+          "spender": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+          "amount": "0"
+        }
+      },
+      {
+        "step": 2,
+        "to": "0x801a52e09193e533770075fe4e1F15065EA39016",
+        "fn": "ERC20.approve",
+        "args": {
+          "spender": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+          "amount": "5000000"
+        }
+      },
+      {
+        "step": 3,
+        "to": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+        "fn": "Permit2.approve",
+        "args": {
+          "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+          "spender": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+          "amount": "5000000",
+          "expiration": 1795219200
+        }
+      },
+      {
+        "step": 4,
+        "to": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+        "fn": "Spender.activateByOwner",
+        "args": {
+          "policyHash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73"
+        }
+      }
+    ]
+  },
+  "v2": {
+    "spender": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+    "policyHash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+    "version": 2,
+    "lifetimeBudget": "5000000",
+    "expiration": 1795219200
+  }
+}

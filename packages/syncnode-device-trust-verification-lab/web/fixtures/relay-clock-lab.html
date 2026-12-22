@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P5-D02 Relay Clock Lab (synthetic)</title>
+</head>
+<body>
+<main>
+  <h1>Relay Clock 实验页（仅合成时间服务）</h1>
+  <p>此页面只请求模拟的 <code>/device/time</code>，不接收任何钱包凭证，不连接真实 V25 / 中继。</p>
+  <button id="sync" type="button">同步模拟时钟</button>
+  <p id="status" role="status"></p>
+  <pre id="result"></pre>
+</main>
+<script type="module" src="./relay-clock-lab.mjs"></script>
+</body>
+</html>

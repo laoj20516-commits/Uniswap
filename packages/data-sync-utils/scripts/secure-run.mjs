@@ -1,27 +1,42 @@
 // 安全运行模式 - 增加隐私保护和随机延迟
 import { spawn } from 'child_process';
-import { mkdirSync, existsSync, readFileSync, rmSync } from 'fs';
+import { mkdirSync, existsSync, readFileSync, rmSync, appendFileSync, writeFileSync, copyFileSync } from 'fs';
 import { resolve, join } from 'path';
 import { randomBytes } from 'crypto';
 import { tmpdir } from 'os';
 
-// 配置
 const PRIVACY_ENV = resolve('./.env.privacy');
 const DEFAULT_COMMAND = 'yarn';
 const DEFAULT_ARGS = ['sync'];
+const PACKAGE_LOGS_DIR = resolve('./logs');
+const SECURE_RUN_LOG = join(PACKAGE_LOGS_DIR, 'secure-run.log');
+const PROCESS_LOG = join(PACKAGE_LOGS_DIR, 'process.log');
 
-// 生成临时目录用于存储日志
 const tempDir = join(tmpdir(), `sync_${randomBytes(8).toString('hex')}`);
 mkdirSync(tempDir, { recursive: true });
+mkdirSync(PACKAGE_LOGS_DIR, { recursive: true });
 
-// 合并环境变量
+function secureLog(message, level = 'info') {
+  const entry = `${new Date().toISOString()}|${level}|${message}`;
+  if (level === 'error') {
+    console.error(entry);
+  } else {
+    console.log(entry);
+  }
+  try {
+    appendFileSync(SECURE_RUN_LOG, `${entry}\n`);
+  } catch {
+    // 静默：日记失败不阻断执行
+  }
+}
+
 function mergeEnv() {
   const env = { ...process.env };
-  
+
   if (existsSync(PRIVACY_ENV)) {
     const privacyEnvContent = readFileSync(PRIVACY_ENV, 'utf8');
     const envLines = privacyEnvContent.split('\n');
-    
+
     for (const line of envLines) {
       if (line.trim() && !line.startsWith('#')) {
         const [key, value] = line.split('=');
@@ -31,19 +46,24 @@ function mergeEnv() {
       }
     }
   }
-  
-  // 设置随机延迟
+
+  // 子进程日记：默认写入包内 logs/process.log；隐私模式用临时文件，结束后可拷贝
+  const obfuscate = env.OBFUSCATE_LOGS === 'true';
+  env.LOG_PATH = obfuscate ? join(tempDir, 'process.log') : (env.LOG_PATH || PROCESS_LOG);
+
+  writeFileSync(
+    SECURE_RUN_LOG,
+    `--- secure-run 开始于 ${new Date().toISOString()} ---\n`,
+  );
+  secureLog(`LOG_PATH=${env.LOG_PATH}`);
+  secureLog(`OBFUSCATE_LOGS=${obfuscate}`);
+
   const minDelay = parseInt(env.MIN_DELAY || '0', 10);
   const maxDelay = parseInt(env.MAX_DELAY || '0', 10);
-  
+
   if (minDelay > 0 && maxDelay > minDelay) {
     const delay = Math.floor(Math.random() * (maxDelay - minDelay + 1)) + minDelay;
-    console.log(`应用随机延迟: ${delay}ms`);
-    
-    // 设置日志路径到临时目录
-    env.LOG_PATH = join(tempDir, 'process.log');
-    
-    // 实际延迟
+    secureLog(`应用随机延迟: ${delay}ms`);
     setTimeout(() => {
       executeCommand(env);
     }, delay);
@@ -52,24 +72,34 @@ function mergeEnv() {
   }
 }
 
-// 执行命令
 function executeCommand(env) {
   const args = process.argv.slice(2);
   const command = args.length > 0 ? args[0] : DEFAULT_COMMAND;
   const commandArgs = args.length > 1 ? args.slice(1) : DEFAULT_ARGS;
-  
-  console.log(`执行: ${command} ${commandArgs.join(' ')}`);
-  
-  // 添加shell:true选项，确保命令在Windows环境中正确执行
+  const cmdline = `${command} ${commandArgs.join(' ')}`;
+
+  secureLog(`执行: ${cmdline}`);
+
   const child = spawn(command, commandArgs, {
     env,
     stdio: 'inherit',
-    shell: true
+    shell: true,
   });
-  
+
   child.on('close', (code) => {
-    // 执行完成后清理
+    secureLog(`子进程退出码: ${code}`, code === 0 ? 'success' : 'error');
+
+    // 隐私临时日志：结束后拷贝一份到包内 process.log，便于排查；再按需删除临时目录
     if (env.OBFUSCATE_LOGS === 'true') {
+      const tempLog = join(tempDir, 'process.log');
+      try {
+        if (existsSync(tempLog)) {
+          copyFileSync(tempLog, PROCESS_LOG);
+          secureLog(`已拷贝临时 process.log → ${PROCESS_LOG}`);
+        }
+      } catch (err) {
+        secureLog(`拷贝临时日志失败: ${err instanceof Error ? err.message : String(err)}`, 'warn');
+      }
       setTimeout(() => {
         try {
           rmSync(tempDir, { recursive: true, force: true });
@@ -77,11 +107,16 @@ function executeCommand(env) {
           // 静默错误
         }
       }, 5000);
+    } else {
+      try {
+        rmSync(tempDir, { recursive: true, force: true });
+      } catch {
+        // 静默错误
+      }
     }
-    
+
     process.exit(code);
   });
 }
 
-// 开始执行
 mergeEnv();

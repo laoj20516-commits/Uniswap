@@ -1,0 +1,87 @@
+{
+  "fetchedAt": "2026-10-21T00:07:14.991Z",
+  "rpc": "https://api.trongrid.io",
+  "contracts": {
+    "usdt": {
+      "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "creationBytes": 15575,
+      "runtimeBytes": 14945,
+      "runtimeKeccak256": "0x99bb60e56b4cd2642c6847e372b18b6e0f9514229e3086d3a042d60a4c7b78a9",
+      "functions": [
+        "name",
+        "deprecated",
+        "addBlackList",
+        "upgradedAddress",
+        "decimals",
+        "maximumFee",
+        "_totalSupply",
+        "unpause",
+        "getBlackListStatus",
+        "paused",
+        "calcFee",
+        "pause",
+        "owner",
+        "symbol",
+        "setParams",
+        "basisPointsRate",
+        "isBlackListed",
+        "removeBlackList",
+        "MAX_UINT",
+        "transferOwnership",
+        "transfer",
+        "transferFrom",
+        "balanceOf",
+        "oldBalanceOf",
+        "approve",
+        "increaseApproval",
+        "decreaseApproval",
+        "allowance",
+        "deprecate",
+        "totalSupply",
+        "issue",
+        "redeem",
+        "destroyBlackFunds"
+      ]
+    },
+    "permit2": {
+      "address": "TTJxU3P8rHycAyFY4kVtGNfmnMH4ezcuM9",
+      "creationBytes": 9386,
+      "runtimeBytes": 9193,
+      "runtimeKeccak256": "0x2c3e0ea0e2ecd03b5e7414169777bed33041486fa09ca069f6a798ab7970bc46",
+      "functions": [
+        "DOMAIN_SEPARATOR",
+        "allowance",
+        "approve",
+        "invalidateNonces",
+        "invalidateUnorderedNonces",
+        "lockdown",
+        "nonceBitmap",
+        "permit",
+        "permit",
+        "permitTransferFrom",
+        "permitTransferFrom",
+        "permitWitnessTransferFrom",
+        "permitWitnessTransferFrom",
+        "transferFrom",
+        "transferFrom"
+      ]
+    }
+  },
+  "calls": {
+    "decimals()": "6",
+    "paused()": "0",
+    "deprecated()": "0",
+    "basisPointsRate()": "0",
+    "maximumFee()": "0",
+    "domain": {
+      "actual": "0x14564e8c2e3290aa3b797863206f2ec2fc430355f335dfa38a1b500c9e14d789",
+      "expected": "0x14564e8c2e3290aa3b797863206f2ec2fc430355f335dfa38a1b500c9e14d789",
+      "matches": true
+    }
+  },
+  "limitations": [
+    "ABI absence is not a bytecode proof of no permit extension",
+    "No state-changing USDT transaction broadcast",
+    "Source reproduction must be checked separately"
+  ]
+}

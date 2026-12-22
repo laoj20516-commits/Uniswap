@@ -1,0 +1,31 @@
+{
+  "id": "IR04-SQLITE-LANES",
+  "generatedAt": "2026-12-15T08:55:46.710Z",
+  "formalPass": false,
+  "UPSTREAM_VERIFIED": false,
+  "policy": "Source tree and node:sqlite runtime MUST be accepted on separate lanes — never treat one as the other",
+  "lanes": [
+    {
+      "lane": "SOURCE",
+      "artifact": "upstream/trees/sqlite",
+      "version": "3.56.0",
+      "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "treePresent": true,
+      "acceptanceCriterion": "Independent review of archived SQLite source pin + commit",
+      "labStatus": "LAB_SOURCE_PRESENT",
+      "independentVerified": false
+    },
+    {
+      "lane": "RUNTIME",
+      "artifact": "node:sqlite (Node built-in)",
+      "version": "3.47.2",
+      "node": "v22.13.1",
+      "acceptanceCriterion": "Independent measurement of sqlite_version() on review host Node",
+      "labStatus": "LAB_RUNTIME_MEASURED",
+      "independentVerified": false
+    }
+  ],
+  "conflationForbidden": true,
+  "versionsMatch": false,
+  "note": "Source 3.56.0 ≠ runtime 3.47.2 — both recorded; neither promotes UPSTREAM_VERIFIED"
+}

@@ -1,0 +1,81 @@
+{
+  "suite": "phase03-integrity",
+  "passed": 14,
+  "total": 14,
+  "result": "PASS",
+  "tests": [
+    {
+      "id": "V01_VERSION_LOCK_EXISTS",
+      "pass": true,
+      "detail": "D:\\my-uniswap-interface-main\\packages\\syncnode-unified-automation-v1.0\\VERSION-LOCK.json"
+    },
+    {
+      "id": "V02_LOCK_RESOURCE_COUNT",
+      "pass": true,
+      "detail": 34
+    },
+    {
+      "id": "V03_PER_U_LOCK_FILES",
+      "pass": true,
+      "detail": "upstream/version-lock/Uxx.json"
+    },
+    {
+      "id": "V04_ACQUISITION_REPORT",
+      "pass": true,
+      "detail": "ACQUISITION-REPORT.json"
+    },
+    {
+      "id": "V05_CLASSIFIED_34",
+      "pass": true,
+      "detail": 34
+    },
+    {
+      "id": "V06_NO_FAKE_SHA_ON_BLOCKED_ARCHIVE",
+      "pass": true,
+      "detail": "blocked without archive must not invent sha256"
+    },
+    {
+      "id": "V07_ACQUIRED_HAVE_DIGEST",
+      "pass": true,
+      "detail": "acquired must have path+sha256"
+    },
+    {
+      "id": "V08_REHASH_MATCH",
+      "pass": true,
+      "detail": "recomputed sha256 matches lock"
+    },
+    {
+      "id": "V09_CORE_14_PRESENT",
+      "pass": true,
+      "detail": "C01–C14"
+    },
+    {
+      "id": "V10_REGISTERED_53",
+      "pass": true,
+      "detail": 53
+    },
+    {
+      "id": "V11_NO_BUILD_TEST_CLAIM",
+      "pass": true,
+      "detail": "Phase 03 must not claim build/test"
+    },
+    {
+      "id": "V12_PHASE02_EVIDENCE_INHERITED",
+      "pass": true,
+      "detail": "phase02 evidence"
+    },
+    {
+      "id": "V13_PRODUCTION_UNTOUCHED",
+      "pass": true,
+      "detail": "no production touch"
+    },
+    {
+      "id": "V14_LICENSE_REPORT",
+      "pass": true,
+      "detail": "LICENSE-REPORT"
+    }
+  ],
+  "versionLocked": 33,
+  "acquired": 33,
+  "blocked": 1
+}

@@ -1,0 +1,2 @@
+@openzeppelin/tron-contracts/=node_modules/@openzeppelin/tron-contracts/
+@openzeppelin/tron-contracts-upgradeable/=node_modules/@openzeppelin/tron-contracts-upgradeable/

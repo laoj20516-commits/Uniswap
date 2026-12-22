@@ -1,0 +1,13 @@
+{
+  "id": "U12",
+  "name": "Vitest",
+  "version": "3.2.7",
+  "tag": "v3.2.7",
+  "commit": "c0c203db7ae2948536ad54f93e3a2b168334e245",
+  "npmTarballSha256": "a0482aec3c26ac6ca2e22ef8e0ca711b165e7c582d46aba8e5d35a6ff8ed103d",
+  "licenseSha256": "ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6",
+  "officialSource": "https://github.com/vitest-dev/vitest",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T08:51:11.334Z"
+}

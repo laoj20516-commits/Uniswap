@@ -1,0 +1,58 @@
+﻿{
+  "immutables": {
+    "4393": [
+      {
+        "start": 662,
+        "length": 32
+      },
+      {
+        "start": 1526,
+        "length": 32
+      },
+      {
+        "start": 2813,
+        "length": 32
+      },
+      {
+        "start": 3491,
+        "length": 32
+      }
+    ],
+    "4395": [
+      {
+        "start": 976,
+        "length": 32
+      }
+    ],
+    "4397": [
+      {
+        "start": 1188,
+        "length": 32
+      }
+    ]
+  },
+  "compiledBytes": 7643,
+  "compiledTemplate": "0x23b2d6c85f019ce4ce4a4fa851a6f615e3a86ea35abf6155aa3b5a62b2055a1f",
+  "v1": {
+    "bytes": 7643,
+    "codeHash": "0x3b8158aa053f0ef91fc9411339f2836e3e0cfd59496511fbe85794209c2cb37a",
+    "immutableValuesMatch": {
+      "undefined": [
+        false
+      ]
+    },
+    "template": "0x23b2d6c85f019ce4ce4a4fa851a6f615e3a86ea35abf6155aa3b5a62b2055a1f",
+    "templateEqualsCompiled": true
+  },
+  "v2": {
+    "bytes": 7643,
+    "codeHash": "0x451b598df3825e10806cb407d7ddc378f7bd8b30d5766aa4ded803018a6799b6",
+    "immutableValuesMatch": {
+      "undefined": [
+        false
+      ]
+    },
+    "template": "0x23b2d6c85f019ce4ce4a4fa851a6f615e3a86ea35abf6155aa3b5a62b2055a1f",
+    "templateEqualsCompiled": true
+  }
+}

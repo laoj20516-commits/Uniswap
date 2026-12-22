@@ -1,0 +1,2 @@
+import fs from 'node:fs';import{createHash}from'node:crypto';const m=JSON.parse(fs.readFileSync(new URL('../evidence/manifest.json',import.meta.url)));let count=0;
+for(const[p,want]of Object.entries(m.files)){const bytes=fs.readFileSync(new URL('../'+p,import.meta.url)),actual=createHash('sha256').update(bytes).digest('hex');if(actual!==want)throw Error('Checksum mismatch: '+p);count++;}console.log(JSON.stringify({verified:true,checksummedFiles:count}));

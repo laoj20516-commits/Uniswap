@@ -1,8 +1,20 @@
 "use strict";
 
 // test/PeripheryImmutableState.spec.ts
-var import_hardhat2 = require("hardhat");
+var import_hardhat3 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
 
 // test/shared/expect.ts
 var import_chai = require("chai");
@@ -254,7 +266,7 @@ var bytecode = "0x60a060405234801561001057600080fd5b503060601b608052600380546001
 
 // test/shared/externalFixtures.ts
 var import_ethers = require("ethers");
-var import_hardhat = require("hardhat");
+var import_hardhat2 = require("hardhat");
 
 // test/contracts/WETH9.json
 var WETH9_default = {
@@ -416,20 +428,20 @@ var WETH9_default = {
 
 // test/shared/externalFixtures.ts
 var wethFixture = async () => {
-  const [wallet] = await import_hardhat.ethers.getSigners();
+  const [wallet] = await import_hardhat2.ethers.getSigners();
   const factory = new import_ethers.ContractFactory(WETH9_default.abi, WETH9_default.bytecode, wallet);
   const weth9 = await factory.deploy();
   return { weth9 };
 };
 var v3CoreFactoryFixture = async () => {
-  const [wallet] = await import_hardhat.ethers.getSigners();
+  const [wallet] = await import_hardhat2.ethers.getSigners();
   const factory = new import_ethers.ContractFactory(abi, bytecode, wallet);
   return await factory.deploy();
 };
 var v3RouterFixture = async () => {
   const { weth9 } = await wethFixture();
   const factory = await v3CoreFactoryFixture();
-  const router = await (await import_hardhat.ethers.getContractFactory("MockTimeSwapRouter")).deploy(
+  const router = await (await import_hardhat2.ethers.getContractFactory("MockTimeSwapRouter")).deploy(
     factory.address,
     weth9.address
   );
@@ -440,7 +452,7 @@ var v3RouterFixture = async () => {
 describe("PeripheryImmutableState", () => {
   const nonfungiblePositionManagerFixture = async () => {
     const { weth9: weth92, factory: factory2 } = await v3RouterFixture();
-    const stateFactory = await import_hardhat2.ethers.getContractFactory("PeripheryImmutableStateTest");
+    const stateFactory = await import_hardhat3.ethers.getContractFactory("PeripheryImmutableStateTest");
     const state2 = await stateFactory.deploy(factory2.address, weth92.address);
     return {
       weth9: weth92,
@@ -453,7 +465,7 @@ describe("PeripheryImmutableState", () => {
   let state;
   beforeEach("load fixture", async () => {
     ;
-    ({ state, weth9, factory } = await (0, import_hardhat_network_helpers.loadFixture)(nonfungiblePositionManagerFixture));
+    ({ state, weth9, factory } = await loadFixture(nonfungiblePositionManagerFixture));
   });
   it("bytecode size", async () => {
     (0, import_chai.expect)(((await state.provider.getCode(state.address)).length - 2) / 2).to.matchSnapshot();

@@ -1,0 +1,1861 @@
+{
+  "summary": {
+    "tool": "p5-b05-at09-causal",
+    "runsPerArm": 10,
+    "hostLoadBurners": 12,
+    "cpus": 16,
+    "control_reuse": {
+      "runs": 10,
+      "passed": 9,
+      "failed": 1,
+      "errorTypes": {
+        "ND_EXCEPTION|fetch failed|ECONNRESET|ND03_Unseal": 1
+      },
+      "reusedRequestsTotal": 188,
+      "securityInvariantViolations": 0
+    },
+    "treatment_close": {
+      "runs": 10,
+      "passed": 9,
+      "failed": 1,
+      "errorTypes": {
+        "ND_EXCEPTION|fetch failed|ECONNRESET|ND03_Unseal": 1
+      },
+      "reusedRequestsTotal": 0,
+      "securityInvariantViolations": 0
+    },
+    "fisherTwoSidedP": 1,
+    "treatmentValid": true,
+    "note": "REPORTED. Small samples: even 15/15 supports the candidate only preliminarily; not a confirmed root cause. Lab source not modified by the treatment."
+  },
+  "runs": [
+    {
+      "n": 1,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 29,
+      "newSockets": 4,
+      "reusedRequests": 25,
+      "maxIdleBeforeReuseMs": 19817,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 92,
+            "pid": 29688,
+            "apiPort": 63201
+          },
+          {
+            "ev": "child-exit",
+            "ms": 23872,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 181,
+            "pid": 31796,
+            "apiPort": 63202
+          },
+          {
+            "ev": "child-exit",
+            "ms": 24357,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 796
+    },
+    {
+      "n": 2,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 25,
+      "newSockets": 25,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 32,
+            "pid": 31252,
+            "apiPort": 52578
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17543,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 49,
+            "pid": 28268,
+            "apiPort": 52579
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18464,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 811
+    },
+    {
+      "n": 3,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 25,
+      "newSockets": 25,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 33,
+            "pid": 2636,
+            "apiPort": 54574
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18809,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 47,
+            "pid": 29104,
+            "apiPort": 54575
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19285,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 801
+    },
+    {
+      "n": 4,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 19500,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 21,
+            "pid": 32052,
+            "apiPort": 50076
+          },
+          {
+            "ev": "child-exit",
+            "ms": 21056,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 32,
+            "pid": 29820,
+            "apiPort": 50077
+          },
+          {
+            "ev": "child-exit",
+            "ms": 21083,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 836
+    },
+    {
+      "n": 5,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 5959,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 29,
+            "pid": 29040,
+            "apiPort": 50103
+          },
+          {
+            "ev": "child-exit",
+            "ms": 14285,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 43,
+            "pid": 32420,
+            "apiPort": 50104
+          },
+          {
+            "ev": "child-exit",
+            "ms": 14257,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 764
+    },
+    {
+      "n": 6,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 24,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 30456,
+            "apiPort": 50134
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19879,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 37,
+            "pid": 24836,
+            "apiPort": 50135
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19910,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1146
+    },
+    {
+      "n": 7,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 24,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 22964,
+            "apiPort": 50202
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19517,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 37,
+            "pid": 5184,
+            "apiPort": 50203
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19541,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 988
+    },
+    {
+      "n": 8,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 25,
+      "newSockets": 5,
+      "reusedRequests": 20,
+      "maxIdleBeforeReuseMs": 18457,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 26,
+            "pid": 5260,
+            "apiPort": 63434
+          },
+          {
+            "ev": "child-exit",
+            "ms": 20627,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 38,
+            "pid": 26348,
+            "apiPort": 63435
+          },
+          {
+            "ev": "child-exit",
+            "ms": 20139,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 2018
+    },
+    {
+      "n": 9,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 5,
+      "reusedRequests": 18,
+      "maxIdleBeforeReuseMs": 18052,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 30584,
+            "apiPort": 59206
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19655,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 37,
+            "pid": 29280,
+            "apiPort": 59207
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19249,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1921
+    },
+    {
+      "n": 10,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 23,
+      "newSockets": 23,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 120,
+            "pid": 20676,
+            "apiPort": 59240
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18826,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 133,
+            "pid": 22104,
+            "apiPort": 59241
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19310,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1175
+    },
+    {
+      "n": 11,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 30,
+      "newSockets": 30,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 28352,
+            "apiPort": 60864
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18502,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 57,
+            "pid": 15012,
+            "apiPort": 60865
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19370,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1103
+    },
+    {
+      "n": 12,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 6616,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 80,
+            "pid": 28644,
+            "apiPort": 60915
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18428,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 165,
+            "pid": 19064,
+            "apiPort": 60916
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18399,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1031
+    },
+    {
+      "n": 13,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 15812,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 21,
+            "pid": 14828,
+            "apiPort": 60958
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17560,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 34,
+            "pid": 4284,
+            "apiPort": 60959
+          },
+          {
+            "ev": "child-exit",
+            "ms": 17527,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 906
+    },
+    {
+      "n": 14,
+      "arm": "close",
+      "pass": false,
+      "failedCases": [
+        {
+          "lab": 0,
+          "name": "ND_EXCEPTION",
+          "error": "fetch failed",
+          "cause": "ECONNRESET",
+          "afterCase": "ND03_Unseal"
+        }
+      ],
+      "securityInvariantsHold": true,
+      "requests": 14,
+      "newSockets": 14,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 25,
+            "pid": 7136,
+            "apiPort": 60990
+          },
+          {
+            "ev": "exception",
+            "ms": 24357,
+            "message": "fetch failed",
+            "cause": "ECONNRESET",
+            "afterCase": "ND03_Unseal",
+            "childAlive": true,
+            "bootTail": "4.244+0800 [INFO]  expiration: lease restore complete\n2026-12-17T18:05:14.244+0800 [INFO]  rollback: starting rollback manager\n2026-12-17T18:05:14.246+0800 [INFO]  core: entities restored\n2026-12-17T18:05:14.246+0800 [INFO]  core: groups restored\n2026-12-17T18:05:14.246+0800 [INFO]  core: starting raft active node\n2026-12-17T18:05:14.246+0800 [INFO]  storage.raft: starting autopilot: config=\"&{false 0 10s 24h0m0s 1000 0 10s}\" reconcile_interval=0s\n2026-12-17T18:05:14.246+0800 [INFO]  core: post-unseal setup complete\n2026-12-17T18:05:14.246+0800 [INFO]  core: usage gauge collection is disabled\n"
+          },
+          {
+            "ev": "child-exit",
+            "ms": 24885,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 40,
+            "pid": 29876,
+            "apiPort": 60991
+          },
+          {
+            "ev": "child-exit",
+            "ms": 25874,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "timeline": [
+        {
+          "ms": 43,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60990"
+        },
+        {
+          "ms": 44,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60991"
+        },
+        {
+          "ms": 278,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60990"
+        },
+        {
+          "ms": 279,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60991"
+        },
+        {
+          "ms": 518,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60990"
+        },
+        {
+          "ms": 518,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60991"
+        },
+        {
+          "ms": 735,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60990"
+        },
+        {
+          "ms": 735,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60991"
+        },
+        {
+          "ms": 951,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60990"
+        },
+        {
+          "ms": 952,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:60991"
+        },
+        {
+          "ms": 1165,
+          "ev": "socket-new",
+          "sid": 186,
+          "local": 61005,
+          "remote": 60990
+        },
+        {
+          "ms": 1165,
+          "ev": "req-send",
+          "sid": 186,
+          "remote": 60990,
+          "path": "/v1/sys/health",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 1165,
+          "ev": "socket-new",
+          "sid": 187,
+          "local": 61006,
+          "remote": 60991
+        },
+        {
+          "ms": 1165,
+          "ev": "req-send",
+          "sid": 187,
+          "remote": 60991,
+          "path": "/v1/sys/health",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 1166,
+          "ev": "req-response",
+          "path": "/v1/sys/health",
+          "status": 501
+        },
+        {
+          "ms": 1167,
+          "ev": "socket-error",
+          "sid": 186,
+          "remote": 60990,
+          "code": "UND_ERR_INFO",
+          "idleMs": 2
+        },
+        {
+          "ms": 11032,
+          "ev": "socket-close",
+          "sid": 186,
+          "remote": 60990,
+          "hadError": true
+        },
+        {
+          "ms": 11032,
+          "ev": "req-response",
+          "path": "/v1/sys/health",
+          "status": 501
+        },
+        {
+          "ms": 11033,
+          "ev": "socket-error",
+          "sid": 187,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 9868
+        },
+        {
+          "ms": 24356,
+          "ev": "socket-new",
+          "sid": 188,
+          "local": 61018,
+          "remote": 60990
+        },
+        {
+          "ms": 24356,
+          "ev": "req-send",
+          "sid": 188,
+          "remote": 60990,
+          "path": "/v1/sys/seal-status",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 24356,
+          "ev": "socket-error",
+          "sid": 188,
+          "remote": 60990,
+          "code": "ECONNRESET",
+          "idleMs": 0
+        },
+        {
+          "ms": 24356,
+          "ev": "req-error",
+          "path": "/v1/sys/seal-status",
+          "code": "ECONNRESET",
+          "message": "read ECONNRESET"
+        },
+        {
+          "ms": 24356,
+          "ev": "socket-close",
+          "sid": 188,
+          "remote": 60990,
+          "hadError": true
+        },
+        {
+          "ms": 24870,
+          "ev": "socket-close",
+          "sid": 187,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 24870,
+          "ev": "socket-new",
+          "sid": 189,
+          "local": 61032,
+          "remote": 60991
+        },
+        {
+          "ms": 24870,
+          "ev": "req-send",
+          "sid": 189,
+          "remote": 60991,
+          "path": "/v1/sys/seal-status",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 24876,
+          "ev": "req-response",
+          "path": "/v1/sys/seal-status",
+          "status": 200
+        },
+        {
+          "ms": 24877,
+          "ev": "socket-error",
+          "sid": 189,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 7
+        },
+        {
+          "ms": 24879,
+          "ev": "socket-close",
+          "sid": 189,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 24879,
+          "ev": "socket-new",
+          "sid": 190,
+          "local": 61033,
+          "remote": 60991
+        },
+        {
+          "ms": 24879,
+          "ev": "req-send",
+          "sid": 190,
+          "remote": 60991,
+          "path": "/v1/sys/health",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 24886,
+          "ev": "req-response",
+          "path": "/v1/sys/health",
+          "status": 200
+        },
+        {
+          "ms": 24887,
+          "ev": "socket-error",
+          "sid": 190,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 8
+        },
+        {
+          "ms": 24889,
+          "ev": "socket-close",
+          "sid": 190,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 24889,
+          "ev": "socket-new",
+          "sid": 191,
+          "local": 61034,
+          "remote": 60991
+        },
+        {
+          "ms": 24889,
+          "ev": "req-send",
+          "sid": 191,
+          "remote": 60991,
+          "path": "/v1/sys/mounts/secret",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 24911,
+          "ev": "req-response",
+          "path": "/v1/sys/mounts/secret",
+          "status": 204
+        },
+        {
+          "ms": 24912,
+          "ev": "socket-error",
+          "sid": 191,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 23
+        },
+        {
+          "ms": 24913,
+          "ev": "socket-close",
+          "sid": 191,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 24914,
+          "ev": "socket-new",
+          "sid": 192,
+          "local": 61035,
+          "remote": 60991
+        },
+        {
+          "ms": 24914,
+          "ev": "req-send",
+          "sid": 192,
+          "remote": 60991,
+          "path": "/v1/secret/config",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 24934,
+          "ev": "req-response",
+          "path": "/v1/secret/config",
+          "status": 400
+        },
+        {
+          "ms": 24935,
+          "ev": "socket-error",
+          "sid": 192,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 21
+        },
+        {
+          "ms": 24936,
+          "ev": "socket-close",
+          "sid": 192,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25139,
+          "ev": "socket-new",
+          "sid": 193,
+          "local": 61036,
+          "remote": 60991
+        },
+        {
+          "ms": 25139,
+          "ev": "req-send",
+          "sid": 193,
+          "remote": 60991,
+          "path": "/v1/secret/config",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25142,
+          "ev": "req-response",
+          "path": "/v1/secret/config",
+          "status": 200
+        },
+        {
+          "ms": 25142,
+          "ev": "socket-error",
+          "sid": 193,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 3
+        },
+        {
+          "ms": 25145,
+          "ev": "socket-close",
+          "sid": 193,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25145,
+          "ev": "socket-new",
+          "sid": 194,
+          "local": 61037,
+          "remote": 60991
+        },
+        {
+          "ms": 25146,
+          "ev": "req-send",
+          "sid": 194,
+          "remote": 60991,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25158,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 200
+        },
+        {
+          "ms": 25158,
+          "ev": "socket-error",
+          "sid": 194,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 12
+        },
+        {
+          "ms": 25161,
+          "ev": "socket-close",
+          "sid": 194,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25161,
+          "ev": "socket-new",
+          "sid": 195,
+          "local": 61038,
+          "remote": 60991
+        },
+        {
+          "ms": 25161,
+          "ev": "req-send",
+          "sid": 195,
+          "remote": 60991,
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25261,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "status": 200
+        },
+        {
+          "ms": 25262,
+          "ev": "socket-error",
+          "sid": 195,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 101
+        },
+        {
+          "ms": 25264,
+          "ev": "socket-close",
+          "sid": 195,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25264,
+          "ev": "socket-new",
+          "sid": 196,
+          "local": 61039,
+          "remote": 60991
+        },
+        {
+          "ms": 25264,
+          "ev": "req-send",
+          "sid": 196,
+          "remote": 60991,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25271,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 200
+        },
+        {
+          "ms": 25272,
+          "ev": "socket-error",
+          "sid": 196,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 8
+        },
+        {
+          "ms": 25274,
+          "ev": "socket-close",
+          "sid": 196,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25274,
+          "ev": "socket-new",
+          "sid": 197,
+          "local": 61040,
+          "remote": 60991
+        },
+        {
+          "ms": 25274,
+          "ev": "req-send",
+          "sid": 197,
+          "remote": 60991,
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25278,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "status": 200
+        },
+        {
+          "ms": 25278,
+          "ev": "socket-error",
+          "sid": 197,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 4
+        },
+        {
+          "ms": 25280,
+          "ev": "socket-close",
+          "sid": 197,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25280,
+          "ev": "socket-new",
+          "sid": 198,
+          "local": 61041,
+          "remote": 60991
+        },
+        {
+          "ms": 25280,
+          "ev": "req-send",
+          "sid": 198,
+          "remote": 60991,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25294,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 204
+        },
+        {
+          "ms": 25295,
+          "ev": "socket-error",
+          "sid": 198,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 15
+        },
+        {
+          "ms": 25297,
+          "ev": "socket-close",
+          "sid": 198,
+          "remote": 60991,
+          "hadError": true
+        },
+        {
+          "ms": 25297,
+          "ev": "socket-new",
+          "sid": 199,
+          "local": 61042,
+          "remote": 60991
+        },
+        {
+          "ms": 25297,
+          "ev": "req-send",
+          "sid": 199,
+          "remote": 60991,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 25299,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 404
+        },
+        {
+          "ms": 25299,
+          "ev": "socket-error",
+          "sid": 199,
+          "remote": 60991,
+          "code": "UND_ERR_INFO",
+          "idleMs": 2
+        },
+        {
+          "ms": 25862,
+          "ev": "socket-close",
+          "sid": 199,
+          "remote": 60991,
+          "hadError": true
+        }
+      ],
+      "freeMB": 1032
+    },
+    {
+      "n": 15,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 25,
+      "newSockets": 25,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 34,
+            "pid": 30584,
+            "apiPort": 61044
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19211,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 51,
+            "pid": 14696,
+            "apiPort": 61045
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18699,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 955
+    },
+    {
+      "n": 16,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 25,
+      "newSockets": 5,
+      "reusedRequests": 20,
+      "maxIdleBeforeReuseMs": 16926,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 25,
+            "pid": 10988,
+            "apiPort": 61099
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18304,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 39,
+            "pid": 16368,
+            "apiPort": 61100
+          },
+          {
+            "ev": "child-exit",
+            "ms": 18779,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1302
+    },
+    {
+      "n": 17,
+      "arm": "reuse",
+      "pass": false,
+      "failedCases": [
+        {
+          "lab": 0,
+          "name": "ND_EXCEPTION",
+          "error": "fetch failed",
+          "cause": "ECONNRESET",
+          "afterCase": "ND03_Unseal"
+        }
+      ],
+      "securityInvariantsHold": true,
+      "requests": 14,
+      "newSockets": 4,
+      "reusedRequests": 10,
+      "maxIdleBeforeReuseMs": 21534,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 23,
+            "pid": 29636,
+            "apiPort": 61122
+          },
+          {
+            "ev": "exception",
+            "ms": 21828,
+            "message": "fetch failed",
+            "cause": "ECONNRESET",
+            "afterCase": "ND03_Unseal",
+            "childAlive": true,
+            "bootTail": "9.718+0800 [INFO]  rollback: starting rollback manager\n2026-12-17T18:06:19.718+0800 [INFO]  expiration: lease restore complete\n2026-12-17T18:06:19.719+0800 [INFO]  core: entities restored\n2026-12-17T18:06:19.719+0800 [INFO]  core: groups restored\n2026-12-17T18:06:19.719+0800 [INFO]  core: starting raft active node\n2026-12-17T18:06:19.719+0800 [INFO]  storage.raft: starting autopilot: config=\"&{false 0 10s 24h0m0s 1000 0 10s}\" reconcile_interval=0s\n2026-12-17T18:06:19.720+0800 [INFO]  core: usage gauge collection is disabled\n2026-12-17T18:06:19.720+0800 [INFO]  core: post-unseal setup complete\n"
+          },
+          {
+            "ev": "child-exit",
+            "ms": 22225,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 36,
+            "pid": 20444,
+            "apiPort": 61123
+          },
+          {
+            "ev": "child-exit",
+            "ms": 22921,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "timeline": [
+        {
+          "ms": 39,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:61122"
+        },
+        {
+          "ms": 39,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:61123"
+        },
+        {
+          "ms": 253,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:61122"
+        },
+        {
+          "ms": 253,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:61123"
+        },
+        {
+          "ms": 465,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:61122"
+        },
+        {
+          "ms": 466,
+          "ev": "req-error",
+          "path": "/v1/sys/health",
+          "code": "ECONNREFUSED",
+          "message": "connect ECONNREFUSED 127.0.0.1:61123"
+        },
+        {
+          "ms": 669,
+          "ev": "socket-new",
+          "sid": 230,
+          "local": 61138,
+          "remote": 61122
+        },
+        {
+          "ms": 669,
+          "ev": "req-send",
+          "sid": 230,
+          "remote": 61122,
+          "path": "/v1/sys/health",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 670,
+          "ev": "socket-new",
+          "sid": 231,
+          "local": 61139,
+          "remote": 61123
+        },
+        {
+          "ms": 670,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/sys/health",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 672,
+          "ev": "req-response",
+          "path": "/v1/sys/health",
+          "status": 501
+        },
+        {
+          "ms": 11549,
+          "ev": "req-response",
+          "path": "/v1/sys/health",
+          "status": 501
+        },
+        {
+          "ms": 21827,
+          "ev": "socket-new",
+          "sid": 232,
+          "local": 61150,
+          "remote": 61122
+        },
+        {
+          "ms": 21827,
+          "ev": "req-send",
+          "sid": 232,
+          "remote": 61122,
+          "path": "/v1/sys/seal-status",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 21827,
+          "ev": "socket-new",
+          "sid": 233,
+          "local": 61157,
+          "remote": 61123
+        },
+        {
+          "ms": 21827,
+          "ev": "req-send",
+          "sid": 233,
+          "remote": 61123,
+          "path": "/v1/sys/seal-status",
+          "reused": false,
+          "idleBeforeMs": null
+        },
+        {
+          "ms": 21828,
+          "ev": "socket-error",
+          "sid": 232,
+          "remote": 61122,
+          "code": "ECONNRESET",
+          "idleMs": 1
+        },
+        {
+          "ms": 21828,
+          "ev": "req-error",
+          "path": "/v1/sys/seal-status",
+          "code": "ECONNRESET",
+          "message": "read ECONNRESET"
+        },
+        {
+          "ms": 21828,
+          "ev": "socket-close",
+          "sid": 232,
+          "remote": 61122,
+          "hadError": true
+        },
+        {
+          "ms": 22203,
+          "ev": "req-response",
+          "path": "/v1/sys/seal-status",
+          "status": 200
+        },
+        {
+          "ms": 22204,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/sys/health",
+          "reused": true,
+          "idleBeforeMs": 21534
+        },
+        {
+          "ms": 22205,
+          "ev": "socket-error",
+          "sid": 230,
+          "remote": 61122,
+          "code": "ECONNRESET",
+          "idleMs": 21536
+        },
+        {
+          "ms": 22205,
+          "ev": "socket-close",
+          "sid": 230,
+          "remote": 61122,
+          "hadError": true
+        },
+        {
+          "ms": 22206,
+          "ev": "req-response",
+          "path": "/v1/sys/health",
+          "status": 200
+        },
+        {
+          "ms": 22207,
+          "ev": "req-send",
+          "sid": 233,
+          "remote": 61123,
+          "path": "/v1/sys/mounts/secret",
+          "reused": true,
+          "idleBeforeMs": 380
+        },
+        {
+          "ms": 22223,
+          "ev": "req-response",
+          "path": "/v1/sys/mounts/secret",
+          "status": 204
+        },
+        {
+          "ms": 22224,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/secret/config",
+          "reused": true,
+          "idleBeforeMs": 20
+        },
+        {
+          "ms": 22242,
+          "ev": "req-response",
+          "path": "/v1/secret/config",
+          "status": 400
+        },
+        {
+          "ms": 22447,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/secret/config",
+          "reused": true,
+          "idleBeforeMs": 223
+        },
+        {
+          "ms": 22448,
+          "ev": "req-response",
+          "path": "/v1/secret/config",
+          "status": 200
+        },
+        {
+          "ms": 22449,
+          "ev": "req-send",
+          "sid": 233,
+          "remote": 61123,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": true,
+          "idleBeforeMs": 242
+        },
+        {
+          "ms": 22456,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 200
+        },
+        {
+          "ms": 22458,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "reused": true,
+          "idleBeforeMs": 11
+        },
+        {
+          "ms": 22470,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "status": 200
+        },
+        {
+          "ms": 22471,
+          "ev": "req-send",
+          "sid": 233,
+          "remote": 61123,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": true,
+          "idleBeforeMs": 22
+        },
+        {
+          "ms": 22473,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 200
+        },
+        {
+          "ms": 22474,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "reused": true,
+          "idleBeforeMs": 16
+        },
+        {
+          "ms": 22475,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountB/credential",
+          "status": 200
+        },
+        {
+          "ms": 22476,
+          "ev": "req-send",
+          "sid": 233,
+          "remote": 61123,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": true,
+          "idleBeforeMs": 5
+        },
+        {
+          "ms": 22482,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 204
+        },
+        {
+          "ms": 22483,
+          "ev": "req-send",
+          "sid": 231,
+          "remote": 61123,
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "reused": true,
+          "idleBeforeMs": 9
+        },
+        {
+          "ms": 22484,
+          "ev": "req-response",
+          "path": "/v1/secret/data/accounts/AccountA/credential",
+          "status": 404
+        },
+        {
+          "ms": 22900,
+          "ev": "socket-error",
+          "sid": 231,
+          "remote": 61123,
+          "code": "ECONNRESET",
+          "idleMs": 417
+        },
+        {
+          "ms": 22900,
+          "ev": "socket-close",
+          "sid": 231,
+          "remote": 61123,
+          "hadError": true
+        },
+        {
+          "ms": 22901,
+          "ev": "socket-error",
+          "sid": 233,
+          "remote": 61123,
+          "code": "ECONNRESET",
+          "idleMs": 425
+        },
+        {
+          "ms": 22901,
+          "ev": "socket-close",
+          "sid": 233,
+          "remote": 61123,
+          "hadError": true
+        }
+      ],
+      "freeMB": 1113
+    },
+    {
+      "n": 18,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 24,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 24,
+            "pid": 16552,
+            "apiPort": 61160
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19253,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 37,
+            "pid": 31588,
+            "apiPort": 61161
+          },
+          {
+            "ev": "child-exit",
+            "ms": 19221,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1611
+    },
+    {
+      "n": 19,
+      "arm": "close",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 24,
+      "reusedRequests": 0,
+      "maxIdleBeforeReuseMs": 0,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 27,
+            "pid": 13356,
+            "apiPort": 61228
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15404,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 41,
+            "pid": 22360,
+            "apiPort": 61229
+          },
+          {
+            "ev": "child-exit",
+            "ms": 15768,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1580
+    },
+    {
+      "n": 20,
+      "arm": "reuse",
+      "pass": true,
+      "failedCases": [],
+      "securityInvariantsHold": true,
+      "requests": 24,
+      "newSockets": 5,
+      "reusedRequests": 19,
+      "maxIdleBeforeReuseMs": 14377,
+      "peerFinBeforeNextUse": 0,
+      "childEvents": [
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 25,
+            "pid": 7788,
+            "apiPort": 61267
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16094,
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "ev": "child-spawned",
+            "ms": 38,
+            "pid": 28948,
+            "apiPort": 61268
+          },
+          {
+            "ev": "child-exit",
+            "ms": 16058,
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "freeMB": 1550
+    }
+  ]
+}

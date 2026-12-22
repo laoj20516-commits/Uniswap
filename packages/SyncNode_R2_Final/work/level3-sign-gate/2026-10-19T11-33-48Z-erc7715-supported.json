@@ -1,0 +1,21 @@
+{
+  "at": "2026-10-19T11:33:48.852Z",
+  "test": "erc7715-supported-permissions",
+  "broadcast": false,
+  "grantsRequested": false,
+  "walletVersion": "MetaMask/v13.46.1",
+  "chainIdHex": "0xaa36a7",
+  "account": "0xcc92e091ac11de11e36e31c605f1403d4c603964",
+  "sepoliaIncludedForEveryType": true,
+  "wallet_getSupportedExecutionPermissions": {
+    "native-token-stream": ["expiry", "redeemer", "payee"],
+    "native-token-periodic": ["expiry", "redeemer", "payee"],
+    "native-token-allowance": ["expiry", "redeemer", "payee"],
+    "erc20-token-stream": ["expiry", "redeemer", "payee"],
+    "erc20-token-periodic": ["expiry", "redeemer", "payee"],
+    "erc20-token-allowance": ["expiry", "redeemer", "payee"],
+    "token-approval-revocation": ["expiry", "redeemer"]
+  },
+  "wallet_getGrantedExecutionPermissions": [],
+  "note": "ruleTypes listed per type; each type's chainIds (43 entries) include 0xaa36a7. Full raw response pasted by the user in chat."
+}

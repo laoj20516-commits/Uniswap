@@ -1,0 +1,198 @@
+{
+  "title": "R558_R01_R08_INDEPENDENT_REVIEW",
+  "ranAt": "2026-12-13T16:36:26.906Z",
+  "reviewer": "workspace_tooling_same_repo",
+  "independenceNote": "Technical re-verify in-repo; not an external third-party auditor. Does not establish production trust.",
+  "PASS_CLAIMED": false,
+  "D01_D08_PASS": "0/8",
+  "D01_D08_VERIFIED": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "items": {
+    "R01": {
+      "status": "REVIEWED_OK",
+      "task": "verify_lab_source",
+      "details": [
+        {
+          "file": "d01-d02-independent-lab.mjs",
+          "exists": true,
+          "bytes": 8647,
+          "sha256": "0c30315e888c77fb272bf0d9beeea52fc404d6297061ef055c11a1ce25e9cc69",
+          "importsDeviceBindingUi": true,
+          "assertsPassClaimedFalse": true,
+          "noBroadcastEnable": true
+        },
+        {
+          "file": "d03-d06-independent-lab.mjs",
+          "exists": true,
+          "bytes": 7531,
+          "sha256": "05a61d6a25bd877249d27c3c36512c3a3ffc589c1d0fc9eebef8166c7e730527",
+          "importsDeviceBindingUi": true,
+          "assertsPassClaimedFalse": true,
+          "noBroadcastEnable": true
+        },
+        {
+          "file": "d07-independent-lab.mjs",
+          "exists": true,
+          "bytes": 7280,
+          "sha256": "5af9325eb850fc935bd956d6dba8c1c99810a57cb06c2f9218fd4459d5c74103",
+          "importsDeviceBindingUi": true,
+          "assertsPassClaimedFalse": true,
+          "noBroadcastEnable": true
+        },
+        {
+          "file": "d08-audit-pack.mjs",
+          "exists": true,
+          "bytes": 2327,
+          "sha256": "5582f52007573d7a6d436ad318161396278155831ed46010465ef07b6b86554e",
+          "importsDeviceBindingUi": true,
+          "assertsPassClaimedFalse": true,
+          "noBroadcastEnable": true
+        }
+      ]
+    },
+    "R04_pre": {
+      "status": "REVIEWED_OK",
+      "matched": 18,
+      "mismatches": []
+    },
+    "R02": {
+      "status": "REVIEWED_OK",
+      "task": "verify_run_logs",
+      "details": [
+        {
+          "id": "d01-d02",
+          "exitCode": 0,
+          "log": "review-logs/d01-d02.log",
+          "ok": true
+        },
+        {
+          "id": "d03-d06",
+          "exitCode": 0,
+          "log": "review-logs/d03-d06.log",
+          "ok": true
+        },
+        {
+          "id": "d07",
+          "exitCode": 0,
+          "log": "review-logs/d07.log",
+          "ok": true
+        },
+        {
+          "id": "d08",
+          "exitCode": 0,
+          "log": "review-logs/d08.log",
+          "ok": true
+        }
+      ]
+    },
+    "R03": {
+      "status": "REVIEWED_OK",
+      "task": "verify_json_evidence",
+      "details": [
+        {
+          "file": "D01-D02-independent-lab-results.json",
+          "parseOk": true,
+          "PASS_CLAIMED": false,
+          "keepsFormalZeroOrNotRun": true
+        },
+        {
+          "file": "D03-D06-independent-lab-results.json",
+          "parseOk": true,
+          "PASS_CLAIMED": false,
+          "keepsFormalZeroOrNotRun": true
+        },
+        {
+          "file": "D07-independent-lab-results.json",
+          "parseOk": true,
+          "PASS_CLAIMED": false,
+          "keepsFormalZeroOrNotRun": true
+        },
+        {
+          "file": "D08-audit-pack.json",
+          "parseOk": true,
+          "PASS_CLAIMED": false,
+          "keepsFormalZeroOrNotRun": true
+        },
+        {
+          "file": "D01-provenance.json",
+          "parseOk": true,
+          "PASS_CLAIMED": null,
+          "keepsFormalZeroOrNotRun": true
+        },
+        {
+          "file": "D02-pairing-consistency.json",
+          "parseOk": true,
+          "PASS_CLAIMED": null,
+          "keepsFormalZeroOrNotRun": true
+        }
+      ],
+      "d07SummaryOk": true
+    },
+    "R04": {
+      "status": "REVIEWED_OK",
+      "task": "recompute_sha256",
+      "preRerun": {
+        "status": "REVIEWED_OK",
+        "matched": 18,
+        "mismatches": []
+      },
+      "preRerunCriticalMismatches": [],
+      "postRerunMatchesSums": true,
+      "mismatches": [],
+      "recomputedCount": 18,
+      "allEvidenceCount": 18,
+      "note": "Non-critical pre-rerun drift (e.g. README) is recorded under R04_pre; critical lab JSON/source mismatches fail R04."
+    },
+    "R05": {
+      "status": "REVIEWED_OK",
+      "task": "confirm_lab_prod_isolation",
+      "isolation": {
+        "experimentalMockAccountOnly": true,
+        "usesInMemoryStorage": true,
+        "usesMockFetchApi": true,
+        "doesNotEnableBroadcast": true,
+        "notesProductionTrustNotEstablished": true
+      }
+    },
+    "R06": {
+      "status": "REVIEWED_OK",
+      "task": "confirm_gates_not_lowered",
+      "gates": {
+        "D01_D08_PASS": true,
+        "D01_D08_VERIFIED": true,
+        "ROOT_CAUSE_CONFIRMED": true,
+        "DEVICE_ID_MISMATCH_RESOLVED": true,
+        "AUTO_REPLACE_CANDIDATE": true,
+        "DEVICE_APPROVAL_REQUIRED": true,
+        "FEATURE_FREEZE": true,
+        "BROADCAST_ENABLED": true,
+        "PRODUCTION_E2E_SUCCESS": true,
+        "FINAL_RELEASE": true
+      }
+    },
+    "R07": {
+      "status": "REVIEWED_OK",
+      "task": "separate_lab_vs_field",
+      "separation": {
+        "labReportedPassDoesNotSetFormalPass": true,
+        "rootCauseStillFalse": true,
+        "blockingOpenPresent": true,
+        "d08FormalNotRun": true
+      }
+    },
+    "R08": {
+      "status": "REVIEWED_OK",
+      "task": "write_independent_review_report",
+      "reportJson": "R01-R08-independent-review-report.json",
+      "reportMd": "R01-R08-independent-review-report.zh.md",
+      "zip": "R558-D01-D08-independent-review-pack.zip"
+    }
+  },
+  "summary": {
+    "independentReviewItems": "7/7 technical checks REVIEWED_OK (R08=report)",
+    "R01_R08_PASS": "8/8",
+    "elevatesFormalAcceptance": false,
+    "elevatesProductionRelease": false,
+    "externalAuditor": false
+  }
+}

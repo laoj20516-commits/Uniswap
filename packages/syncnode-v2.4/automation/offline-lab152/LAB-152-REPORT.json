@@ -1,0 +1,161 @@
+{
+  "scope": "LAB_ONLY",
+  "matrix": {
+    "rc3": "SIMULATED_CONNECTED",
+    "rc31": {
+      "total": 120,
+      "connected": 30,
+      "rejected": 60,
+      "waiting": 30,
+      "liveVerified": 0
+    },
+    "rc42": "RESPONSE_VALID",
+    "transport": "FIXTURE_ONLY"
+  },
+  "results": [
+    {
+      "scenario": "approve",
+      "scope": "LAB_ONLY",
+      "stage": "COMPLETED",
+      "history": [
+        {
+          "stage": "CONNECTED",
+          "at": 0
+        },
+        {
+          "stage": "MOCK_OWNER",
+          "at": 0
+        },
+        {
+          "stage": "WAITING",
+          "at": 0
+        },
+        {
+          "stage": "PROCESSING",
+          "at": 500
+        },
+        {
+          "stage": "BOUND_LAB",
+          "at": 500
+        },
+        {
+          "stage": "MOCK_VAULT_VERIFIED",
+          "at": 500
+        },
+        {
+          "stage": "APPROVED_LAB",
+          "at": 500
+        },
+        {
+          "stage": "ACTIVE3",
+          "at": 500
+        },
+        {
+          "stage": "SIGNER_S",
+          "at": 500
+        },
+        {
+          "stage": "COMPLETED",
+          "at": 500
+        }
+      ],
+      "balance": 990,
+      "active": true,
+      "auditValid": true,
+      "realBlockchain": false
+    },
+    {
+      "scenario": "reject",
+      "scope": "LAB_ONLY",
+      "stage": "REJECTED",
+      "history": [
+        {
+          "stage": "CONNECTED",
+          "at": 0
+        },
+        {
+          "stage": "MOCK_OWNER",
+          "at": 0
+        },
+        {
+          "stage": "WAITING",
+          "at": 0
+        },
+        {
+          "stage": "REJECTED",
+          "at": 500
+        }
+      ],
+      "balance": 1000,
+      "active": false,
+      "auditValid": true,
+      "realBlockchain": false
+    },
+    {
+      "scenario": "timeout",
+      "scope": "LAB_ONLY",
+      "stage": "EXPIRED",
+      "history": [
+        {
+          "stage": "CONNECTED",
+          "at": 0
+        },
+        {
+          "stage": "MOCK_OWNER",
+          "at": 0
+        },
+        {
+          "stage": "WAITING",
+          "at": 0
+        },
+        {
+          "stage": "EXPIRED",
+          "at": 1000
+        }
+      ],
+      "balance": 1000,
+      "active": false,
+      "auditValid": true,
+      "realBlockchain": false
+    },
+    {
+      "scenario": "disconnect",
+      "scope": "LAB_ONLY",
+      "stage": "DISCONNECTED",
+      "history": [
+        {
+          "stage": "CONNECTED",
+          "at": 0
+        },
+        {
+          "stage": "MOCK_OWNER",
+          "at": 0
+        },
+        {
+          "stage": "WAITING",
+          "at": 0
+        },
+        {
+          "stage": "DISCONNECTED",
+          "at": 500
+        }
+      ],
+      "balance": 1000,
+      "active": false,
+      "auditValid": true,
+      "realBlockchain": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "archive",
+      "exit": 0,
+      "signal": null
+    },
+    {
+      "name": "browser",
+      "exit": 0,
+      "signal": null
+    }
+  ]
+}

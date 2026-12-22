@@ -1,0 +1,10 @@
+﻿{
+    "id":  "E03",
+    "status":  "REVIEWED",
+    "PASS_CLAIMED":  false,
+    "currentRegistryContainsStale":  false,
+    "stateAuditBlobMentionsStale":  false,
+    "boundDeviceCountForTURFromField":  0,
+    "pairedDeviceCount":  14,
+    "note":  "Stale id not in current devices map and not found in state.audit JSON text. Full historical enroll tombstones not separately audited; absence-now ≠ never-enrolled proven for all time."
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SyncNode WC Watch">
+  <title>SyncNode · WC Safari 守望</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0e1116; color: #f4f7fb; }
+    main { max-width: 28rem; margin: 0 auto; padding: 1.5rem; }
+    h1 { font-size: 1.35rem; margin: 0 0 .5rem; }
+    p, .muted { color: #8b95a5; line-height: 1.5; font-size: .9rem; }
+    #status { margin-top: 1rem; min-height: 3rem; color: #7dffb3; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>WC Safari 守望</h1>
+  <p class="muted">保持本页在 Safari 前台。无 handoff 时会自动 <code>ensure-active</code> 出码（同 onboarding 拉配对图），再跳到 <code>wc-nile</code>。可选 Windows <code>print-url:keep</code>。</p>
+  <p id="status" role="status">守望中…</p>
+  <p class="muted"><a href="/pwa/wc-nile.html?autorun=1" style="color:#8bb4ff">手动打开 wc-nile</a></p>
+</main>
+<script type="module" src="/pwa/wc-watch-app.js?rev=wc-watch-v1"></script>
+</body>
+</html>

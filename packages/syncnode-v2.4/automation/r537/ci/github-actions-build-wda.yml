@@ -1,0 +1,114 @@
+# SyncNode R5.37 — Build & sign WebDriverAgent on macOS (GitHub Actions)
+# Copy into .github/workflows/ or dispatch from a dedicated WDA repo.
+# Artifact → install on iPhone → Windows Appium with usePreinstalledWDA.
+#
+# Required secrets (Apple Developer):
+#   APPLE_CERTIFICATE_P12_BASE64
+#   APPLE_CERTIFICATE_PASSWORD
+#   APPLE_PROVISIONING_PROFILE_BASE64
+#   KEYCHAIN_PASSWORD
+#   APPLE_TEAM_ID                 — 10-char Team ID (DEVELOPMENT_TEAM)
+#
+# Local prep: packages/syncnode-v2.4/scripts/r537-github-wda-secrets-prep.ps1
+# Windows after install: packages/syncnode-v2.4/scripts/r537-windows-start-tunnel-poll.ps1
+
+name: r537-build-signed-wda
+
+on:
+  workflow_dispatch:
+    inputs:
+      wda_bundle_id:
+        description: 'updatedWDABundleId (must match provisioning)'
+        required: true
+        default: 'com.facebook.WebDriverAgentRunner.xctrunner'
+      ios_deployment_target:
+        description: 'IPHONEOS_DEPLOYMENT_TARGET'
+        required: false
+        default: '15.0'
+
+jobs:
+  build-wda:
+    runs-on: macos-14
+    steps:
+      - name: Require Apple signing secrets
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          KC_PASS: ${{ secrets.KEYCHAIN_PASSWORD }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "${CERT_B64:-}" ]] || missing+=(APPLE_CERTIFICATE_P12_BASE64)
+          [[ -n "${CERT_PASS:-}" ]] || missing+=(APPLE_CERTIFICATE_PASSWORD)
+          [[ -n "${PROFILE_B64:-}" ]] || missing+=(APPLE_PROVISIONING_PROFILE_BASE64)
+          [[ -n "${KC_PASS:-}" ]] || missing+=(KEYCHAIN_PASSWORD)
+          [[ -n "${TEAM_ID:-}" ]] || missing+=(APPLE_TEAM_ID)
+          if ((${#missing[@]})); then
+            echo "Missing GitHub secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Checkout Appium WDA sources
+        uses: actions/checkout@v4
+        with:
+          repository: appium/WebDriverAgent
+          path: WebDriverAgent
+
+      - name: Import signing identity
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          KC_PASS: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERT_PATH="$RUNNER_TEMP/wda.p12"
+          PROFILE_PATH="$RUNNER_TEMP/wda.mobileprovision"
+          echo "$CERT_B64" | base64 --decode > "$CERT_PATH"
+          echo "$PROFILE_B64" | base64 --decode > "$PROFILE_PATH"
+          KEYCHAIN="$RUNNER_TEMP/wda.keychain-db"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security import "$CERT_PATH" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KEYCHAIN"
+          security list-keychain -d user -s "$KEYCHAIN"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          UUID=$(security cms -D -i "$PROFILE_PATH" | plutil -extract UUID raw -)
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          echo "PROVISION_UUID=$UUID" >> "$GITHUB_ENV"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+      - name: xcodebuild WebDriverAgentRunner
+        working-directory: WebDriverAgent
+        env:
+          WDA_BUNDLE: ${{ inputs.wda_bundle_id }}
+          DEPLOY: ${{ inputs.ios_deployment_target }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          echo "Using DEVELOPMENT_TEAM=$TEAM_ID PRODUCT_BUNDLE_IDENTIFIER=$WDA_BUNDLE"
+          xcodebuild \
+            -project WebDriverAgent.xcodeproj \
+            -scheme WebDriverAgentRunner \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/wda-dd" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$WDA_BUNDLE" \
+            IPHONEOS_DEPLOYMENT_TARGET="$DEPLOY" \
+            build-for-testing
+          APP=$(find "$RUNNER_TEMP/wda-dd" -name 'WebDriverAgentRunner-Runner.app' | head -n1)
+          test -n "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/WebDriverAgentRunner-Runner.app.zip"
+          echo "WDA_APP=$APP" >> "$GITHUB_ENV"
+
+      - name: Upload signed WDA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebDriverAgentRunner-Runner
+          path: ${{ runner.temp }}/WebDriverAgentRunner-Runner.app.zip
+          retention-days: 14

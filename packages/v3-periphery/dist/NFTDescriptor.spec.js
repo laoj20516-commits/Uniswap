@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2913,6 +2917,19 @@ var require_bn = __commonJS({
   }
 });
 
+// test/shared/deployNFTDescriptor.ts
+var import_hardhat = require("hardhat");
+async function deployNFTDescriptorLibrary() {
+  const priceStringFactory = await import_hardhat.ethers.getContractFactory("NFTDescriptorPriceString");
+  const priceString = await priceStringFactory.deploy();
+  const nftDescriptorLibraryFactory = await import_hardhat.ethers.getContractFactory("NFTDescriptor", {
+    libraries: {
+      NFTDescriptorPriceString: priceString.address
+    }
+  });
+  return nftDescriptorLibraryFactory.deploy();
+}
+
 // test/NFTDescriptor.spec.ts
 var import_ethers5 = require("ethers");
 
@@ -3195,7 +3212,7 @@ function clone(configObject) {
   BigNumber8.minimum = BigNumber8.min = function() {
     return maxOrMin(arguments, 1);
   };
-  BigNumber8.random = function() {
+  BigNumber8.random = (function() {
     var pow2_53 = 9007199254740992;
     var random53bitInt = Math.random() * pow2_53 & 2097151 ? function() {
       return mathfloor(Math.random() * pow2_53);
@@ -3263,13 +3280,13 @@ function clone(configObject) {
       rand.c = c;
       return rand;
     };
-  }();
+  })();
   BigNumber8.sum = function() {
     var i = 1, args = arguments, sum = new BigNumber8(args[0]);
     for (; i < args.length; ) sum = sum.plus(args[i++]);
     return sum;
   };
-  convertBase = /* @__PURE__ */ function() {
+  convertBase = /* @__PURE__ */ (function() {
     var decimal = "0123456789";
     function toBaseOut(str, baseIn, baseOut, alphabet) {
       var j, arr = [0], arrL, i = 0, len = str.length;
@@ -3342,8 +3359,8 @@ function clone(configObject) {
       }
       return str;
     };
-  }();
-  div = /* @__PURE__ */ function() {
+  })();
+  div = /* @__PURE__ */ (function() {
     function multiply(x, k, base) {
       var m, temp, xlo, xhi, carry = 0, i = x.length, klo = k % SQRT_BASE, khi = k / SQRT_BASE | 0;
       for (x = x.slice(); i--; ) {
@@ -3484,7 +3501,7 @@ function clone(configObject) {
       }
       return q;
     };
-  }();
+  })();
   function format(n, i, rm, id) {
     var c0, e, ne, len, str;
     if (rm == null) rm = ROUNDING_MODE;
@@ -3543,7 +3560,7 @@ function clone(configObject) {
     }
     return n;
   }
-  parseNumeric = /* @__PURE__ */ function() {
+  parseNumeric = /* @__PURE__ */ (function() {
     var basePrefix = /^(-?)0([xbo])(?=\w[\w.]*$)/i, dotAfter = /^([^.]+)\.$/, dotBefore = /^\.([^.]+)$/, isInfinityOrNaN = /^-?(Infinity|NaN)$/, whitespaceOrPlus = /^\s*\+(?=[\w.])|^\s+|\s+$/g;
     return function(x, str, isNum, b) {
       var base, s = isNum ? str : str.replace(whitespaceOrPlus, "");
@@ -3568,7 +3585,7 @@ function clone(configObject) {
       }
       x.c = x.e = null;
     };
-  }();
+  })();
   function round(x, sd, rm, r) {
     var d, i, j, k, n, ni, rd, xc = x.c, pows10 = POWS_TEN;
     if (xc) {
@@ -4195,7 +4212,7 @@ function clone(configObject) {
   };
   P._isBigNumber = true;
   P[Symbol.toStringTag] = "BigNumber";
-  P[Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
+  P[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
   if (configObject != null) BigNumber8.set(configObject);
   return BigNumber8;
 }
@@ -4270,8 +4287,20 @@ function encodePriceSqrt(reserve1, reserve0) {
 }
 
 // test/NFTDescriptor.spec.ts
-var import_hardhat = require("hardhat");
+var import_hardhat3 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat2 = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat2.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
 
 // test/shared/expect.ts
 var import_chai = require("chai");
@@ -4975,6 +5004,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({
@@ -5033,18 +5065,15 @@ var TEN2 = import_ethers5.BigNumber.from(10);
 var LOWEST_SQRT_RATIO = 4310618292;
 var HIGHEST_SQRT_RATIO = import_ethers5.BigNumber.from(33849).mul(TEN2.pow(34));
 describe("NFTDescriptor", () => {
-  let wallets;
   const nftDescriptorFixture = async () => {
-    const nftDescriptorLibraryFactory = await import_hardhat.ethers.getContractFactory("NFTDescriptor");
-    const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy();
-    const tokenFactory = await import_hardhat.ethers.getContractFactory("TestERC20Metadata");
-    const NFTDescriptorFactory = await import_hardhat.ethers.getContractFactory("NFTDescriptorTest", {
+    const nftDescriptorLibrary = await deployNFTDescriptorLibrary();
+    const tokenFactory = await import_hardhat3.ethers.getContractFactory("TestERC20Metadata");
+    const NFTDescriptorFactory = await import_hardhat3.ethers.getContractFactory("NFTDescriptorTest", {
       libraries: {
         NFTDescriptor: nftDescriptorLibrary.address
       }
     });
     const nftDescriptor2 = await NFTDescriptorFactory.deploy();
-    const TestERC20Metadata = tokenFactory.deploy(import_ethers5.constants.MaxUint256.div(2), "Test ERC20", "TEST1");
     const tokens2 = [
       await tokenFactory.deploy(import_ethers5.constants.MaxUint256.div(2), "Test ERC20", "TEST1"),
       // do not use maxu256 to avoid overflowing
@@ -5060,12 +5089,9 @@ describe("NFTDescriptor", () => {
   };
   let nftDescriptor;
   let tokens;
-  before("get signers", async () => {
-    wallets = await import_hardhat.ethers.getSigners();
-  });
   beforeEach("load fixture", async () => {
     ;
-    ({ nftDescriptor, tokens } = await (0, import_hardhat_network_helpers.loadFixture)(nftDescriptorFixture));
+    ({ nftDescriptor, tokens } = await loadFixture(nftDescriptorFixture));
   });
   describe("#constructTokenURI", () => {
     let tokenId;
@@ -5293,10 +5319,10 @@ describe("NFTDescriptor", () => {
       await snapshotGasCost(
         nftDescriptor.getGasCostOfConstructTokenURI({
           tokenId,
-          baseTokenAddress,
-          quoteTokenAddress,
-          baseTokenSymbol,
-          quoteTokenSymbol,
+          baseTokenAddress: "0x1234567890123456789123456789012345678901",
+          quoteTokenAddress: "0xabcdeabcdefabcdefabcdefabcdefabcdefabcdf",
+          baseTokenSymbol: "WETH",
+          quoteTokenSymbol: "UNI",
           baseTokenDecimals,
           quoteTokenDecimals,
           flipRatio,
@@ -5305,7 +5331,7 @@ describe("NFTDescriptor", () => {
           tickCurrent,
           tickSpacing,
           fee,
-          poolAddress
+          poolAddress: `0x${"b".repeat(40)}`
         })
       );
     });
@@ -5491,7 +5517,6 @@ describe("NFTDescriptor", () => {
       });
       it("when the decimal is at index 1", async () => {
         const ratio = encodePriceSqrt(12345, 1e4);
-        const bla = await nftDescriptor.fixedPointToDecimalString(ratio, 18, 18);
         (0, import_chai.expect)(await nftDescriptor.fixedPointToDecimalString(ratio, 18, 18)).to.eq("1.2345");
       });
       it("when sigfigs have trailing 0s after the decimal", async () => {

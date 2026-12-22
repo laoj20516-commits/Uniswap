@@ -1,0 +1,35 @@
+{
+  "id": "U07",
+  "name": "OpenBao",
+  "officialSource": "https://github.com/openbao/openbao",
+  "version": "2.7.3",
+  "tag": "v2.7.3",
+  "obtainedAt": "2026-12-15T08:17:47.750Z",
+  "acquireMethod": "shallow-clone+windows-zip",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "commit": "0439ef5812538733afb277b4445a54706edc1db7",
+    "tagUsed": "v2.7.3",
+    "path": "upstream/trees/openbao",
+    "error": null
+  },
+  "binary": {
+    "ok": true,
+    "zipSha256": "969e4872b21eeee7c9b4cd312e77027e624528ca7bc9dc2361311b97e34e6e90",
+    "zipSha256Expected": "969e4872b21eeee7c9b4cd312e77027e624528ca7bc9dc2361311b97e34e6e90",
+    "zipSha256Match": true,
+    "path": "upstream/openbao-bin/bao.exe",
+    "downloadOk": true,
+    "error": null
+  },
+  "license": {
+    "path": "upstream/trees/openbao/LICENSE",
+    "sha256": "74e67407d1629afd30fccfe079cb554b037190feed8ed98a00761844ebef2bc4"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "NOT_RUN",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false
+}

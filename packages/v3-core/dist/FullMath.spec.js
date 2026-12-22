@@ -7,7 +7,11 @@ var import_hardhat = require("hardhat");
 // test/shared/expect.ts
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({ updateSnapshot: process.env.UPDATE_SNAPSHOT === "1" }));
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // test/FullMath.spec.ts
 var { MaxUint256 } = import_ethers.constants;

@@ -1,0 +1,55 @@
+{
+  "title": "R558_P02_INDEPENDENT_ACCOUNT_LAB",
+  "status": "REPORTED_PASS_LAB_ONLY",
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "AUTO_REPLACE_CANDIDATE": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "P02_FORMALLY_RESOLVED": false,
+  "P03_STATUS": "NOT_RUN",
+  "P04_STATUS": "NOT_RUN",
+  "P05_STATUS": "NOT_RUN",
+  "note": "Lab-only. Not independent wallet field E2E. P03–P05 not claimed.",
+  "checks": [
+    {
+      "id": "P02-L01",
+      "ok": true,
+      "detail": "owned inventory → no auto candidate"
+    },
+    {
+      "id": "P02-L02",
+      "ok": true,
+      "detail": "stop copy mentions paired count"
+    },
+    {
+      "id": "P02-L03",
+      "ok": true,
+      "detail": "eligible free device pickable"
+    },
+    {
+      "id": "P02-L04",
+      "ok": true,
+      "detail": "currentCandidate null"
+    },
+    {
+      "id": "P02-L05",
+      "ok": true,
+      "detail": "autoCandidateCount 0"
+    },
+    {
+      "id": "P02-L06",
+      "ok": true,
+      "detail": "summary marks P02 not P01"
+    },
+    {
+      "id": "P02-L07",
+      "ok": true,
+      "detail": "commit polled but never succeeded without approval"
+    },
+    {
+      "id": "P02-L08",
+      "ok": true,
+      "detail": "unpaired still rejected"
+    }
+  ],
+  "updatedAt": "2026-12-13T21:01:02.603Z"
+}

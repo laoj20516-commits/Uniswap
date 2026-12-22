@@ -1,0 +1,47 @@
+# Validate committed SOR local V3/V4 pool dumps (offline; no RPC/IPFS).
+name: Smart-order-router local pools
+
+on:
+  push:
+    paths:
+      - 'packages/smart-order-router/v3pools.json'
+      - 'packages/smart-order-router/v4pools.json'
+      - 'packages/smart-order-router/scripts/validate-local-sor-pools-json.mjs'
+      - 'packages/smart-order-router/scripts/generate-local-sor-pools-json.mjs'
+      - 'packages/smart-order-router/src/providers/v3/local-file-v3-subgraph-provider.ts'
+      - 'packages/smart-order-router/src/providers/v4/local-file-v4-subgraph-provider.ts'
+      - '.github/workflows/smart-order-router-local-pools.yml'
+  pull_request:
+    paths:
+      - 'packages/smart-order-router/v3pools.json'
+      - 'packages/smart-order-router/v4pools.json'
+      - 'packages/smart-order-router/scripts/validate-local-sor-pools-json.mjs'
+      - 'packages/smart-order-router/scripts/generate-local-sor-pools-json.mjs'
+      - 'packages/smart-order-router/src/providers/v3/local-file-v3-subgraph-provider.ts'
+      - 'packages/smart-order-router/src/providers/v4/local-file-v4-subgraph-provider.ts'
+      - '.github/workflows/smart-order-router-local-pools.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: sor-local-pools-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-pools-json:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Validate v3pools.json / v4pools.json
+        run: node packages/smart-order-router/scripts/validate-local-sor-pools-json.mjs
+
+      - name: Local-file provider unit tests
+        run: |
+          corepack enable
+          yarn install --immutable
+          yarn workspace @uniswap/smart-order-router jest test/unit/providers/v2/local-file-v2-subgraph-provider.test.ts test/unit/providers/v3/local-file-v3-subgraph-provider.test.ts test/unit/providers/v4/local-file-v4-subgraph-provider.test.ts --no-coverage

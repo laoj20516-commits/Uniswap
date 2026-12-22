@@ -1,0 +1,21 @@
+{
+  "id": "U12",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "exitCode": 0,
+  "name": "Vitest",
+  "version": "3.2.7",
+  "numTotalTests": 20,
+  "numPassedTests": 20,
+  "numFailedTests": 0,
+  "success": true,
+  "VITEST": "REPORTED_PASS_20/20",
+  "log": "evidence/u12-vitest/U12-VITEST-CHECK.log",
+  "reportJson": "evidence/u12-vitest/U12-VITEST-REPORT.json",
+  "reportJunit": "evidence/u12-vitest/U12-VITEST-JUNIT.xml",
+  "nodeTestSuitePreserved": true,
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T11:10:43.225Z"
+}

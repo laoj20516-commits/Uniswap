@@ -1,0 +1,31 @@
+{
+  "id": "U02",
+  "name": "Hypothesis",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "PYPI_SDIST",
+  "releaseVersion": "6.131.0",
+  "tag": null,
+  "commit": null,
+  "archivePath": "upstream/source-archives/U02/hypothesis-6.131.0.tar.gz",
+  "sha256": "4b807daeeee47852edfd9818ba0e33df14902f1b78a5524f1a3fb71f80c7cec3",
+  "sha256Recomputed": "4b807daeeee47852edfd9818ba0e33df14902f1b78a5524f1a3fb71f80c7cec3",
+  "licensePath": null,
+  "licenseSpdx": "MPL-2.0",
+  "licenseSha256": null,
+  "lockfilePath": null,
+  "downloadUrl": "https://files.pythonhosted.org/packages/73/79/82eaf131f58a5c434830f0c196995a5071531765c51ebc8aaff493002b5e/hypothesis-6.131.0.tar.gz",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U02.json",
+    "upstream/source-cache/U02.acquisition.json",
+    "upstream/source-archives/U02/hypothesis-6.131.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.692Z"
+}

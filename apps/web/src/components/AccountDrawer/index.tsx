@@ -8,7 +8,7 @@ import { useIsUniExtensionConnected } from 'hooks/useIsUniExtensionConnected'
 import { useOnClickOutside } from 'hooks/useOnClickOutside'
 import usePrevious from 'hooks/usePrevious'
 import { useAtom } from 'jotai'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { ChevronsRight } from 'react-feather'
 import { transitions } from 'theme/styles'
 import { isWebAuthnCeremonyInProgress } from 'uniswap/src/features/passkey/passkey'
@@ -25,6 +25,8 @@ import {
   useShadowPropsMedium,
   useSporeColors,
 } from 'ui/src'
+import { blurActiveElementBeforeOverlay } from 'ui/src/components/modal/blurActiveElementBeforeOverlay'
+import { useBlurFocusUnderAriaHiddenAncestor } from 'ui/src/components/modal/useBlurFocusUnderAriaHiddenAncestor'
 import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isMobileWeb } from 'utilities/src/platform'
@@ -325,6 +327,15 @@ function AccountDrawer() {
   }, [accountDrawer])
 
   useDisableScrolling(accountDrawer.isOpen)
+
+  // Chrome: Sheet.modal / overlays may aria-hide the swap form while #amount-input-in keeps focus.
+  // Blur on open (layout) + schedule blur for late-applied aria-hidden (NavDropdown / modal stack pattern).
+  useLayoutEffect(() => {
+    if (accountDrawer.isOpen && !wasAccountDrawerOpen) {
+      blurActiveElementBeforeOverlay()
+    }
+  }, [accountDrawer.isOpen, wasAccountDrawerOpen])
+  useBlurFocusUnderAriaHiddenAncestor(accountDrawer.isOpen)
 
   useEffect(() => {
     if (typeof document === 'undefined' || !wasAccountDrawerOpen || accountDrawer.isOpen) {

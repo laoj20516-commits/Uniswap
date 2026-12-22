@@ -129,12 +129,14 @@ var CommandType = /* @__PURE__ */ ((CommandType2) => {
   CommandType2[CommandType2["UNWRAP_WETH"] = 12] = "UNWRAP_WETH";
   CommandType2[CommandType2["PERMIT2_TRANSFER_FROM_BATCH"] = 13] = "PERMIT2_TRANSFER_FROM_BATCH";
   CommandType2[CommandType2["BALANCE_CHECK_ERC20"] = 14] = "BALANCE_CHECK_ERC20";
+  CommandType2[CommandType2["UNWRAP_WETH_EXACT"] = 15] = "UNWRAP_WETH_EXACT";
   CommandType2[CommandType2["V4_SWAP"] = 16] = "V4_SWAP";
   CommandType2[CommandType2["V3_POSITION_MANAGER_PERMIT"] = 17] = "V3_POSITION_MANAGER_PERMIT";
   CommandType2[CommandType2["V3_POSITION_MANAGER_CALL"] = 18] = "V3_POSITION_MANAGER_CALL";
   CommandType2[CommandType2["V4_INITIALIZE_POOL"] = 19] = "V4_INITIALIZE_POOL";
   CommandType2[CommandType2["V4_POSITION_MANAGER_CALL"] = 20] = "V4_POSITION_MANAGER_CALL";
   CommandType2[CommandType2["EXECUTE_SUB_PLAN"] = 33] = "EXECUTE_SUB_PLAN";
+  CommandType2[CommandType2["ACROSS_V4_DEPOSIT_V3"] = 64] = "ACROSS_V4_DEPOSIT_V3";
   return CommandType2;
 })(CommandType || {});
 var ALLOW_REVERT_FLAG = 128;
@@ -148,6 +150,7 @@ var POOL_KEY_STRUCT = "(address currency0,address currency1,uint24 fee,int24 tic
 var PERMIT_BATCH_STRUCT = "((address token,uint160 amount,uint48 expiration,uint48 nonce)[] details, address spender, uint256 sigDeadline)";
 var PERMIT2_TRANSFER_FROM_STRUCT = "(address from,address to,uint160 amount,address token)";
 var PERMIT2_TRANSFER_FROM_BATCH_STRUCT = PERMIT2_TRANSFER_FROM_STRUCT + "[]";
+var ACROSS_V4_DEPOSIT_V3_STRUCT = "(address depositor,address recipient,address inputToken,address outputToken,uint256 inputAmount,uint256 outputAmount,uint256 destinationChainId,address exclusiveRelayer,uint32 quoteTimestamp,uint32 fillDeadline,uint32 exclusivityDeadline,bytes message,bool useNative)";
 var ABI_DEFINITION = {
   // Batch Reverts
   [33 /* EXECUTE_SUB_PLAN */]: ["bytes", "bytes[]"],
@@ -164,6 +167,7 @@ var ABI_DEFINITION = {
   // Token Actions and Checks
   [11 /* WRAP_ETH */]: ["address", "uint256"],
   [12 /* UNWRAP_WETH */]: ["address", "uint256"],
+  [15 /* UNWRAP_WETH_EXACT */]: ["address", "uint256"],
   [4 /* SWEEP */]: ["address", "address", "uint256"],
   [5 /* TRANSFER */]: ["address", "address", "uint256"],
   [6 /* PAY_PORTION */]: ["address", "address", "uint256"],
@@ -173,7 +177,9 @@ var ABI_DEFINITION = {
   [17 /* V3_POSITION_MANAGER_PERMIT */]: ["bytes"],
   [18 /* V3_POSITION_MANAGER_CALL */]: ["bytes"],
   [19 /* V4_INITIALIZE_POOL */]: [POOL_KEY_STRUCT, "uint160"],
-  [20 /* V4_POSITION_MANAGER_CALL */]: ["bytes"]
+  [20 /* V4_POSITION_MANAGER_CALL */]: ["bytes"],
+  // 3rd party integrations
+  [64 /* ACROSS_V4_DEPOSIT_V3 */]: [ACROSS_V4_DEPOSIT_V3_STRUCT]
 };
 var SWAP_COMMANDS = /* @__PURE__ */ new Set([
   0 /* V3_SWAP_EXACT_IN */,
@@ -202,6 +208,30 @@ var RoutePlanner = class {
       command.type = command.type | ALLOW_REVERT_FLAG;
     }
     this.commands = this.commands.concat(command.type.toString(16).padStart(2, "0"));
+  }
+  /**
+   * Add Across bridge deposit (matches universal-router-sdk RoutePlanner.addAcrossBridge).
+   * Encodes one offset-prefixed tuple for `abi.decode(input, (AcrossV4DepositV3Params))`.
+   */
+  addAcrossBridge(params) {
+    this.addCommand(64 /* ACROSS_V4_DEPOSIT_V3 */, [
+      [
+        params.depositor,
+        params.recipient,
+        params.inputToken,
+        params.outputToken,
+        params.inputAmount,
+        params.outputAmount,
+        params.destinationChainId,
+        params.exclusiveRelayer,
+        params.quoteTimestamp,
+        params.fillDeadline,
+        params.exclusivityDeadline,
+        params.message,
+        params.useNative
+      ]
+    ]);
+    return this;
   }
 };
 function normalizeSwapParameters(type, parameters, options) {

@@ -1,0 +1,25 @@
+{
+  "changed": [
+    "automation/tron-wallet-adapter/src/main.jsx",
+    "automation/tron-wallet-adapter-v1.1/src/main.jsx",
+    "automation/tron-wallet-adapter-v1.2/src/main.jsx",
+    "web/pwa/service-worker.js",
+    "web/pwa/r548-executor-page.js",
+    "web/pwa/r548-executor-boot.js",
+    "web/pwa/tronlink-migration-ready.html",
+    "web/pwa/device-binding-ui.js",
+    "web/pwa/index.html",
+    "web/pwa/vue-shell-app.js",
+    "server/pwa-static.mjs",
+    "web/pwa/interaction.js",
+    "test-v25/unified151.test.mjs"
+  ],
+  "scope": "增量源码，依赖现有工程",
+  "limitations": [
+    "无 iPhone 真机堆栈，React 仅显示已知组件名",
+    "Web Locks 仅互斥同源并发操作，不保证服务端幂等。无 Web Locks 时仅本页保护",
+    "刷新仅保留历史中断标志，需重新连接才能获得账户权威状态",
+    "撤销状态及缓存验证限离线用例，未验证真实持有人批准、真实设备或真实链",
+    "全仓任务会产生构建和代码生成产物，未纳入交付包"
+  ]
+}

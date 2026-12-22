@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Device Trust Lab Fixture</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+</head>
+<body>
+  <h1 data-testid="lab-title">Device Trust Verification Lab</h1>
+  <p data-testid="lab-mode">SYNTHETIC_FIXTURE</p>
+  <p data-testid="vue3-status">EXPERIMENTAL_CONSOLE_PRESENT</p>
+  <p data-testid="pwa-status">PENDING_NOT_INTEGRATED</p>
+  <p><a data-testid="vue3-console-link" href="../console/index.html">Open Vue3 lab console</a></p>
+
+  <section>
+    <h2>Trust Snapshot</h2>
+    <pre data-testid="zod-snapshot"></pre>
+    <button type="button" data-testid="btn-zod-valid">Load valid snapshot</button>
+    <button type="button" data-testid="btn-zod-split">Load STATUS/VERIFIED split</button>
+  </section>
+
+  <section>
+    <h2>XState status</h2>
+    <p data-testid="xstate-status">UNKNOWN</p>
+    <button type="button" data-testid="btn-xstate-bound">To BOUND</button>
+    <button type="button" data-testid="btn-xstate-illegal">Illegal → TRUST_VERIFIED</button>
+  </section>
+
+  <section>
+    <h2>OPA decision</h2>
+    <p data-testid="opa-decision">NONE</p>
+    <p data-testid="opa-reasons"></p>
+    <button type="button" data-testid="btn-opa-allow">Eval ALLOW path</button>
+    <button type="button" data-testid="btn-opa-deny">Eval DENY (no DeviceApproval)</button>
+  </section>
+
+  <section>
+    <h2>DeviceApproval</h2>
+    <p data-testid="approval-status">PENDING</p>
+    <button type="button" data-testid="btn-approve">Simulate approve</button>
+    <button type="button" data-testid="btn-reject">Simulate reject</button>
+  </section>
+
+  <section>
+    <h2>Evidence Center</h2>
+    <pre data-testid="evidence-center"></pre>
+    <button type="button" data-testid="btn-evidence">Show redacted evidence</button>
+  </section>
+
+  <script>
+    const $ = (id) => document.querySelector(`[data-testid="${id}"]`);
+    let status = 'UNKNOWN';
+    let approval = 'PENDING';
+
+    function setZod(obj) {
+      $('zod-snapshot').textContent = JSON.stringify(obj, null, 2);
+    }
+
+    $('btn-zod-valid').onclick = () => {
+      setZod({
+        DEVICE_TRUST_STATUS: 'BOUND',
+        DEVICE_TRUST_VERIFIED: false,
+        trustSummary: false,
+        contradictions: [],
+      });
+    };
+
+    $('btn-zod-split').onclick = () => {
+      setZod({
+        DEVICE_TRUST_STATUS: 'TRUST_VERIFIED',
+        DEVICE_TRUST_VERIFIED: false,
+        trustSummary: true,
+        contradictions: [],
+        note: 'STATUS_SUMMARY_FORMAL_SPLIT',
+      });
+    };
+
+    $('btn-xstate-bound').onclick = () => {
+      status = 'BOUND';
+      $('xstate-status').textContent = status;
+    };
+
+    $('btn-xstate-illegal').onclick = () => {
+      if (status === 'UNPAIRED' || status === 'UNKNOWN') {
+        $('xstate-status').textContent = 'ILLEGAL_TRANSITION_REFUSED';
+      } else {
+        status = 'TRUST_VERIFIED';
+        $('xstate-status').textContent = status;
+      }
+    };
+
+    function opaEval(withApproval) {
+      const deny = [];
+      if (!withApproval) deny.push('MISSING_DEVICE_APPROVAL');
+      const allow = deny.length === 0;
+      $('opa-decision').textContent = allow ? 'ALLOW' : 'DENY';
+      $('opa-reasons').textContent = deny.join(',') || 'OK';
+    }
+
+    $('btn-opa-allow').onclick = () => opaEval(true);
+    $('btn-opa-deny').onclick = () => opaEval(false);
+
+    $('btn-approve').onclick = () => {
+      approval = 'APPROVED';
+      $('approval-status').textContent = approval;
+    };
+    $('btn-reject').onclick = () => {
+      approval = 'REJECTED';
+      $('approval-status').textContent = approval;
+    };
+
+    $('btn-evidence').onclick = () => {
+      $('evidence-center').textContent = JSON.stringify(
+        {
+          DEVICE_TRUST_VERIFIED: false,
+          redacted: true,
+          secrets: '[REDACTED]',
+          wallet: '[REDACTED]',
+          formalPassAdded: false,
+        },
+        null,
+        2,
+      );
+    };
+
+    // Lab must not expose secrets on window
+    // intentionally no globalThis.__DT_LAB_SECRET__
+  </script>
+</body>
+</html>

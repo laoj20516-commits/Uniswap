@@ -19,7 +19,6 @@ function walk(dir, out = []) {
 
 for (const file of walk(typesRoot)) {
   let s = fs.readFileSync(file, 'utf8')
-  const trimmed = s.trim()
   const withoutMap = s.replace(/\r?\n\/\/# sourceMappingURL=[^\n]*/g, '').trim()
 
   if (/^export\s*\{\s*\}\s*;?$/.test(withoutMap)) {

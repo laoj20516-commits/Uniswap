@@ -1,0 +1,44 @@
+{
+  "EmptyLogic": {
+    "storage": [],
+    "types": {}
+  },
+  "DataNode": {
+    "storage": [],
+    "types": {}
+  },
+  "SyncEngineV2": {
+    "storage": [
+      {
+        "label": "ops",
+        "slot": "0",
+        "offset": 0,
+        "type": "t_address"
+      }
+    ],
+    "types": {
+      "t_address": {
+        "encoding": "inplace",
+        "label": "address",
+        "numberOfBytes": "20"
+      }
+    }
+  },
+  "SyncEngineV3": {
+    "storage": [
+      {
+        "label": "ops",
+        "slot": "0",
+        "offset": 0,
+        "type": "t_address"
+      }
+    ],
+    "types": {
+      "t_address": {
+        "encoding": "inplace",
+        "label": "address",
+        "numberOfBytes": "20"
+      }
+    }
+  }
+}

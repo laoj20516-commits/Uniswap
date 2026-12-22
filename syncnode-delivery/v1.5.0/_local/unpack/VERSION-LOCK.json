@@ -1,0 +1,9 @@
+{
+  "delivery": "SyncNode-R5.48-v1.5.0-Unified-Interaction-Integrated",
+  "pwa": "r548-v1.5.0",
+  "server": "V2.5",
+  "node": "v22.13.1",
+  "npm": "10.9.2",
+  "packageVersionsChanged": false,
+  "engineWarning": "Local Node below adapter declared range"
+}

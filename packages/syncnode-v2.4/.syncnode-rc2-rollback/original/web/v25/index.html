@@ -1,0 +1,149 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SyncNode V2.5</title><link rel="stylesheet" href="style.css?rev=wallet-account-v3"></head><body>
+<div class="wallet-topbar" id="wallet-topbar" hidden>
+  <details class="wallet-menu" id="wallet-menu">
+    <summary id="wallet-menu-trigger"><span class="wallet-menu-dot" aria-hidden="true"></span><span id="wallet-menu-short"></span></summary>
+    <div class="wallet-menu-panel">
+      <div class="wallet-panel-heading">
+        <h2>当前钱包</h2>
+        <button type="button" id="wallet-menu-logout" class="wallet-secondary">退出登录</button>
+      </div>
+      <dl>
+        <dt>账户地址</dt><dd class="wallet-address-row">
+          <span id="wallet-menu-address" class="wallet-full-address"></span>
+          <button type="button" id="wallet-menu-copy" class="wallet-secondary">复制</button>
+        </dd>
+        <dt>网络</dt><dd>TRON Nile 测试网</dd>
+        <dt>连接状态</dt><dd id="wallet-menu-status">已连接 · Owner 会话已验证</dd>
+      </dl>
+      <dl aria-label="钱包权限">
+        <dt>地址权限</dt><dd id="wallet-menu-address-permission"></dd>
+        <dt>签名权限</dt><dd id="wallet-menu-sign-permission"></dd>
+      </dl>
+      <details class="wallet-session-detail" id="wallet-session-detail">
+        <summary>会话详情</summary>
+        <dl>
+          <dt>链 ID</dt><dd>3448148188</dd>
+          <dt>登录到期时间</dt><dd id="wallet-menu-expires"></dd>
+        </dl>
+      </details>
+      <details class="wallet-session-detail" id="wallet-send">
+        <summary>发送 Nile USDT</summary>
+        <form id="wallet-send-form">
+          <label>收款地址<input id="wallet-send-recipient" required autocomplete="off"></label>
+          <label>金额（USDT 最小单位）<input id="wallet-send-amount" required inputmode="numeric" pattern="[1-9][0-9]*"></label>
+          <label class="check" id="wallet-send-live-option" hidden><input id="wallet-send-live" type="checkbox">真实发送</label>
+        </form>
+        <div id="wallet-send-confirmation" hidden>
+          <p id="wallet-send-summary"></p>
+          <button type="button" id="wallet-send-confirm" hidden>确认发送</button>
+        </div>
+        <p id="wallet-send-result" role="status"></p>
+      </details>
+      <p id="wallet-menu-feedback" role="status" hidden></p>
+    </div>
+  </details>
+</div>
+<main><header><p>SYNCNODE / V2.5 · 桌面端独立授权与执行</p><h1>统一授权与执行</h1><p>业务集中在 Windows：服务端提前编辑交易，在有效授权范围内自动核验、签名、广播与验证。手机只做扫码授权与一次性链上授权，不逐笔确认。仅限 TRON Nile。不宣称 PRODUCTION_E2E_SUCCESS。</p></header>
+<section id="desktop-pipeline">
+<h2>五步流水线</h2>
+<ol id="desktop-steps">
+<li>连接手机钱包</li>
+<li>服务端提前编辑交易</li>
+<li>建立桌面端签名能力</li>
+<li>桌面端独立执行</li>
+<li>手机离线运行</li>
+</ol>
+<p id="desktop-pipeline-status">正在读取流水线…</p>
+<p id="unified-session-status">会话同步：等待 WalletConnect</p>
+<p id="wallet">尚未连接</p>
+<label>钱包连接方式
+  <select id="wallet-provider">
+    <option value="connect-wc">手机钱包扫码（WalletConnect · Nile）</option>
+    <option value="connect-wc-native">官方钱包目录（AppKit · Nile）</option>
+    <option value="connect">TronLink 浏览器扩展</option>
+  </select>
+</label>
+<button id="wallet-select-connect" type="button">连接所选钱包</button>
+<button id="wc-login" type="button" hidden>请求钱包签署登录消息</button>
+<button id="connect-wc-native" disabled>通过官方钱包界面连接</button>
+<button id="connect-wc" disabled>显示 WalletConnect 扫码连接</button>
+<button id="connect" disabled>连接本机 TronLink 浏览器钱包</button>
+<button id="desktop-pipeline-refresh" type="button">刷新流水线</button>
+<button id="desktop-pipeline-run" type="button">执行当前步骤</button>
+<pre id="desktop-pipeline-json">{}</pre>
+</section>
+<section id="delegated-exec">
+<h2>TRON Delegated Execution（TRC20 Approve，不迁移 Owner）</h2>
+<p>Passkey / DeviceApproval / WalletConnect 不能单独支出代币。须持有人确认后签署 TRC20 approve，再由 Independent Signer 在服务端策略内执行。不要求 V3 Keystore。首次链上授权不可跳过。</p>
+<ol id="delegated-phases"></ol>
+<p id="delegated-status">正在读取委托执行状态…</p>
+<button id="delegated-refresh" type="button">刷新委托执行阶段</button>
+<div id="delegated-plan-editor">
+  <h3>TRC20 授权计划（持有人确认后才可链上 approve）</h3>
+  <p class="muted">代币支出只来自 TRC20 approve。下面内容会在批准前完整展示。普通 approve 不限制收款地址、次数和到期时间；那些由服务端策略约束。</p>
+  <label>代币合约（Nile USDT）<input id="delegated-token" readonly value="41eca9bc828a3005b9a3b909f2cc5c2a54794de05f"></label>
+  <label>授权对象 spender（Independent Signer）<input id="delegated-spender" readonly></label>
+  <label>授权额度（USDT 最小单位，6 位小数）<input id="delegated-approve-amount" value="1000000" inputmode="numeric"></label>
+  <label>收款白名单（服务端约束，必填 Base58；默认同 Owner 自身）<input id="delegated-recipient" autocomplete="off" placeholder="T… 必填"></label>
+  <div class="columns">
+    <label>单笔上限<input id="delegated-per-tx" value="1000000" inputmode="numeric"></label>
+    <label>累计上限<input id="delegated-total" value="1000000" inputmode="numeric"></label>
+    <label>次数上限<input id="delegated-count" value="3" inputmode="numeric"></label>
+    <label>有效期（小时）<input id="delegated-hours" value="24" inputmode="numeric"></label>
+  </div>
+  <label class="check"><input id="delegated-reviewed" type="checkbox">我已核对代币合约、授权对象、额度、收款地址与有效期；确认后才会请求链上 TRC20 approve</label>
+  <button id="delegated-plan-create" type="button">创建授权计划</button>
+  <button id="delegated-plan-confirm" type="button">持有人确认计划</button>
+  <button id="delegated-approve" type="button">请求 TronLink 签署 TRC20 approve</button>
+  <label>已提交的 approve 交易 ID <input id="delegated-approve-txid" autocomplete="off" maxlength="64"></label>
+  <button id="delegated-verify-approve" type="button">核验链上授权和额度</button>
+  <p id="delegated-plan-status">尚未创建计划</p>
+  <pre id="delegated-plan-json">{}</pre>
+</div>
+<pre id="delegated-json">{}</pre>
+</section>
+<section><h2>连接与初始化</h2><p id="runtime">正在读取服务状态…</p>
+<p style="font-size:12px;color:#456">一次性自动点按钮：<code>?autorun=tronlink</code> 或 <code>?autorun=wc</code>（须带 <code>launch</code>+<code>started</code>；可选 <code>wcPairId</code> 接入编排预创建配对；刷新不重跑）。扩展弹窗 / 手机批准仍须人手或 R564。</p>
+<div id="wc-qr" hidden style="margin:12px 0">
+  <p>在 <strong>Windows 浏览器</strong> 打开本页；由<strong>服务器</strong>连接 WalletConnect Relay 并在下方显示二维码（不依赖浏览器直连 Relay）。用手机 TronLink（Nile）扫码。手机浏览器请改用「连接 TronLink」。</p>
+  <img id="wc-qr-img" width="320" height="320" alt="WalletConnect QR" style="display:block;background:#fff;border:1px solid #c8d3cf">
+  <p style="font-size:12px;word-break:break-all">URI：<a id="wc-uri" href="#"></a> <button id="wc-copy" type="button">复制连接链接</button></p>
+</div>
+<p><a href="/api/wallet/capabilities" target="_blank" rel="noopener">查看 TronLink 历史能力证据（JSON）</a></p><label>账户 A<input id="owner" readonly></label><label>本地独立签名器 S<input id="signer" readonly></label>
+<section aria-label="Nile 钱包资产">
+  <button id="wallet-assets-refresh" type="button">刷新钱包资产</button>
+  <p id="wallet-assets" aria-live="polite">登录后显示 Nile 资产</p>
+  <button id="wallet-history-refresh" type="button">刷新已确认交易</button>
+  <pre id="wallet-history" aria-live="polite">登录后显示 Nile 交易</pre>
+  <label>转账资产 <select id="wallet-transfer-asset"><option>TRX</option><option>USDT</option></select></label>
+  <label>接收地址 <input id="wallet-transfer-recipient" autocomplete="off"></label>
+  <label>金额（最小单位，6 位小数） <input id="wallet-transfer-amount" inputmode="numeric"></label>
+  <button id="wallet-transfer-prepare" type="button">预览转账</button>
+  <pre id="wallet-transfer-preview"></pre>
+  <button id="wallet-transfer-submit" type="button" disabled>请求钱包签名并广播</button>
+  <button id="wallet-session-close" type="button">退出桌面钱包</button>
+</section>
+<button id="read-account">读取 A 的 Owner / Active 权限</button><pre id="account">尚未读取权限</pre>
+<p>新增的 business Active 只限制交易类型为 TriggerSmartContract。链本身不会限制到单一代币、收款方或金额；以下额度和白名单由本地签名服务执行。原 Owner 和已有权限保持不变。权限更新另需账户自付链上固定费用及资源费用，不受转账 fee_limit 约束；本流程不自动充值或委托资源。</p>
+<label>接收地址（TRON 地址）<input id="recipient" autocomplete="off"></label><div class="columns"><label>单笔上限（USDT 最小单位）<input id="per-tx" value="1000000" inputmode="numeric"></label><label>累计上限（包含初始化测试转账）<input id="total" value="3000000" inputmode="numeric"></label><label>次数上限（包含测试转账）<input id="count" value="3" inputmode="numeric"></label><label>单笔 fee_limit 上限（sun）<input id="fee" value="100000000" inputmode="numeric"></label></div>
+<label>初始化测试转账金额（最小单位，必须有真实余额）<input id="proof-amount" value="1" inputmode="numeric"></label><button id="prepare">准备完整初始化计划</button>
+<pre id="plan">尚未准备计划</pre><p id="key-custody"></p><p id="backup-check"></p><label class="check"><input id="reviewed" type="checkbox">我已审核上方完整权限配置、策略以及测试转账</label><label class="check"><input id="live" type="checkbox">本次请求真实提交（还需服务端单独启用广播）</label><button id="activate">批准并初始化 / 继续初始化</button></section>
+<section id="r562"><h2>R5.62 Approval Robot</h2>
+<p>确认机器人只核验与调度；连接 ≠ Owner 授权 ≠ 广播成功。无有效授权时停在 <code>OWNER_AUTHORIZATION_REQUIRED</code>。</p>
+<button id="r562-refresh">刷新生产面板</button>
+<button id="r562-evaluate">运行确认机器人</button>
+<p id="r562-state">尚未评估</p>
+<pre id="r562-panel">{}</pre>
+</section>
+<section id="r52" hidden><h2>R5.35 完整授权</h2><p>服务器在已批准的 15 分钟解锁窗口内使用 V3 Keystore 密码解开 KeyVault，并完成三种固定模板签名。这属于服务器端密钥管理。每项敏感操作仍须配对手机 DeviceApproval（绑定 planHash / nonce / expiresAt）。连接 TronLink 只证明链上身份；解锁 KeyVault 须另输入 <strong>V3 Keystore 密码</strong>（不是 App 锁屏密码）。</p>
+<div id="password-unlock-panel"><h3>V3 Keystore 密码解锁</h3>
+<label>V3 Keystore 密码<input id="vault-password" type="password" autocomplete="current-password"></label>
+<button id="vault-unlock">解锁 KeyVault（15 分钟）</button>
+<button id="vault-lock">锁定</button>
+<p id="unlock-status">尚未解锁</p></div>
+<label>已绑定设备 ID<input id="device-id" autocomplete="off"></label><button id="dual-request">发送或重试批准请求</button><p id="dual-status">审核方案并填写已绑定设备 ID 后，自动发送请求，由持有人在设备上批准。</p>
+<div id="key-import" hidden><h3>首次迁移（Owner KeyVault · InitializeOnly）</h3><p id="handoff-turn" style="font-weight:600;color:#0b5">现在轮到…</p><p>目标 Owner：<strong id="migration-owner">（动态绑定）</strong></p><p><strong>独立托管路径：</strong>新设备会自动写入 v24DeviceOwners。Deposit 就绪后可一键发起 InitializeOnly（不必准备完整权限计划）。仍须手机 DeviceApproval，不绕过。</p><p>服务器 KeyVault 当前为空。密码来自 Windows DROP；浏览器不上传 Keystore/密码；无 Passkey。</p><p id="migration-backup">尚未读取本机授权备份状态</p><button id="migration-begin">一键发起 InitializeOnly</button><pre id="migration-summary">本次仅初始化，不签署权限交易；密钥来自 Windows 双文件入库</pre><label><input type="checkbox" id="key-consent">我已审阅上方本次方案，明确同意把 Owner 私钥迁移到此服务器加密托管；手机单独批准后自动初始化（不签交易、不自动解锁）</label><button id="migration-commit">重试本次托管初始化</button><button id="migration-cancel">取消首次设置</button></div>
+<button id="dual-confirm">确认完整授权计划（需有效解锁会话）</button><button id="dual-broadcast">单独批准并广播已核验交易</button><button id="dual-continue">核对并继续已批准的初始化</button><button id="dual-revoke">撤销尚未消费的本地授权</button><button id="key-vault-revoke" hidden>撤销服务器 KeyVault（删除托管的私钥密文）</button></section>
+<section><h2>已批准范围内执行</h2><label>工作流 ID<input id="workflow" autocomplete="off"></label><button id="read">读取状态</button><label>本次转账金额（最小单位）<input id="amount" value="1" inputmode="numeric"></label><button id="execute">确认授权并执行</button><button id="reconcile">核对待确认交易</button><button id="retire">停用本地工作流</button><p>核对不会重新广播。停用本地工作流不会撤销链上 Active 权限；链上撤销仍需 Owner 单独操作。</p></section>
+<section><h2>执行结果</h2><p id="status" role="status">等待操作</p><pre id="result">{}</pre><button id="download">保存 JSON 报告</button></section>
+<p><a href="account-vault.html">多账户独立 KeyVault 管理</a></p></main><script type="module" src="app.mjs?rev=desktop-wallet-transfer-v1"></script></body></html>

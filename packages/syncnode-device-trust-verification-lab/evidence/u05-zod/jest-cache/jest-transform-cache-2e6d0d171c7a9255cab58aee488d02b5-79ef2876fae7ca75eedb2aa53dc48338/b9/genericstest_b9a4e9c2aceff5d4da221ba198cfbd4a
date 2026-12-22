@@ -1,0 +1,41 @@
+28a2dbf3efce8ae98599a2886f3657fe
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    Object.defineProperty(o, k2, { enumerable: true, get: function() { return m[k]; } });
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// @ts-ignore TS6133
+const globals_1 = require("@jest/globals");
+const util_1 = require("../helpers/util");
+const z = __importStar(require("../index"));
+(0, globals_1.test)("generics", () => {
+    async function stripOuter(schema, data) {
+        return z
+            .object({
+            nested: schema, // as z.ZodTypeAny,
+        })
+            .transform((data) => {
+            return data.nested;
+        })
+            .parse({ nested: data });
+    }
+    const result = stripOuter(z.object({ a: z.string() }), { a: "asdf" });
+    util_1.util.assertEqual(true);
+});
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXG15LXVuaXN3YXAtaW50ZXJmYWNlLW1haW5cXHBhY2thZ2VzXFxzeW5jbm9kZS1kZXZpY2UtdHJ1c3QtdmVyaWZpY2F0aW9uLWxhYlxcdXBzdHJlYW1cXHRyZWVzXFx6b2RcXHNyY1xcX190ZXN0c19fXFxnZW5lcmljcy50ZXN0LnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztBQUFBLG9CQUFvQjtBQUNwQiwyQ0FBNkM7QUFFN0MsMENBQXVDO0FBQ3ZDLDRDQUE4QjtBQUU5QixJQUFBLGNBQUksRUFBQyxVQUFVLEVBQUUsR0FBRyxFQUFFO0lBQ3BCLEtBQUssVUFBVSxVQUFVLENBQ3ZCLE1BQWEsRUFDYixJQUFhO1FBRWIsT0FBTyxDQUFDO2FBQ0wsTUFBTSxDQUFDO1lBQ04sTUFBTSxFQUFFLE1BQU0sRUFBRSxtQkFBbUI7U0FDcEMsQ0FBQzthQUNELFNBQVMsQ0FBQyxDQUFDLElBQUksRUFBRSxFQUFFO1lBQ2xCLE9BQU8sSUFBSSxDQUFDLE1BQU8sQ0FBQztRQUN0QixDQUFDLENBQUM7YUFDRCxLQUFLLENBQUMsRUFBRSxNQUFNLEVBQUUsSUFBSSxFQUFFLENBQUMsQ0FBQztJQUM3QixDQUFDO0lBRUQsTUFBTSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxNQUFNLENBQUMsRUFBRSxDQUFDLEVBQUUsQ0FBQyxDQUFDLE1BQU0sRUFBRSxFQUFFLENBQUMsRUFBRSxFQUFFLENBQUMsRUFBRSxNQUFNLEVBQUUsQ0FBQyxDQUFDO0lBQ3RFLFdBQUksQ0FBQyxXQUFXLENBQXdDLElBQUksQ0FBQyxDQUFDO0FBQ2hFLENBQUMsQ0FBQyxDQUFDIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxteS11bmlzd2FwLWludGVyZmFjZS1tYWluXFxwYWNrYWdlc1xcc3luY25vZGUtZGV2aWNlLXRydXN0LXZlcmlmaWNhdGlvbi1sYWJcXHVwc3RyZWFtXFx0cmVlc1xcem9kXFxzcmNcXF9fdGVzdHNfX1xcZ2VuZXJpY3MudGVzdC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvLyBAdHMtaWdub3JlIFRTNjEzM1xyXG5pbXBvcnQgeyBleHBlY3QsIHRlc3QgfSBmcm9tIFwiQGplc3QvZ2xvYmFsc1wiO1xyXG5cclxuaW1wb3J0IHsgdXRpbCB9IGZyb20gXCIuLi9oZWxwZXJzL3V0aWxcIjtcclxuaW1wb3J0ICogYXMgeiBmcm9tIFwiLi4vaW5kZXhcIjtcclxuXHJcbnRlc3QoXCJnZW5lcmljc1wiLCAoKSA9PiB7XHJcbiAgYXN5bmMgZnVuY3Rpb24gc3RyaXBPdXRlcjxURGF0YSBleHRlbmRzIHouWm9kVHlwZUFueT4oXHJcbiAgICBzY2hlbWE6IFREYXRhLFxyXG4gICAgZGF0YTogdW5rbm93blxyXG4gICkge1xyXG4gICAgcmV0dXJuIHpcclxuICAgICAgLm9iamVjdCh7XHJcbiAgICAgICAgbmVzdGVkOiBzY2hlbWEsIC8vIGFzIHouWm9kVHlwZUFueSxcclxuICAgICAgfSlcclxuICAgICAgLnRyYW5zZm9ybSgoZGF0YSkgPT4ge1xyXG4gICAgICAgIHJldHVybiBkYXRhLm5lc3RlZCE7XHJcbiAgICAgIH0pXHJcbiAgICAgIC5wYXJzZSh7IG5lc3RlZDogZGF0YSB9KTtcclxuICB9XHJcblxyXG4gIGNvbnN0IHJlc3VsdCA9IHN0cmlwT3V0ZXIoei5vYmplY3QoeyBhOiB6LnN0cmluZygpIH0pLCB7IGE6IFwiYXNkZlwiIH0pO1xyXG4gIHV0aWwuYXNzZXJ0RXF1YWw8dHlwZW9mIHJlc3VsdCwgUHJvbWlzZTx7IGE6IHN0cmluZyB9Pj4odHJ1ZSk7XHJcbn0pO1xyXG4iXSwidmVyc2lvbiI6M30=

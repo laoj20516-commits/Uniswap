@@ -1,0 +1,10 @@
+Nile [
+  'TRX and USDT balances received',
+  [ true, true ],
+  'account permissions response'
+]
+Mainnet [
+  'wallet/getaccount: rate limited (HTTP 429); retry later',
+  [ false, false ],
+  'account permissions response'
+]

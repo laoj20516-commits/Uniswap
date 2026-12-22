@@ -113,7 +113,6 @@ import {
 } from '../../../test-util/mock-data'
 import { InMemoryRouteCachingProvider } from '../../providers/caching/route/test-util/inmemory-route-caching-provider'
 
-
 describe('alpha router', () => {
   let mockProvider: sinon.SinonStubbedInstance<BaseProvider>
   let mockMulticallProvider: sinon.SinonStubbedInstance<UniswapMulticallProvider>

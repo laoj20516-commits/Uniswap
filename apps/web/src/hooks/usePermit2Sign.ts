@@ -133,33 +133,45 @@ export function usePermit2Sign() {
           sigDeadline: deadlines?.sigDeadline ?? nowSec + BigInt(PERMIT2_SIG_DEADLINE_SECONDS),
           nonce,
         })
-        getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> built permit', permit)
+        getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> built permit', {
+          domain: permit.domain,
+          message: permit.message,
+          chainId: permit.chainId,
+        })
+
+        // EIP-712 message = official PermitSingle only (no message.chainId).
+        const eip712Message = {
+          details: {
+            token: permit.message.details.token,
+            amount: permit.message.details.amount,
+            expiration: Number(permit.message.details.expiration),
+            nonce: Number(permit.message.details.nonce),
+          },
+          spender: permit.message.spender,
+          sigDeadline: permit.message.sigDeadline,
+        }
 
         getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] will call signTypedData', {
           account: walletAddress,
           domain: permit.domain,
-          message: permit.message,
+          message: eip712Message,
         })
         const signature = await client.signTypedData({
           account: walletAddress,
           domain: permit.domain,
           types: permit.types,
           primaryType: 'PermitSingle',
-          message: {
-            ...permit.message,
-            details: {
-              ...permit.message.details,
-              expiration: Number(permit.message.details.expiration),
-              nonce: Number(permit.message.details.nonce),
-            },
-          },
+          message: eip712Message,
         })
         getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] got signature', signature)
 
         return {
           signature,
           nonce,
-          serializedPermit: serializePermit(permit.message),
+          serializedPermit: serializePermit({
+            ...permit.message,
+            chainId: permit.chainId,
+          }),
         }
       } catch (err: unknown) {
         if (isUserRejectedWalletError(err)) {

@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { getStatsigEnvName } from 'uniswap/src/features/gating/getStatsigEnvName'
 import { createBootstrappedStatsigClientFromInitializeResponse } from 'uniswap/src/features/gating/sdk/createBootstrappedStatsigClient'
 import { fetchLocalStatsigInitialize } from 'uniswap/src/features/gating/sdk/fetchLocalStatsigInitialize'
 import {
@@ -9,6 +8,7 @@ import {
   type StatsigUser,
 } from 'uniswap/src/features/gating/sdk/statsig'
 import { setActiveRuntimeStatsigClient } from 'uniswap/src/features/gating/sdk/statsigActiveClientStore'
+import { withLocalStatsigTier } from 'uniswap/src/features/gating/sdk/syncStatsigUser'
 import { getLogger } from 'utilities/src/logger/logger'
 
 const LOCAL_BOOTSTRAP_MAX_ATTEMPTS = 3
@@ -66,10 +66,7 @@ export function LocalBootstrappedStatsigInit({
     setFailed(false)
     onLoadingChange?.(true)
 
-    const userWithTier = {
-      ...safeUser,
-      statsigEnvironment: { tier: getStatsigEnvName() },
-    } as StatsigUser
+    const userWithTier = withLocalStatsigTier(safeUser)
 
     const initialize = async (): Promise<void> => {
       let lastError: unknown

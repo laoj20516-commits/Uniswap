@@ -1,0 +1,30 @@
+{
+  "title": "FIELD_IPHONE_RUN9_ATTEMPT",
+  "attemptedAt": "2026-12-14T04:52:00.000Z",
+  "status": "BLOCKED_NO_DEVICE_CHANNEL",
+  "reason": [
+    "Appium :4723 not listening on Windows (Mac wireless required)",
+    "ICTRL_BASE_URL_MISSING — OpenMinis/iCTRL not configured",
+    "No operator paste of iPhone Safari UI / JSON for run9 yet"
+  ],
+  "serverPathReadyForPhone": {
+    "origin": "https://syncnode.tail99c1b6.ts.net:8443",
+    "bootRev": "r558-p01-discard-only",
+    "hasP03": false,
+    "probe": "probe-tailscale-boot.mjs → 200"
+  },
+  "RUNTIME_VERSION_VERIFIED_ON_IPHONE": false,
+  "FIELD_SECURITY_PASS": "0/5",
+  "checks": {
+    "V01_V05": "NOT_RUN",
+    "F01": "NOT_RUN",
+    "F02": "NOT_RUN",
+    "F03": "NOT_RUN",
+    "F04": "NOT_RUN",
+    "F05": "NOT_RUN"
+  },
+  "runbook": "IPHONE-F01-F05-RUNBOOK.zh.md",
+  "phoneUrl": "https://syncnode.tail99c1b6.ts.net:8443/pwa/tronlink-migration-ready.html?autorun=0&rev=r558-p01-discard-only",
+  "P01_FORMALLY_RESOLVED": false,
+  "formalPassAdded": false
+}

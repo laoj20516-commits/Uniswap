@@ -1,0 +1,40 @@
+{
+  "project": "sync-node-tron",
+  "formatVersion": 1,
+  "alg": {
+    "aead": "AES-256-GCM",
+    "kdf": "HKDF-SHA-256"
+  },
+  "vaultId": "kat-vault-v1",
+  "binding": {
+    "rpId": "localhost",
+    "credentialId": "kat-credential",
+    "allowedCredentialIds": [
+      "kat-credential"
+    ]
+  },
+  "prfInput": "WHZPH6BfMyEAbpTVkT7jZOn1I+OtLY7yRjsKG4H3cw4=",
+  "hkdfSalt": {
+    "passkey": "uygFAr6q8EwckzOKLOuVJ5o9ktV+7YUTfGFO8YN4FOo=",
+    "recovery": "TP1emH4UwPuYoaza84+hIcv9d04r5Rcv7QSGQngqY/M="
+  },
+  "privateKeyCiphertext": {
+    "iv": "zGqX+UdVGAnwkG4/",
+    "ct": "DyVYWcTzS8pDlD5R0MLwdIBcehl247hf3uQcerL0jtk=",
+    "tag": "2RZFPsSVaiKmR4+/LQb9IQ=="
+  },
+  "passkeyWrappedDek": {
+    "iv": "ARuMClddJ6GHycIN",
+    "ct": "NjzRCnc9NqAA0wQdWNlpFNkn9zYF65Wj/CyZSXAz9UA=",
+    "tag": "KqhZa6Nfq2teEJe8J5JcSw=="
+  },
+  "recoveryWrappedDek": {
+    "iv": "mutvSECoQIE0Npr3",
+    "ct": "VoLvUuhn5yoYLjgqWf2pEpsA3u2euhKLxzhaZP+7+kM=",
+    "tag": "e+HM1JPNmOjr4ExRATe9kQ=="
+  },
+  "owner": {
+    "hex41": "4106b3a625b157d275d8a84e9f3d86d2c4d2b9d69c",
+    "base58": "T812a982533c2444b09b874c625cce1bb8"
+  }
+}

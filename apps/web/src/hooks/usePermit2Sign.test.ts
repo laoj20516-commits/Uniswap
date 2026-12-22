@@ -82,9 +82,18 @@ describe('usePermit2Sign', () => {
         primaryType: 'PermitSingle',
         domain: expect.objectContaining({
           verifyingContract: getPermit2Address(1),
+          chainId: 1,
+        }),
+        message: expect.objectContaining({
+          spender: expect.stringMatching(/^0x[a-fA-F0-9]{40}$/),
+          details: expect.objectContaining({
+            token: expect.stringMatching(/^0x[a-fA-F0-9]{40}$/),
+          }),
         }),
       }),
     )
+    const signedMessage = signTypedData.mock.calls[0][0].message as Record<string, unknown>
+    expect(signedMessage).not.toHaveProperty('chainId')
     expect(result.current.error).toBeNull()
   })
 

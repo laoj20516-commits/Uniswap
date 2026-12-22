@@ -1,0 +1,8 @@
+{
+  "recordedTxID": "c5db89b6cf8b8b501248ceb2a11370a467b503084d533a75f8fd92afcc9cab74",
+  "chainTxID": "c5db89b6cf8b8b501248ceb2a11370a467b503084d533a75f8fd92afcc9cab74",
+  "rawDataBytesEqual": true,
+  "sha256OfChainRawData": "c5db89b6cf8b8b501248ceb2a11370a467b503084d533a75f8fd92afcc9cab74",
+  "sha256EqualsRecordedTxID": true,
+  "jsonProtobufConsistent": true
+}

@@ -11,6 +11,7 @@
 ### 简单理解
 
 Source Map 就像是一个"翻译字典"：
+
 - **编译后的代码**（如 `types.js`）→ 难以阅读和调试
 - **原始源代码**（如 `types.ts`）→ 易于阅读和调试
 - **Source Map**（如 `types.js.map`）→ 将两者关联起来
@@ -56,26 +57,32 @@ export {};
 ## 🔍 字段说明
 
 ### 1. `version`
+
 - **值**: `3`
 - **说明**: Source Map 格式版本（当前是第 3 版）
 
 ### 2. `file`
+
 - **值**: `"types.js"`
 - **说明**: 编译后的文件名称
 
 ### 3. `sourceRoot`
+
 - **值**: `""`
 - **说明**: 源文件的根目录（空字符串表示相对路径）
 
 ### 4. `sources`
+
 - **值**: `["types.ts"]`
 - **说明**: 原始源文件数组（这里是 `types.ts`）
 
 ### 5. `names`
+
 - **值**: `[]`
 - **说明**: 符号名称映射数组（用于变量名、函数名等）
 
 ### 6. `mappings`
+
 - **值**: `""`
 - **说明**: 位置映射字符串（VLQ 编码，将编译后的位置映射到源代码位置）
 
@@ -93,10 +100,12 @@ export {};
 ```
 
 如果没有 Source Map：
+
 - ❌ 调试器显示的是编译后的代码
 - ❌ 难以理解，难以调试
 
 有了 Source Map：
+
 - ✅ 调试器显示的是原始 TypeScript 代码
 - ✅ 可以直接在 `types.ts` 中设置断点
 - ✅ 错误堆栈指向原始文件位置
@@ -106,11 +115,13 @@ export {};
 当代码出错时：
 
 **没有 Source Map**：
+
 ```
 Error at types.js:1:1
 ```
 
 **有 Source Map**：
+
 ```
 Error at types.ts:3:1
 ```
@@ -192,6 +203,7 @@ export {};
 ### 1. 浏览器调试
 
 在浏览器 DevTools 中：
+
 1. 打开 Sources 面板
 2. 可以看到原始的 `types.ts` 文件
 3. 可以直接在 TypeScript 代码中设置断点
@@ -200,17 +212,20 @@ export {};
 ### 2. Node.js 调试
 
 使用 Node.js 调试器：
+
 ```bash
 node --inspect dist/index.js
 ```
 
 调试器会：
+
 - 显示原始 TypeScript 代码
 - 错误堆栈指向 `types.ts` 而不是 `types.js`
 
 ### 3. 错误追踪
 
 生产环境错误：
+
 - 即使代码被压缩和混淆
 - Source Map 仍然可以映射回原始代码
 - 帮助快速定位问题
@@ -222,18 +237,21 @@ node --inspect dist/index.js
 ### 1. 生产环境
 
 **建议**：
+
 - ✅ 开发环境：保留 Source Map
 - ⚠️ 生产环境：考虑移除 Source Map（文件大小和安全）
 
 ### 2. 文件大小
 
 Source Map 文件可能很大：
+
 - 对于大型项目，Source Map 文件可能比源代码还大
 - 但只在开发时使用，不影响生产代码大小
 
 ### 3. 安全性
 
 Source Map 可能暴露源代码：
+
 - 如果部署到生产环境，Source Map 可能暴露源代码
 - 建议只在开发环境使用，或使用私有 Source Map 服务
 
@@ -310,6 +328,3 @@ types.js.map（映射文件）
 - ✅ 错误追踪和定位
 
 **Source Map 是开发工具链的重要组成部分，让调试编译后的代码变得像调试原始代码一样简单！**
-
-
-

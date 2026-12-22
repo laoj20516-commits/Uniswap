@@ -1,0 +1,440 @@
+{
+  "result": {
+    "observedAt": "2026-10-21T00:13:36.113Z",
+    "transaction": "4fa5b8c6f05283d78a551c4c90118edb6abb8d72eec3bf39e3967997abf660c5",
+    "blockNumber": 87273378,
+    "receiptSuccess": true,
+    "usdtTransferLogCount": 1,
+    "positiveOwnerTransferCount": 1,
+    "transferredBaseUnits": [
+      "1000000"
+    ],
+    "permit2ToUsdtInternalCallCount": 1,
+    "approveZeroSimulation": true,
+    "approveReturn": [
+      "0000000000000000000000000000000000000000000000000000000000000001"
+    ],
+    "zeroTransferSimulation": true,
+    "transferReturn": [
+      "0000000000000000000000000000000000000000000000000000000000000001"
+    ],
+    "allowanceUnchanged": true,
+    "sampleOwner": "TMhThUPZozacmmk1LsSm7FF6W9CtmtS6Lc",
+    "sampleSpender": "TQqgNg13s2DjvXhW1ky4v6TsR8wZGvb7Y4",
+    "limitations": [
+      "Constant calls simulate execution without committing state",
+      "Zero transfer does not establish positive-amount availability for this sample",
+      "Existing confirmed receipt is independent evidence, not our Policy contract test"
+    ]
+  },
+  "candidate": {
+    "block_number": 87273378,
+    "block_timestamp": 1792493190000,
+    "caller_contract_address": "TTJxU3P8rHycAyFY4kVtGNfmnMH4ezcuM9",
+    "contract_address": "TTJxU3P8rHycAyFY4kVtGNfmnMH4ezcuM9",
+    "event_index": 0,
+    "event_name": "Permit",
+    "result": {
+      "0": "0x80a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+      "1": "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c",
+      "2": "0xa31d689a84244bc01be56e07aeafb7686f56bb89",
+      "3": "1000000",
+      "4": "1792529183",
+      "5": "1",
+      "owner": "0x80a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+      "amount": "1000000",
+      "spender": "0xa31d689a84244bc01be56e07aeafb7686f56bb89",
+      "expiration": "1792529183",
+      "nonce": "1",
+      "token": "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c"
+    },
+    "result_type": {
+      "owner": "address",
+      "amount": "uint160",
+      "spender": "address",
+      "expiration": "uint48",
+      "nonce": "uint48",
+      "token": "address"
+    },
+    "event": "Permit(address indexed owner, address indexed token, address indexed spender, uint160 amount, uint48 expiration, uint48 nonce)",
+    "transaction_id": "4fa5b8c6f05283d78a551c4c90118edb6abb8d72eec3bf39e3967997abf660c5"
+  },
+  "receipt": {
+    "id": "4fa5b8c6f05283d78a551c4c90118edb6abb8d72eec3bf39e3967997abf660c5",
+    "fee": 1739800,
+    "blockNumber": 87273378,
+    "blockTimeStamp": 1792493190000,
+    "contractResult": [
+      ""
+    ],
+    "contract_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+    "receipt": {
+      "energy_fee": 239800,
+      "origin_energy_usage": 237387,
+      "energy_usage_total": 239785,
+      "net_fee": 1500000,
+      "result": "SUCCESS",
+      "energy_penalty_total": 78357
+    },
+    "log": [
+      {
+        "address": "be365314f2e77fd1257d60c346bb32dbda369403",
+        "topics": [
+          "c6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec",
+          "00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+          "000000000000000000000000a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+          "000000000000000000000000a31d689a84244bc01be56e07aeafb7686f56bb89"
+        ],
+        "data": "00000000000000000000000000000000000000000000000000000000000f4240000000000000000000000000000000000000000000000000000000006ad7d31f0000000000000000000000000000000000000000000000000000000000000001"
+      },
+      {
+        "address": "891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "topics": [
+          "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "000000000000000000000000b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+          "000000000000000000000000a31d689a84244bc01be56e07aeafb7686f56bb89"
+        ],
+        "data": "00000000000000000000000000000000000000000000000000000000002de343"
+      },
+      {
+        "address": "a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+        "topics": [
+          "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+          "000000000000000000000000b50b027637ab9a7f2ba5b70a24f778f8438bb279"
+        ],
+        "data": "00000000000000000000000000000000000000000000000000000000000f4240"
+      },
+      {
+        "address": "b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+        "topics": [
+          "c42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67",
+          "000000000000000000000000a31d689a84244bc01be56e07aeafb7686f56bb89",
+          "000000000000000000000000a31d689a84244bc01be56e07aeafb7686f56bb89"
+        ],
+        "data": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd21cbd00000000000000000000000000000000000000000000000000000000000f424000000000000000000000000000000000000000009395d537d7f8c8b545d5f6a60000000000000000000000000000000000000000000000000006617b1dc50171ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd4f8"
+      },
+      {
+        "address": "891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "topics": [
+          "7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65",
+          "000000000000000000000000a31d689a84244bc01be56e07aeafb7686f56bb89"
+        ],
+        "data": "00000000000000000000000000000000000000000000000000000000002de343"
+      }
+    ],
+    "internal_transactions": [
+      {
+        "hash": "02fffae81258f65d82208b0087b685b3b3ac0a0be128f01a2b8e696103bbfaa5",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41be365314f2e77fd1257d60c346bb32dbda369403",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "0253fbe2bd7ec39a9b1223de3c29d7fa3f5cadc4af80929f255f7b98205ed31f",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "5044ef9e1868ea068c2774fbf655997341a1dadbb17f48c91a97706e642422c9",
+        "caller_address": "41b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+        "transferTo_address": "41891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "4d050e1ac64e9df7d0a468608bde428b5755dc47dc5aea908ac154e79260fe23",
+        "caller_address": "41b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+        "transferTo_address": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "a6ba7696bcb5b53b4539de0b82d32315eff97ecfed776f8d7874e12a89a65abc",
+        "caller_address": "41b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+        "transferTo_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "70bed9c7cb3191f5b59ed420bcc7b10936b81ec477d2222c5a6a7eec3053e640",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41be365314f2e77fd1257d60c346bb32dbda369403",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "43cc9e460934fc3871d5a5b7fb3b81b872051b0bf77727d881a3c1b548665d18",
+        "caller_address": "41be365314f2e77fd1257d60c346bb32dbda369403",
+        "transferTo_address": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "55d40cf4b287c8c7cd144833600619d285b97dc27ad70379b58255f4d6754438",
+        "caller_address": "41b50b027637ab9a7f2ba5b70a24f778f8438bb279",
+        "transferTo_address": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "41f391a66587c2f77442d85c54a2eac1f1df00de024cbbd9cbfd920c0739db2a",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "4f44916292ea0253e2be473d7690f818bce39f9cf41948cc8d7820126d37c06d",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "1f6343c73c626bd24967d2c76a07dadba7b4524633e70af9e0cae23dbd497a89",
+        "caller_address": "41891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "transferTo_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "callValueInfo": [
+          {
+            "callValue": 3007299
+          }
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "0694b377f6a61cbae58044989bae7e2ad3bc67a42076c03fc548338627ebf877",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "4180a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+        "callValueInfo": [
+          {
+            "callValue": 3007299
+          }
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "973ad42954f1c60ddebc224aec04045d9d5b88d3c91f6997c7106ce75cf0b5d9",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "f2a2eb7e269eaa6b2cb46012556cfeae2ddffeb227206c51a792cabd760be791",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      },
+      {
+        "hash": "f835df406208ab4be69baa6db5eaf67b9cd20de6b5a3b414df67bc1e65e48bdd",
+        "caller_address": "41a31d689a84244bc01be56e07aeafb7686f56bb89",
+        "transferTo_address": "41891cdb91d149f23b1a45d9c5ca78a88d0cb44c18",
+        "callValueInfo": [
+          {}
+        ],
+        "note": "63616c6c"
+      }
+    ]
+  },
+  "simulations": {
+    "before": {
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "ee95",
+          "ref_block_hash": "7f16067cb2199315",
+          "expiration": 1792541667000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "TMhThUPZozacmmk1LsSm7FF6W9CtmtS6Lc",
+                  "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+                  "data": "dd62ed3e00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0000000000000000000000000be365314f2e77fd1257d60c346bb32dbda369403"
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+              },
+              "type": "TriggerSmartContract"
+            }
+          ],
+          "timestamp": 1792541609692
+        },
+        "ret": [
+          {}
+        ],
+        "raw_data_hex": "0a02ee9522087f16067cb219931540b8ddbcde95345aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a154180a71f4de5c4b755bbdcc5716825de3a76f9d9c0121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244dd62ed3e00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0000000000000000000000000be365314f2e77fd1257d60c346bb32dbda36940370dc9db9de9534",
+        "txID": "744d4924783b4d2ac5eeba7359f04324b15bb9c213b862b02e124873fa1c3f9f",
+        "visible": true
+      },
+      "constant_result": [
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "result": {
+        "result": true
+      },
+      "energy_used": 5664,
+      "energy_penalty": 4361
+    },
+    "approval": {
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "ee96",
+          "ref_block_hash": "51cab8129c4f2843",
+          "expiration": 1792541670000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "TMhThUPZozacmmk1LsSm7FF6W9CtmtS6Lc",
+                  "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+                  "data": "095ea7b3000000000000000000000000be365314f2e77fd1257d60c346bb32dbda3694030000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+              },
+              "type": "TriggerSmartContract"
+            }
+          ],
+          "timestamp": 1792541611759
+        },
+        "ret": [
+          {}
+        ],
+        "raw_data_hex": "0a02ee96220851cab8129c4f284340f0f4bcde95345aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a154180a71f4de5c4b755bbdcc5716825de3a76f9d9c0121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244095ea7b3000000000000000000000000be365314f2e77fd1257d60c346bb32dbda369403000000000000000000000000000000000000000000000000000000000000000070efadb9de9534",
+        "txID": "dead1b99db06ca890ce0d1fdceb17d3808f80257e8256d42f08b4a6c990a4866",
+        "visible": true
+      },
+      "constant_result": [
+        "0000000000000000000000000000000000000000000000000000000000000001"
+      ],
+      "result": {
+        "result": true
+      },
+      "energy_used": 33764,
+      "logs": [
+        {
+          "address": "G9AHnMvAgqKJ2eWErupYfdzu6hgWVUZqu",
+          "topics": [
+            "8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+            "000000000000000000000000be365314f2e77fd1257d60c346bb32dbda369403"
+          ],
+          "data": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "energy_penalty": 26076
+    },
+    "after": {
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "ee97",
+          "ref_block_hash": "59b6684993db1989",
+          "expiration": 1792541673000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "TMhThUPZozacmmk1LsSm7FF6W9CtmtS6Lc",
+                  "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+                  "data": "dd62ed3e00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0000000000000000000000000be365314f2e77fd1257d60c346bb32dbda369403"
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+              },
+              "type": "TriggerSmartContract"
+            }
+          ],
+          "timestamp": 1792541613800
+        },
+        "ret": [
+          {}
+        ],
+        "raw_data_hex": "0a02ee97220859b6684993db198940a88cbdde95345aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a154180a71f4de5c4b755bbdcc5716825de3a76f9d9c0121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244dd62ed3e00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0000000000000000000000000be365314f2e77fd1257d60c346bb32dbda36940370e8bdb9de9534",
+        "txID": "6d0cced41ca1ae944c2dd027608e96484cdb400537b6b678c992fa8e2bdc79a9",
+        "visible": true
+      },
+      "constant_result": [
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "result": {
+        "result": true
+      },
+      "energy_used": 5664,
+      "energy_penalty": 4361
+    },
+    "transfer": {
+      "transaction": {
+        "raw_data": {
+          "ref_block_bytes": "ee97",
+          "ref_block_hash": "59b6684993db1989",
+          "expiration": 1792541673000,
+          "contract": [
+            {
+              "parameter": {
+                "value": {
+                  "owner_address": "TTJxU3P8rHycAyFY4kVtGNfmnMH4ezcuM9",
+                  "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+                  "data": "23b872dd00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c000000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c00000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+              },
+              "type": "TriggerSmartContract"
+            }
+          ],
+          "timestamp": 1792541615835
+        },
+        "ret": [
+          {}
+        ],
+        "raw_data_hex": "0a02ee97220859b6684993db198940a88cbdde95345acf01081f12ca010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e74726163741294010a1541be365314f2e77fd1257d60c346bb32dbda369403121541a614f803b6fd780986a42c78ec9c7f77e6ded13c226423b872dd00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c000000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0000000000000000000000000000000000000000000000000000000000000000070dbcdb9de9534",
+        "txID": "d9c64c7096272ef30b23e63534baf76fd896be3171a48d26e6e34d7d6c725740",
+        "visible": true
+      },
+      "constant_result": [
+        "0000000000000000000000000000000000000000000000000000000000000001"
+      ],
+      "result": {
+        "result": true
+      },
+      "energy_used": 89039,
+      "logs": [
+        {
+          "address": "G9AHnMvAgqKJ2eWErupYfdzu6hgWVUZqu",
+          "topics": [
+            "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0",
+            "00000000000000000000000080a71f4de5c4b755bbdcc5716825de3a76f9d9c0"
+          ],
+          "data": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "energy_penalty": 68756
+    }
+  }
+}

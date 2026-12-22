@@ -1,0 +1,14 @@
+{
+  "id": "U08",
+  "name": "OpenSSL",
+  "sourceVersion": "4.2.0-dev",
+  "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+  "cliVersion": "OpenSSL 3.2.4 11 Feb 2025 (Library: OpenSSL 3.2.4 11 Feb 2025)",
+  "cliSha256": "e7c10875d990b320a6000653b3a8c12f5aa06442c1937a246d2daeb342b7c9c5",
+  "nodeOpenSsl": "3.0.15+quic",
+  "SOURCE_RUNTIME_MATCH": false,
+  "officialSource": "https://github.com/openssl/openssl",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T08:20:38.762Z"
+}

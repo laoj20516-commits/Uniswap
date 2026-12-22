@@ -1,0 +1,31 @@
+{
+  "id": "U34",
+  "name": "Web Crypto API",
+  "coreComponent": "C09",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_COMMIT_ARCHIVE",
+  "releaseVersion": null,
+  "tag": null,
+  "commit": "84ce201266f605a92f9ae790763db9f70a026ffa",
+  "archivePath": "upstream/source-archives/U34/U34-commit-84ce201266f605a92f9ae790763db9f70a026ffa.tar.gz",
+  "sha256": "5ee860d49234a6b8ebec4432f888d2d9398fd732f10ecda96095e300c9a9071b",
+  "sha256Recomputed": "5ee860d49234a6b8ebec4432f888d2d9398fd732f10ecda96095e300c9a9071b",
+  "licensePath": "upstream/licenses/U34-LICENSE.txt",
+  "licenseSpdx": "NOASSERTION",
+  "licenseSha256": "7a3ad7d36b8855bc301276279769da4aff648ea5d7b92f3f023c0823ee948764",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/w3c/webcrypto/tar.gz/84ce201266f605a92f9ae790763db9f70a026ffa",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U34.json",
+    "upstream/source-cache/U34.acquisition.json",
+    "upstream/source-archives/U34/U34-commit-84ce201266f605a92f9ae790763db9f70a026ffa.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.705Z"
+}

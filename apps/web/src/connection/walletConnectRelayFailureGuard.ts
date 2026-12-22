@@ -7,17 +7,31 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { ConnectionLoggerTag } from 'hooks/connectionProvider'
 import { getLogger } from 'utilities/src/logger/logger'
 import {
+  isWalletConnectRelayOriginRejectedMessage,
   isWalletConnectRelayWebSocketFailure,
   toWalletConnectRelayErrorMessage,
 } from 'utils/walletConnectRelayErrors'
 
 let walletConnectRelayFailureGuardInstalled = false
 let walletConnectRelayFailureHandled = false
+const originRejectedListeners = new Set<() => void>()
 
 /** Test-only: allow reinstalling the listener in the same jsdom realm. */
 export function resetWalletConnectRelayFailureGuardForTests(): void {
   walletConnectRelayFailureGuardInstalled = false
   walletConnectRelayFailureHandled = false
+  originRejectedListeners.clear()
+}
+
+/**
+ * Subscribe to relay origin rejections (close 3000). Fires on every rejection, so an in-flight
+ * `connect()` can abort instead of waiting on a pairing that can never complete.
+ */
+export function onWalletConnectRelayOriginRejected(listener: () => void): () => void {
+  originRejectedListeners.add(listener)
+  return () => {
+    originRejectedListeners.delete(listener)
+  }
 }
 
 /**
@@ -28,10 +42,25 @@ export function handleWalletConnectRelayTransportFailure(reason: unknown): boole
   if (!isWalletConnectRelayWebSocketFailure(reason)) {
     return false
   }
+  const isOriginRejected = isWalletConnectRelayOriginRejectedMessage(toWalletConnectRelayErrorMessage(reason))
+  if (isOriginRejected) {
+    originRejectedListeners.forEach((listener) => {
+      listener()
+    })
+  }
   if (walletConnectRelayFailureHandled) {
     return true
   }
   walletConnectRelayFailureHandled = true
+
+  if (isOriginRejected) {
+    getLogger().warn(
+      ConnectionLoggerTag.Connect,
+      'walletConnectRelayFailureGuard',
+      '[handleWalletConnectRelayTransportFailure] WalletConnect relay rejected this origin (3000); add it to the Reown project Domain allowlist',
+      { origin: typeof window === 'undefined' ? undefined : window.location.origin },
+    )
+  }
 
   if (hasWalletConnectPairingPersistedKeys() || wagmiStoreHasWalletConnectConnection()) {
     clearWalletConnectSessionLocally()

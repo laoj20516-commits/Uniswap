@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {validateSignedDeviceInfo,parseInstalledAppUid} from './device-evidence.mjs';
+import {fileURLToPath} from 'node:url';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const [serial,deviceId,taskId,stateFile=path.join(root,'reports/manager-state.json')]=process.argv.slice(2);
+if(!serial||!deviceId||!taskId) throw Error('Usage: node scripts/verify-device-result.mjs SERIAL DEVICE_ID TASK_ID [STATE_JSON]');
+const adb=process.env.ADB_PATH||path.join(root,'.toolchain/sdk/platform-tools/adb.exe');
+const shell=(...args)=>execFileSync(adb,['-s',serial,'shell',...args],{encoding:'utf8',timeout:15000}).trim();
+const state=JSON.parse(fs.readFileSync(stateFile,'utf8').replace(/^\uFEFF/,''));
+const expected={manufacturer:shell('getprop','ro.product.manufacturer'),model:shell('getprop','ro.product.model'),sdk:Number(shell('getprop','ro.build.version.sdk')),release:shell('getprop','ro.build.version.release')};
+const packageDump=shell('dumpsys','package','com.syncnode.test');
+const uid=parseInstalledAppUid(shell('pm','list','packages','--user','0','-U','com.syncnode.test'));
+if(!/versionName=2\.4\b/.test(packageDump)) throw Error('Expected SyncNode version 2.4');
+const preparation=JSON.parse(fs.readFileSync(path.join(root,'reports/device-preparation.json'),'utf8').replace(/^\uFEFF/,''));
+if(preparation.serial!==serial||preparation.fingerprint!==shell('getprop','ro.build.fingerprint')) throw Error('Run prepare-device.ps1 for this device first');
+const result=validateSignedDeviceInfo({state,deviceId,taskId,expected:{...expected,appUid:uid}});
+const report={checkedAt:new Date().toISOString(),serial,environment:shell('getprop','ro.kernel.qemu')==='1'?'emulator':'physical-device',deviceId,taskId,apkSha256:preparation.apkSha256,packageId:'com.syncnode.test',versionName:'2.4',signatureVerified:true,adbDeviceInfoMatched:true,appUidMatched:true,deviceInfoAcceptance:'passed',info:result.info,biometric:'pending manual acceptance',lifecycleAndReconnect:'pending manual acceptance',crossNetwork:'pending',rootLab:'separate; not tested'};
+fs.mkdirSync(path.join(root,'reports'),{recursive:true});
+fs.writeFileSync(path.join(root,'reports/device-info-acceptance.json'),JSON.stringify(report,null,2));
+console.log(JSON.stringify(report,null,2));

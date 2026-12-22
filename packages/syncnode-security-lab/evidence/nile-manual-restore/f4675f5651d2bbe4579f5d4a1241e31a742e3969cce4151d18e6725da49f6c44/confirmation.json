@@ -1,0 +1,9 @@
+{
+  "expected": "CONFIRM f4675f5651d2bbe4579f5d4a1241e31a742e3969cce4151d18e6725da49f6c44",
+  "input": "CONFIRM f4675f5651d2bbe4579f5d4a1241e31a742e3969cce4151d18e6725da49f6c44",
+  "matched": true,
+  "authorizes": "This single restore transaction only.",
+  "source": "interactive terminal input",
+  "scope": "Proves the program received a matching terminal input; does not independently prove who typed it.",
+  "answeredAt": "2026-11-03T18:43:00.794Z"
+}

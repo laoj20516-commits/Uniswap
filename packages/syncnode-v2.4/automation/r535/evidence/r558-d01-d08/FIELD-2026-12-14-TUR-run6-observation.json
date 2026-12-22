@@ -1,0 +1,32 @@
+{
+  "id": "FIELD-2026-12-14-TUR-RUN6",
+  "run": 6,
+  "source": "operator_pasted_R548_mobile_run_report",
+  "independentServerLogCheck": false,
+  "independentSourceCheck": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "PASS_CLAIMED": false,
+  "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "walletBindingId": "d22969b8-72bc-4268-a12f-7b104675a4d0",
+  "observedAtUtc": "2026-12-13T20:08:20.775Z",
+  "observedAtCst": "2026-12-14T04:08:20+08:00",
+  "pwaRev": "r558-p03-notpaired",
+  "r558ClassificationVisible": {
+    "error": "DEVICE_NOT_PAIRED",
+    "phase": "PAIRING_LOOKUP",
+    "deviceRequestId": null,
+    "suggestedDeviceId": null,
+    "boundDeviceCount": 0,
+    "pairedDeviceCount": 14
+  },
+  "autoBindReject": {
+    "bindStartAt": "2026-12-13T20:08:48.785Z",
+    "bindRejectedAt": "2026-12-13T20:08:49.921Z",
+    "rejectLatencyMs": 1136,
+    "notHolderReject": true,
+    "notApprovalTimeout": true
+  },
+  "candidate": "37331fdea4d9b8c1ebc28ac4827519fda494d09741dacf28ccb53c10b752d898",
+  "nextAction": "STOP_REPEAT_CONNECT; ROOT_CAUSE_REVIEW",
+  "tokenRedacted": true
+}

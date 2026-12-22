@@ -1,0 +1,71 @@
+{
+  "startedAt": "2026-12-21T12:22:19.766Z",
+  "results": {
+    "labUnit": {
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "exit": 0
+    },
+    "labE2e": {
+      "exit": 0,
+      "expected": 11,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "v141": {
+      "exit": 0,
+      "sha256sums": "17/17",
+      "syntaxCases": "26/26"
+    },
+    "r548": {
+      "tests": 223,
+      "pass": 223,
+      "fail": 0,
+      "exit": 0
+    },
+    "archive": {
+      "present": true,
+      "sha256sums": "262/262",
+      "originalZips": "10/10",
+      "intact": true
+    },
+    "lab152": {
+      "tests": 75,
+      "pass": 75,
+      "fail": 0,
+      "exit": 0
+    },
+    "labHost": {
+      "probedAt": "2026-12-21T12:23:24.418Z",
+      "readOnly": true,
+      "secretsOpened": false,
+      "v24RelayListening8443": true,
+      "v25WorkflowListening8785": true,
+      "v24MainProcess": true,
+      "v25MainProcess": true,
+      "labHostWatchRunning": false,
+      "v25ConfigPresent": true,
+      "note": "Lab host watch auto-signs DeviceApproval for the lab host device only. It was not started: running it against a real account would substitute for the real holder."
+    },
+    "android": {
+      "sdkRoot": true,
+      "platforms": false,
+      "buildTools": false,
+      "platformTools": false,
+      "cmdlineTools": false,
+      "avd": false,
+      "gradle": false,
+      "gradleWrapperInV141": false,
+      "canBuild": false,
+      "canRunEmulator": false
+    }
+  },
+  "pass": {
+    "labUnit": true,
+    "labE2e": true,
+    "v141": true,
+    "r548": true
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/tronprotocol/solidity/releases/tag/0.4.25_Odyssey_v3.2.3",
+  "download": "https://github.com/tronprotocol/solidity/releases/download/0.4.25_Odyssey_v3.2.3/tron-solidity-0.4.25_Odyssey_v3.2.3.js",
+  "sha256": "9dae2913de036525daca929ff1226759899e95a2cd304b4e89f3f9f0e0f76109",
+  "md5": "e4ff15cedcbeed6f3b3f5787e6dc2f35",
+  "releaseMd5Matches": true,
+  "actualVersion": "0.4.25+commit.d2936a3b.mod.Emscripten.clang",
+  "explorerVersionLabel": "tron_v0.4.25+commit.69a1e72",
+  "note": "Report actual binary version separately from release tag and explorer label; compiler was not patched."
+}

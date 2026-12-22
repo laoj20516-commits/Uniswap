@@ -1,0 +1,33 @@
+{
+  "count": 58,
+  "withRevision": 57,
+  "nullRevision": [
+    "assets/index-BDgXYrO8.js"
+  ],
+  "sample": [
+    {
+      "revision": "4182bbe0c20950915cd9f4f5f1a477a8",
+      "url": "webauthn.js"
+    },
+    {
+      "revision": "7d947b3e32058addbc19c84ec63be4b5",
+      "url": "wc-watch.html"
+    },
+    {
+      "revision": "1f1b8b3b94296d1b817547b6645ba87f",
+      "url": "wc-watch-app.js"
+    },
+    {
+      "revision": "5331ce6300360bddc0f3f6b7dff10420",
+      "url": "wc-uri-handoff.js"
+    },
+    {
+      "revision": "ae5c11fa302ab97c1ca394447e37fd8d",
+      "url": "wc-phone-bridge.html"
+    }
+  ],
+  "hashedAsset": {
+    "revision": null,
+    "url": "assets/index-BDgXYrO8.js"
+  }
+}

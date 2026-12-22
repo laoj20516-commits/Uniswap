@@ -1,0 +1,13 @@
+{
+  "id": "IR04",
+  "name": "Version consistency",
+  "role": "INDEPENDENT_REVIEWER",
+  "status": "PENDING",
+  "reviewer": null,
+  "reviewedAt": null,
+  "evidenceRefs": [],
+  "conclusion": null,
+  "formalPass": false,
+  "notes": "Fill only after independent verification. Do not copy Lab REPORTED_* as PASS.",
+  "templateGeneratedAt": "2026-12-15T08:45:11.365Z"
+}

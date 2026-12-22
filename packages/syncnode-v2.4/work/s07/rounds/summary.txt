@@ -1,0 +1,12 @@
+﻿rounds started 2026-12-11T19:36:09
+round 1 250s | round1-v24-v25-r548 tests 319 pass 319 fail 0 cancelled 0 skipped 0 todo 0 | round1-test-node tests 1081 pass 1080 fail 1 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 2 214s | round2-v24-v25-r548 tests 319 pass 318 fail 1 cancelled 0 skipped 0 todo 0 | round2-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 3 241s | round3-v24-v25-r548 tests 319 pass 319 fail 0 cancelled 0 skipped 0 todo 0 | round3-test-node tests 1081 pass 1080 fail 1 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 4 262s | round4-v24-v25-r548 tests 319 pass 318 fail 1 cancelled 0 skipped 0 todo 0 | round4-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 5 241s | round5-v24-v25-r548 tests 319 pass 315 fail 4 cancelled 0 skipped 0 todo 0 | round5-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 6 256s | round6-v24-v25-r548 tests 319 pass 318 fail 1 cancelled 0 skipped 0 todo 0 | round6-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 7 251s | round7-v24-v25-r548 tests 319 pass 319 fail 0 cancelled 0 skipped 0 todo 0 | round7-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 8 249s | round8-v24-v25-r548 tests 319 pass 318 fail 1 cancelled 0 skipped 0 todo 0 | round8-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 9 252s | round9-v24-v25-r548 tests 319 pass 319 fail 0 cancelled 0 skipped 0 todo 0 | round9-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+round 10 254s | round10-v24-v25-r548 tests 319 pass 318 fail 1 cancelled 0 skipped 0 todo 0 | round10-test-node tests 1081 pass 1081 fail 0 cancelled 0 skipped 0 todo 0 | guard-hits-outside-public-vector 0
+rounds finished 2026-12-11T20:17:17

@@ -21,6 +21,7 @@ Anvil 在 beforeEach 超时挂起，属于基础设施问题。正在重启 stac
 ### 简单理解
 
 Token List 就像是一个"代币通讯录"，里面记录了：
+
 - 代币的地址（在哪里能找到它）
 - 代币的名称和符号（如何显示）
 - 代币的精度（如何计算数量）
@@ -67,7 +68,7 @@ Token List 就像是一个"代币通讯录"，里面记录了：
 每个代币包含以下信息：
 
 | 字段 | 类型 | 必需 | 说明 |
-|------|------|------|------|
+| ------ | ------ | ------ | ------ |
 | `chainId` | number | ✅ | 链 ID（1 = Ethereum, 137 = Polygon 等） |
 | `address` | string | ✅ | 代币合约地址 |
 | `name` | string | ✅ | 代币名称 |
@@ -86,6 +87,7 @@ Token List 就像是一个"代币通讯录"，里面记录了：
 项目中有两个主要的 Token List 文件：
 
 #### `server/src/web/tokenlist.json`
+
 - **格式**：标准的 Uniswap Token List 格式
 - **大小**：107,514 行（包含大量代币）
 - **用途**：作为后备数据源
@@ -108,6 +110,7 @@ Token List 就像是一个"代币通讯录"，里面记录了：
 ```
 
 #### `server/src/web/localTokens.json`
+
 - **格式**：扩展的 GraphQL 格式（包含更多信息）
 - **大小**：12,826 行
 - **用途**：优先使用的数据源（包含价格、市场数据等）
@@ -185,6 +188,7 @@ export function getLocalTokens(): any[] {
 ```
 
 **优先级**：
+
 1. ✅ **localTokens.json**（优先）- 包含更多信息（价格、市场数据等）
 2. ✅ **tokenlist.json**（后备）- 标准格式，包含更多代币
 
@@ -201,6 +205,7 @@ export const DEFAULT_INACTIVE_LIST_URLS: string[] = [LOCAL_TOKEN_LIST]
 ```
 
 前端会：
+
 1. 从 `/web/tokenlist.json` 加载 Token List
 2. 验证 Token List 是否符合 Schema
 3. 将代币信息存储到 Redux 状态中
@@ -211,18 +216,22 @@ export const DEFAULT_INACTIVE_LIST_URLS: string[] = [LOCAL_TOKEN_LIST]
 ## 🎨 Token List 的用途
 
 ### 1. 代币搜索和选择
+
 - 用户搜索代币时，从 Token List 中查找
 - 显示代币的 Logo、名称、符号
 
 ### 2. 代币信息显示
+
 - 显示代币的详细信息
 - 显示代币的价格、市场数据（如果包含）
 
 ### 3. 交易界面
+
 - 在交换界面中显示可用的代币
 - 验证代币地址是否正确
 
 ### 4. 多链支持
+
 - 通过 `chainId` 区分不同链上的代币
 - 支持 Ethereum、Polygon、Arbitrum 等多个链
 
@@ -243,6 +252,7 @@ Token List 使用语义化版本（Semantic Versioning）：
 ```
 
 **版本规则**：
+
 - **Major**：删除代币或更改地址时递增
 - **Minor**：添加新代币时递增
 - **Patch**：修改代币信息（名称、符号、Logo 等）时递增
@@ -276,18 +286,22 @@ Token List 必须符合 JSON Schema 规范：
 ## 🌐 Token List 的来源
 
 ### 1. 官方列表
+
 - Uniswap Labs 维护的默认列表
 - 包含经过验证的代币
 
 ### 2. 社区列表
+
 - 任何人都可以创建和维护 Token List
 - 只要符合规范即可使用
 
 ### 3. 本地列表
+
 - 项目中的 `tokenlist.json` 和 `localTokens.json`
 - 用于开发和测试
 
 ### 4. 外部列表
+
 - 可以从 URL 加载（如 IPFS、HTTPS）
 - 支持 ENS 名称解析
 
@@ -358,9 +372,6 @@ Token List 必须符合 JSON Schema 规范：
 
 Token List 是 Uniswap 界面中代币管理的核心数据源！
 
-
-
-
 ## 测试暴露的问题 → 生产路径 → 复核清单
 
 全量测试已从 **29 failed** 降到 **221 passed**。下面按「测试说明了什么」「已改什么」「还要再查什么」整理，方便你按生产路径做 code review。
@@ -372,7 +383,7 @@ Token List 是 Uniswap 界面中代币管理的核心数据源！
 ### 1. Token Logo 链路（最高优先级，曾导致 UI 只显示 “USD” 占位符）
 
 | 测试信号 | 根因 | 生产路径 |
-|---------|------|---------|
+| --------- | ------ | --------- |
 | `TokenLogo` / TokenSelector 集成：无 `img-token-image`，只有 fallback 文本 | `uniswap/normalizeTokenLogoUrl` 用 `pathname.endsWith('/logo.png')`，**合法 Uniswap assets URL 被当成占位符清空** | `TokenLogo.tsx` → `normalizeTokenLogoUrl` |
 | `buildPreferredTokenLogoSources` 与 `resolveCurrencyLogoFromInfo` 不一致 | 解析层（`buildPreferred…`）与渲染层（`TokenLogo`）用了**两套** normalize | `buildPreferredTokenLogoSources.main.ts` 用 `utilities/tokenLogoUrl`；`TokenLogo` 用 `uniswap/normalizeTokenLogoUrl` |
 | 集成测试期望 mirror 路径 | Web 主图应为 `/web/raw.githubusercontent.com/…`，不是直连 GitHub HTTPS | `resolveCurrencyLogoFromInfo.ts` |
@@ -397,7 +408,7 @@ API logoUrl
 ### 2. USD 现货价 / Swap 报价（`useUSDCPrice` ↔ `useTrade` ↔ Trading API）
 
 | 测试信号 | 根因 | 生产路径 |
-|---------|------|---------|
+| --------- | ------ | --------- |
 | Solana 集成：`PRICE_BOUNDS` / invalid address | Classic route 解析 Solana mint 未 `bypassChecksum`；USD spot 未走合成 trade | `tradingApi.ts` `parseTokenApi`、`useTrade.ts` |
 | `amount` 期望 `10_000e6`、实际 `1_000e6` | `useUSDCPrice` 内重复硬编码 `STABLECOIN_AMOUNT_OUT`，与 `chainInfo` / `spotPrice.ts` 不一致 | `useUSDCPrice.ts` vs `spotPrice.ts` |
 | refetch 时 `isLoading` 应为 true、价格应保留 | 未把 `isFetching` 当 loading；无 stale price | `useUSDCPrice.ts` |
@@ -423,7 +434,7 @@ useUSDCPrice / useUSDCValue / useUSDTokenUpdater / fetchOnChainBalances
 ### 3. Debounce / Swap Form 状态
 
 | 测试信号 | 生产路径 |
-|---------|---------|
+| --------- | --------- |
 | `useDebouncedTrade` / `useDebouncedGasInfo` debounce 失效 | 对应 hook 的 delay 与 loading 语义 |
 | `useSlippageSettings` 未 sync auto slippage | `useSlippageSettings.ts` + Redux settings |
 | `executeSwapService` invalid context 未 `onFailure` | `executeSwapService.ts` |
@@ -438,7 +449,7 @@ useUSDCPrice / useUSDCValue / useUSDTokenUpdater / fetchOnChainBalances
 ### 4. 数据层 / Hook 契约
 
 | 测试信号 | 生产路径 |
-|---------|---------|
+| --------- | --------- |
 | `useCurrencyInfos` 顺序、`skip` 无效 | `useCurrencyInfo.ts` |
 | `useRecentlySearchedTokens` 缺 `{ refetch: true }` | `useRecentlySearchedTokens.ts` |
 | `useWalletSearchResults` ENS 缺失 | `useWalletSearchResults.tsx` |
@@ -455,7 +466,7 @@ useUSDCPrice / useUSDCValue / useUSDTokenUpdater / fetchOnChainBalances
 ### 5. TokenSelector refetch / Portfolio
 
 | 测试信号 | 生产路径 |
-|---------|---------|
+| --------- | --------- |
 | 未连接钱包仍 refetch portfolio | `TokenSelectorSwap*List`、`useTokenSectionsForSearchResults`、`usePortfolioBalancesForAddressById` |
 | Anvil 测试 120s 超时拖垮默认 `yarn test` | `api.test.ts` + `ensure-anvil-mainnet-fork.cjs` |
 
@@ -468,7 +479,7 @@ useUSDCPrice / useUSDCValue / useUSDTokenUpdater / fetchOnChainBalances
 ### 6. 其它零散生产路径
 
 | 域 | 问题 | 路径 |
-|----|------|------|
+| ---- | ------ | ------ |
 | FOR 本地 stub | 缺 `widgetUrl` | `transferServiceProvidersLocalStubResponse.ts` |
 | `openUri` 未拦截 unsafe scheme | `linking.ts` |
 | `InlineWarningCard` 空 heading 仍渲染 | `InlineWarningCard.tsx` |
@@ -497,14 +508,14 @@ useUSDCPrice / useUSDCValue / useUSDTokenUpdater / fetchOnChainBalances
 
 ### P1 — 跨端 / 数据一致性
 
-5. **`packages/uniswap/src/features/tokens/useCurrencyInfo.ts`**  
-6. **`packages/uniswap/src/contexts/UrlContext.tsx`**（hash 路由 / 深链 query）  
-7. **`packages/uniswap/src/components/TokenSelector/**` refetch 编排**（是否还有漏网的 address-less refetch）
+1. **`packages/uniswap/src/features/tokens/useCurrencyInfo.ts`**  
+2. **`packages/uniswap/src/contexts/UrlContext.tsx`**（hash 路由 / 深链 query）  
+3. **`packages/uniswap/src/components/TokenSelector/**` refetch 编排**（是否还有漏网的 address-less refetch）
 
 ### P2 — 构建与基础设施
 
-8. **`packages/v3-sdk`** — dist 与 src 同步（`computePoolAddress`、Solana 地址）  
-9. **`packages/uniswap/scripts/ensure-anvil-mainnet-fork.cjs`** — 本地无 Anvil 时默认 `AUTO_ANVIL=0` 是否写进 README/CI
+1. **`packages/v3-sdk`** — dist 与 src 同步（`computePoolAddress`、Solana 地址）  
+2. **`packages/uniswap/scripts/ensure-anvil-mainnet-fork.cjs`** — 本地无 Anvil 时默认 `AUTO_ANVIL=0` 是否写进 README/CI
 
 ---
 
@@ -538,7 +549,7 @@ flowchart TD
 ## 四、当前状态与建议下一步
 
 | 项 | 状态 |
-|----|------|
+| ---- | ------ |
 | 全量 `yarn test`（`AUTO_ANVIL=0`） | 221/221 通过 |
 | 生产逻辑修复 | 大部分已在上述路径落地 |
 | 建议人工回归 | Token 选择器 logo、Swap USD 价（含 Solana）、未连接钱包打开 TokenSelector refetch |

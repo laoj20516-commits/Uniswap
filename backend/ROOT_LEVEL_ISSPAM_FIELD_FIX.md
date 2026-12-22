@@ -80,7 +80,7 @@ function createSwappableToken(...): SwappableToken {
 ## 📊 字段对比
 
 | 字段位置 | 字段名 | 类型 | 必需性 | 状态 |
-|---------|--------|------|--------|------|
+| --------- | -------- | ------ | -------- | ------ |
 | 根级别 | `isSpam` | `boolean \| undefined` | 可选 | ✅ 已修复 |
 | `project` | `isSpam` | `boolean` | 必需 | ✅ 已存在 |
 
@@ -120,4 +120,3 @@ function createSwappableToken(...): SwappableToken {
 **状态**: ✅ **已修复，完全匹配前端期望**
 
 根级别的 `isSpam` 字段已成功添加到 `createSwappableToken` 函数的返回值中，确保与前端类型定义完全匹配，并保持向后兼容性。
-

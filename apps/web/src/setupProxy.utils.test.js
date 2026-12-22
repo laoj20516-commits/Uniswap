@@ -6,6 +6,7 @@ const {
   resolveAppsWebPublicWebDir,
   resolveConnectRpcV2Target,
   resolveDevBrowserOrigin,
+  resolveForwardedBrowserOrigin,
   shouldSkipSsrMeta,
   shouldProxyExploreSsrMetaSuffixPathname,
   normalizeGraphqlHttpMountPath,
@@ -159,6 +160,28 @@ describe('setupProxy.utils', () => {
 
     it('should use localhost when backend is non-loopback and domain unset', () => {
       expect(resolveDevBrowserOrigin(3000, 'https://api.example.com')).toBe('http://localhost:3000')
+    })
+  })
+
+  describe('resolveForwardedBrowserOrigin', () => {
+    const fallback = 'http://localhost:3000'
+
+    it('should forward the browser origin when page is served through Tailscale Funnel', () => {
+      expect(resolveForwardedBrowserOrigin('https://syncnode.tail99c1b6.ts.net:10000', fallback)).toBe(
+        'https://syncnode.tail99c1b6.ts.net:10000',
+      )
+    })
+
+    it('should forward the localhost origin unchanged', () => {
+      expect(resolveForwardedBrowserOrigin('http://localhost:3000', fallback)).toBe('http://localhost:3000')
+    })
+
+    it('should fall back when Origin is missing, empty, malformed, or non-web', () => {
+      expect(resolveForwardedBrowserOrigin(undefined, fallback)).toBe(fallback)
+      expect(resolveForwardedBrowserOrigin('', fallback)).toBe(fallback)
+      expect(resolveForwardedBrowserOrigin('not a url', fallback)).toBe(fallback)
+      expect(resolveForwardedBrowserOrigin('chrome-extension://abc', fallback)).toBe(fallback)
+      expect(resolveForwardedBrowserOrigin(['https://a.example', 'https://b.example'], fallback)).toBe(fallback)
     })
   })
 

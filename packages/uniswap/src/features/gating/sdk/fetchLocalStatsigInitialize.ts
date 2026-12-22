@@ -5,6 +5,7 @@ export type FetchLocalStatsigInitializeInput = {
   proxyUrl: string
   user: StatsigUser
   hash?: string
+  signal?: AbortSignal
 }
 
 /**
@@ -26,6 +27,7 @@ export async function fetchLocalStatsigInitialize(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal: input.signal ?? null,
   })
 
   if (!response.ok) {

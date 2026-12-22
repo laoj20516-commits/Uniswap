@@ -1,0 +1,29 @@
+server/lab/mock-lab-service.mjs(43,17): error TS7006: Parameter 'message' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(43,26): error TS7006: Parameter 'code' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(45,7): error TS2339: Property 'code' does not exist on type 'Error'.
+server/lab/mock-lab-service.mjs(46,7): error TS2339: Property 'status' does not exist on type 'Error'.
+server/lab/mock-lab-service.mjs(50,24): error TS7006: Parameter 'accountId' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(64,29): error TS2339: Property 'sessionTtlMs' does not exist on type '{}'.
+server/lab/mock-lab-service.mjs(65,28): error TS2339: Property 'persistPath' does not exist on type '{}'.
+server/lab/mock-lab-service.mjs(72,9): error TS7034: Variable 'audit' implicitly has type 'any[]' in some locations where its type cannot be determined.
+server/lab/mock-lab-service.mjs(83,22): error TS7006: Parameter 'entry' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(119,16): error TS7005: Variable 'audit' implicitly has an 'any[]' type.
+server/lab/mock-lab-service.mjs(147,26): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(208,27): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(266,13): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(270,12): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(284,13): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(291,16): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(295,18): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(311,16): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(311,59): error TS2339: Property 'ttlMs' does not exist on type '{ deviceId?: string | undefined; }'.
+server/lab/mock-lab-service.mjs(327,18): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(376,14): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(382,19): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(382,33): error TS2339: Property 'state' does not exist on type '{}'.
+server/lab/mock-lab-service.mjs(404,17): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(405,14): error TS2531: Object is possibly 'null'.
+server/lab/mock-lab-service.mjs(409,14): error TS7006: Parameter 'authHeader' implicitly has an 'any' type.
+server/lab/mock-lab-service.mjs(433,12): error TS2339: Property 'rolledBack' does not exist on type '{ txId: string; kind: string; amount: string; from: string | undefined; before: any; after: any; broadcast: boolean; at: string; }'.
+server/lab/mock-lab-service.mjs(441,14): error TS7005: Variable 'audit' implicitly has an 'any[]' type.
+server/lab/mock-lab-service.mjs(453,20): error TS7005: Variable 'audit' implicitly has an 'any[]' type.

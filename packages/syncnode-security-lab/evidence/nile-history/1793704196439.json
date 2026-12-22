@@ -1,0 +1,81 @@
+{
+  "network": "TRON_NILE",
+  "mainnet": false,
+  "endpoint": "https://nile.trongrid.io",
+  "keySource": "Locally generated disposable Nile accounts; no user private key read",
+  "startedAt": "2026-11-03T11:06:54.289Z",
+  "overallStatus": "FAILED",
+  "payer": "41884d13379385e2fa8ef02d6143b4186260acd331",
+  "recipient": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+  "cases": [],
+  "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+  "budget": {
+    "permissionFeeSun": 100000000,
+    "requiredSun": "240000000",
+    "startBalanceSun": "1000000000"
+  },
+  "permissionBefore": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "lastAttempt": {
+    "txID": "715416ed4c4656fed618a3fc6ce32c8dd25766715bd42511ae07ae15943e611a",
+    "contract": "TransferContract",
+    "signed": {
+      "visible": false,
+      "txID": "715416ed4c4656fed618a3fc6ce32c8dd25766715bd42511ae07ae15943e611a",
+      "raw_data_hex": "0a0291422208c0939bcc9409701140c8cde0889a345a65080112610a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412300a1541884d13379385e2fa8ef02d6143b4186260acd331121541b69faf8763326d09af228e7b0c95ca0f87f85126180170e8f8dc889a34",
+      "raw_data": {
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "to_address": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+                "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "amount": 1
+              },
+              "type_url": "type.googleapis.com/protocol.TransferContract"
+            },
+            "type": "TransferContract"
+          }
+        ],
+        "ref_block_bytes": "9142",
+        "ref_block_hash": "c0939bcc94097011",
+        "expiration": 1793704077000,
+        "timestamp": 1793704017000
+      },
+      "signature": [
+        "49a937989358b563dbc52b38ef884c0c545708a26468ceb1c51ad4e3039814207f8f8fb786d52ed7b5538bc501ac8cc35d37ce55f3527cc7f8a0cc5db80b79771B"
+      ]
+    }
+  },
+  "error": "Error: Not solidified"
+}

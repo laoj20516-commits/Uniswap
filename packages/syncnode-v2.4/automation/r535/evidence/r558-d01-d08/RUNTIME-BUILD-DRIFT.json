@@ -1,0 +1,16 @@
+{
+  "title": "R558_RUNTIME_BUILD_DRIFT",
+  "proximateCause": "RUNTIME_BUILD_DRIFT",
+  "label": "PWA runtime build drift (pwa-dist lagged classic)",
+  "fieldRun": 8,
+  "separatedFrom": "device_authorization_logic",
+  "OBSERVED_LINK_REV": "r558-p03-notpaired",
+  "EXPECTED_REV": "r558-p01-discard-only",
+  "RUNTIME_BUILD_DRIFT": "REPORTED_FIXED",
+  "DISK_DIST_SYNCED": true,
+  "RUNTIME_VERSION_VERIFIED": false,
+  "notEqualTo": "BROWSER_STALE_ORIGIN / ROOT_CAUSE_CONFIRMED",
+  "next": "VERIFY_BROWSER_RUNTIME_THEN_F01_F05",
+  "formalPassAdded": false,
+  "updatedAt": "2026-12-14T04:42:00.000Z"
+}

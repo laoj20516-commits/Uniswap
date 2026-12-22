@@ -1,0 +1,24 @@
+{
+  "schema": "P5-R09-INDEPENDENT-REVIEW/v1-batch07-extension",
+  "status": "PENDING_INDEPENDENT_REVIEW",
+  "developmentScope": "FROZEN",
+  "handoff": "HANDOFF-TO-INDEPENDENT-REVIEWER.zh.md",
+  "b07Supplement": "B07-IR01-IR12.json",
+  "authorStatement": "Author prepared investigation inputs only. No IR item below is performed or signed by the author. 28 frozen hashes remain REPORTED until independently verified.",
+  "items": [
+    {"id": "IR01", "task": "Hash integrity of frozen packages including Batch06/Batch07 baselines", "result": "NOT_PERFORMED", "authorInput": "batch07/00-BASELINE/; SHA256SUMS*"},
+    {"id": "IR02", "task": "Historical baseline authenticity", "result": "NOT_PERFORMED"},
+    {"id": "IR03", "task": "Full source diff review (Batch06 async CLI + Batch07 no product fix yet)", "result": "NOT_PERFORMED"},
+    {"id": "IR04", "task": "server/web integrity + service-worker drift", "result": "NOT_PERFORMED", "authorInput": "01-IR04-SERVICE-WORKER/ (SW01-SW09 REPORTED; do NOT restore file or rewrite baseline hashes)"},
+    {"id": "IR05", "task": "Full-suite and stability evidence", "result": "NOT_PERFORMED", "authorInput": "batch06 ST01-ST06"},
+    {"id": "IR06", "task": "Mutation testing validity", "result": "NOT_PERFORMED"},
+    {"id": "IR07", "task": "AT09 async CLI remediation", "result": "NOT_PERFORMED"},
+    {"id": "IR08", "task": "Browser faults and diagnostics", "result": "NOT_PERFORMED", "note": "root cause still unknown; BC01-BC12 INSUFFICIENT_DATA"},
+    {"id": "IR09", "task": "Security constraints and release gates incl. SPEC-B07-A / SPEC-B07-C", "result": "NOT_PERFORMED"},
+    {"id": "IR10", "task": "Final independent sign-off", "result": "BLOCKED"}
+  ],
+  "specConflictsForReview": [
+    "SPEC-B07-A-K03-VS-ALREADY-BOUND",
+    "SPEC-B07-C-K04-VS-HANDOFF-INIT"
+  ]
+}

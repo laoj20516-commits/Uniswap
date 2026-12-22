@@ -1,0 +1,58 @@
+{
+  "id": "IR08",
+  "name": "Formal verification (TLA+/TLC)",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "status": "LAB_FORMAL_EVIDENCE_REPORTED",
+  "priorEvidence": {
+    "id": "U10",
+    "name": "TLA+",
+    "module": "formal/DeviceTrust.tla",
+    "config": "formal/DeviceTrust.cfg",
+    "jar": "upstream/tlc/tla2tools.jar",
+    "exitCode": 0,
+    "TLC": "REPORTED_PASS_NO_ERROR",
+    "statesGenerated": 2339,
+    "distinctStates": 266,
+    "invariants": [
+      "INV01_StatusFormalSplit",
+      "INV02_NoCrossAccountShare",
+      "INV03_DeviceApprovalRequired",
+      "INV04_InvalidCredentialReject",
+      "INV05_AccountBound",
+      "INV06_NoImplicitEscalate",
+      "INV07_RevokedUnusable",
+      "INV08_AbnormalExitNoExtra",
+      "INV09_LabNotProduction",
+      "INV10_EvidenceRequired"
+    ],
+    "log": "evidence/u10-tlaplus/U10-TLC-CHECK.log",
+    "UPSTREAM_VERIFIED": false,
+    "REPLACE_R5591": false,
+    "formalPassAdded": false,
+    "AUTO_TRUST_PROMOTION": false,
+    "note": "TLC found no invariant violation on Lab DeviceTrust model. Not a claim of UPSTREAM_VERIFIED or R5.59.1 FIELD PASS.",
+    "updatedAt": "2026-12-15T08:52:29.786Z"
+  },
+  "tlcReRun": {
+    "ran": true,
+    "exitCode": 0,
+    "stdoutTail": "/tla2tools.jar\",\n  \"exitCode\": 0,\n  \"TLC\": \"REPORTED_PASS_NO_ERROR\",\n  \"statesGenerated\": 2339,\n  \"distinctStates\": 266,\n  \"invariants\": [\n    \"INV01_StatusFormalSplit\",\n    \"INV02_NoCrossAccountShare\",\n    \"INV03_DeviceApprovalRequired\",\n    \"INV04_InvalidCredentialReject\",\n    \"INV05_AccountBound\",\n    \"INV06_NoImplicitEscalate\",\n    \"INV07_RevokedUnusable\",\n    \"INV08_AbnormalExitNoExtra\",\n    \"INV09_LabNotProduction\",\n    \"INV10_EvidenceRequired\"\n  ],\n  \"log\": \"evidence/u10-tlaplus/U10-TLC-CHECK.log\",\n  \"UPSTREAM_VERIFIED\": false,\n  \"REPLACE_R5591\": false,\n  \"formalPassAdded\": false,\n  \"AUTO_TRUST_PROMOTION\": false,\n  \"note\": \"TLC found no invariant violation on Lab DeviceTrust model. Not a claim of UPSTREAM_VERIFIED or R5.59.1 FIELD PASS.\",\n  \"updatedAt\": \"2026-12-15T10:46:36.157Z\"\n}\n"
+  },
+  "model": "formal/DeviceTrust.tla",
+  "config": "formal/DeviceTrust.cfg",
+  "invariantsClaimed": [
+    "INV01_StatusFormalSplit",
+    "INV02_NoCrossAccountShare",
+    "INV03_DeviceApprovalRequired",
+    "INV04_InvalidCredentialReject",
+    "INV05_AccountBound",
+    "INV06_NoImplicitEscalate",
+    "INV07_RevokedUnusable",
+    "INV08_AbnormalExitNoExtra",
+    "INV09_LabNotProduction",
+    "INV10_EvidenceRequired"
+  ],
+  "UPSTREAM_VERIFIED": false,
+  "formalPass": false,
+  "note": "Lab TLC evidence reviewed/re-run locally — independent sign-off still required"
+}

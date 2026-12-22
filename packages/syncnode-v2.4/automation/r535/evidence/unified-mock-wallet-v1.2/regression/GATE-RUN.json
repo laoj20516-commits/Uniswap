@@ -1,0 +1,25 @@
+{
+  "ranAt": "2026-12-18T04:35:00.000Z",
+  "command": "npm run lab:mock:test",
+  "cwd": "packages/syncnode-v2.4",
+  "tests": 47,
+  "pass": 47,
+  "fail": 0,
+  "breakdown": {
+    "base_original": "7/7",
+    "AT01_AT40": "40/40"
+  },
+  "gates": {
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PENDING",
+    "G04": "CLAIMED_UNCHANGED",
+    "G05": "AUTOMATED_PARTIAL",
+    "G06": "AUTOMATED_PARTIAL",
+    "G07": "AUTOMATED_PARTIAL",
+    "G08": "AUTOMATED_PARTIAL",
+    "G09": "AUTOMATED_PARTIAL",
+    "G10": "PENDING"
+  },
+  "FINAL_RELEASE": "BLOCKED"
+}

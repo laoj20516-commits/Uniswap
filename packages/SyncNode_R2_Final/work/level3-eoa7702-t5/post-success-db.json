@@ -1,0 +1,174 @@
+﻿{
+  "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "registry": [
+    {
+      "chain_id": "11155111",
+      "policy_version": 1,
+      "generation_id": "l3-eoa7702-sepolia-2026-10-20",
+      "spender": "0x8a73f9097727b3501dba26d632caf178c5dab662",
+      "spender_salt": "0x81c8974e2b1b734c730282bc56c090c20b0620d07cfdce8a81b1f601d7ff90eb",
+      "policy_hash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "spender_code_hash": null,
+      "status": "ACTIVE"
+    },
+    {
+      "chain_id": "11155111",
+      "policy_version": 2,
+      "generation_id": "l3-eoa7702-sepolia-2026-10-20",
+      "spender": "0xd2fb33feff42f2802d9f9841f30199a9443ade29",
+      "spender_salt": "0x4b4a3ddec7a76f340cec708728387cee046ad7dd19ad304e47c980557d641a34",
+      "policy_hash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+      "spender_code_hash": "0x451b598df3825e10806cb407d7ddc378f7bd8b30d5766aa4ded803018a6799b6",
+      "status": "ACTIVE"
+    }
+  ],
+  "plans": [
+    {
+      "planId": "bcf8aded-d80f-4ec1-8945-6033c1b8d2d1",
+      "state": "EXPIRED",
+      "createdAt": "2026-10-20T11:50:48.000Z",
+      "expiresAt": "2026-10-20T12:05:48.000Z",
+      "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "calls": 3,
+      "delegationAtReserve": null,
+      "preVerificationGasException": false,
+      "preVerificationGas": null,
+      "validUntil": null,
+      "userOpHash": null,
+      "txHash": null,
+      "verificationErrorCode": null
+    },
+    {
+      "planId": "ab0e8f7a-ac04-4756-a02c-5a027ac03e23",
+      "state": "EXPIRED",
+      "createdAt": "2026-10-21T12:52:00.000Z",
+      "expiresAt": "2026-10-21T13:07:00.000Z",
+      "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "calls": 3,
+      "delegationAtReserve": null,
+      "preVerificationGasException": false,
+      "preVerificationGas": null,
+      "validUntil": null,
+      "userOpHash": null,
+      "txHash": null,
+      "verificationErrorCode": null
+    },
+    {
+      "planId": "278c72e0-fa3b-449a-b373-2d09c619e5bb",
+      "state": "CONFIRMED",
+      "createdAt": "2026-10-21T13:40:24.000Z",
+      "expiresAt": "2026-10-21T13:55:24.000Z",
+      "spender": "0x8a73F9097727B3501DBA26D632CaF178c5dAB662",
+      "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "calls": 3,
+      "delegationAtReserve": "UNDELEGATED",
+      "preVerificationGasException": true,
+      "preVerificationGas": "342739",
+      "validUntil": "1792590624",
+      "userOpHash": "0x79c8aca6628e4e873a8a7827066e839d1b0207bde0f54908137d072c606d37f4",
+      "txHash": "0xbe7e1ac17c04a7266fcf38bb07df1291143175ae70a2e68aaed3156d5d2b4de1",
+      "verificationErrorCode": "FOREIGN_OWNER_AUTHORIZATION"
+    },
+    {
+      "planId": "5668b12c-538a-4473-980e-3f17d4da9fa2",
+      "state": "EXPIRED",
+      "createdAt": "2026-10-21T15:27:12.000Z",
+      "expiresAt": "2026-10-21T15:42:12.000Z",
+      "spender": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+      "policyHash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+      "calls": 4,
+      "delegationAtReserve": null,
+      "preVerificationGasException": false,
+      "preVerificationGas": null,
+      "validUntil": null,
+      "userOpHash": null,
+      "txHash": null,
+      "verificationErrorCode": null
+    },
+    {
+      "planId": "295c6962-6372-4367-be95-080b5ea128ab",
+      "state": "CONFIRMED",
+      "createdAt": "2026-10-21T16:03:00.000Z",
+      "expiresAt": "2026-10-21T16:18:00.000Z",
+      "spender": "0xD2FB33fEFF42f2802D9f9841F30199a9443Ade29",
+      "policyHash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+      "calls": 4,
+      "delegationAtReserve": "AMBIRE_DELEGATED",
+      "preVerificationGasException": false,
+      "preVerificationGas": "156668",
+      "validUntil": "1792599180",
+      "userOpHash": "0xe39e6511785bf1dcfa3e1009aa28c620eefb2e7f82ae17ced2df99b30af62439",
+      "txHash": "0xda65927c3033ba3722af52459d0d6bc46a7aa04d71bdfea8f5235ea6ed7ce9ae",
+      "verificationErrorCode": null
+    }
+  ],
+  "pvgExceptions": [
+    {
+      "chain_id": "11155111",
+      "owner": "0xfe0694cca62b46b17fdabbf46fd86be2e4efa640",
+      "plan_id": "278c72e0-fa3b-449a-b373-2d09c619e5bb",
+      "operation_fingerprint": "0x85f502dd4d533d00c3a3a72738c08bebc8d1fd33af5ba38e602b3147244c9300",
+      "pre_verification_gas": "342739",
+      "claimed_at": "2026-10-21T13:42:03.386Z"
+    }
+  ],
+  "eoa7702Budget": [
+    {
+      "day": "2026-10-21",
+      "reserved": "1843675905028207"
+    }
+  ],
+  "sharedGlobal": [
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1791936000",
+      "reserved_wei": "0",
+      "spent_wei": "2944414624727970"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792022400",
+      "reserved_wei": "0",
+      "spent_wei": "5143581714490542"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792108800",
+      "reserved_wei": "0",
+      "spent_wei": "4259724044490484"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792454400",
+      "reserved_wei": "0",
+      "spent_wei": "1410033013160308"
+    },
+    {
+      "scope": "GLOBAL",
+      "scope_key": "*",
+      "window_start": "1792540800",
+      "reserved_wei": "1843675905028207",
+      "spent_wei": "2820018031960236"
+    }
+  ],
+  "nonceReservations": [
+    {
+      "chain_id": "11155111",
+      "account": "0xfe0694cca62b46b17fdabbf46fd86be2e4efa640",
+      "nonce": "0",
+      "plan_id": "278c72e0-fa3b-449a-b373-2d09c619e5bb"
+    },
+    {
+      "chain_id": "11155111",
+      "account": "0xfe0694cca62b46b17fdabbf46fd86be2e4efa640",
+      "nonce": "1",
+      "plan_id": "295c6962-6372-4367-be95-080b5ea128ab"
+    }
+  ]
+}

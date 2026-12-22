@@ -1,0 +1,16 @@
+{
+  "B06-G01": {"title": "original frozen file integrity", "status": "PENDING_INDEPENDENT", "authorInput": "00-BASELINE/B06-00-BATCH05-FROZEN-SHA256.txt; SHA256SUMS* unchanged by author claim — verify with 12-INDEPENDENT-REVIEW/verify-sha256.mjs"},
+  "B06-G02": {"title": "async CLI formal fix", "status": "REPORTED_IMPLEMENTED", "evidence": "02-ASYNC-CLI-REMEDIATION/; src/p09/async-cli.mjs + openbao-nondev-lab.mjs"},
+  "B06-G03": {"title": "deterministic regression", "status": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/ (p21 15/15; lab 175/175)"},
+  "B06-G04": {"title": "spawnSync mutation kill", "status": "REPORTED_PASS", "evidence": "04-MUTATION-TESTS/B06-mutation-async-cli.v2.json AT19 3/3"},
+  "B06-G05": {"title": "source guard", "status": "REPORTED_PASS", "evidence": "05-SOURCE-GUARDS/"},
+  "B06-G06": {"title": "concurrency coverage kept", "status": "REPORTED_PASS", "evidence": "p17 concurrent Promise.all kept; ST01-ST05 concurrent labs"},
+  "B06-G07": {"title": "security invariants kept", "status": "REPORTED_PASS", "evidence": "07-SECURITY-INVARIANTS/B06-R02-INVARIANTS-EVIDENCE.zh.md"},
+  "B06-G08": {"title": "p19 fail-closed kept", "status": "REPORTED_PASS", "evidence": "03-DETERMINISTIC-REGRESSION/B06-AT18-p19-fail-closed.log 7/7"},
+  "B06-G09": {"title": "browser diagnostics independent review", "status": "PENDING_INDEPENDENT", "authorInput": "08-BROWSER-DIAGNOSTICS/; IR07"},
+  "B06-G10": {"title": "two transient failures registered", "status": "REPORTED_REGISTERED", "evidence": "09-BF05-01-*; 10-BF05-02-*"},
+  "B06-G11": {"title": "full-suite stability", "status": "BLOCKED", "reason": "10/10 rounds 264/269 with known A/C-family failset; fullSuiteStabilityAccepted=false; B05-12 BLOCKED"},
+  "B06-G12": {"title": "P5-R09 independent review", "status": "PENDING_INDEPENDENT", "evidence": "12-INDEPENDENT-REVIEW/ (all IR01-IR10 NOT_PERFORMED)"},
+  "B06-G13": {"title": "evidence version consistency", "status": "PENDING_INDEPENDENT", "authorInput": "00-BASELINE/MONITORING-TOOL-VERSIONS.zh.md; SHA256SUMS-ADDENDUM-BATCH06"},
+  "B06-G14": {"title": "final sign-off", "status": "BLOCKED"}
+}

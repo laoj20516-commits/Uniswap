@@ -1,0 +1,18 @@
+{
+  "id": "VUE",
+  "name": "Vue",
+  "version": "3.5.47",
+  "resolvedVersion": "3.5.47",
+  "npmPackage": "vue",
+  "officialSource": "https://github.com/vuejs/core",
+  "build": "vue.esm-browser.prod.js",
+  "vendorPath": "web/pwa/vendor/vue.esm-browser.prod.js",
+  "sha256": "0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd",
+  "bytes": 179626,
+  "labPattern": "upstream/trees/* acquire + pin (see U12 vitest)",
+  "labVitestTreePresent": true,
+  "pwaViteMustPinExact": "3.5.47",
+  "UPSTREAM_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "updatedAt": "2026-12-15T15:33:46.240Z"
+}

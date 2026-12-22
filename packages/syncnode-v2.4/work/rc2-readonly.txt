@@ -1,0 +1,5 @@
+Nile [ 'TRX and USDT balances received', [ true, false ] ]
+Mainnet [
+  'wallet/triggerconstantcontract: rate limited (HTTP 429); retry later',
+  [ false, false ]
+]

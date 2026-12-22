@@ -1,0 +1,20 @@
+# Aderyn static analysis for the Transparent SyncNode contracts.
+# Read by scripts/security/run-static-security.cjs (`npm run security:static`).
+# DO NOT CHANGE version: aderyn only supports 1.
+version = 1
+
+src = "contracts"
+
+# Path fragments (substring match). Slash-free so Windows and Linux paths both match.
+# mocks: test-only contracts. governance: GovernanceImports.sol only re-imports OZ
+# TimelockController so Hardhat compiles it; it has no logic of its own.
+exclude = ["mocks", "governance"]
+
+# Only by-design detectors are excluded; everything security-relevant stays on and
+# reviewed false positives are silenced per line with `// aderyn-ignore-next-line(<detector>)`.
+#   centralization-risk: owner / ADMIN_ROLE are the intended controls; ProxyAdmin sits behind
+#                        Safe 2/3 -> TimelockController (see README "治理").
+#   push-zero-opcode:    build is frozen to solc 0.8.26 / evmVersion cancun; every target chain
+#                        (Mainnet, Sepolia, Hardhat) supports PUSH0.
+[detectors]
+exclude = ["centralization-risk", "push-zero-opcode"]

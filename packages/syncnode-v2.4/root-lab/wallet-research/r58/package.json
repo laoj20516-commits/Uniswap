@@ -1,0 +1,11 @@
+{
+  "name": "syncnode-r58-root-lab",
+  "version": "5.8.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/execution.test.mjs",
+    "demo": "node src/demo.mjs"
+  }
+}

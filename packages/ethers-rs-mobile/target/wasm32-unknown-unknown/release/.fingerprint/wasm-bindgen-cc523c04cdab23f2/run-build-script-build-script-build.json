@@ -1,0 +1,1 @@
+{"rustc":3674164131150989441,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[6946689283190175495,"build_script_build",false,11539886596788305066]],"local":[{"RerunIfChanged":{"output":"wasm32-unknown-unknown\\release\\build\\wasm-bindgen-cc523c04cdab23f2\\output","paths":["build.rs"]}}],"rustflags":[],"config":0,"compile_kind":0}

@@ -1,0 +1,30 @@
+{
+  "title": "R558_D01_D08_DEVICE_TRUST_CONSISTENCY",
+  "phase": "P01_FORMAL_GATED_ON_PHONE_SW__P02_LAB_ONLY",
+  "pwaRev": "r558-p01-diag-display",
+  "HTTP_DISK_SHA_MATCH": true,
+  "PHONE_SW_VERIFIED": false,
+  "FIELD_SECURITY_PASS": "0/5",
+  "P01_FORMALLY_RESOLVED": false,
+  "P01_FEATURE_ITERATION": "STOPPED",
+  "P02_STATUS": "BLOCKED_NO_ACCOUNT_DEVICE_TRUST",
+  "P02_LAB": "REPORTED_PASS_LAB_ONLY",
+  "P03_STATUS": "NOT_RUN",
+  "P04_STATUS": "NOT_RUN",
+  "P05_STATUS": "NOT_RUN",
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "AUTO_REPLACE_CANDIDATE": false,
+  "FEATURE_FREEZE": true,
+  "BROADCAST_ENABLED": false,
+  "D01_D08_PASS": "0/8",
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "evidence": [
+    "evidence/r558-d01-d08/P01-formal-sw-f01-f05.json",
+    "evidence/r558-d01-d08/P02-independent-account-lab.json",
+    "evidence/r558-d01-d08/FIELD-IPHONE-run10-observation.json"
+  ],
+  "next": "OPERATOR_CONFIRM_IPHONE_ACTIVE_SW",
+  "formalPassAdded": false,
+  "updatedAt": "2026-12-14T05:10:00.000Z"
+}

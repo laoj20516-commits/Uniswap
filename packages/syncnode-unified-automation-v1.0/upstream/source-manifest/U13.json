@@ -1,0 +1,70 @@
+{
+  "id": "U13",
+  "name": "FastAPI",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "WEB_AND_FRONTEND",
+  "coreComponent": null,
+  "officialOrganization": "fastapi",
+  "maintainers": [
+    "Sebastián Ramírez / FastAPI"
+  ],
+  "officialRepository": "https://github.com/fastapi/fastapi",
+  "officialDocumentation": "https://fastapi.tiangolo.com/",
+  "releaseChannel": "https://pypi.org/project/fastapi/",
+  "licenseReference": "https://github.com/fastapi/fastapi/blob/master/LICENSE",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/fastapi/fastapi",
+      "elapsedMs": 1262,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://fastapi.tiangolo.com/",
+      "elapsedMs": 330,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://pypi.org/project/fastapi/",
+      "elapsedMs": 175,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/fastapi/fastapi/blob/master/LICENSE",
+      "elapsedMs": 1471,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U13",
+    "upstream/source-manifest/U13.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:30.056Z"
+}

@@ -11,13 +11,14 @@ export var ReactQueryCacheKey;
     ReactQueryCacheKey["PositionTokenURI"] = "PositionTokenURI";
     ReactQueryCacheKey["SignatureToActivity"] = "SignatureToActivity";
     ReactQueryCacheKey["TradingApi"] = "TradingApi";
+    ReactQueryCacheKey["LiquidityService"] = "LiquidityService";
     ReactQueryCacheKey["TransactionToActivity"] = "TransactionToActivity";
     ReactQueryCacheKey["UniswapApi"] = "UniswapApi";
     ReactQueryCacheKey["UnitagsApi"] = "UnitagsApi";
     ReactQueryCacheKey["WalletGetCapabilities"] = "WalletGetCapabilities";
-    ReactQueryCacheKey["WalletSignAuthorizationProbe"] = "WalletSignAuthorizationProbe";
     ReactQueryCacheKey["MismatchAccount"] = "MismatchAccount";
     ReactQueryCacheKey["IsSmartContractAddress"] = "IsSmartContractAddress";
     ReactQueryCacheKey["TokenList"] = "TokenList";
+    ReactQueryCacheKey["PermissionedTokenStatus"] = "PermissionedTokenStatus";
 })(ReactQueryCacheKey || (ReactQueryCacheKey = {}));
 //# sourceMappingURL=cache.js.map

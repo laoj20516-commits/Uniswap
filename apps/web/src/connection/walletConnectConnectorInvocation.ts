@@ -30,12 +30,15 @@ export async function invokeWalletConnectConnectorMethod<T>(fn: () => Promise<T>
  * User-initiated WalletConnect `connect()`: one silent retry on `Connection request reset`
  * (cold Core init / overlapping SDK work), without mapping to `ProviderNotFoundError`.
  */
-export async function runWalletConnectUserConnect<T>(fn: () => Promise<T>): Promise<T> {
+export async function runWalletConnectUserConnect<T>(
+  fn: () => Promise<T>,
+  options: { shouldRetry?: () => boolean } = {},
+): Promise<T> {
   try {
     return await fn()
   } catch (error) {
     const message = getWalletConnectLifecycleMessage(error)
-    if (!isWalletConnectConnectionResetMessage(message)) {
+    if (!isWalletConnectConnectionResetMessage(message) || options.shouldRetry?.() === false) {
       throw error
     }
   }

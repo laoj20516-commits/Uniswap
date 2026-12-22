@@ -1,0 +1,11 @@
+Vendored from uploaded SyncNode-R562-Readiness.zip
+(codex-file-preview-Z9aBno / Downloads\SyncNode-R562-Readiness.zip).
+
+This tree is the isolated lab console (Node :8765, SIMULATION only).
+It is NOT the V2.5 production HTTP surface.
+
+Monorepo R5.62 Approval Robot remains: automation/r562/
+R5.63 integration (this ZIP + Independent Signer dry-run): automation/r563/
+
+Do not start this lab server in parallel with v25-main on a public origin.
+PRODUCTION_E2E_SUCCESS is false in this package.

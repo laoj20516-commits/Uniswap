@@ -1,0 +1,494 @@
+
+> syncnode-v2.4@2.4.0 test
+> node --test test/*.test.mjs tests/*.test.mjs mdm/tests/*.test.mjs
+
+TAP version 13
+# (node:17028) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should build a removable fullscreen Web Clip profile for the existing PWA
+ok 1 - should build a removable fullscreen Web Clip profile for the existing PWA
+  ---
+  duration_ms: 48.112
+  ...
+# Subtest: should reject a Web Clip whose URL or payload type changed
+ok 2 - should reject a Web Clip whose URL or payload type changed
+  ---
+  duration_ms: 6.2392
+  ...
+# Subtest: should offer the profile as a download without enrolling a device
+ok 3 - should offer the profile as a download without enrolling a device
+  ---
+  duration_ms: 278.2243
+  ...
+# Subtest: parses the exact package UID independently of dumpsys userId/appId labels
+ok 4 - parses the exact package UID independently of dumpsys userId/appId labels
+  ---
+  duration_ms: 3.1438
+  ...
+# Subtest: accepts fresh signature bound to selected ADB identity
+ok 5 - accepts fresh signature bound to selected ADB identity
+  ---
+  duration_ms: 24.075
+  ...
+# Subtest: rejects modified signature, foreign device, task mismatch and old evidence
+ok 6 - rejects modified signature, foreign device, task mismatch and old evidence
+  ---
+  duration_ms: 12.1121
+  ...
+# (node:27008) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: TLS pairing, proof, long poll, signed result, persistence and rejection boundaries
+ok 7 - TLS pairing, proof, long poll, signed result, persistence and rejection boundaries
+  ---
+  duration_ms: 4307.7003
+  ...
+# Subtest: R5.33-A QR may share Funnel origin; path-split keeps pairing on V2.4 and deposit on V2.5
+ok 8 - R5.33-A QR may share Funnel origin; path-split keeps pairing on V2.4 and deposit on V2.5
+  ---
+  duration_ms: 14.1695
+  ...
+# Subtest: V2.5 mounts deposit; Safari PWA is Zero-IPA phone entry; Funnel defaults workflowOrigin to public relay URL
+ok 9 - V2.5 mounts deposit; Safari PWA is Zero-IPA phone entry; Funnel defaults workflowOrigin to public relay URL
+  ---
+  duration_ms: 39.5942
+  ...
+# (node:24616) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:24616) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# Subtest: should keep the default five-minute code and accept a no-expiry code until it is used once
+ok 10 - should keep the default five-minute code and accept a no-expiry code until it is used once
+  ---
+  duration_ms: 754.1471
+  ...
+# Subtest: should reject malformed pairing requests and let the operator revoke unused codes
+ok 11 - should reject malformed pairing requests and let the operator revoke unused codes
+  ---
+  duration_ms: 414.7499
+  ...
+# Subtest: should not treat a stored pairing without a valid expiry as unlimited
+ok 12 - should not treat a stored pairing without a valid expiry as unlimited
+  ---
+  duration_ms: 210.2731
+  ...
+# (node:12444) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should render a pairing QR that decodes to the same payload
+ok 13 - should render a pairing QR that decodes to the same payload
+  ---
+  duration_ms: 623.6522
+  ...
+# Subtest: should emit only the relay origin and one-time credential
+ok 14 - should emit only the relay origin and one-time credential
+  ---
+  duration_ms: 3.8817
+  ...
+# Subtest: should include workflowOrigin when provided for R5.33-A deposit
+ok 15 - should include workflowOrigin when provided for R5.33-A deposit
+  ---
+  duration_ms: 1.0161
+  ...
+# Subtest: should reuse only an unused unexpired pairing record
+ok 16 - should reuse only an unused unexpired pairing record
+  ---
+  duration_ms: 0.6291
+  ...
+# Subtest: should reject a relay address or credential the iPhone scanner would refuse
+ok 17 - should reject a relay address or credential the iPhone scanner would refuse
+  ---
+  duration_ms: 3.4356
+  ...
+# Subtest: sha256Hex hashes Uint8Array as raw bytes (not TextEncoder stringification)
+ok 18 - sha256Hex hashes Uint8Array as raw bytes (not TextEncoder stringification)
+  ---
+  duration_ms: 16.8973
+  ...
+# Subtest: PWA canonical matches sorted-key JCS shape used by enroll/deposit envelopes
+ok 19 - PWA canonical matches sorted-key JCS shape used by enroll/deposit envelopes
+  ---
+  duration_ms: 1.6734
+  ...
+# Subtest: PWA validateV3 rejects plaintext secrets and matches Owner only via server-provided expected
+ok 20 - PWA validateV3 rejects plaintext secrets and matches Owner only via server-provided expected
+  ---
+  duration_ms: 2.5948
+  ...
+# Subtest: PWA SPKI layout matches Node P-256 uncompressed export for classic enroll
+ok 21 - PWA SPKI layout matches Node P-256 uncompressed export for classic enroll
+  ---
+  duration_ms: 6.3138
+  ...
+# Subtest: Safari Zero-IPA PWA wires authorize-migrate entry + TronLink open + ECDH deposit
+not ok 22 - Safari Zero-IPA PWA wires authorize-migrate entry + TronLink open + ECDH deposit
+  ---
+  duration_ms: 74.1504
+  location: 'D:\\my-uniswap-interface-main\\packages\\syncnode-v2.4\\test\\pwa-safari-onboarding.test.mjs:74:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /syncnode-device-pwa-v49-r550-phone-oneclick-v3/. Input:
+    
+    "const CACHE = 'syncnode-device-pwa-v57-wc-nile-v13';\r\n" +
+      'const FILES = [\r\n' +
+      "  '/pwa/v3-file.js',\r\n" +
+      "  '/pwa/phone-launch.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/',\r\n" +
+      "  '/pwa/index.html',\r\n" +
+      "  '/pwa/manifest.json',\r\n" +
+      "  '/pwa/apple-touch-icon.png',\r\n" +
+      "  '/pwa/onboarding-app.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/r547-migration-client.js',\r\n" +
+      "  '/pwa/tronlink-open.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/r548-task-runner.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/r548-diagnostics.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/r548-executor-boot.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/r548-executor-page.js?rev=r550-phone-oneclick-v6',\r\n" +
+      "  '/pwa/ictrl-announce.js',\r\n" +
+      "  '/pwa/ictrl-setup.html',\r\n" +
+      "  '/pwa/tronlink-migration-ready.html',\r\n" +
+      "  '/pwa/deposit-client.js',\r\n" +
+      "  '/pwa/password-deposit.js',\r\n" +
+      "  '/pwa/device-p256.js',\r\n" +
+      "  '/pwa/canonical.js',\r\n" +
+      "  '/pwa/keystore-v3.js',\r\n" +
+      "  '/pwa/pairing.js',\r\n" +
+      "  '/pwa/pairing-modes.js',\r\n" +
+      "  '/pwa/pairing-image.js',\r\n" +
+      "  '/pwa/pairing-airdrop.js',\r\n" +
+      "  '/pwa/qr-decoder.js',\r\n" +
+      "  '/pwa/qr-scanner.js',\r\n" +
+      "  '/pwa/jsQR.js',\r\n" +
+      "  '/pwa/wc-pairing-image.js',\r\n" +
+      "  '/pwa/wc-nile.html?rev=wc-nile-v13',\r\n" +
+      "  '/pwa/wc-nile-app.js?rev=wc-nile-v13',\r\n" +
+      "  '/pwa/wc-uri-handoff.js?rev=wc-nile-v13',\r\n" +
+      "  '/pwa/webauthn.js',\r\n" +
+      "  '/pwa/device-registration.js',\r\n" +
+      '];\r\n' +
+      "self.addEventListener('install', event => {\r\n" +
+      '  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));\r\n' +
+      '});\r\n' +
+      "self.addEventListener('activate', event => {\r\n" +
+      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));\r\n' +
+      '});\r\n' +
+      "self.addEventListener('message', event => {\r\n" +
+      "  if (event.data?.type === 'skip-waiting') self.skipWaiting();\r\n" +
+      '});\r\n' +
+      "self.addEventListener('fetch', event => {\r\n" +
+      '  const url = new URL(event.request.url);\r\n' +
+      "  if (url.pathname === '/pwa/pairing-image' || url.pathname === '/pwa/pairing-image/session') return;\r\n" +
+      "  if (event.request.method !== 'GET' || !url.pathname.startsWith('/pwa/')) return;\r\n" +
+      '  event.respondWith(fetch(event.request).then(response => {\r\n' +
+      '    const copy = response.clone();\r\n' +
+      '    caches.open(CACHE).then(cache => cache.put(event.request, copy));\r\n' +
+      '    return response;\r\n' +
+      '  }).catch(() => caches.match(event.request)));\r\n' +
+      '});\r\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    const CACHE = 'syncnode-device-pwa-v57-wc-nile-v13';
+    const FILES = [
+      '/pwa/v3-file.js',
+      '/pwa/phone-launch.js?rev=r550-phone-oneclick-v6',
+      '/pwa/',
+      '/pwa/index.html',
+      '/pwa/manifest.json',
+      '/pwa/apple-touch-icon.png',
+      '/pwa/onboarding-app.js?rev=r550-phone-oneclick-v6',
+      '/pwa/r547-migration-client.js',
+      '/pwa/tronlink-open.js?rev=r550-phone-oneclick-v6',
+      '/pwa/r548-task-runner.js?rev=r550-phone-oneclick-v6',
+      '/pwa/r548-diagnostics.js?rev=r550-phone-oneclick-v6',
+      '/pwa/r548-executor-boot.js?rev=r550-phone-oneclick-v6',
+      '/pwa/r548-executor-page.js?rev=r550-phone-oneclick-v6',
+      '/pwa/ictrl-announce.js',
+      '/pwa/ictrl-setup.html',
+      '/pwa/tronlink-migration-ready.html',
+      '/pwa/deposit-client.js',
+      '/pwa/password-deposit.js',
+      '/pwa/device-p256.js',
+      '/pwa/canonical.js',
+      '/pwa/keystore-v3.js',
+      '/pwa/pairing.js',
+      '/pwa/pairing-modes.js',
+      '/pwa/pairing-image.js',
+      '/pwa/pairing-airdrop.js',
+      '/pwa/qr-decoder.js',
+      '/pwa/qr-scanner.js',
+      '/pwa/jsQR.js',
+      '/pwa/wc-pairing-image.js',
+      '/pwa/wc-nile.html?rev=wc-nile-v13',
+      '/pwa/wc-nile-app.js?rev=wc-nile-v13',
+      '/pwa/wc-uri-handoff.js?rev=wc-nile-v13',
+      '/pwa/webauthn.js',
+      '/pwa/device-registration.js',
+    ];
+    self.addEventListener('install', event => {
+      event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+    });
+    self.addEventListener('activate', event => {
+      event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+    });
+    self.addEventListener('message', event => {
+      if (event.data?.type === 'skip-waiting') self.skipWaiting();
+    });
+    self.addEventListener('fetch', event => {
+      const url = new URL(event.request.url);
+      if (url.pathname === '/pwa/pairing-image' || url.pathname === '/pwa/pairing-image/session') return;
+      if (event.request.method !== 'GET' || !url.pathname.startsWith('/pwa/')) return;
+      event.respondWith(fetch(event.request).then(response => {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        return response;
+      }).catch(() => caches.match(event.request)));
+    });
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/my-uniswap-interface-main/packages/syncnode-v2.4/test/pwa-safari-onboarding.test.mjs:129:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:931:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:629:18)
+    Test.postRun (node:internal/test_runner/test:1042:19)
+    Test.run (node:internal/test_runner/test:970:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:629:7)
+  ...
+# Subtest: TronLink open helper matches official Open Wallet Deep Link vector
+ok 23 - TronLink open helper matches official Open Wallet Deep Link vector
+  ---
+  duration_ms: 45.0047
+  ...
+# Subtest: R5.47 defaults to the wallet link and leaves Home Screen explicit
+ok 24 - R5.47 defaults to the wallet link and leaves Home Screen explicit
+  ---
+  duration_ms: 1.8513
+  ...
+# Subtest: migration handoff sends the confirmed Open DApp shape to a fixed same-origin landing
+ok 25 - migration handoff sends the confirmed Open DApp shape to a fixed same-origin landing
+  ---
+  duration_ms: 2.8083
+  ...
+# Subtest: should decode a pairing QR without BarcodeDetector
+ok 26 - should decode a pairing QR without BarcodeDetector
+  ---
+  duration_ms: 172.1848
+  ...
+# (node:13800) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bind approval signer to the envelope device, consume once concurrently and reject replay after restart
+ok 27 - bind approval signer to the envelope device, consume once concurrently and reject replay after restart
+  ---
+  duration_ms: 1052.9258
+  ...
+# Subtest: reject changed plans using the same device nonce and reject expired approval
+ok 28 - reject changed plans using the same device nonce and reject expired approval
+  ---
+  duration_ms: 372.6466
+  ...
+# Subtest: reject extra task fields and expired tasks; preserve signed envelope nonce across restart
+ok 29 - reject extra task fields and expired tasks; preserve signed envelope nonce across restart
+  ---
+  duration_ms: 557.5647
+  ...
+# Subtest: a failed disk commit blocks all subsequent reads until recovery, without persisting acceptance
+ok 30 - a failed disk commit blocks all subsequent reads until recovery, without persisting acceptance
+  ---
+  duration_ms: 412.9484
+  ...
+# Subtest: a stale second writer cannot overwrite a newer pairing or nonce ledger
+ok 31 - a stale second writer cannot overwrite a newer pairing or nonce ledger
+  ---
+  duration_ms: 192.5237
+  ...
+# Subtest: rejections are audited without request bodies; audit failure blocks the relay
+ok 32 - rejections are audited without request bodies; audit failure blocks the relay
+  ---
+  duration_ms: 125.7503
+  ...
+# Subtest: live process refuses legacy configuration before creating signers or reading key material
+ok 33 - live process refuses legacy configuration before creating signers or reading key material
+  ---
+  duration_ms: 13279.1369
+  ...
+# Subtest: should audit shared TronLink 4.11.2 Nile capabilities without upgrading signature verification
+ok 34 - should audit shared TronLink 4.11.2 Nile capabilities without upgrading signature verification
+  ---
+  duration_ms: 65.5535
+  ...
+# Subtest: wc-uri-handoff
+    # Subtest: should accept and reject WalletConnect URI shapes
+    ok 1 - should accept and reject WalletConnect URI shapes
+      ---
+      duration_ms: 2.7679
+      ...
+    # Subtest: should sanitize long URIs for display
+    ok 2 - should sanitize long URIs for display
+      ---
+      duration_ms: 0.553
+      ...
+    # Subtest: should detect Telegram WebView UA
+    ok 3 - should detect Telegram WebView UA
+      ---
+      duration_ms: 0.6931
+      ...
+    # Subtest: should build QR image URL on workflow origin
+    ok 4 - should build QR image URL on workflow origin
+      ---
+      duration_ms: 0.5918
+      ...
+    # Subtest: should build active-qr URL like pairing-image (no uri query)
+    ok 5 - should build active-qr URL like pairing-image (no uri query)
+      ---
+      duration_ms: 0.4688
+      ...
+    # Subtest: should skip in-TronLink consume when not in wallet
+    ok 6 - should skip in-TronLink consume when not in wallet
+      ---
+      duration_ms: 0.7165
+      ...
+    # Subtest: should force-consume wc uri when forced
+    ok 7 - should force-consume wc uri when forced
+      ---
+      duration_ms: 16.986
+      ...
+    # Subtest: should also mount a hidden iframe for in-wallet wc consume
+    ok 8 - should also mount a hidden iframe for in-wallet wc consume
+      ---
+      duration_ms: 3.579
+      ...
+    # Subtest: should build official Open DApp href for wc-nile like migration-ready
+    ok 9 - should build official Open DApp href for wc-nile like migration-ready
+      ---
+      duration_ms: 2.6047
+      ...
+    # Subtest: should assign a valid wc URI with MetaMask warning from Safari
+    ok 10 - should assign a valid wc URI with MetaMask warning from Safari
+      ---
+      duration_ms: 2.2861
+      ...
+    # Subtest: should accept WalletConnect QR payload like pairing scan
+    ok 11 - should accept WalletConnect QR payload like pairing scan
+      ---
+      duration_ms: 0.488
+      ...
+    # Subtest: should decode a WalletConnect PNG with jsQR like onboarding
+    ok 12 - should decode a WalletConnect PNG with jsQR like onboarding
+      ---
+      duration_ms: 406.7784
+      ...
+    # Subtest: should keep WalletConnect QR as the baseline handoff
+    ok 13 - should keep WalletConnect QR as the baseline handoff
+      ---
+      duration_ms: 0.5259
+      ...
+    # Subtest: should launch R548 executor without a wc URI
+    ok 14 - should launch R548 executor without a wc URI
+      ---
+      duration_ms: 6.1515
+      ...
+    1..14
+ok 35 - wc-uri-handoff
+  ---
+  duration_ms: 449.5946
+  type: 'suite'
+  ...
+# Subtest: should describe WebAuthn failures by their error name
+ok 36 - should describe WebAuthn failures by their error name
+  ---
+  duration_ms: 2.929
+  ...
+# Subtest: should accept a portless RP ID with the exact page origin
+ok 37 - should accept a portless RP ID with the exact page origin
+  ---
+  duration_ms: 0.9025
+  ...
+# Subtest: should reject a registration option whose RP ID includes the port
+ok 38 - should reject a registration option whose RP ID includes the port
+  ---
+  duration_ms: 2.8222
+  ...
+# (node:21368) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should keep native P-256 enrollment on check() and reject a mixed proof
+ok 39 - should keep native P-256 enrollment on check() and reject a mixed proof
+  ---
+  duration_ms: 379.0179
+  ...
+# Subtest: should enroll a WebAuthn device from its COSE key and approve with a one-time challenge
+ok 40 - should enroll a WebAuthn device from its COSE key and approve with a one-time challenge
+  ---
+  duration_ms: 816.4102
+  ...
+# Subtest: should reject a WebAuthn enrollment with the wrong origin, RP ID, or challenge and keep the pairing code
+ok 41 - should reject a WebAuthn enrollment with the wrong origin, RP ID, or challenge and keep the pairing code
+  ---
+  duration_ms: 389.8996
+  ...
+# Subtest: should reject an unverified or expired WebAuthn approval and refuse a COSE key on the P-256 path
+ok 42 - should reject an unverified or expired WebAuthn approval and refuse a COSE key on the P-256 path
+  ---
+  duration_ms: 702.8084
+  ...
+# (node:2572) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should mint a new one-time pairing image when none is active and replace it after it is consumed
+ok 43 - should mint a new one-time pairing image when none is active and replace it after it is consumed
+  ---
+  duration_ms: 6395.4165
+  ...
+# Subtest: should open a fresh acceptance plan for a new device and replace it only after it expires
+ok 44 - should open a fresh acceptance plan for a new device and replace it only after it expires
+  ---
+  duration_ms: 952.0229
+  ...
+# (node:5132) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should keep pairing images off the admin API, URLs, and browser cache
+ok 45 - should keep pairing images off the admin API, URLs, and browser cache
+  ---
+  duration_ms: 2336.0705
+  ...
+# (node:19600) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should serve the current pairing PNG and decode it to the same payload
+ok 46 - should serve the current pairing PNG and decode it to the same payload
+  ---
+  duration_ms: 3391.6481
+  ...
+# Subtest: should reject an expired or consumed pairing image
+ok 47 - should reject an expired or consumed pairing image
+  ---
+  duration_ms: 1909.0928
+  ...
+# Subtest: should refuse a pairing image after the credential is revoked
+ok 48 - should refuse a pairing image after the credential is revoked
+  ---
+  duration_ms: 1247.982
+  ...
+# (node:25244) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: should reach the same ready state from image, AirDrop, and camera imports
+ok 49 - should reach the same ready state from image, AirDrop, and camera imports
+  ---
+  duration_ms: 4.6924
+  ...
+# Subtest: should decode an imported PNG without using the camera
+ok 50 - should decode an imported PNG without using the camera
+  ---
+  duration_ms: 725.87
+  ...
+# Subtest: should keep the camera scan running until a pairing QR is accepted
+ok 51 - should keep the camera scan running until a pairing QR is accepted
+  ---
+  duration_ms: 23.0886
+  ...
+1..51
+# tests 64
+# suites 1
+# pass 63
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22569.1186

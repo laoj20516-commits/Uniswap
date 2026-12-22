@@ -1,0 +1,52 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock Login · LAB / MOCK WALLET</title>
+  <link rel="stylesheet" href="./mock-shared/lab.css" />
+</head>
+<body>
+  <div class="lab-banner">LAB / MOCK WALLET · FINAL_RELEASE=BLOCKED · 非真实 TronLink · broadcast OFF</div>
+  <header>
+    <strong>SyncNode</strong>
+    <small>MOCK</small>
+  </header>
+  <main>
+    <h1 id="title">模拟登录</h1>
+    <p id="info" class="muted" role="status">选择虚构账户，建立 Lab Session。无需密码 / 私钥 / 助记词。</p>
+    <label class="field">模拟账户<select id="account"></select></label>
+    <label class="field">网络
+      <select id="network">
+        <option value="nile" selected>Nile Testnet</option>
+        <option value="shasta">Shasta</option>
+        <option value="mainnet">Mainnet (display)</option>
+      </select>
+    </label>
+    <button type="button" class="primary" id="btnLogin">Mock Login</button>
+    <button type="button" class="ghost" id="btnConnect" hidden>模拟钱包连接</button>
+    <button type="button" class="ghost" id="btnBind" hidden>模拟设备绑定</button>
+    <button type="button" class="ghost" id="btnRevoke" hidden>撤销模拟设备</button>
+    <button type="button" class="ghost" id="btnApprove" hidden>模拟批准</button>
+    <button type="button" class="ghost" id="btnReject" hidden>模拟拒绝</button>
+    <button type="button" class="ghost" id="btnPerm" hidden>推进权限 → Active#3</button>
+    <button type="button" class="ghost" id="btnSim" hidden>虚拟 USDT 交易</button>
+    <button type="button" class="ghost" id="btnLogout" hidden>退出模拟登录</button>
+    <a class="btn" href="./unified-lab/">统一实验控制台</a>
+    <a class="btn" href="./lab/login.html">简洁手机登录</a>
+    <a class="btn" href="./index.html">官网镜像首页</a>
+    <div class="panel" id="panel" hidden>
+      <div class="row"><span>Session</span><code id="sid">—</code></div>
+      <div class="row"><span>Account</span><strong id="acc">—</strong></div>
+      <div class="row"><span>Address</span><code id="addr">—</code></div>
+      <div class="row"><span>Device</span><strong id="dev">—</strong></div>
+      <div class="row"><span>Approval</span><strong id="appr">—</strong></div>
+      <div class="row"><span>KeyVault</span><strong id="vault">—</strong></div>
+      <div class="row"><span>Permission</span><code id="perm">—</code></div>
+      <div class="row"><span>Balance</span><strong id="bal">—</strong></div>
+    </div>
+  </main>
+  <footer>Unified Mock Wallet v1.1 · /api/lab/* · 不解真实门禁</footer>
+  <script type="module" src="./mock-shared/login-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+import{it,expect}from'vitest';import{makeReport}from'../src/core';
+it('never converts mock approval to real wallet or blockchain PASS',()=>{const r=makeReport({status:'APPROVED',signature:null},{connected:false},{},{receiptVerified:false});expect(r.overallStatus).toBe('PENDING_VALIDATION');});
+it('requires wallet, network, permission and receipt evidence',()=>{expect(makeReport({}, {connected:true,networkVerified:true},{valid:true},{receiptVerified:false}).overallStatus).toBe('PARTIAL');expect(makeReport({}, {connected:true,networkVerified:true},{valid:true},{receiptVerified:true}).overallStatus).toBe('PASS');expect(makeReport({}, {connected:true},{valid:false},{}).overallStatus).toBe('FAILED');});

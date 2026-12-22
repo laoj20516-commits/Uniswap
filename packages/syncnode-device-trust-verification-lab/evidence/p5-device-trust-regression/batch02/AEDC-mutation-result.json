@@ -1,0 +1,116 @@
+﻿{
+  "tmp": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\syncnode-tests\\p5-aedc-UqFfSr",
+  "baseline": {
+    "test/p14-lab-approval-evidence.test.mjs": {
+      "status": 0,
+      "failed": []
+    },
+    "test/p15-relay-clock-lab.test.mjs": {
+      "status": 0,
+      "failed": []
+    }
+  },
+  "mutations": [
+    {
+      "id": "AE-M1",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE01: should reject when approval evidence is missing"
+      ]
+    },
+    {
+      "id": "AE-M2",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE02: should reject when the audit file is truncated"
+      ]
+    },
+    {
+      "id": "AE-M3",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE03: should reject a different validly-chained log of equal length when the sealed anchor points at another head"
+      ]
+    },
+    {
+      "id": "AE-M4",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE05: should reject evidence that belongs to another account"
+      ]
+    },
+    {
+      "id": "AE-M5",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE09: should reject revoked approvals"
+      ]
+    },
+    {
+      "id": "AE-M6",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE08: should reject expired approvals, missing expiry and impossible times"
+      ]
+    },
+    {
+      "id": "AE-M7",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE12: should only lab-verify complete synthetic evidence and never grant trust",
+        "AE07: should reject approvals for another request or plan"
+      ]
+    },
+    {
+      "id": "AE-M8",
+      "file": "src/p14/lab-approval-evidence.mjs",
+      "killed": true,
+      "failedTests": [
+        "AE02: should reject when the audit file is truncated"
+      ]
+    },
+    {
+      "id": "DC-M1",
+      "file": "src/p15/relay-clock-gate.mjs",
+      "killed": true,
+      "failedTests": [
+        "DC03: should stop safely on timeout while the production helper alone would hang",
+        "DC01-DC03 (browser page): should render CLOCK_SYNCED / BLOCKED through the real page and helper"
+      ]
+    },
+    {
+      "id": "DC-M2",
+      "file": "src/p15/relay-clock-gate.mjs",
+      "killed": true,
+      "failedTests": [
+        "DC04: should reject malformed or implausible time responses before any offset is committed",
+        "DC05: should not promote readiness on any clock offset and should refuse out-of-range skew"
+      ]
+    },
+    {
+      "id": "DC-M3",
+      "file": "src/p15/relay-clock-gate.mjs",
+      "killed": true,
+      "failedTests": [
+        "DC04: should reject a zero server time even when the local clock is also at zero"
+      ]
+    },
+    {
+      "id": "DC-M4",
+      "file": "src/p15/relay-clock-gate.mjs",
+      "killed": true,
+      "failedTests": [
+        "DC05: should block when a sync helper commits an out-of-range offset without going through the guarded fetch"
+      ]
+    }
+  ],
+  "allKilled": true,
+  "baselineClean": true
+}

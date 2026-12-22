@@ -1,0 +1,24 @@
+﻿{
+  "at": "2026-10-21T13:36:17.821Z",
+  "blockNumber": "11962750",
+  "blockHash": "0x2abf3a8726746ef0f939db1770f3574a269445ce8e802bfca4b249483e5f50ec",
+  "delegation": {
+    "state": "UNDELEGATED",
+    "code": "0x",
+    "implementationCodeMatchesPin": true,
+    "eoaNonce": 0,
+    "entryPointNonce": "0"
+  },
+  "business": {
+    "erc20Allowance": "0",
+    "permit2Amount": "0",
+    "permit2Expiration": "0",
+    "permit2Nonce": "0",
+    "activated": false,
+    "paused": false,
+    "revoked": false,
+    "policyHash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+    "policyOwner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+    "spentLifetime": "0"
+  }
+}

@@ -495,20 +495,21 @@ node scripts/validate-tokenlist.js
 已完成对齐，变更如下：
 
 ### 生产代码
+
 - `PopupContent.tsx`：在 `ActivityPopupContent` 根节点加 `testID={TestID.ActivityPopup}`，关闭按钮加 `testID={TestID.ActivityPopupCloseIcon}`
 
 ### `testIDs.ts`
+
 - **新增**：`ActivityPopup`、`ActivityPopupCloseIcon`
 - **移除**：`Popups`、`WalletHeader`、`SecondaryIdentifiers`、`SecondaryIdentifiersDropdown`
 
 ### Cypress
+
 | 文件 | 改动 |
-|------|------|
+| ------ | ------ |
 | `logging.test.ts` / `fees.test.ts` | `TestID.Popups` → `TestID.ActivityPopup` |
 | `switch-network.test.ts` | 切链失败 toast 改为 `cy.contains('Failed to switch networks')`（与官方一致，无 test id） |
 | `wallet-dropdown.test.ts` | 已 skip 的主题用例改为通过 `wallet-back` 旁 settings 标题断言颜色 |
 | `uniTags.test.ts` | 最后一例改为断言 unitag 优先显示、ENS 不作为 primary（移除 secondary dropdown） |
-
-
 
 yarn cypress:run:wallet --spec "cypress/e2e/wallet-dropdown.test.ts

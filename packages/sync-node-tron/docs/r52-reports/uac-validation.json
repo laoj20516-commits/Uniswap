@@ -1,0 +1,150 @@
+{
+  "version": "SyncNode V2.5-R5.2",
+  "date": "2026-11-07",
+  "timezone": "Asia/Shanghai",
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "productionAcceptance": "PENDING",
+  "realNileBroadcasts": 0,
+  "context": {
+    "approvedActions": [
+      "SESSION_LOGIN",
+      "OWNER_APPROVAL",
+      "OWNER_TRANSACTION"
+    ],
+    "authorizationVersion": 52,
+    "broadcastApproval": {
+      "at": 1794006927897,
+      "planHash": "20404a519847c90230a391f5053e1a7f9d3eccf4caebc1c1aa82db2427619c7f",
+      "sessionId": "2a15c88e-1f1e-4029-9154-ca32cab682f3",
+      "transactionId": "afcb8a4fdb8ad2208ac47656b665d43c60368511b5a2b99a37fa4eef04eeb1b1"
+    },
+    "chainState": "STANDING_ACTIVE",
+    "consumedAt": 1794006927897,
+    "deviceApprovalId": "0bf373d09ea4fb57c841d059f087f6dedb679672f9ef8bd5c7268a7b22247b3b",
+    "events": [
+      {
+        "at": 1794006923960,
+        "stage": "PLAN_CREATED"
+      },
+      {
+        "at": 1794006923960,
+        "stage": "AWAITING_APPROVAL"
+      },
+      {
+        "at": 1794006927509,
+        "stage": "APPROVAL_VERIFIED"
+      },
+      {
+        "at": 1794006927572,
+        "stage": "VAULT_UNLOCKED"
+      },
+      {
+        "at": 1794006927572,
+        "stage": "UAC_CREATED"
+      },
+      {
+        "at": 1794006927572,
+        "stage": "SESSION_SIGNED"
+      },
+      {
+        "at": 1794006927572,
+        "stage": "OWNER_APPROVAL_SIGNED"
+      },
+      {
+        "at": 1794006927572,
+        "stage": "OWNER_TRANSACTION_SIGNED"
+      },
+      {
+        "at": 1794006927664,
+        "stage": "SIGNATURES_VERIFIED"
+      },
+      {
+        "at": 1794006927664,
+        "stage": "READY_FOR_BROADCAST"
+      },
+      {
+        "at": 1794006927897,
+        "stage": "BROADCAST_APPROVED"
+      },
+      {
+        "at": 1794006928274,
+        "stage": "CHAIN_RESULT_RECORDED"
+      },
+      {
+        "at": 1794006928274,
+        "stage": "ONCHAIN_VERIFIED"
+      },
+      {
+        "at": 1794006928274,
+        "stage": "SIGNER_PERMISSION_VERIFIED"
+      },
+      {
+        "at": 1794006928274,
+        "stage": "AUTOMATION_ACTIVE"
+      }
+    ],
+    "executionPolicy": {
+      "allowedContracts": [
+        "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f"
+      ],
+      "allowedRecipients": [
+        "415cbdd86a2fa8dc4bddd8a8f69dba48572eec07fb"
+      ],
+      "allowedSelectors": [
+        "a9059cbb"
+      ],
+      "expiration": 1794010523580,
+      "maxExecutions": 5,
+      "maxFeeLimitSun": 100000000,
+      "maxSingleAmount": "100",
+      "maxTotalAmount": "500",
+      "network": "TRON_NILE",
+      "ownerAddress": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+      "permissionId": 3,
+      "signerAddress": "411563915e194d8cfba1943570603f7606a3115508",
+      "tokenContracts": [
+        "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f"
+      ],
+      "version": 52
+    },
+    "expiresAt": 1794007223580,
+    "id": "9cd33a80-c5bb-4f30-af08-a1e45b12f339",
+    "network": "TRON_NILE",
+    "nonce": "m22II6wnkP2c4MfxZS9huwXDQY9tAToOspB0ymamFlM",
+    "ownerAddress": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+    "passkeyCredentialId": "Fpi0hV3kgiD8E53H25yAlw",
+    "passkeyVerified": true,
+    "permission": {
+      "id": 3,
+      "keys": [
+        {
+          "address": "411563915e194d8cfba1943570603f7606a3115508",
+          "weight": 1
+        }
+      ],
+      "name": "business",
+      "operations": "0000008000000000000000000000000000000000000000000000000000000000",
+      "threshold": 1
+    },
+    "permissionId": 3,
+    "planHash": "20404a519847c90230a391f5053e1a7f9d3eccf4caebc1c1aa82db2427619c7f",
+    "policyHash": "b5d4dcb6841094209d85d67180b4b3379e2ff991088c00c90f6f51b207b1f54a",
+    "signatureEvidence": {
+      "approvalVerified": true,
+      "sessionVerified": true,
+      "transactionId": "afcb8a4fdb8ad2208ac47656b665d43c60368511b5a2b99a37fa4eef04eeb1b1",
+      "transactionVerified": true
+    },
+    "signerAddress": "411563915e194d8cfba1943570603f7606a3115508",
+    "status": "AUTOMATION_ACTIVE",
+    "workflowId": "c31ad772-0ef3-49df-b83b-f1cbbd710242"
+  },
+  "restartRecovery": "PASS",
+  "actions": [
+    "SESSION_LOGIN",
+    "OWNER_APPROVAL",
+    "OWNER_TRANSACTION"
+  ],
+  "fixture": "PASS",
+  "replayAndConcurrencyRejected": true
+}

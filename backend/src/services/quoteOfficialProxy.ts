@@ -188,10 +188,10 @@ async function proxyOfficialPostJson(input: {
 }
 
 /**
- * Trading API POST /v1/quote | /v1/indicative_quote — 原样转发至官方 gateway（字节级对齐）。
+ * Trading API POST /v1/quote — 原样转发至官方 gateway（字节级对齐）。
  */
 export async function proxyOfficialTradingApiQuote(input: {
-  operation: 'quote' | 'indicative_quote'
+  operation: 'quote'
   body: unknown
   universalRouterVersionHeader?: string
   requestSourceHeader?: string

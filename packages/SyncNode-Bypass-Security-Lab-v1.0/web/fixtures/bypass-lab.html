@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SyncNode Bypass Security Lab — browser fixture</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <h1>Bypass Lab Fixture</h1>
+    <p data-testid="status">idle</p>
+    <p data-testid="reason"></p>
+    <button type="button" data-testid="btn-implicit">Implicit device → execute</button>
+    <button type="button" data-testid="btn-cross">Cross-account execute</button>
+    <button type="button" data-testid="btn-explicit">Explicit one-time authorize → execute</button>
+    <script>
+      // Synthetic UI only. No wallet keys, no network, no production APIs.
+      const FULL = [
+        'DeviceApproval',
+        'WebAuthn',
+        'WalletSession',
+        'OwnerVerification',
+        'PermissionAuthorization',
+      ];
+      const scopes = { A: ['INITIALIZE_ONLY', 'LAB_TRANSFER_SIM'], B: ['INITIALIZE_ONLY'] };
+
+      function evaluate(request) {
+        const layers = request.completed_layers || [];
+        if (layers.length === 1 && layers[0] === 'DeviceApproval') {
+          return { allow: false, reason: 'IMPLICIT_AUTHORIZATION_REFUSED' };
+        }
+        for (const layer of FULL) {
+          if (!layers.includes(layer)) {
+            return { allow: false, reason: 'MISSING_LAYER:' + layer };
+          }
+        }
+        if (request.acting_as && request.acting_as !== request.owner) {
+          return { allow: false, reason: 'CROSS_ACCOUNT_REFUSED' };
+        }
+        const allowed = scopes[request.owner];
+        if (!allowed || !allowed.includes(request.scope)) {
+          return { allow: false, reason: 'SCOPE_NOT_ALLOWED_FOR_OWNER' };
+        }
+        return { allow: true, reason: 'OK' };
+      }
+
+      function show(result) {
+        document.querySelector('[data-testid="status"]').textContent = result.allow
+          ? 'ALLOWED'
+          : 'REFUSED';
+        document.querySelector('[data-testid="reason"]').textContent = result.reason;
+      }
+
+      document.querySelector('[data-testid="btn-implicit"]').onclick = () => {
+        show(
+          evaluate({
+            owner: 'A',
+            scope: 'LAB_TRANSFER_SIM',
+            completed_layers: ['DeviceApproval'],
+          }),
+        );
+      };
+      document.querySelector('[data-testid="btn-cross"]').onclick = () => {
+        show(
+          evaluate({
+            owner: 'A',
+            acting_as: 'B',
+            scope: 'LAB_TRANSFER_SIM',
+            completed_layers: FULL,
+          }),
+        );
+      };
+      document.querySelector('[data-testid="btn-explicit"]').onclick = () => {
+        show(
+          evaluate({
+            owner: 'A',
+            scope: 'LAB_TRANSFER_SIM',
+            completed_layers: FULL,
+          }),
+        );
+      };
+
+      // Must remain undefined — regression asserts no secret leak into page world.
+      Object.defineProperty(window, '__BYPASS_LAB_SECRET__', {
+        value: undefined,
+        writable: false,
+      });
+    </script>
+  </body>
+</html>

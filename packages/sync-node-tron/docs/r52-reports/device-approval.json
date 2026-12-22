@@ -1,0 +1,19 @@
+{
+  "version": "SyncNode V2.5-R5.2",
+  "date": "2026-11-07",
+  "timezone": "Asia/Shanghai",
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "productionAcceptance": "PENDING",
+  "realNileBroadcasts": 0,
+  "fixture": "PASS",
+  "unpairRejected": true,
+  "androidPhysicalAcceptance": "PENDING",
+  "iosPhysicalAcceptance": "PENDING",
+  "signature": "P-256",
+  "replayRejected": true,
+  "transport": "V2.4 independent verified HTTPS",
+  "androidBuild": "PASS",
+  "workflowAndPlanNonceBound": true,
+  "ownerBindingRequired": true,
+  "iosBuild": "PENDING_REQUIRES_MACOS_XCODE"
+}

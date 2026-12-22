@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "network": "nile",
+  "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+  "role": "issuer-address",
+  "address": "THPvaUhoh2Qn2y9THCZML3H815hhFhn5YC",
+  "hex41": "41517591d35d313bf6a5e33098284502b045e2bc08",
+  "observedAt": "2026-11-02T22:25:56.234Z",
+  "accountType": "Normal",
+  "hasDeployedContract": false,
+  "sourceRecompiled": false,
+  "note": "Node returned no deployed contract at this issuer address. Attached MultiSigWallet source is a reference only; no matching issuer contract bytecode is claimed."
+}

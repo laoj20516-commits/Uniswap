@@ -1,0 +1,20 @@
+{
+  "name": "@syncnode/bypass-security-lab-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "r558:approval-lab": "node r558-device-approval-lab.mjs",
+    "r558:jose-lab": "node r558-evidence-jose.mjs",
+    "r558:playwright-bind": "node playwright-r558-bind.mjs",
+    "p07:security": "node ../tools/run_playwright_security.mjs",
+    "p07:playwright-security": "node ../tools/run_playwright_security.mjs"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.2.0",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@syncnode/tronlink-org-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lab landing site mirroring tronlink.org layout for SyncNode wallet connect/login demos. NOT the official TronLink production site. Broadcast disabled.",
+  "scripts": {
+    "dev": "node server.cjs",
+    "start": "node server.cjs"
+  }
+}

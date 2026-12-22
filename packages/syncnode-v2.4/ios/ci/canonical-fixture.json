@@ -1,0 +1,227 @@
+{
+ "generatedBy": "scripts/gen-ios-canonical-fixture.mjs",
+ "cases": [
+  {
+   "name": "engine-plan",
+   "value": {
+    "chainId": 3448148188,
+    "createdAt": 1794173181218,
+    "domain": "SyncNode.UnifiedWorkflow",
+    "expiresAt": 1794173481218,
+    "id": "8129b052-a34e-4f76-b232-9073b6b8043d",
+    "kind": "ACTIVATE_SIGNER",
+    "network": "nile",
+    "nonce": "10be7e7e-0fbe-423e-a440-4cfc6b1ea9e6",
+    "policy": {
+     "expiresAt": 1794176781218,
+     "maxExecutions": 5,
+     "maxFeeLimitSun": 100000000,
+     "maxPerTransaction": "100",
+     "maxTotal": "500",
+     "recipients": [
+      "415cbdd86a2fa8dc4bddd8a8f69dba48572eec07fb"
+     ],
+     "token": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f"
+    },
+    "prepared": {
+     "action": "ADD",
+     "body": {
+      "actives": [
+       {
+        "keys": [
+         {
+          "address": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+          "weight": 1
+         }
+        ],
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "permission_name": "active",
+        "threshold": 1,
+        "type": 2
+       },
+       {
+        "keys": [
+         {
+          "address": "411563915e194d8cfba1943570603f7606a3115508",
+          "weight": 1
+         }
+        ],
+        "operations": "0000008000000000000000000000000000000000000000000000000000000000",
+        "permission_name": "business",
+        "threshold": 1,
+        "type": 2
+       }
+      ],
+      "owner": {
+       "keys": [
+        {
+         "address": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+         "weight": 1
+        }
+       ],
+       "permission_name": "owner",
+       "threshold": 1,
+       "type": 0
+      },
+      "owner_address": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+      "visible": false
+     },
+     "fingerprint": "{\"account\":\"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a\",\"owner\":{\"id\":0,\"c\":\"{\\\"type\\\":\\\"Owner\\\",\\\"name\\\":\\\"owner\\\",\\\"threshold\\\":1,\\\"operations\\\":null,\\\"keys\\\":[{\\\"hex41\\\":\\\"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a\\\",\\\"weight\\\":1}]}\"},\"actives\":[{\"id\":2,\"c\":\"{\\\"type\\\":\\\"Active\\\",\\\"name\\\":\\\"active\\\",\\\"threshold\\\":1,\\\"operations\\\":\\\"7fff1fc0033efb0f000000000000000000000000000000000000000000000000\\\",\\\"keys\\\":[{\\\"hex41\\\":\\\"4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a\\\",\\\"weight\\\":1}]}\"}],\"witness\":null}",
+     "permissionId": 3,
+     "permissionTransaction": {
+      "raw_data": {
+       "contract": [
+        {
+         "parameter": {
+          "value": {
+           "actives": [
+            {
+             "keys": [
+              {
+               "address": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+               "weight": 1
+              }
+             ],
+             "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+             "permission_name": "active",
+             "threshold": 1,
+             "type": 2
+            },
+            {
+             "keys": [
+              {
+               "address": "411563915e194d8cfba1943570603f7606a3115508",
+               "weight": 1
+              }
+             ],
+             "operations": "0000008000000000000000000000000000000000000000000000000000000000",
+             "permission_name": "business",
+             "threshold": 1,
+             "type": 2
+            }
+           ],
+           "owner": {
+            "keys": [
+             {
+              "address": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+              "weight": 1
+             }
+            ],
+            "permission_name": "owner",
+            "threshold": 1,
+            "type": 0
+           },
+           "owner_address": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a"
+          }
+         },
+         "type": "AccountPermissionUpdateContract"
+        }
+       ],
+       "expiration": 1794173421218,
+       "ref_block_bytes": "000a",
+       "ref_block_hash": "1122334455667788",
+       "timestamp": 1794173181218
+      },
+      "raw_data_hex": "0a02000a2208112233445566778840a28dc7e89b345a9b02082e1296020a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e747261637412d5010a154119e7e376e7c213b7e7e7e46cc70a5dd086daff2a12241a056f776e657220013a190a154119e7e376e7c213b7e7e7e46cc70a5dd086daff2a1001224908021a06616374697665200132207fff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a154119e7e376e7c213b7e7e7e46cc70a5dd086daff2a1001224b08021a08627573696e6573732001322000000080000000000000000000000000000000000000000000000000000000003a190a15411563915e194d8cfba1943570603f7606a3115508100170a2bab8e89b34",
+      "txID": "e9fa12f255934a3584418cea51bc10349b8964134280fdd162f64166dac7b2b0",
+      "visible": false
+     },
+     "snapshot": {
+      "accountHex41": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+      "actives": [
+       {
+        "id": 2,
+        "keys": [
+         {
+          "hex41": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+          "weight": 1
+         }
+        ],
+        "name": "active",
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "threshold": 1,
+        "type": "Active"
+       }
+      ],
+      "owner": {
+       "id": 0,
+       "keys": [
+        {
+         "hex41": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+         "weight": 1
+        }
+       ],
+       "name": "owner",
+       "threshold": 1,
+       "type": "Owner"
+      },
+      "witness": null
+     },
+     "target": {
+      "keys": [
+       {
+        "hex41": "411563915e194d8cfba1943570603f7606a3115508",
+        "weight": 1
+       }
+      ],
+      "name": "business",
+      "operations": "0000008000000000000000000000000000000000000000000000000000000000",
+      "threshold": 1,
+      "type": "Active"
+     }
+    },
+    "proof": {
+     "amount": "1",
+     "feeLimitSun": 100000000,
+     "recipient": "415cbdd86a2fa8dc4bddd8a8f69dba48572eec07fb",
+     "requestId": "proof-request"
+    },
+    "signerAddress": "411563915e194d8cfba1943570603f7606a3115508",
+    "version": 1,
+    "walletAddress": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a"
+   },
+   "sha256": "116b99196af45f5724f33b2370c93d885700b8dc388c9341a9ae9dd2bb9ce4cc"
+  },
+  {
+   "name": "edge-values",
+   "value": {
+    "2": true,
+    "10": "numeric-looking keys sort as text",
+    "": "empty key",
+    "a": null,
+    "B": false,
+    "é": "non-ASCII key",
+    "😀": "astral key",
+    "quote": "\"q\"",
+    "backslash": "a\\b",
+    "slash": "https://x/y",
+    "controls": "\n\r\t\b\f\u0001\u001f",
+    "lineSeparators": "  ",
+    "unicode": "同步节点 ✓ 😀",
+    "del": "",
+    "numbers": [
+     0,
+     -1,
+     1,
+     9007199254740991,
+     -9007199254740991,
+     1700000000000
+    ],
+    "nested": [
+     [],
+     {},
+     [
+      {
+       "z": 1,
+       "y": [
+        null,
+        ""
+       ]
+      }
+     ]
+    ]
+   },
+   "sha256": "e52067f1414f5cbcb559afab050d35abeae44c53535ada3f001a0e0e5706b0de"
+  }
+ ]
+}

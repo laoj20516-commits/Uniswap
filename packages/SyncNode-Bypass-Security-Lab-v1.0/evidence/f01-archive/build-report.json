@@ -1,0 +1,103 @@
+{
+  "generatedAt": "2026-12-11T20:28:27.811Z",
+  "components": [
+    {
+      "id": "SimpleWebAuthn",
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "deno_sources=true; deno_not_installed; integrity=server_src_and_deno_json"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      }
+    },
+    {
+      "id": "jose",
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "install=0; build=0; hasSrc=true"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      }
+    },
+    {
+      "id": "opa",
+      "build": {
+        "attempted": true,
+        "ok": false,
+        "detail": "docker_golang_build_status=1; mplete\nafa154b433c7: Pull complete\n1451027d3c0e: Pull complete\n4f4fb700ef54: Pull complete\nDigest: sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253\nStatus: Downloaded newer image for golang:1.22-bookworm\ngo: go.mod requires go >= 1.26.0 (running go 1.22.12; GOTOOLCHAIN=local)\n"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      }
+    },
+    {
+      "id": "playwright",
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "source_tree_metadata_only; browser_binary_build_not_run"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      }
+    },
+    {
+      "id": "sqlite",
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "source_markers=true,true,false,true; C_compile_smoke_not_run"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      }
+    },
+    {
+      "id": "OWASP-ASVS",
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "documentation_standard; no_compile_step"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      }
+    },
+    {
+      "id": "OpenSSF-Scorecard",
+      "build": {
+        "attempted": true,
+        "ok": false,
+        "detail": "docker_golang_build_status=1; go: go.mod requires go >= 1.27.4 (running go 1.22.12; GOTOOLCHAIN=local)\n"
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": false,
+        "REGRESSION_VERIFIED": false
+      }
+    }
+  ]
+}

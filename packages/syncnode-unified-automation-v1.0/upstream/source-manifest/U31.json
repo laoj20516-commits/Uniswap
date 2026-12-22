@@ -1,0 +1,70 @@
+{
+  "id": "U31",
+  "name": "TLA+",
+  "resourceType": "OPEN_SOURCE_TOOL",
+  "category": "STATE_AND_FORMAL",
+  "coreComponent": "C05",
+  "officialOrganization": "tlaplus",
+  "maintainers": [
+    "Leslie Lamport / TLA+ community"
+  ],
+  "officialRepository": "https://github.com/tlaplus/tlaplus",
+  "officialDocumentation": "https://lamport.azurewebsites.net/tla/tla.html",
+  "releaseChannel": "https://github.com/tlaplus/tlaplus/releases",
+  "licenseReference": "https://github.com/tlaplus/tlaplus/blob/master/LICENSE",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/tlaplus/tlaplus",
+      "elapsedMs": 787,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://lamport.azurewebsites.net/tla/tla.html",
+      "elapsedMs": 968,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/tlaplus/tlaplus/releases",
+      "elapsedMs": 1488,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/tlaplus/tlaplus/blob/master/LICENSE",
+      "elapsedMs": 824,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U31",
+    "upstream/source-manifest/U31.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:27.447Z"
+}

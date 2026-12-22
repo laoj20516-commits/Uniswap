@@ -1,0 +1,14 @@
+﻿node : (node:4008) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+所在位置 行:1 字符: 1
++ node scripts/r558-bind-auto.mjs *> bind-out.txt; Get-Content bind-out ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:4008) Exp...nge at any time:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "ok": false,
+  "error": "session login failed (lab KEY_B is not a Nile Owner). For TZGYY / live accounts set R558_SESSION_TOKEN afte
+r PWA Owner login. {\"error\":\"Workflow request rejected\",\"detail\":\"Login signer is not Owner\"}",
+  "PRODUCTION_E2E_SUCCESS": false
+}

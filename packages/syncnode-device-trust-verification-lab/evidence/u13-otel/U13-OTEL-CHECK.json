@@ -1,0 +1,84 @@
+{
+  "id": "U13",
+  "name": "OpenTelemetry",
+  "sdkVersion": "2.12.1",
+  "apiVersion": "1.9.0",
+  "ok": true,
+  "passed": 10,
+  "total": 10,
+  "failed": [],
+  "cases": [
+    {
+      "name": "OT01_ProviderResource",
+      "pass": true,
+      "service": "syncnode-device-trust-verification-lab"
+    },
+    {
+      "name": "OT02_ParentChildSameTrace",
+      "pass": true,
+      "spanCount": 2,
+      "traceIds": [
+        "c708d43f6eca6e8e1c97f56a2658f8a8"
+      ]
+    },
+    {
+      "name": "OT03_TrustAttributesRecorded",
+      "pass": true,
+      "attributes": {
+        "device.trust.status": "BOUND",
+        "device.trust.verified": false,
+        "device.trust.account": "acct:Ac****tA"
+      }
+    },
+    {
+      "name": "OT04_AccountIdRedacted",
+      "pass": true,
+      "accountAttr": "acct:Ac****tA"
+    },
+    {
+      "name": "OT05_DenySpanErrorStatus",
+      "pass": true,
+      "status": {
+        "code": 2,
+        "message": "MISSING_DEVICE_APPROVAL"
+      },
+      "attrs": {
+        "device.trust.decision": "DENY",
+        "device.trust.deny_reason": "MISSING_DEVICE_APPROVAL"
+      }
+    },
+    {
+      "name": "OT06_DenyMetricExported",
+      "pass": true,
+      "batches": 3,
+      "hasDenyMetric": true
+    },
+    {
+      "name": "OT07_AllowSpanOkStatus",
+      "pass": true
+    },
+    {
+      "name": "OT08_TraceIdFormat",
+      "pass": true,
+      "traceId": "377d11b60b2be98bcaf811ed430fc905"
+    },
+    {
+      "name": "OT09_ShutdownClean",
+      "pass": true
+    },
+    {
+      "name": "OT10_FormalFlagUnchanged",
+      "pass": true,
+      "traced": true,
+      "DEVICE_TRUST_VERIFIED": false,
+      "note": "OTel evidence correlation ≠ formal device trust / approval"
+    }
+  ],
+  "formalPassAdded": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "OTEL": "REPORTED_PASS_10/10",
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T08:13:09.027Z"
+}

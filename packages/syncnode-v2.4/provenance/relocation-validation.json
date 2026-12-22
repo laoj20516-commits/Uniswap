@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-06",
+  "packagePath": "D:/my-uniswap-interface-main/packages/syncnode-v2.4",
+  "packageMode": "standalone npm; excluded from parent Yarn workspaces",
+  "testedCommand": "npm.cmd --prefix packages/syncnode-v2.4 test",
+  "httpsProtocolTest": "PASS in destination; Node simulated device, not Android acceptance",
+  "installedVersions": {
+    "express": "5.1.0",
+    "helmet": "8.1.0",
+    "selfsigned": "3.0.1"
+  },
+  "protectedFilesCompared": 414,
+  "protectedFilesChanged": 0,
+  "parentYarnLockUnchanged": true,
+  "upstreamFilesCompared": 358,
+  "upstreamFilesChanged": 0,
+  "androidBuild": "pending: JDK17 and SDK platform required; not rerun",
+  "physicalDevice": "pending",
+  "crossNetwork": "pending",
+  "biometric": "pending",
+  "rootLab": "pending",
+  "tronLinkBaseline": "unchanged: 1 frozen item, 7 pending steps; Google Play then yarn tron:apk-acquire; no DEX/SO/TronLink Keystore analysis"
+}

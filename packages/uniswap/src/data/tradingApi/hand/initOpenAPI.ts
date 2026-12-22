@@ -1,18 +1,20 @@
-﻿/**
+/**
  * 初始化 OpenAPI 配置
  * 在开发环境中，将 OpenAPI.BASE 设置为本地代理路径
  * 配置 OpenAPI.HEADERS 和 OpenAPI.TOKEN 以支持 API key 和自定义 headers
  *
  * 注意：这个文件不会被自动生成覆盖，可以安全地手动编辑
  */
-import { OpenAPI } from './core/OpenAPI'
+import { OpenAPI } from 'uniswap/src/data/tradingApi/__generated__/core/OpenAPI'
 import { config } from 'uniswap/src/config'
 import { createApiClient } from 'uniswap/src/data/apiClients/createApiClient'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // 在开发环境中，如果配置了 tradingApiUrlOverride，使用它作为 BASE
 // 否则保持默认的生产环境 URL
 const isTestEnv = process.env.NODE_ENV === 'test'
-const isDevelopment = process.env.NODE_ENV === 'development' ||
+const isDevelopment =
+  process.env.NODE_ENV === 'development' ||
   (typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
 
@@ -27,12 +29,19 @@ if (isDevelopment && config.tradingApiUrlOverride) {
   OpenAPI.BASE = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
 
   if (allowInitOpenApiLog) {
-    console.log('[initOpenAPI] 开发环境：已设置 OpenAPI.BASE =', OpenAPI.BASE, 'from tradingApiUrlOverride =', baseUrl)
+    getLogger().info(
+      'initOpenAPI',
+      'init',
+      '开发环境：已设置 OpenAPI.BASE',
+      { base: OpenAPI.BASE, override: baseUrl },
+    )
   }
 } else if (!isDevelopment) {
   // 非本地/非 development NODE_ENV：使用默认 Gateway URL（OpenAPI.BASE 已在生成代码里设置）
   if (allowInitOpenApiLog) {
-    console.log('[initOpenAPI] 生产环境：使用默认 OpenAPI.BASE =', OpenAPI.BASE)
+    getLogger().info('initOpenAPI', 'init', '生产环境：使用默认 OpenAPI.BASE', {
+      base: OpenAPI.BASE,
+    })
   }
 }
 
@@ -49,7 +58,7 @@ if (config.tradingApiKey) {
 }
 
 // 设置 OpenAPI.HEADERS 为一个函数，以便在每次请求时动态获取最新的 headers
-OpenAPI.HEADERS = async () => {
+OpenAPI.HEADERS = async (): Promise<Record<string, string>> => {
   const headers = { ...defaultHeaders }
 
   // Playwright E2E: FE↔backend diary correlation (same as createApiClient interceptor)
@@ -62,7 +71,7 @@ OpenAPI.HEADERS = async () => {
   // 可以在这里添加动态 headers，例如从 localStorage 获取的 token
   const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`
+    headers.Authorization = `Bearer ${token}`
   }
 
   return headers
@@ -74,11 +83,10 @@ OpenAPI.HEADERS = async () => {
 // 或者使用一个不包含路径的 baseURL，避免路径重复
 const configuredAxiosClient = createApiClient('', {
   headers: defaultHeaders,
-  isBackendApi: false
+  isBackendApi: false,
 })
 
 // 导出配置好的 axios 实例，供生成的 Service 类使用
 // 注意：由于生成的 Service 类内部调用 __request 时没有传入 axiosClient，
 // 我们需要通过修改 axios 的默认实例或者创建一个包装层来解决这个问题
 export { configuredAxiosClient }
-

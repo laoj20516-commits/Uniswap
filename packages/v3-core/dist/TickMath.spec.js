@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2920,7 +2924,11 @@ var import_hardhat = require("hardhat");
 // test/shared/expect.ts
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({ updateSnapshot: process.env.UPDATE_SNAPSHOT === "1" }));
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // ../../node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
 var import_bn = __toESM(require_bn());
@@ -3606,6 +3614,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({
@@ -3900,7 +3911,7 @@ function clone(configObject) {
   BigNumber5.minimum = BigNumber5.min = function() {
     return maxOrMin(arguments, 1);
   };
-  BigNumber5.random = function() {
+  BigNumber5.random = (function() {
     var pow2_53 = 9007199254740992;
     var random53bitInt = Math.random() * pow2_53 & 2097151 ? function() {
       return mathfloor(Math.random() * pow2_53);
@@ -3968,13 +3979,13 @@ function clone(configObject) {
       rand.c = c;
       return rand;
     };
-  }();
+  })();
   BigNumber5.sum = function() {
     var i = 1, args = arguments, sum = new BigNumber5(args[0]);
     for (; i < args.length; ) sum = sum.plus(args[i++]);
     return sum;
   };
-  convertBase = /* @__PURE__ */ function() {
+  convertBase = /* @__PURE__ */ (function() {
     var decimal = "0123456789";
     function toBaseOut(str, baseIn, baseOut, alphabet) {
       var j, arr = [0], arrL, i = 0, len = str.length;
@@ -4047,8 +4058,8 @@ function clone(configObject) {
       }
       return str;
     };
-  }();
-  div = /* @__PURE__ */ function() {
+  })();
+  div = /* @__PURE__ */ (function() {
     function multiply(x, k, base) {
       var m, temp, xlo, xhi, carry = 0, i = x.length, klo = k % SQRT_BASE, khi = k / SQRT_BASE | 0;
       for (x = x.slice(); i--; ) {
@@ -4189,7 +4200,7 @@ function clone(configObject) {
       }
       return q;
     };
-  }();
+  })();
   function format(n, i, rm, id) {
     var c0, e, ne, len, str;
     if (rm == null) rm = ROUNDING_MODE;
@@ -4248,7 +4259,7 @@ function clone(configObject) {
     }
     return n;
   }
-  parseNumeric = /* @__PURE__ */ function() {
+  parseNumeric = /* @__PURE__ */ (function() {
     var basePrefix = /^(-?)0([xbo])(?=\w[\w.]*$)/i, dotAfter = /^([^.]+)\.$/, dotBefore = /^\.([^.]+)$/, isInfinityOrNaN = /^-?(Infinity|NaN)$/, whitespaceOrPlus = /^\s*\+(?=[\w.])|^\s+|\s+$/g;
     return function(x, str, isNum, b) {
       var base, s = isNum ? str : str.replace(whitespaceOrPlus, "");
@@ -4273,7 +4284,7 @@ function clone(configObject) {
       }
       x.c = x.e = null;
     };
-  }();
+  })();
   function round(x, sd, rm, r) {
     var d, i, j, k, n, ni, rd, xc = x.c, pows10 = POWS_TEN;
     if (xc) {
@@ -4900,7 +4911,7 @@ function clone(configObject) {
   };
   P._isBigNumber = true;
   P[Symbol.toStringTag] = "BigNumber";
-  P[Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
+  P[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
   if (configObject != null) BigNumber5.set(configObject);
   return BigNumber5;
 }

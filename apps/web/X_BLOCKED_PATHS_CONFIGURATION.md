@@ -37,10 +37,11 @@
 4. 创建新规则：
    - **Rule name**: `Add Blocked Paths Header`
    - **When**: `http.request.uri.path matches "/nfts*"`
-   - **Then**: 
+   - **Then**:
      - **Set static**: `x-blocked-paths` = `/nfts,/nfts/profile,/nfts/collection`
 
 **示例配置**:
+
 ```
 Rule Name: Add Blocked Paths Header
 When: http.request.uri.path matches "/nfts*"
@@ -167,16 +168,19 @@ test('should pass through header blocked paths', () => {
 ### 本地测试
 
 1. 启动本地开发环境：
+
    ```bash
    yarn start:cloud
    ```
 
 2. 使用 curl 测试（设置请求头）：
+
    ```bash
    curl -H "x-blocked-paths: /nfts" http://localhost:3000/nfts
    ```
 
 3. 检查 HTML 响应中是否包含 meta 标签：
+
    ```bash
    curl -H "x-blocked-paths: /nfts" http://localhost:3000/nfts | grep "x:blocked-paths"
    ```
@@ -222,21 +226,22 @@ test('should pass through header blocked paths', () => {
 ### 示例 1: 禁止所有 NFT 路由
 
 **Transform Rule 配置**:
+
 ```
 Header name: x-blocked-paths
 Value: /nfts,/nfts/profile,/nfts/collection,/nfts/collection/*,/nfts/asset/*
 ```
 
-
 **结果**:
+
 ```html
 <meta property="x:blocked-paths" content="/nfts,/nfts/profile,/nfts/collection,/nfts/collection/*,/nfts/asset/*" data-rh="true">
 ```
 
 ### 示例 2: 只禁止 NFT 探索页面
 
-
 **Transform Rule 配置**:
+
 ```
 Header name: x-blocked-paths
 Value: /nfts
@@ -260,9 +265,8 @@ Value: /nfts
 curl https://app.uniswap.org/nfts | grep "x:blocked-paths"
 ```
 
-
-
 **预期输出**:
+
 ```html
 <meta property="x:blocked-paths" content="/nfts,/nfts/profile" data-rh="true">
 ```
@@ -306,7 +310,7 @@ console.log(meta?.getAttribute('content'))
 
 ## 总结
 
-**配置位置**: 
+**配置位置**:
 
 - ✅ **代码层面**: `apps/web/functions/components/metaTagInjector.ts`（读取请求头并注入）
 - ✅ **配置层面**: Cloudflare Dashboard → Transform Rules（设置 HTTP 请求头）

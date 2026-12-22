@@ -231,7 +231,7 @@ You can use the command `yarn mobile env:local:download` if you have the 1passwo
 With `SCANTASTIC_LOCAL_STUB=true` (repo `.env.defaults`), the backend hosts the full uuid/blob/otp protocol on `/v2/scantastic`. Point mobile at the machine running backend:
 
 | Runtime | Suggested override |
-|---------|-------------------|
+| --------- | ------------------- |
 | Android emulator | `SCANTASTIC_API_URL_OVERRIDE=http://10.0.2.2:4000/v2/scantastic` |
 | Physical device (same Wi‑Fi) | `SCANTASTIC_API_URL_OVERRIDE=http://<LAN-IP>:4000/v2/scantastic` |
 | iOS simulator (same Mac as backend) | default `http://127.0.0.1:4000/v2/scantastic` via `BACKEND_BASE_URL` is fine |

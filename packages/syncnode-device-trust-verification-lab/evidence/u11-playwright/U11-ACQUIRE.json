@@ -1,0 +1,39 @@
+{
+  "id": "U11",
+  "name": "Playwright",
+  "officialSource": "https://github.com/microsoft/playwright",
+  "version": "1.66.0",
+  "obtainedAt": "2026-12-15T07:48:20.226Z",
+  "acquireMethod": "reuse-bypass-tree+npm-pack",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "method": "junction",
+    "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+    "expectedCommit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+    "commitMatchesPin": true,
+    "path": "upstream/trees/playwright",
+    "reuseFrom": "SyncNode-Bypass-Security-Lab-v1.0/upstream/playwright",
+    "error": null
+  },
+  "npmPack": {
+    "ok": true,
+    "file": "playwright-1.66.0.tgz",
+    "sha256": "b32ea4c01fcedb2ed06dbb1c220834880fd7429f5f34070430fd44f0d1ea4569"
+  },
+  "browsersPath": "C:\\SyncNode-Bypass-Lab-backup\\pw-browsers",
+  "license": {
+    "path": "upstream/trees/playwright/LICENSE",
+    "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "CHROMIUM_EXECUTABLE_CASES_REPORTED_PASS",
+  "PLAYWRIGHT_RUN": "evidence/u11-playwright/U11-PLAYWRIGHT-RUN.json",
+  "PW02_WebKit": "PENDING_BROWSER_MISSING_IN_REUSED_CACHE",
+  "PW03_Vue3": "PENDING_NOT_INTEGRATED",
+  "PW04_PWA": "PENDING_NOT_INTEGRATED",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "Junction reuse ≠ portable archive delivery. Vue3/PWA marked PENDING in suite."
+}

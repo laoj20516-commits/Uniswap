@@ -1,0 +1,39 @@
+🔄 根据前端 schema.graphql 生成后端 schema.ts...
+
+✅ 已生成后端 schema: D:\my-uniswap-interface-main\backend\src\graphql\schema.ts
+   - 2 个标量
+   - 31 个枚举
+   - 82 个类型
+   - 3 个接口
+   - 45 个输入类型
+   - 2 个联合类型
+   - 9 个指令
+
+💡 提示: 如果修改了前端 schema.graphql，运行此脚本更新后端 schema
+ℹ️ [2026-12-21T11:13:10.048Z] Starting web build files copy...
+ℹ️ [2026-12-21T11:14:18.784Z] Cleaned existing target directory
+ℹ️ [2026-12-21T11:17:30.413Z] Copy completed: 45916 files in D:\my-uniswap-interface-main\backend\public\web
+ℹ️ [2026-12-21T11:17:30.413Z] Note: build tree has 45918 source file entries vs 45916 unique destination paths (e.g. safeDestName / trailing-dot collisions on Windows). Copy matches unique targets.
+ℹ️ [2026-12-21T11:17:30.425Z] Copied empty-token.webp to backend package src/web/token-logos
+ℹ️ [2026-12-21T11:17:30.426Z] Web build files copy completed successfully!
+[write-dist-module-type] wrote dist/cjs and dist/esm package.json type markers
+CLI Building entry: src/contractEncoding.ts, src/spokePoolAddresses.ts
+CLI Using tsconfig: tsconfig.build.json
+CLI tsup v8.5.0
+CLI Using tsup config: D:\my-uniswap-interface-main\packages\across-contracts\tsup.config.ts
+CLI Target: es2020
+CLI Cleaning output folder
+CJS Build start
+ESM Build start
+CJS dist\spokePoolAddresses.js 13.77 KB
+CJS dist\contractEncoding.js   20.23 KB
+CJS ⚡️ Build success in 78ms
+ESM dist\contractEncoding.mjs   18.42 KB
+ESM dist\spokePoolAddresses.mjs 12.35 KB
+ESM ⚡️ Build success in 80ms
+DTS Build start
+DTS ⚡️ Build success in 4134ms
+DTS dist\contractEncoding.d.ts    1.93 KB
+DTS dist\spokePoolAddresses.d.ts  1.35 KB
+DTS dist\contractEncoding.d.mts   1.94 KB
+DTS dist\spokePoolAddresses.d.mts 1.35 KB

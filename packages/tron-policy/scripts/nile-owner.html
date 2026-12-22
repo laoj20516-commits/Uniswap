@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nile Policy owner 授权与激活（wallet-client.mjs + TronLink）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 880px; line-height: 1.5; }
+  button { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>Nile Policy owner 授权与激活</h3>
+<p class="note">只用于 Nile 测试网。本页原样调用交付的 wallet-client.mjs：verifySpender 核验、approveBase 底层授权、permitAndActivate（Permit2 类型消息签名 + 激活交易）。私钥只在 TronLink 内。这些交易由 TronLink 直接广播，本页无法在广播前记录 txID，完成后从 owner 的链上记录查出并写入日志。结果不明时先查链，不要重复点击。</p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">1. 连接 TronLink（owner）并检查 Nile</button>
+  <pre id="wallet">未连接。切换 TronLink 账户后请重新点击连接。</pre>
+  <pre id="policy">读取中…</pre>
+</section>
+
+<section>
+  <h4>2. 核验 Spender（verifySpender，只读）</h4>
+  <button id="verify" disabled>核验</button>
+</section>
+
+<section>
+  <h4>3. 底层授权（approveBase）</h4>
+  <label><input id="approve-reviewed" type="checkbox" disabled> 我已核对：授权 Permit2 从我的地址支取上面的终身预算（lifetimeBudget）</label><br>
+  <button id="approve" disabled>用 TronLink 授权</button>
+  <p class="note">二选一。无限额授权不属于交付的 wallet-client：同一 owner 以后的 Policy 不必再做底层授权，但底层不再限额，任何经 Permit2 签过的授权（含钓鱼签名）都可在其范围内支取该代币全部余额；本 Policy 的单笔/日/终身额度仍由 Spender 限制。</p>
+  <label><input id="approve-max-reviewed" type="checkbox" disabled> 我已理解上述风险：授权 Permit2 无限额支取本测试代币（2^256-1）</label><br>
+  <button id="approve-max" disabled>用 TronLink 无限额授权</button>
+</section>
+
+<section>
+  <h4>4. 激活（permitAndActivate）</h4>
+  <label><input id="activate-reviewed" type="checkbox" disabled> 我已核对上面的 Policy：operator、treasury、单笔/日/终身额度、有效期</label><br>
+  <button id="activate" disabled>Permit2 签名并激活</button>
+</section>
+
+<section>
+  <button id="refresh-state">刷新 Policy 链上状态</button>
+  <button id="lookup">查链：owner 最近的交易</button>
+  <pre id="policy-state">尚未读取。</pre>
+</section>
+
+<div id="status">尚未开始。</div>
+<h4>链上记录</h4>
+<pre id="activity">（无）</pre>
+
+<script type="importmap">{"imports":{"ethers":"/vendor/ethers-shim.mjs"}}</script>
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-owner.mjs"></script>
+</body>
+</html>

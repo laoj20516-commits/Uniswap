@@ -1,0 +1,78 @@
+{
+  "at": "2026-12-13T10:09:09.500Z",
+  "policy": "Prefer official remotes; shallow clone; no postinstall secrets; SPDX from LICENSE files when present",
+  "components": [
+    {
+      "id": "U01",
+      "remote": "https://github.com/WebKit/WebKit.git",
+      "commit": "f82d8dc463d52ca5ca5cd5aae796fe9aff122b41",
+      "riskNotes": "Large multi-repo / long build — supply chain review continues at sync time"
+    },
+    {
+      "id": "U02",
+      "remote": "https://github.com/WebKit/WebKit.git",
+      "commit": "f82d8dc463d52ca5ca5cd5aae796fe9aff122b41",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U03",
+      "remote": "https://android.googlesource.com/platform/manifest",
+      "commit": "AOSP_MANIFEST_REMOTE_PINNED",
+      "riskNotes": "Large multi-repo / long build — supply chain review continues at sync time"
+    },
+    {
+      "id": "U04",
+      "remote": "https://github.com/apple-oss-distributions/xnu.git",
+      "commit": "f6217f891ac0bb64f3d375211650a4c1ff8ca1ea",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U05",
+      "remote": "https://github.com/openssl/openssl.git",
+      "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U06",
+      "remote": "https://www.w3.org/TR/WebCryptoAPI/",
+      "commit": "w3c-snapshot:e211cbfe5185afba",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U07",
+      "remote": "https://www.w3.org/TR/webauthn-2/",
+      "commit": "w3c-snapshot:c2465c074ad03054",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U08",
+      "remote": "https://github.com/MasterKale/SimpleWebAuthn.git",
+      "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U09",
+      "remote": "https://github.com/open-policy-agent/opa.git",
+      "commit": "2a9196d117a0e4aca67eb4866dbda2cd445e19ee",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U10",
+      "remote": "https://github.com/tlaplus/tlaplus.git",
+      "commit": "3ebc60cede06482dd9cd5e5718c759a0d95cea3d",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U11",
+      "remote": "https://github.com/microsoft/playwright.git",
+      "commit": "dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a",
+      "riskNotes": "standard open-source remote"
+    },
+    {
+      "id": "U12",
+      "remote": "https://github.com/sqlite/sqlite.git",
+      "commit": "ddce6cc07a7ef0e507f6832c4b9611af4f8ff224",
+      "riskNotes": "standard open-source remote"
+    }
+  ]
+}

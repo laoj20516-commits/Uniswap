@@ -103,4 +103,16 @@ describe('coerceLoopbackBackendUrlToSameOriginPath', () => {
       ),
     ).toBe('https://metrics.interface.gateway.uniswap.org/v1/x')
   })
+
+  it('should strip loopback gateway URL to path on a Tailscale Funnel https page', () => {
+    const funnel = { hostname: 'syncnode.tail99c1b6.ts.net', protocol: 'https:' }
+    expect(coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/api', funnel)).toBe('/api')
+  })
+
+  it('should keep absolute loopback URL on extension pages', () => {
+    const extension = { hostname: 'ceofpnbcmdjbibjjdniemjemmgaibeih', protocol: 'chrome-extension:' }
+    expect(coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/api', extension)).toBe(
+      'http://127.0.0.1:4000/api',
+    )
+  })
 })

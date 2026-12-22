@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
-import { SignatureTransfer } from './signatureTransfer'
+import { _TypedDataEncoder } from '@ethersproject/hash'
+import { PermitBatchTransferFrom, PermitTransferFrom, SignatureTransfer, Witness } from './signatureTransfer'
 import { MaxUnorderedNonce, MaxSignatureTransferAmount, MaxSigDeadline } from './constants'
 
 describe('SignatureTransfer', () => {
@@ -161,5 +162,55 @@ describe('SignatureTransfer', () => {
         }
       )
     ).toBe('0xb45d605b0a4d4f16930a4f48294d94c78f34411278fd3133626cc190273e3ccf')
+  })
+
+  describe('witness does not mutate the caller permit', () => {
+    const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
+    const mockWitness = (mock: string): Witness => ({
+      witnessTypeName: 'MockWitness',
+      witnessType: { MockWitness: [{ name: 'mock', type: 'uint256' }] },
+      witness: { mock },
+    })
+    const singlePermit = (): PermitTransferFrom => ({
+      permitted: { token: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238', amount: '1000000' },
+      spender: '0x9A5825914C88931415E1B1bF8E92aF159364070D',
+      nonce: '7',
+      deadline: '1800000000',
+    })
+
+    it('should leave a single permit unchanged and return the witness on a copy', () => {
+      const permit = singlePermit()
+      const snapshot = singlePermit()
+
+      const data = SignatureTransfer.getPermitData(permit, PERMIT2, 11155111, mockWitness('1'))
+
+      expect(permit).toEqual(snapshot)
+      expect('witness' in permit).toBe(false)
+      expect(data.values).not.toBe(permit)
+      expect(data.values).toEqual({ ...snapshot, witness: { mock: '1' } })
+    })
+
+    it('should leave a batch permit unchanged and return the witness on a copy', () => {
+      const batch = (): PermitBatchTransferFrom => ({ ...singlePermit(), permitted: [singlePermit().permitted] })
+      const permit = batch()
+
+      const data = SignatureTransfer.getPermitData(permit, PERMIT2, 11155111, mockWitness('2'))
+
+      expect(permit).toEqual(batch())
+      expect('witness' in permit).toBe(false)
+      expect(data.values).toEqual({ ...batch(), witness: { mock: '2' } })
+    })
+
+    it('should keep earlier results intact when the same permit is reused with another witness', () => {
+      const permit = singlePermit()
+
+      const first = SignatureTransfer.getPermitData(permit, PERMIT2, 11155111, mockWitness('1'))
+      SignatureTransfer.getPermitData(permit, PERMIT2, 11155111, mockWitness('2'))
+
+      expect(first.values).toEqual({ ...singlePermit(), witness: { mock: '1' } })
+      expect(_TypedDataEncoder.hash(first.domain, first.types, first.values)).toBe(
+        SignatureTransfer.hash(singlePermit(), PERMIT2, 11155111, mockWitness('1'))
+      )
+    })
   })
 })

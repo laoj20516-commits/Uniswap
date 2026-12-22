@@ -1,0 +1,39 @@
+{
+  "id": "IR04-OPENSSL-LANES",
+  "generatedAt": "2026-12-15T08:55:46.710Z",
+  "formalPass": false,
+  "UPSTREAM_VERIFIED": false,
+  "policy": "OpenSSL source tree, CLI binary, and Node runtime OpenSSL MUST be accepted on three separate lanes",
+  "lanes": [
+    {
+      "lane": "SOURCE",
+      "artifact": "upstream/trees/openssl",
+      "version": "4.2.0-dev",
+      "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+      "treePresent": true,
+      "acceptanceCriterion": "Independent review of OpenSSL source pin (may be -dev tree)",
+      "labStatus": "LAB_SOURCE_PRESENT",
+      "independentVerified": false
+    },
+    {
+      "lane": "CLI",
+      "artifact": "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+      "version": "OpenSSL 3.2.4 11 Feb 2025 (Library: OpenSSL 3.2.4 11 Feb 2025)",
+      "acceptanceCriterion": "Independent `openssl version` on review host CLI path",
+      "labStatus": "LAB_CLI_MEASURED",
+      "independentVerified": false
+    },
+    {
+      "lane": "NODE_RUNTIME",
+      "artifact": "process.versions.openssl",
+      "version": "3.0.15+quic",
+      "node": "v22.13.1",
+      "acceptanceCriterion": "Independent Node process.versions.openssl on review host",
+      "labStatus": "LAB_NODE_MEASURED",
+      "independentVerified": false
+    }
+  ],
+  "conflationForbidden": true,
+  "versionsMatch": false,
+  "note": "Source / CLI / Node OpenSSL versions diverge by design on this host — accept each lane separately"
+}

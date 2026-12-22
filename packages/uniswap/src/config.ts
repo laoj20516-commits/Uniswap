@@ -33,6 +33,7 @@ import { resolveStatsigApiKeyFromInputs } from 'uniswap/src/features/gating/stat
 import {
   coerceLoopbackBackendUrlToSameOriginPath,
   getDocumentHostname,
+  getDocumentProtocol,
   resolveBackendAffixedPath as resolveBackendAffixedPathFromEnv,
 } from 'uniswap/src/utils/backendAffixedPath'
 import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
@@ -74,10 +75,10 @@ const dotenvWalletconnectProjectId = WALLETCONNECT_PROJECT_ID
 const dotenvWalletconnectProjectIdBeta = WALLETCONNECT_PROJECT_ID_BETA
 const dotenvWalletconnectProjectIdDev = WALLETCONNECT_PROJECT_ID_DEV
 
-/** 见 {@link resolveBackendAffixedPathFromEnv}；绑定 env + document hostname。 */
+/** 见 {@link resolveBackendAffixedPathFromEnv}；绑定 env + document hostname / protocol。 */
 function resolveBackendAffixedPath(path: string): string {
   const raw = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-  return resolveBackendAffixedPathFromEnv(path, raw, getDocumentHostname())
+  return resolveBackendAffixedPathFromEnv(path, raw, getDocumentHostname(), getDocumentProtocol())
 }
 
 /**

@@ -1,0 +1,10 @@
+Source preview extract (2026-11-19):
+  C:\Users\Administrator\AppData\Local\Temp\codex-file-preview-4Ud5sU\SyncNode-R544-Integrated
+  SyncNode-R544-Integrated-Source.zip (same preview folder)
+
+Nature: standalone runnable integration foundation — NOT a full merge of the four Windows production packages,
+NOT a real iCTRL device controller. See README.md and docs/实施与验收.md.
+
+Relationship:
+  R5.44 (this package) = auth/migration gates + controller adapter contract + loopback relay sample
+  R5.45 (packages/syncnode-v2.4/automation/r545) = iCTRL-first NAV_ONLY wiring over Appium/PWA; still awaiting real device evidence

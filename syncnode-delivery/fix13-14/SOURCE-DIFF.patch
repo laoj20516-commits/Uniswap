@@ -1,0 +1,148 @@
+diff --git a/packages/routing-api/lib/util/supportedProtocolVersions.ts b/packages/routing-api/lib/util/supportedProtocolVersions.ts
+index 8eeab7ed..6d45d1a2 100644
+--- a/packages/routing-api/lib/util/supportedProtocolVersions.ts
++++ b/packages/routing-api/lib/util/supportedProtocolVersions.ts
+@@ -15,7 +15,8 @@ export type URVersionsToProtocolVersionsMapping = {
+ export const URVersionsToProtocolVersions: URVersionsToProtocolVersionsMapping = {
+   [UniversalRouterVersion.V1_2]: [Protocol.V2, Protocol.V3],
+   [UniversalRouterVersion.V2_0]: [Protocol.V2, Protocol.V3, Protocol.V4],
+-  [UniversalRouterVersion.V2_1]: [Protocol.V2, Protocol.V3, Protocol.V4],
++  [UniversalRouterVersion.V2_1_1]: [Protocol.V2, Protocol.V3, Protocol.V4],
++  [UniversalRouterVersion.V2_2_0]: [Protocol.V2, Protocol.V3, Protocol.V4],
+ }
+ 
+ export function protocolVersionsToBeExcludedFromMixed(universalRouterVersion: UniversalRouterVersion): Protocol[] {
+diff --git a/packages/routing-api/test/mocha/unit/util/supportedProtocolVersions.test.ts b/packages/routing-api/test/mocha/unit/util/supportedProtocolVersions.test.ts
+index d77273c6..bcc788be 100644
+--- a/packages/routing-api/test/mocha/unit/util/supportedProtocolVersions.test.ts
++++ b/packages/routing-api/test/mocha/unit/util/supportedProtocolVersions.test.ts
+@@ -10,6 +10,8 @@ describe('supported protocol versions', () => {
+   it('should convert string router version to enum', async () => {
+     expect(convertStringRouterVersionToEnum('1.2')).to.eq(UniversalRouterVersion.V1_2)
+     expect(convertStringRouterVersionToEnum('2.0')).to.eq(UniversalRouterVersion.V2_0)
++    expect(convertStringRouterVersionToEnum('2.1.1')).to.eq(UniversalRouterVersion.V2_1_1)
++    expect(convertStringRouterVersionToEnum('2.2.0')).to.eq(UniversalRouterVersion.V2_2_0)
+     expect(convertStringRouterVersionToEnum('3.0')).to.eq(UniversalRouterVersion.V2_0)
+     expect(convertStringRouterVersionToEnum(undefined)).to.eq(UniversalRouterVersion.V2_0)
+   })
+@@ -17,5 +19,7 @@ describe('supported protocol versions', () => {
+   it('should return protocol versions to be excluded from mixed', async () => {
+     expect(protocolVersionsToBeExcludedFromMixed(UniversalRouterVersion.V1_2)).to.deep.eq([Protocol.V4])
+     expect(protocolVersionsToBeExcludedFromMixed(UniversalRouterVersion.V2_0)).to.deep.eq([])
++    expect(protocolVersionsToBeExcludedFromMixed(UniversalRouterVersion.V2_1_1)).to.deep.eq([])
++    expect(protocolVersionsToBeExcludedFromMixed(UniversalRouterVersion.V2_2_0)).to.deep.eq([])
+   })
+ })
+diff --git a/turbo.json b/turbo.json
+index 14f020ba..b056d8f6 100644
+--- a/turbo.json
++++ b/turbo.json
+@@ -556,7 +556,8 @@
+         "test/artifacts-stub/ERC20.ts"
+       ],
+       "dependsOn": [
+-        "^build"
++        "^build",
++        "compile"
+       ]
+     },
+     "@laotl5342/universal-router#scan:ur-encoding": {
+@@ -614,6 +615,25 @@
+         "FORK_URL"
+       ]
+     },
++    "@laotl5342/universal-router-sdk#typecheck": {
++      "dependsOn": [
++        "prepare",
++        "^typecheck",
++        "^build",
++        "@laotl5342/permit2-sdk#build",
++        "@laotl5342/sdk-core#build",
++        "@laotl5342/v3-sdk#build",
++        "@laotl5342/v4-sdk#build",
++        "@laotl5342/router-sdk#build"
++      ],
++      "inputs": [
++        "package.json",
++        "tsconfig*.json",
++        "src/**/*.ts",
++        "src/**/*.json"
++      ],
++      "outputs": []
++    },
+     "@laotl5342/universal-router-sdk#build": {
+       "dependsOn": [
+         "@laotl5342/permit2-sdk#build",
+@@ -1655,7 +1675,9 @@
+         "abis/IUniswapV2Pair.json",
+         "dist/**"
+       ],
+-      "dependsOn": []
++      "dependsOn": [
++        "generate-types"
++      ]
+     },
+     "@uniswap/interface#build": {
+       "dependsOn": [
+@@ -2131,14 +2153,17 @@
+       ],
+       "dependsOn": [
+         "@uniswap/interface#build",
+-        "@laotl5342/uniswapx-sdk#build"
++        "@laotl5342/uniswapx-sdk#build",
++        "@uniswap/trading-api-route-types#build",
++        "@laotl5342/across-contracts#build"
+       ]
+     },
+     "backend#typecheck": {
+       "dependsOn": [
+         "prepare",
+         "^typecheck",
+-        "^build"
++        "^build",
++        "build"
+       ],
+       "inputs": [
+         "yarn.lock",
+@@ -2275,6 +2300,26 @@
+       ],
+       "outputs": []
+     },
++    "@uniswap/smart-order-router#typecheck": {
++      "dependsOn": [
++        "prepare",
++        "^typecheck",
++        "^build",
++        "@laotl5342/universal-router-sdk#build",
++        "@laotl5342/permit2-sdk#build",
++        "@laotl5342/sdk-core#build",
++        "@laotl5342/v3-sdk#build",
++        "@laotl5342/v4-sdk#build",
++        "@laotl5342/router-sdk#build"
++      ],
++      "inputs": [
++        "package.json",
++        "tsconfig*.json",
++        "src/**/*.ts",
++        "src/**/*.json"
++      ],
++      "outputs": []
++    },
+     "@uniswap/smart-order-router#build": {
+       "inputs": [
+         "yarn.lock",
+@@ -2290,7 +2335,13 @@
+       ],
+       "dependsOn": [
+         "@laotl5342/v2-core#build",
+-        "^build"
++        "^build",
++        "@laotl5342/universal-router-sdk#build",
++        "@laotl5342/permit2-sdk#build",
++        "@laotl5342/sdk-core#build",
++        "@laotl5342/v3-sdk#build",
++        "@laotl5342/v4-sdk#build",
++        "@laotl5342/router-sdk#build"
+       ]
+     },
+     "volume-subgraphs#build": {

@@ -1,0 +1,230 @@
+{
+  "id": "RESOURCE-TYPE-MATRIX",
+  "updatedAt": "2026-12-15T18:52:35.604Z",
+  "byType": {
+    "OPEN_SOURCE_LIBRARY": 14,
+    "OPEN_SOURCE_TOOL": 13,
+    "STANDARD_SPEC": 1,
+    "SECURITY_STANDARD": 3,
+    "PLATFORM_SDK": 2,
+    "BROWSER_STANDARD": 1
+  },
+  "byCategory": {
+    "STATE_AND_FORMAL": 2,
+    "PROPERTY_AND_TEST": 5,
+    "CRYPTO_AND_IDENTITY": 6,
+    "POLICY_AND_DATA": 4,
+    "WEB_AND_FRONTEND": 4,
+    "TELEMETRY": 1,
+    "CONTAINER_AND_BUILD": 3,
+    "SUPPLY_CHAIN": 4,
+    "SECURITY_STANDARD": 3,
+    "IOS_LAB": 2
+  },
+  "resources": [
+    {
+      "id": "U01",
+      "name": "XState",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "STATE_AND_FORMAL"
+    },
+    {
+      "id": "U02",
+      "name": "Hypothesis",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "PROPERTY_AND_TEST"
+    },
+    {
+      "id": "U03",
+      "name": "Python Cryptography",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "CRYPTO_AND_IDENTITY"
+    },
+    {
+      "id": "U04",
+      "name": "OpenSSL",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "CRYPTO_AND_IDENTITY"
+    },
+    {
+      "id": "U05",
+      "name": "Open Policy Agent",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "POLICY_AND_DATA"
+    },
+    {
+      "id": "U06",
+      "name": "SQLite",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "POLICY_AND_DATA"
+    },
+    {
+      "id": "U07",
+      "name": "pytest",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "PROPERTY_AND_TEST"
+    },
+    {
+      "id": "U08",
+      "name": "JOSE",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "CRYPTO_AND_IDENTITY"
+    },
+    {
+      "id": "U09",
+      "name": "SimpleWebAuthn",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "CRYPTO_AND_IDENTITY"
+    },
+    {
+      "id": "U10",
+      "name": "OpenBao",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "CRYPTO_AND_IDENTITY"
+    },
+    {
+      "id": "U11",
+      "name": "Zod",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "POLICY_AND_DATA"
+    },
+    {
+      "id": "U12",
+      "name": "JSON Schema",
+      "resourceType": "STANDARD_SPEC",
+      "category": "POLICY_AND_DATA"
+    },
+    {
+      "id": "U13",
+      "name": "FastAPI",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "WEB_AND_FRONTEND"
+    },
+    {
+      "id": "U14",
+      "name": "Vue 3",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "WEB_AND_FRONTEND"
+    },
+    {
+      "id": "U15",
+      "name": "Vite",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "WEB_AND_FRONTEND"
+    },
+    {
+      "id": "U16",
+      "name": "Playwright",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "PROPERTY_AND_TEST"
+    },
+    {
+      "id": "U17",
+      "name": "Mock Service Worker",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "WEB_AND_FRONTEND"
+    },
+    {
+      "id": "U18",
+      "name": "OpenTelemetry",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "TELEMETRY"
+    },
+    {
+      "id": "U19",
+      "name": "Docker Compose",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "CONTAINER_AND_BUILD"
+    },
+    {
+      "id": "U20",
+      "name": "Moby",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "CONTAINER_AND_BUILD"
+    },
+    {
+      "id": "U21",
+      "name": "BuildKit",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "CONTAINER_AND_BUILD"
+    },
+    {
+      "id": "U22",
+      "name": "Syft",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "SUPPLY_CHAIN"
+    },
+    {
+      "id": "U23",
+      "name": "OSV Scanner",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "SUPPLY_CHAIN"
+    },
+    {
+      "id": "U24",
+      "name": "OpenSSF Scorecard",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "SUPPLY_CHAIN"
+    },
+    {
+      "id": "U25",
+      "name": "Sigstore",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "SUPPLY_CHAIN"
+    },
+    {
+      "id": "U26",
+      "name": "OWASP ASVS",
+      "resourceType": "SECURITY_STANDARD",
+      "category": "SECURITY_STANDARD"
+    },
+    {
+      "id": "U27",
+      "name": "OWASP MASVS",
+      "resourceType": "SECURITY_STANDARD",
+      "category": "SECURITY_STANDARD"
+    },
+    {
+      "id": "U28",
+      "name": "Apple Platform Security",
+      "resourceType": "SECURITY_STANDARD",
+      "category": "SECURITY_STANDARD"
+    },
+    {
+      "id": "U29",
+      "name": "XCTest",
+      "resourceType": "PLATFORM_SDK",
+      "category": "IOS_LAB"
+    },
+    {
+      "id": "U30",
+      "name": "Swift",
+      "resourceType": "PLATFORM_SDK",
+      "category": "IOS_LAB"
+    },
+    {
+      "id": "U31",
+      "name": "TLA+",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "STATE_AND_FORMAL"
+    },
+    {
+      "id": "U32",
+      "name": "fast-check",
+      "resourceType": "OPEN_SOURCE_LIBRARY",
+      "category": "PROPERTY_AND_TEST"
+    },
+    {
+      "id": "U33",
+      "name": "Vitest",
+      "resourceType": "OPEN_SOURCE_TOOL",
+      "category": "PROPERTY_AND_TEST"
+    },
+    {
+      "id": "U34",
+      "name": "Web Crypto API",
+      "resourceType": "BROWSER_STANDARD",
+      "category": "CRYPTO_AND_IDENTITY"
+    }
+  ]
+}

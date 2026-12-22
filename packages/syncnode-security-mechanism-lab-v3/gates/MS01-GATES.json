@@ -1,0 +1,63 @@
+{
+  "milestone": "MS01",
+  "title": "v3.0-alpha.1 上游组件及技术预审",
+  "status": "COMPLETE",
+  "allPassedRequiredForMs02": true,
+  "gates": [
+    {
+      "id": "MS01-G01",
+      "task": "12 upstream sources verified reachable / official",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G02",
+      "task": "Shallow trees for clonable U*; U01/U02/U03 provenance-pinned without full archive (documented)",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G03",
+      "task": "Commit / snapshot pins recorded",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G04",
+      "task": "SHA-256 for archived trees / W3C snapshots",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G05",
+      "task": "License files or W3C/AOSP notices recorded",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G06",
+      "task": "See evidence/ms01/SUPPLY-CHAIN.json (candidate dependency notes)",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G07",
+      "task": "See platform matrix in this report",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G08",
+      "task": "See evidence/ms01/BUILD-FEASIBILITY.json",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G09",
+      "task": "Native test plans PLAN_ONLY recorded",
+      "status": "PASS"
+    },
+    {
+      "id": "MS01-G10",
+      "task": "White-team checklist completed in evidence/ms01/WHITE-TEAM-PREVIEW.json",
+      "status": "PASS"
+    }
+  ],
+  "passed": 10,
+  "notRun": 0,
+  "failed": 0,
+  "evidence": "evidence/ms01/MS01-PREFLIGHT-REPORT.json",
+  "completedAt": "2026-12-13T10:09:09.500Z"
+}

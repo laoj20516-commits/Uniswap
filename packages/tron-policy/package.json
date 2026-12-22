@@ -1,0 +1,22 @@
+{
+  "name": "tron-policy-permit2-integration",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "verify": "node scripts/verify.cjs",
+    "compile:tvm": "node scripts/compile-tvm.cjs",
+    "reproduce": "node scripts/reproduce-permit2.cjs",
+    "compatibility": "node scripts/check-usdt-compatibility.cjs",
+    "test": "forge test",
+    "test:client": "node --test test/wallet-client.test.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.17.0",
+    "solc": "0.8.37",
+    "tronweb": "6.5.1"
+  },
+  "overrides": {
+    "axios": "1.20.0",
+    "tmp": "0.2.7"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://uniswap.org/external-tokenlist.schema.json",
+  "title": "External/Cached Token List (permissive)",
+  "description": "Permissive schema for token list files under INPUT_URL (cached external API responses, e.g. Polygon mapped token list). Structure varies by provider; do not validate with the strict Uniswap token list schema.",
+  "type": "object",
+  "additionalProperties": true
+}

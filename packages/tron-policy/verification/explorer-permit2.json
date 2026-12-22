@@ -1,0 +1,83 @@
+{
+  "type": "null",
+  "count": 0,
+  "status": {
+    "code": 0,
+    "message": "SUCCESS"
+  },
+  "data": [
+    {
+      "address": "TTJxU3P8rHycAyFY4kVtGNfmnMH4ezcuM9",
+      "balance": 35527054,
+      "verify_status": 2,
+      "is_proxy": false,
+      "proxy_implementation": "",
+      "old_proxy_implementation": "",
+      "trxCount": 177386,
+      "date_created": 1766890128000,
+      "call_value": 0,
+      "call_token_value": 0,
+      "call_token_id": 0,
+      "call_token_info": {
+        "tokenInfo": {
+          "tokenId": "_",
+          "tokenAbbr": "trx",
+          "tokenName": "trx",
+          "tokenDecimal": 6,
+          "tokenCanShow": 1,
+          "tokenType": "trc10",
+          "tokenLogo": "https://static.tronscan.org/production/logo/trx.png",
+          "tokenLevel": "2",
+          "vip": true
+        }
+      },
+      "name": "Permit2",
+      "description": "",
+      "tag1": "SUN: Permit2",
+      "tag1Url": "",
+      "vip": false,
+      "feedbackRisk": false,
+      "announcement": "",
+      "license": "1",
+      "blueTag": "SUN",
+      "blueTagUrl": "sun.io",
+      "blueTagUrl_level": 1,
+      "greyTag": "",
+      "redTag": "",
+      "publicTag": "SUN: Permit2",
+      "publicTagDesc": "",
+      "activeDay": 266,
+      "creator": {
+        "address": "TU3rMHyWHzeEJBReWLzHko728hbz6MtfNg",
+        "address_is_contract": false,
+        "txHash": "6829fac4b71416151cfa10afeee89b2b4e86259fbf1f6704fb7d6f9d869a43a5",
+        "token_balance": 0,
+        "consume_user_resource_percent": 100,
+        "energy_remaining": 913253484,
+        "energy_limit": 2007640966,
+        "energy_ratio": 0.4549
+      },
+      "auditReportUrl": "",
+      "auditDep": "",
+      "auditDate": "",
+      "methodMap": {
+        "1e9ef5ac": "permitWitnessTransferFrom((),(),address,bytes32,string,bytes)",
+        "2c222ee0": "permitTransferFrom((),()[],address,bytes)",
+        "f200be92": "transferFrom(()[])",
+        "65d9723c": "invalidateNonces(address,address,uint48)",
+        "36c78516": "transferFrom(address,address,uint160,address)",
+        "751cbf91": "permitWitnessTransferFrom((),()[],address,bytes32,string,bytes)",
+        "c1cc19cf": "permit(address,(),bytes)",
+        "471d1140": "lockdown(()[])",
+        "3ff9dcb1": "invalidateUnorderedNonces(uint256,uint256)",
+        "8e166a42": "permitTransferFrom((),(),address,bytes)",
+        "87517c45": "approve(address,address,uint160,uint48)"
+      },
+      "energy_factor": 0.0,
+      "tokenInfo": {},
+      "balanceWithTokens": 35.55723537564825,
+      "balanceWithTokensInUsd": 11.76932093003802,
+      "balanceInUsd": 0
+    }
+  ]
+}

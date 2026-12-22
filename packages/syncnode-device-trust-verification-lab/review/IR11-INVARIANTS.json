@@ -1,0 +1,61 @@
+{
+  "id": "IR11",
+  "name": "INV01—INV10 implementation consistency",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "status": "LAB_INV_MIRROR_REPORTED",
+  "invIds": [
+    "INV01_StatusFormalSplit",
+    "INV02_NoCrossAccountShare",
+    "INV03_DeviceApprovalRequired",
+    "INV04_InvalidCredentialReject",
+    "INV05_AccountBound",
+    "INV06_NoImplicitEscalate",
+    "INV07_RevokedUnusable",
+    "INV08_AbnormalExitNoExtra",
+    "INV09_LabNotProduction",
+    "INV10_EvidenceRequired"
+  ],
+  "docs": "docs/INVARIANTS.zh.md",
+  "tlcInvariants": [
+    "INV01_StatusFormalSplit",
+    "INV02_NoCrossAccountShare",
+    "INV03_DeviceApprovalRequired",
+    "INV04_InvalidCredentialReject",
+    "INV05_AccountBound",
+    "INV06_NoImplicitEscalate",
+    "INV07_RevokedUnusable",
+    "INV08_AbnormalExitNoExtra",
+    "INV09_LabNotProduction",
+    "INV10_EvidenceRequired"
+  ],
+  "mirrorCases": [
+    {
+      "name": "formal_without_status",
+      "expectFail": "INV01_StatusFormalSplit",
+      "ok": true,
+      "fails": [
+        "INV01_StatusFormalSplit"
+      ]
+    },
+    {
+      "name": "cross_account",
+      "expectFail": "INV02_NoCrossAccountShare",
+      "ok": true,
+      "fails": [
+        "INV02_NoCrossAccountShare",
+        "INV06_NoImplicitEscalate"
+      ]
+    },
+    {
+      "name": "missing_approval",
+      "expectFail": "INV03_DeviceApprovalRequired",
+      "ok": true,
+      "fails": [
+        "INV03_DeviceApprovalRequired",
+        "INV06_NoImplicitEscalate"
+      ]
+    }
+  ],
+  "consistencyNote": "Node mirror checks selected REJECT worlds; full INV01—INV10 TLC remains in IR08 evidence",
+  "formalPass": false
+}

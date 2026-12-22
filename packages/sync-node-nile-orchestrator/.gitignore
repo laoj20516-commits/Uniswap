@@ -1,0 +1,3 @@
+node_modules/
+# Keep local working exports here. Full-value review copies under evidence/ may be committed.
+cache/

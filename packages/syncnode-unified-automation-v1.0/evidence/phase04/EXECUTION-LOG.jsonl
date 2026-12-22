@@ -1,0 +1,36 @@
+{"ts":"2026-12-15T19:08:07.262Z","event":"P04_PREFLIGHT_START"}
+{"ts":"2026-12-15T19:08:24.310Z","event":"P04_PREFLIGHT_DONE","result":"PASS_WITH_ENV_GAPS"}
+{"ts":"2026-12-15T19:08:25.184Z","event":"P04_INTEGRITY_START"}
+{"ts":"2026-12-15T19:08:26.496Z","event":"P04_INTEGRITY_DONE","result":"PASS"}
+{"ts":"2026-12-15T19:08:38.863Z","event":"P04_DEPS_START"}
+{"ts":"2026-12-15T19:08:44.482Z","event":"DEPS_ONE","id":"U11","status":"FAIL"}
+{"ts":"2026-12-15T19:08:44.805Z","event":"DEPS_ONE","id":"U08","status":"FAIL"}
+{"ts":"2026-12-15T19:08:45.362Z","event":"DEPS_ONE","id":"U32","status":"FAIL"}
+{"ts":"2026-12-15T19:08:45.695Z","event":"DEPS_ONE","id":"U17","status":"FAIL"}
+{"ts":"2026-12-15T19:08:45.946Z","event":"DEPS_ONE","id":"U09","status":"FAIL"}
+{"ts":"2026-12-15T19:08:46.397Z","event":"DEPS_ONE","id":"U07","name":"pytest","kind":"PY_SDIST","status":"FAIL","depsInstalled":false,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U07","logTail":"The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.14-venv\n\nYou may need to use sudo with that command.  After installing the python3-venv\npackage, recreate your virtual environment.\n\nFailing command: /root/syncnode-ua-phase04/dependency-cache/venv-U07/bin/python3\n\n"}
+{"ts":"2026-12-15T19:08:46.781Z","event":"DEPS_ONE","id":"U02","name":"Hypothesis","kind":"PY_SDIST","status":"FAIL","depsInstalled":false,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U02","logTail":"The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.14-venv\n\nYou may need to use sudo with that command.  After installing the python3-venv\npackage, recreate your virtual environment.\n\nFailing command: /root/syncnode-ua-phase04/dependency-cache/venv-U02/bin/python3\n\n"}
+{"ts":"2026-12-15T19:08:47.310Z","event":"DEPS_ONE","id":"U13","name":"FastAPI","kind":"PY_SDIST","status":"FAIL","depsInstalled":false,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U13","logTail":"The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.14-venv\n\nYou may need to use sudo with that command.  After installing the python3-venv\npackage, recreate your virtual environment.\n\nFailing command: /root/syncnode-ua-phase04/dependency-cache/venv-U13/bin/python3\n\n"}
+{"ts":"2026-12-15T19:08:48.328Z","event":"DEPS_ONE","id":"U33","status":"FAIL"}
+{"ts":"2026-12-15T19:08:48.757Z","event":"DEPS_ONE","id":"U01","status":"FAIL"}
+{"ts":"2026-12-15T19:08:48.761Z","event":"P04_DEPS_DONE","installed":0}
+{"ts":"2026-12-15T19:10:39.822Z","event":"P04_DEPS_START"}
+{"ts":"2026-12-15T19:12:40.954Z","event":"DEPS_ONE","id":"U11","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:13:08.806Z","event":"DEPS_ONE","id":"U08","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:13:09.738Z","event":"DEPS_ONE","id":"U32","status":"FAIL"}
+{"ts":"2026-12-15T19:13:10.657Z","event":"DEPS_ONE","id":"U17","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:13:16.735Z","event":"DEPS_ONE","id":"U09","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:13:17.198Z","event":"DEPS_ONE","id":"U07","name":"pytest","kind":"PY_SDIST","status":"FAIL","depsInstalled":false,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U07","logTail":""}
+{"ts":"2026-12-15T19:13:17.604Z","event":"DEPS_ONE","id":"U02","name":"Hypothesis","kind":"PY_SDIST","status":"FAIL","depsInstalled":false,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U02","logTail":""}
+{"ts":"2026-12-15T19:13:26.925Z","event":"DEPS_ONE","id":"U13","name":"FastAPI","kind":"PY_SDIST","status":"FAIL","depsInstalled":false,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U13","logTail":""}
+{"ts":"2026-12-15T19:13:26.929Z","event":"P04_DEPS_DONE","installed":4}
+{"ts":"2026-12-15T19:14:43.792Z","event":"P04_DEPS_START"}
+{"ts":"2026-12-15T19:15:33.019Z","event":"DEPS_ONE","id":"U11","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:15:43.694Z","event":"DEPS_ONE","id":"U08","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:15:44.456Z","event":"DEPS_ONE","id":"U32","status":"FAIL"}
+{"ts":"2026-12-15T19:18:05.050Z","event":"DEPS_ONE","id":"U17","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:18:07.311Z","event":"DEPS_ONE","id":"U09","status":"DEPS_INSTALLED"}
+{"ts":"2026-12-15T19:18:14.935Z","event":"DEPS_ONE","id":"U07","name":"pytest","kind":"PY_SDIST","status":"DEPS_INSTALLED","depsInstalled":true,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U07","logTail":"PIP_OK\n"}
+{"ts":"2026-12-15T19:18:21.079Z","event":"DEPS_ONE","id":"U02","name":"Hypothesis","kind":"PY_SDIST","status":"DEPS_INSTALLED","depsInstalled":true,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U02","logTail":"PIP_OK\n"}
+{"ts":"2026-12-15T19:18:38.809Z","event":"DEPS_ONE","id":"U13","name":"FastAPI","kind":"PY_SDIST","status":"DEPS_INSTALLED","depsInstalled":true,"workspace":"/root/syncnode-ua-phase04/build-workspaces/U13","logTail":"PIP_OK\n"}
+{"ts":"2026-12-15T19:18:38.811Z","event":"P04_DEPS_DONE","installed":7}

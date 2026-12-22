@@ -1,0 +1,48 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 818B 2.2s done
+#1 DONE 2.2s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 678B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 79B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 33.61kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 0.1s done
+#6 DONE 0.1s
+
+#7 [2/5] WORKDIR /lab
+#7 CACHED
+
+#8 [3/5] COPY rbp.py runtime_store.py verify_evidence.py experiments.py monitors.py b01_monitors.py b01.py privacy.py integrity.py release-integrity.json app.js app.css dashboard.html detection.py mock_wallet.py mock_keystore.py workflow.py audit.py report.py scheduler.py replay.py lab.py acceptance.py run_docker_acceptance.py container_entry.py /lab/
+#8 DONE 0.6s
+
+#9 [4/5] COPY v21_dashboard.py /lab/
+#9 DONE 0.3s
+
+#10 [5/5] COPY tests /lab/tests/
+#10 DONE 0.2s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 0.8s done
+#11 exporting manifest sha256:eb984761ae2b67527bd2653b59e6e78485411640c1d91d3db5c202e148e6f356 0.1s done
+#11 exporting config sha256:e362a1fcfe5d3aac5e9939ea75faabb309a69df55dfd4d252a991a8e0c131ea6 0.0s done
+#11 exporting attestation manifest sha256:666d2fc9aaab495de60d4d7391012ac232ed31c761d663e9328543d64c334a97 0.0s done
+#11 exporting manifest list sha256:4d667bb345a41b0286d4c84ed3e78dd7c6a676095ad112175a503871ddc807d4 0.0s done
+#11 naming to docker.io/library/syncnode-lab-b3cf75f5b7ae4540948a88a682b94384-lab:latest done
+#11 unpacking to docker.io/library/syncnode-lab-b3cf75f5b7ae4540948a88a682b94384-lab:latest 0.1s done
+#11 DONE 1.1s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s

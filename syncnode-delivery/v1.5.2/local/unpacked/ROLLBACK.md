@@ -1,0 +1,1 @@
+先核对 SOURCE-MANIFEST.json 中 post 哈希并备份后续改动。将 before 与 added 对应的当前文件按相对路径复制到仓库外的空目录，执行 git init，然后执行 git -c core.autocrlf=false apply -R 并指定 SOURCE-DIFF.patch 绝对路径。核对 original 后恢复原文件，仅移除本次新增且未被再次修改的文件。不要覆盖其他修改。

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>imToken · SyncAccount 签名兼容性探测</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 12px; color: #1b1b1f; }
+    h3 { font-size: 17px; } h4 { font-size: 15px; margin: 18px 0 6px; }
+    button { display: block; width: 100%; margin: 6px 0; padding: 10px; font-size: 15px; }
+    pre { background: #f4f4f6; padding: 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+    .note { color: #555; }
+  </style>
+  <script src="/vendor/ethers.umd.min.js"></script>
+</head>
+<body>
+  <h3>imToken · SyncAccount 签名兼容性探测</h3>
+  <p class="note">本页不发送任何交易，也不调用交易签名接口。下面的签名全部无法上链使用：Execute 的 nonce 是最大值、截止时间是 1970 年；消息签名的内容是一段固定的探测文字。请在 imToken 的 TRON 钱包「浏览」里打开本页；也可以先在装有 TronLink 的电脑浏览器里对照测试。</p>
+  <p id="account" class="note"></p>
+  <p id="status">等待开始。</p>
+
+  <h4>1. 环境与只读检查</h4>
+  <button id="readonly">开始只读检查</button>
+
+  <h4>2. 签名测试（每个按钮会弹出一次钱包签名确认）</h4>
+  <button id="typed-message">TIP-712：SyncAccountMessage（TRC-1271 用）</button>
+  <button id="typed-execute-b58">TIP-712：Execute 嵌套数组（Base58 地址）</button>
+  <button id="typed-execute-hex">TIP-712：Execute 嵌套数组（0x 地址）</button>
+  <button id="message-v2">signMessageV2：32 字节摘要</button>
+  <button id="message-v1">signMessage（旧版）：十六进制摘要</button>
+
+  <h4>报告</h4>
+  <button id="copy">复制报告</button>
+  <pre id="report"></pre>
+  <script type="module" src="/imtoken-account-probe.mjs"></script>
+</body>
+</html>

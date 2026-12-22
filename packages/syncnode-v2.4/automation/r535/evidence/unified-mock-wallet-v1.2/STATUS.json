@@ -1,0 +1,23 @@
+{
+  "runtimeVersion": "v1.1",
+  "deliveryVersion": "v1.2",
+  "project": "SyncNode R5.48 + V2.5",
+  "deliveryPackage": "SyncNode-R5.48-V2.5-Unified-Mock-Wallet-Integration-v1.2",
+  "status": "INTEGRATION_CANDIDATE",
+  "frozenAt": "2026-12-18",
+  "coreFeatureFreeze": true,
+  "P11": "REPORTED_PASS",
+  "automatedTests": "47/47",
+  "P12": "PENDING",
+  "fieldAcceptance": "0/15",
+  "independentReview": "PENDING",
+  "mockProductionIsolationRequired": true,
+  "realWalletAuthorization": false,
+  "broadcastEnabled": false,
+  "finalZipGenerated": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "port": 4174,
+  "bind": "0.0.0.0",
+  "start": "packages/sync-node-tron/upstream/tronlink/tronlink-org-lab/Start-Lab.cmd",
+  "note": "v1.2 candidate frozen. No further core modules. Remaining work: P12 field, independent review, pack."
+}

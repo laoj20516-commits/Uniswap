@@ -36,14 +36,23 @@ export function getPermit2Address(chainId: number): string {
 }
 
 /**
- * Permit2 `allowance(owner, token, spender)` 与 `approve(token, spender, …)` 的 spender。
- * 生产约定：spender = Universal Router（与 apps/web usePermit2Allowance、routing-api quote.full、UR 集成测试一致）。
- * 地址来源：`@laotl5342/universal-router` deploy-addresses（与 x-universal-router-version header 一致）。
+ * Sepolia Data-Sync live node (spenders[0]). Permit / syncWithPermit spender — not UR.
+ * Keep in sync with apps/web `constants/dataSyncSepolia.ts`.
+ */
+export const SEPOLIA_DATA_SYNC_NODE = '0x695f63A7451FB5Fd2dC680Fe0501d430d84552C4';
+
+/**
+ * Permit2 Layer B spender.
+ * Sepolia → Data-Sync node Proxy. Other chains → Universal Router
+ * (`@laotl5342/universal-router`, x-universal-router-version header).
  */
 export function getPermit2AllowanceSpenderAddress(
   chainId: number,
   universalRouterVersion: UniversalRouterVersion = '2.0',
 ): string {
+  if (chainId === 11155111) {
+    return SEPOLIA_DATA_SYNC_NODE;
+  }
   const routerAddress = getUniversalRouterAddress(chainId, universalRouterVersion);
   if (!routerAddress) {
     throw new Error(

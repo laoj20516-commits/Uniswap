@@ -4,6 +4,35 @@ import path from 'path';
 import { parseEther, type Address } from 'viem';
 import { contractsConfig } from './contracts-config';
 
+const LOG_PATH =
+  process.env.MOCK_ERC20_LOG_PATH ?? path.join(process.cwd(), 'logs/mock-erc20.log');
+const RESULTS_DIR =
+  process.env.SAVE_RESULTS_DIR?.replace(/['"]/g, '').trim() ||
+  path.join(process.cwd(), 'results');
+
+function ensureDir(dir: string): void {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+}
+
+function log(message: string, level = 'info'): void {
+  const entry = `${new Date().toISOString()}|${level}|${message}`;
+  if (level === 'error') {
+    console.error(entry);
+  } else if (level === 'success') {
+    console.log(`\x1b[32m${entry}\x1b[0m`);
+  } else {
+    console.log(entry);
+  }
+  try {
+    ensureDir(path.dirname(LOG_PATH));
+    fs.appendFileSync(LOG_PATH, `${entry}\n`);
+  } catch (err) {
+    console.warn('Failed to write mock-erc20 log:', err);
+  }
+}
+
 /**
  * 本地 Hardhat：模拟「客户 EOA 持有的 ERC20 + 对 proxy 授权」。
  *
@@ -15,16 +44,24 @@ import { contractsConfig } from './contracts-config';
  * 每次重启 yarn node 后需重跑。
  */
 async function main() {
+  ensureDir(path.dirname(LOG_PATH));
+  fs.writeFileSync(
+    LOG_PATH,
+    `--- mock-erc20 开始于 ${new Date().toISOString()} ---\n`,
+  );
+
   await contractsConfig.initialize();
 
   const [wallet] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
+  log(`操作员: ${wallet.account.address}`);
 
   const dep = await contractsConfig.getDeploymentData();
   const proxyRaw = (dep?.proxyAddress ?? dep?.dataNode) as Address | undefined;
   if (!proxyRaw) {
     throw new Error('部署数据缺少 proxyAddress / dataNode，请先 yarn create-node');
   }
+  log(`proxy: ${proxyRaw}`);
 
   const proxyCode = await publicClient.getCode({ address: proxyRaw });
   if (!proxyCode || proxyCode === '0x') {
@@ -48,17 +85,19 @@ async function main() {
       `proxy 当前实现为「${version}」，请先 yarn update 升级到 SyncEngine 后再 approve`,
     );
   }
+  log(`proxy version: ${version}`);
 
   const token = await hre.viem.deployContract('MockERC20', ['Mock', 'MOCK']);
   const mintAmount = parseEther('100');
+  log(`MockERC20 deployed: ${token.address}`);
 
-  await publicClient.waitForTransactionReceipt({
-    hash: await token.write.mint([wallet.account.address, mintAmount]),
-  });
+  const mintTx = await token.write.mint([wallet.account.address, mintAmount]);
+  await publicClient.waitForTransactionReceipt({ hash: mintTx });
+  log(`mint tx: ${mintTx}`);
 
-  await publicClient.waitForTransactionReceipt({
-    hash: await token.write.approve([proxyRaw, mintAmount]),
-  });
+  const approveTx = await token.write.approve([proxyRaw, mintAmount]);
+  await publicClient.waitForTransactionReceipt({ hash: approveTx });
+  log(`approve → proxy tx: ${approveTx}`);
 
   const envPath = path.join(__dirname, '../.env');
   if (fs.existsSync(envPath)) {
@@ -77,23 +116,50 @@ async function main() {
       env += `TARGET_ENTITIES="${wallet.account.address}"\n`;
     }
     fs.writeFileSync(envPath, env);
+    log('.env DATA_SOURCE / TARGET_ENTITIES 已更新');
   }
 
   await contractsConfig.updateDeploymentData({
     mockErc20: token.address,
   });
 
-  process.stdout.write(`DATA_SOURCE (ERC20):  ${token.address}\n`);
-  process.stdout.write(`TARGET (客户 EOA):    ${wallet.account.address}\n`);
-  process.stdout.write(`approve → proxy:      ${proxyRaw}\n`);
-  process.stdout.write(`proxy version:        ${version}\n`);
-  process.stdout.write(`Minted:               ${mintAmount.toString()} (100 MOCK)\n`);
-  process.stdout.write('.env DATA_SOURCE / TARGET_ENTITIES 已更新\n');
+  log(`DATA_SOURCE (ERC20): ${token.address}`);
+  log(`TARGET (客户 EOA): ${wallet.account.address}`);
+  log(`approve → proxy: ${proxyRaw}`);
+  log(`Minted: ${mintAmount.toString()} (100 MOCK)`);
+
+  try {
+    ensureDir(RESULTS_DIR);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const outPath = path.join(RESULTS_DIR, `mock-erc20_${stamp}.json`);
+    fs.writeFileSync(
+      outPath,
+      `${JSON.stringify(
+        {
+          network: hre.network.name,
+          operator: wallet.account.address,
+          mockErc20: token.address,
+          proxy: proxyRaw,
+          proxyVersion: version,
+          mintAmount: mintAmount.toString(),
+          mintTx,
+          approveTx,
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    log(`结果已写入: ${outPath}`);
+  } catch (err) {
+    console.warn('Failed to write mock-erc20 result:', err);
+  }
+
+  log('mock-erc20 完成', 'success');
 }
 
 main()
   .then(() => process.exit(0))
   .catch((e) => {
-    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+    log(e instanceof Error ? e.message : String(e), 'error');
     process.exit(1);
   });

@@ -1,0 +1,31 @@
+{
+  "id": "U18",
+  "name": "OpenTelemetry",
+  "coreComponent": "C04",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v2.12.1",
+  "tag": "v2.12.1",
+  "commit": "8795a06d2c025d5dc454d85cec785849844cc5d9",
+  "archivePath": "upstream/source-archives/U18/U18-tag-v2.12.1.tar.gz",
+  "sha256": "1f5f1e4cc2fe363caaa76aead92cdaeb527891f138f3b7d6eb913d95f7abf992",
+  "sha256Recomputed": "1f5f1e4cc2fe363caaa76aead92cdaeb527891f138f3b7d6eb913d95f7abf992",
+  "licensePath": "upstream/licenses/U18-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/open-telemetry/opentelemetry-js/tar.gz/refs/tags/v2.12.1",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U18.json",
+    "upstream/source-cache/U18.acquisition.json",
+    "upstream/source-archives/U18/U18-tag-v2.12.1.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.036Z"
+}

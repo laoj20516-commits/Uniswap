@@ -1,0 +1,5 @@
+faint total feel surge record machine leopard render develop bus hair clock
+
+e5209b625bd9eb03bca80aa1803bf524480c7589aa9682b2d65c860d36a9c540
+
+{"address":"416d29ee05c891c880b9348c9998cd97cd948de6a9","id":"22551d1c-85bb-4f98-8616-e416eb5e2adf","version":3,"crypto":{"cipher":"aes-128-ctr","cipherparams":{"iv":"b497de34d382ab4bbbce4943e93a225f"},"ciphertext":"b436650b18edf649b7fd4ce1d43efdc022aaf1d1f385c1e6ff411e6e6cd8abf8","kdf":"scrypt","kdfparams":{"salt":"6c99f011a240f96174f7ed60b05b232e05fbed741964e2f75193b614552eb15c","n":131072,"dklen":32,"p":1,"r":8},"mac":"98dfadf17148b4afe12180c5bad11ae4903c52b0e2aaf9a8c80f641eea31ca11"}}

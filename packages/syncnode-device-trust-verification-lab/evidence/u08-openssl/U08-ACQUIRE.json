@@ -1,0 +1,34 @@
+{
+  "id": "U08",
+  "name": "OpenSSL",
+  "officialSource": "https://github.com/openssl/openssl",
+  "sourceReuse": "syncnode-security-mechanism-lab-v3/upstream/trees/openssl",
+  "sourceVersion": "4.2.0-dev",
+  "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+  "obtainedAt": "2026-12-15T08:20:38.762Z",
+  "acquireMethod": "smv-junction+cli-copy",
+  "clone": {
+    "ok": true,
+    "reused": true,
+    "method": "existing",
+    "commit": "84f4b459b43fd870f304a3b5b678da50790f372d",
+    "path": "upstream/trees/openssl",
+    "error": null
+  },
+  "cli": {
+    "ok": true,
+    "path": "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+    "pointer": "upstream/openssl-bin/OPENSSL_CLI_PATH.txt",
+    "versionOut": "OpenSSL 3.2.4 11 Feb 2025 (Library: OpenSSL 3.2.4 11 Feb 2025)",
+    "sha256": "e7c10875d990b320a6000653b3a8c12f5aa06442c1937a246d2daeb342b7c9c5",
+    "note": "Invoke Git OpenSSL in-place (DLL-dependent); not a portable single-exe pin."
+  },
+  "nodeOpenSsl": "3.0.15+quic",
+  "SOURCE_RUNTIME_MATCH": false,
+  "note": "Source tree (often 4.x-dev) ≠ Git CLI ≠ Node bundled OpenSSL — versions recorded separately.",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "NOT_RUN",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false
+}

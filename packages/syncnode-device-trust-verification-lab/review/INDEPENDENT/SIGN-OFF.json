@@ -1,0 +1,16 @@
+{
+  "id": "SIGN-OFF",
+  "project": "SyncNode-Device-Trust-Verification-Lab",
+  "version": "1.0",
+  "candidateZip": "SyncNode-Device-Trust-Verification-Lab-v1.0-Review-Candidate.zip",
+  "candidateSha256Expected": "c465e8aef0fe726696e1a933b28f2cd1942169a0966a6ad0b910045af5ab8b3a",
+  "IR_INDEPENDENT_VERIFIED": "0/16",
+  "UPSTREAM_VERIFIED": "0/14",
+  "FINAL_RELEASE": "BLOCKED",
+  "DEVICE_TRUST_VERIFIED": false,
+  "reviewer": null,
+  "signedAt": null,
+  "decision": "PENDING",
+  "mayPublishFinalZip": false,
+  "templateGeneratedAt": "2026-12-15T08:45:11.365Z"
+}

@@ -1,0 +1,72 @@
+{
+  "id": "U28",
+  "name": "Apple Platform Security",
+  "resourceType": "SECURITY_STANDARD",
+  "category": "SECURITY_STANDARD",
+  "coreComponent": null,
+  "officialOrganization": "Apple Inc.",
+  "maintainers": [
+    "Apple"
+  ],
+  "officialRepository": null,
+  "officialDocumentation": "https://support.apple.com/guide/security/welcome/web",
+  "releaseChannel": "https://support.apple.com/guide/security/welcome/web",
+  "licenseReference": "https://www.apple.com/legal/intellectual-property/",
+  "expectedLicenseFamily": "Proprietary documentation (Apple)",
+  "notes": "Standard documentation — not an open-source compile target. Repository URL intentionally null.",
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": null,
+      "finalUrl": null,
+      "elapsedMs": 0,
+      "error": null,
+      "skipped": true,
+      "reason": "NO_FOSS_REPOSITORY_EXPECTED"
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://support.apple.com/guide/security/welcome/web",
+      "elapsedMs": 82,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://support.apple.com/guide/security/welcome/web",
+      "elapsedMs": 328,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://www.apple.com/legal/intellectual-property/",
+      "elapsedMs": 70,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U28",
+    "upstream/source-manifest/U28.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:18.224Z"
+}

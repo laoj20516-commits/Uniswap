@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>钱包能力只读探测（EIP-6963 选择，不广播）</title>
+    <style>
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f6f4ef; color: #1a1a1a; }
+      main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+      h1 { font-size: 1.4rem; color: #0b3d2e; margin: 0 0 0.5rem; }
+      .banner { border: 1px solid #d4cfc4; background: #fff8e8; padding: 0.85rem 1rem; margin: 1rem 0; line-height: 1.5; }
+      button { background: #0b3d2e; color: #fff; border: 0; padding: 0.55rem 0.9rem; font-size: 0.95rem; cursor: pointer; margin: 0 0.5rem 0.5rem 0; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .wallet { display: inline-flex; align-items: center; gap: 0.5rem; }
+      .wallet img { width: 20px; height: 20px; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #111; color: #e8e8e8; padding: 1rem; border-radius: 4px; min-height: 12rem; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>钱包能力只读探测</h1>
+      <div class="banner">
+        通过 EIP-6963 列出本浏览器已安装的钱包，<strong>由你点名选择</strong>要探测的钱包，避免多个扩展争用
+        <code>window.ethereum</code>。只调用 <code>web3_clientVersion</code>、<code>eth_chainId</code>、
+        <code>eth_requestAccounts</code>、<code>wallet_getCapabilities</code>；<strong>不会</strong>调用
+        wallet_sendCalls / eth_sendTransaction / 任何签名方法。能力声明不等于项目 Paymaster 已兼容。
+      </div>
+      <p id="wallets">正在发现钱包…</p>
+      <p><button id="copy" type="button" disabled>复制 JSON</button></p>
+      <pre id="out">选择上方的钱包开始探测</pre>
+    </main>
+    <script type="module">
+      const SEPOLIA_HEX = "0xaa36a7";
+      const FORBIDDEN = ["wallet_sendCalls", "eth_sendTransaction", "eth_sendRawTransaction", "eth_signTypedData_v4", "personal_sign"];
+      const providers = new Map();
+      const walletsEl = document.getElementById("wallets");
+      const out = document.getElementById("out");
+      const copyBtn = document.getElementById("copy");
+      let lastJson = "";
+
+      function describeError(error) {
+        if (error && typeof error === "object") {
+          return { code: "code" in error ? error.code : null, message: "message" in error ? String(error.message) : String(error) };
+        }
+        return { code: null, message: String(error) };
+      }
+
+      async function call(provider, method, params) {
+        try {
+          const result = await provider.request(params === undefined ? { method } : { method, params });
+          return { method, params: params ?? null, status: "ok", result };
+        } catch (error) {
+          return { method, params: params ?? null, status: "failed", error: describeError(error) };
+        }
+      }
+
+      function sepoliaView(capabilities, account) {
+        if (!capabilities || typeof capabilities !== "object") return null;
+        const scoped =
+          capabilities[SEPOLIA_HEX] ??
+          capabilities["11155111"] ??
+          (account && capabilities[account] ? capabilities[account][SEPOLIA_HEX] : undefined) ??
+          null;
+        if (!scoped || typeof scoped !== "object") return { present: false };
+        const atomic = scoped.atomic ?? scoped.atomicBatch ?? null;
+        return {
+          present: true,
+          keys: Object.keys(scoped),
+          atomic:
+            atomic && typeof atomic === "object"
+              ? ("status" in atomic ? String(atomic.status) : "supported" in atomic ? (atomic.supported ? "supported" : "unsupported") : "unknown")
+              : null,
+          paymasterServiceSupported: scoped.paymasterService ? scoped.paymasterService.supported === true : false,
+          raw: scoped,
+        };
+      }
+
+      async function probe(entry) {
+        out.textContent = "探测中…";
+        const { provider, info } = entry;
+        const report = {
+          at: new Date().toISOString(),
+          test: "wallet-capability-probe",
+          broadcast: false,
+          wallet: { name: info.name, rdns: info.rdns, uuid: info.uuid },
+          walletsDiscovered: [...providers.values()].map((p) => ({ name: p.info.name, rdns: p.info.rdns })),
+          methods: [],
+        };
+        const version = await call(provider, "web3_clientVersion");
+        const chain = await call(provider, "eth_chainId");
+        const accounts = await call(provider, "eth_requestAccounts");
+        report.methods.push(version, chain, accounts);
+        report.walletVersion = version.status === "ok" ? version.result : null;
+        report.chainIdHex = chain.status === "ok" ? chain.result : null;
+        const account = accounts.status === "ok" && Array.isArray(accounts.result) ? accounts.result[0] ?? null : null;
+        report.account = account;
+        if (account) {
+          const scopedCaps = await call(provider, "wallet_getCapabilities", [account, [SEPOLIA_HEX]]);
+          const allCaps = await call(provider, "wallet_getCapabilities", [account]);
+          report.methods.push(scopedCaps, allCaps);
+          const caps = scopedCaps.status === "ok" ? scopedCaps.result : allCaps.status === "ok" ? allCaps.result : null;
+          report.sepolia = sepoliaView(caps, account);
+        }
+        report.notes = [
+          "Forbidden methods not invoked: " + FORBIDDEN.join(", "),
+          "paymasterService.supported is a declaration only; it does not prove the wallet uses the project paymaster (ERC-7677 lets wallets substitute their own).",
+          "atomic=ready means the wallet will ask to upgrade the account first; it does not say who pays for the upgrade.",
+        ];
+        lastJson = JSON.stringify(report, null, 2);
+        out.textContent = lastJson;
+        copyBtn.disabled = false;
+      }
+
+      function render() {
+        walletsEl.textContent = "";
+        if (providers.size === 0) {
+          walletsEl.textContent = "未发现支持 EIP-6963 的钱包。请确认扩展已启用，并刷新页面。";
+          return;
+        }
+        for (const entry of providers.values()) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "wallet";
+          if (entry.info.icon) {
+            const img = document.createElement("img");
+            img.src = entry.info.icon;
+            img.alt = "";
+            button.appendChild(img);
+          }
+          button.appendChild(document.createTextNode(`${entry.info.name}（${entry.info.rdns}）`));
+          button.addEventListener("click", () => probe(entry));
+          walletsEl.appendChild(button);
+        }
+      }
+
+      window.addEventListener("eip6963:announceProvider", (event) => {
+        const { info, provider } = event.detail ?? {};
+        if (!info || !provider || !info.uuid) return;
+        providers.set(info.uuid, { info: { name: info.name, rdns: info.rdns, uuid: info.uuid, icon: info.icon }, provider });
+        render();
+      });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      setTimeout(render, 1500);
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastJson) return;
+        await navigator.clipboard.writeText(lastJson);
+        copyBtn.textContent = "已复制";
+        setTimeout(() => (copyBtn.textContent = "复制 JSON"), 1200);
+      });
+    </script>
+  </body>
+</html>

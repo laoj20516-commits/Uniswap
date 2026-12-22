@@ -1,0 +1,48 @@
+{
+  "title": "R558_E01_E05_ROOT_CAUSE_REVIEW",
+  "reviewedAt": "2026-12-14T04:20:00.000Z",
+  "ROOT_CAUSE_REVIEW": "EXECUTED",
+  "ROOT_CAUSE_CONFIRMED": false,
+  "PROXIMATE_REJECT_CAUSE": "CONFIRMED",
+  "BROWSER_STALE_ORIGIN": "NOT_CONFIRMED",
+  "PASS_CLAIMED": false,
+  "D01_D08_PASS": "0/8",
+  "FINAL_RELEASE": "BLOCKED",
+  "FEATURE_FREEZE": true,
+  "AUTO_REPLACE_CANDIDATE": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "items": {
+    "E01": {
+      "status": "REVIEWED",
+      "file": "E01-v24-relay-diagnostics.json",
+      "finding": "V2.4 registry currently has 14 paired devices; stale 37331fde… not present."
+    },
+    "E02": {
+      "status": "REVIEWED",
+      "file": "E02-v25-binding-reject-logs.json",
+      "finding": "Exactly 7 DEVICE_NOT_PAIRED bind rejects for TUR+stale id in field window 19:54–20:11Z, matching 7 phone runs."
+    },
+    "E03": {
+      "status": "REVIEWED",
+      "file": "E03-device-registration-history.json",
+      "finding": "Stale id absent from current devices map and state.audit text; full historical never-enrolled proof incomplete."
+    },
+    "E04": {
+      "status": "REVIEWED",
+      "file": "E04-running-revision-hashes.json",
+      "finding": "Boot REV marker r558-p03-notpaired; workspace SHA-256 captured for binding UI/routes."
+    },
+    "E05": {
+      "status": "REVIEWED",
+      "file": "E05-lab-deviceId-lifecycle.json",
+      "finding": "Lab reproduces sessionStorage retention + unpaired reject; sole origin of field stale id not proven."
+    }
+  },
+  "conclusions": {
+    "whyBindFailsNow": "Candidate deviceId is not paired on V2.4 relay → server returns DEVICE_NOT_PAIRED → no approval request.",
+    "whyBrowserKeepsCandidate": "Consistent with sessionStorage precedence hypothesis; not independently proven as sole root cause on this handset.",
+    "securityBaseline": "Unauthorized/unpaired bind remains rejected; DeviceApproval not skipped."
+  },
+  "doNotRepeatIdenticalConnect": true,
+  "redaction": "no private keys, mnemonics, or full session tokens"
+}

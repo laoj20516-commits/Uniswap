@@ -1,0 +1,18 @@
+camera_url: rtsp://192.168.1.100:8554/live
+serial_port: COM3
+serial_baud: 115200
+# Explicit account binding; no fallback to historical wallets.
+tron_address: ""
+tron_signer: ""
+confidence: 0.92
+stable_frames: 5
+step_timeout: 25
+cooldown_seconds: 2
+output_dir: evidence-r562
+calibration:
+  image_points: [[100,100],[900,100],[100,1700],[900,1700]]
+  servo_points: [[30,40],[140,40],[30,140],[140,140]]
+navigation_steps:
+  - name: open_app_menu
+    template: templates/menu.png
+    after_template: templates/menu_opened.png

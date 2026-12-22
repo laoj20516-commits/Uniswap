@@ -1,7 +1,9 @@
 import { ThemeController } from '@reown/appkit-controllers'
+import { ProviderNotFoundError } from '@wagmi/core'
 import {
   applyWalletConnectModalThemeBootstrap,
   orderedTransportUrls,
+  wagmiConfig,
 } from 'components/Web3Provider/wagmiConfig'
 import { getOrderedJsonRpcHttpUrls, getRpcProxyUrl } from 'constants/rpcProxy'
 
@@ -53,6 +55,20 @@ describe('orderedTransportUrls', () => {
     expect(result[0]).toMatch(/^https?:\/\//)
     expect(result.some((u) => u.includes('/api/rpc'))).toBe(false)
     expect(getOrderedJsonRpcHttpUrls(1)).toEqual(result)
+  })
+})
+
+describe('wagmiConfig WalletConnect connector', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('should not initialize the WalletConnect relay when no session is persisted and the user has not chosen WalletConnect', async () => {
+    const walletConnectConnector = wagmiConfig.connectors.find((c) => c.id === 'walletConnect')
+
+    expect(walletConnectConnector).toBeDefined()
+    await expect(walletConnectConnector?.getProvider()).rejects.toBeInstanceOf(ProviderNotFoundError)
+    await expect(walletConnectConnector?.isAuthorized()).resolves.toBe(false)
   })
 })
 

@@ -1,0 +1,28 @@
+{
+  "version": "1.4-path-metadata-increment",
+  "status": "PARTIAL_SOURCE_INCREMENT",
+  "simulationOnly": true,
+  "androidAppVersion": "1.3-lab",
+  "historicalCoreTests": "40/40",
+  "currentCoreRegression": "40/40",
+  "baselineIntegrity": "22/22",
+  "standaloneSyntaxCases": "26/26",
+  "androidFixtureMappingUnchanged": true,
+  "hdCryptographicValidation": false,
+  "androidApkBuilt": false,
+  "androidEmulatorVerified": false,
+  "windowsVerified": false,
+  "aospIntegrated": false,
+  "upstreamFullyLocked": false,
+  "originalIntegration": false,
+  "formalHDAcceptance": "0/15",
+  "releaseGates": "0/9",
+  "FINAL_RELEASE": "BLOCKED",
+  "commandExitCodes": {
+    "baseline-integrity": 0,
+    "java-core": 0,
+    "desktop": 0,
+    "desktop-gui-logic": 0,
+    "path-metadata": 0
+  }
+}

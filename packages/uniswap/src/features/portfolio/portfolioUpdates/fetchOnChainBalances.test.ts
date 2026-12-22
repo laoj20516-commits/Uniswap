@@ -5,12 +5,17 @@ import { getOnChainBalancesFetch } from 'uniswap/src/features/portfolio/api'
 import { fetchOnChainBalances } from 'uniswap/src/features/portfolio/portfolioUpdates/fetchOnChainBalances'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 
-jest.mock('uniswap/src/data/apiClients/tradingApi/useTradingApiIndicativeQuoteQuery', () => ({
-  fetchTradingApiIndicativeQuote: jest.fn().mockResolvedValue({
-    output: {
-      token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
-      chainId: 8453,
-      amount: '99750',
+jest.mock('uniswap/src/data/apiClients/tradingApi/TradingApiClient', () => ({
+  fetchQuote: jest.fn().mockResolvedValue({
+    requestId: 'test-req',
+    routing: 'CLASSIC',
+    quote: {
+      input: { token: '0xabcdef0123456789abcdef0123456789abcdef01', amount: '1000000' },
+      output: {
+        token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+        amount: '99750',
+      },
+      chainId: 1,
     },
   }),
 }))

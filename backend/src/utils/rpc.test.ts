@@ -8,7 +8,10 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { createServer, type Server } from 'node:http'
+import { Contract } from '@ethersproject/contracts'
+import type { JsonRpcProvider } from '@ethersproject/providers'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 jest.mock('./rpcConfig.js', () => ({
   checkQuickNodeConfig: () => ({ configured: false, message: 'QuickNode not configured' }),
@@ -328,6 +331,122 @@ describe('rpc (single source: getOrderedRpcUrls)', () => {
       // Config order is [primary, fallback]; already at last → no further rotation.
       expect(rotatePreferredQuoteRpcUrlAfterFailure(CHAIN_1)).toBeNull()
     })
+  })
+
+  describe('cached provider RPC traffic', () => {
+    const SEPOLIA = 11155111
+    const DECIMALS_CALL = { to: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238', data: '0x313ce567' }
+    const SIX = `0x${'6'.padStart(64, '0')}`
+    let server: Server
+    let origin: string
+    const requests: { path: string; method: string }[] = []
+
+    beforeAll(async () => {
+      server = createServer((req, res) => {
+        let raw = ''
+        req.on('data', (chunk) => {
+          raw += chunk
+        })
+        req.on('end', () => {
+          const body = JSON.parse(raw) as { id: number; method: string }
+          const path = req.url ?? '/'
+          requests.push({ path, method: body.method })
+          if (path === '/dead') {
+            res.statusCode = 404
+            res.end('not found')
+            return
+          }
+          if (path === '/slow') {
+            setTimeout(() => {
+              res.setHeader('content-type', 'application/json')
+              res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: SIX }))
+            }, 300)
+            return
+          }
+          res.setHeader('content-type', 'application/json')
+          if (path === '/revert' && body.method === 'eth_call') {
+            res.end(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                id: body.id,
+                error: { code: 3, message: 'execution reverted: custom error 0x86fc9278', data: '0x86fc9278' },
+              }),
+            )
+            return
+          }
+          if (path === '/revert-no-data' && body.method === 'eth_call') {
+            res.end(
+              JSON.stringify({ jsonrpc: '2.0', id: body.id, error: { code: -32000, message: 'execution reverted' } }),
+            )
+            return
+          }
+          const result = body.method === 'eth_chainId' ? '0xaa36a7' : SIX
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }))
+        })
+      })
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const address = server.address()
+      if (address === null || typeof address === 'string') {
+        throw new Error('stub RPC server has no TCP address')
+      }
+      origin = `http://127.0.0.1:${address.port}`
+    })
+
+    beforeEach(() => {
+      requests.length = 0
+    })
+
+    afterAll(async () => {
+      destroyAllRpcProviders()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    })
+
+    it('should send only the eth_calls, never a network probe, for the configured chain', async () => {
+      const provider = getOrCreateCachedJsonRpcProvider(SEPOLIA, `${origin}/ok`)
+
+      await provider.call(DECIMALS_CALL)
+      await provider.call(DECIMALS_CALL)
+
+      expect(requests.map((r) => r.method)).toEqual(['eth_call', 'eth_call'])
+    })
+
+    const readDecimals = (provider: JsonRpcProvider): Promise<number> =>
+      new Contract(DECIMALS_CALL.to, ['function decimals() view returns (uint8)'], provider).decimals()
+
+    it('should move a quote call to the next URL when the first endpoint is down', async () => {
+      mockGetOrderedRpcUrlsForQuote.mockReturnValue([`${origin}/dead`, `${origin}/ok`])
+
+      const result = await withQuoteRpcFallback(SEPOLIA, readDecimals)
+
+      expect(result).toBe(6)
+      expect(requests.map((r) => r.path)).toEqual(['/dead', '/ok'])
+    })
+
+    it.each([
+      ['another caller drops the same URL', (): void => destroyCachedProviderForUrl(SEPOLIA, `${origin}/slow`)],
+      ['another caller opens a different URL on the chain', (): void => {
+        getOrCreateCachedJsonRpcProvider(SEPOLIA, `${origin}/ok`)
+      }],
+    ])('should let an in-flight call finish when %s', async (_label, interfere) => {
+      const inFlight = getOrCreateCachedJsonRpcProvider(SEPOLIA, `${origin}/slow`).call(DECIMALS_CALL)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
+      interfere()
+
+      await expect(inFlight).resolves.toBe(SIX)
+    })
+
+    it.each(['/revert', '/revert-no-data'])(
+      'should surface a contract revert (%s) without asking the next URL',
+      async (path) => {
+        mockGetOrderedRpcUrlsForQuote.mockReturnValue([`${origin}${path}`, `${origin}/ok`])
+
+        await expect(withQuoteRpcFallback(SEPOLIA, readDecimals)).rejects.toMatchObject({
+          code: 'CALL_EXCEPTION',
+        })
+        expect(requests.map((r) => r.path)).toEqual([path])
+      },
+    )
   })
 
   describe('destroyHttpKeepAliveAgents', () => {

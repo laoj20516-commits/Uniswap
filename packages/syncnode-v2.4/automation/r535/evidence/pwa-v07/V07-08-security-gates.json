@@ -1,0 +1,15 @@
+{
+  "id": "V07-08",
+  "status": "NOT_RUN",
+  "deviceOrEngine": "",
+  "criteria": {
+    "unauthorizedRejected": false,
+    "invalidSignatureRejected": false,
+    "expiredSessionRejected": false,
+    "noPrivateKeyPasteFallback": false
+  },
+  "assetsPolicy": "experimental_accounts_mock_wallets_lab_keys_only",
+  "operator": "",
+  "testedAt": null,
+  "note": "Cross-browser / device security gate consistency; real assets forbidden."
+}

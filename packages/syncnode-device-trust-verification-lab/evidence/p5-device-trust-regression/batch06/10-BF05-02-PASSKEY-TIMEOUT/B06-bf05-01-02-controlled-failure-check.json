@@ -1,0 +1,175 @@
+{
+  "tool": "p5-b06-controlled-failure-check",
+  "status": "REPORTED",
+  "independentVerification": false,
+  "note": "controlled failures only; NOT a reproduction of BF05-01/BF05-02; temp copies deleted",
+  "results": [
+    {
+      "id": "BF05-01",
+      "label": "password-unlock-http-r535",
+      "passRun": {
+        "exit": 0,
+        "diagLines": 0,
+        "silentOnPass": true
+      },
+      "controlled": {
+        "exitNonZero": true,
+        "diagLines": 1,
+        "labelMatches": true,
+        "originalAssertionKept": true,
+        "phases": [
+          {
+            "name": "setup",
+            "durMs": 657
+          },
+          {
+            "name": "status",
+            "durMs": 44
+          },
+          {
+            "name": "prepare-activation",
+            "durMs": 25
+          },
+          {
+            "name": "migration-issue",
+            "durMs": 180
+          },
+          {
+            "name": "migration-commit-import-worker",
+            "durMs": 3774
+          },
+          {
+            "name": "post-commit-checks",
+            "durMs": 36
+          },
+          {
+            "name": "password-unlock",
+            "durMs": 358
+          },
+          {
+            "name": "unified-options-and-authorize",
+            "durMs": 148
+          },
+          {
+            "name": "broadcast-and-lock",
+            "durMs": 282
+          }
+        ],
+        "lastPhase": "broadcast-and-lock",
+        "serverNames": [
+          "owner-https"
+        ],
+        "serverEventsRecorded": 14,
+        "serverCounters": {
+          "owner-https": {
+            "connections": 14,
+            "tlsConnections": 14
+          }
+        },
+        "navStart": null,
+        "pageEventsRecorded": 0,
+        "children": {
+          "spawned": 1,
+          "scripts": [
+            "owner-migration-worker.mjs"
+          ],
+          "exits": [
+            {
+              "script": "owner-migration-worker.mjs",
+              "code": 0,
+              "signal": null,
+              "runMs": 1055
+            }
+          ],
+          "stillRunning": 0
+        },
+        "childrenHookupOk": true,
+        "lagMaxMs": 2538,
+        "freeMB": 932,
+        "longTokenLikeRunsInDiagLine": 0
+      }
+    },
+    {
+      "id": "BF05-02",
+      "label": "passkey-probe-browser",
+      "passRun": {
+        "exit": 0,
+        "diagLines": 0,
+        "silentOnPass": true
+      },
+      "controlled": {
+        "exitNonZero": true,
+        "diagLines": 1,
+        "labelMatches": true,
+        "originalAssertionKept": true,
+        "phases": [
+          {
+            "name": "setup-and-server-checks",
+            "durMs": 61
+          },
+          {
+            "name": "chromium-launch",
+            "durMs": 300
+          },
+          {
+            "name": "context-and-page-setup",
+            "durMs": 294
+          },
+          {
+            "name": "first-navigation",
+            "durMs": 3223
+          },
+          {
+            "name": "register",
+            "durMs": 191
+          },
+          {
+            "name": "assert-1",
+            "durMs": 182
+          },
+          {
+            "name": "assert-2",
+            "durMs": 59
+          },
+          {
+            "name": "wallet",
+            "durMs": 116
+          },
+          {
+            "name": "finish-save",
+            "durMs": 399
+          }
+        ],
+        "lastPhase": "finish-save",
+        "serverNames": [
+          "probe-http"
+        ],
+        "serverEventsRecorded": 21,
+        "serverCounters": {
+          "probe-http": {
+            "connections": 1
+          }
+        },
+        "navStart": {
+          "startMs": 655,
+          "freeMB": 745,
+          "processCounts": {
+            "node": 9,
+            "chrome": 8
+          }
+        },
+        "pageEventsRecorded": 2,
+        "children": {
+          "spawned": 0,
+          "scripts": [],
+          "exits": [],
+          "stillRunning": 0
+        },
+        "childrenHookupOk": true,
+        "lagMaxMs": 14,
+        "freeMB": 750,
+        "longTokenLikeRunsInDiagLine": 0
+      }
+    }
+  ]
+}

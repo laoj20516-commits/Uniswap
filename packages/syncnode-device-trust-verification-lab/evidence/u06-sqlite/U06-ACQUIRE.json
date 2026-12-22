@@ -1,0 +1,40 @@
+{
+  "id": "U06",
+  "name": "SQLite",
+  "officialSource": "https://sqlite.org/src",
+  "sourceVersion": "3.56.0",
+  "obtainedAt": "2026-12-15T07:58:54.863Z",
+  "acquireMethod": "reuse-bypass-tree+node-sqlite-runtime",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "method": "junction",
+    "reuseLabel": "bypass-lab-v1",
+    "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+    "expectedCommit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+    "commitMatchesPin": true,
+    "path": "upstream/trees/sqlite",
+    "error": null
+  },
+  "runtime": {
+    "api": "node:sqlite DatabaseSync",
+    "bundledSqliteVersion": "3.47.2",
+    "note": "Lab persistence uses Node experimental node:sqlite. Source tree pin is official SQLite 3.56.0 from Bypass archive; versions intentionally recorded separately."
+  },
+  "bypassCSmoke": {
+    "binaryPresent": true,
+    "versionFile": "3.56.0",
+    "runnableOnWindows": false,
+    "detail": "sqlite3-smoke is Linux ELF (Docker build evidence); not executed on this host."
+  },
+  "license": {
+    "path": "upstream/trees/sqlite/LICENSE.md",
+    "sha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "SQLITE_LAB_REPORTED_PASS_10/10",
+  "SQLITE_CHECK": "evidence/u06-sqlite/U06-SQLITE-CHECK.json",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false
+}

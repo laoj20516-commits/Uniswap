@@ -18,7 +18,7 @@
 | `/orders` | GET | get_order | GET /v1/orders | ✅ 已实现 |
 | `/swap` | POST | create_swap_transaction | POST /v1/swap | ✅ 已实现 |
 | `/swaps` | GET | get_swaps | GET /v1/swaps | ✅ 已实现 |
-| `/indicative_quote` | POST | indicative_quote | POST /v1/indicative_quote | ✅ 已实现（已弃用） |
+| `/indicative_quote` | POST | indicative_quote | — | ❌ 已下线（改用 `/v1/quote` + `routingPreference=FASTEST`） |
 | `/send` | POST | create_send | POST /v1/send | ✅ 已实现 |
 | `/swappable_tokens` | GET | get_swappable_tokens | GET /v1/swappable_tokens | ✅ 已实现 |
 | `/swappable_tokens` | POST | get_swappable_tokens | POST /v1/swappable_tokens | ✅ 已实现 |

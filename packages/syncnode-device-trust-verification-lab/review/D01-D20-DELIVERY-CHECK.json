@@ -1,0 +1,128 @@
+{
+  "id": "D01-D20-DELIVERY-CHECK",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "items": [
+    {
+      "id": "D01",
+      "label": "D01 Lab BASELINE frozen",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D02",
+      "label": "D02 FEATURE_FREEZE true",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D03",
+      "label": "D03 SOURCE_ARCHIVED 14/14 recorded",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D04",
+      "label": "D04 UPSTREAM_VERIFIED remains 0/14",
+      "status": "PASS_GATE_KEPT_FALSE",
+      "formalComplete": false
+    },
+    {
+      "id": "D05",
+      "label": "D05 PIN manifests present for U01—U14",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D06",
+      "label": "D06 License inventory present",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D07",
+      "label": "D07 VERSION-LOCK present",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D08",
+      "label": "D08 VERSION-SKEW-REPORT present",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D09",
+      "label": "D09 TEST-REPORT present (node)",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D10",
+      "label": "D10 VITEST-REPORT present",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D11",
+      "label": "D11 Evidence dirs present",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D12",
+      "label": "D12 Junction trees flagged non-portable",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D13",
+      "label": "D13 Vue3 not claimed",
+      "status": "OPEN_BLOCKER",
+      "formalComplete": false
+    },
+    {
+      "id": "D14",
+      "label": "D14 PWA not claimed",
+      "status": "OPEN_BLOCKER",
+      "formalComplete": false
+    },
+    {
+      "id": "D15",
+      "label": "D15 WebKit not claimed",
+      "status": "OPEN_BLOCKER",
+      "formalComplete": false
+    },
+    {
+      "id": "D16",
+      "label": "D16 OpenBao -dev not production",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D17",
+      "label": "D17 SQLite source/runtime skew recorded",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D18",
+      "label": "D18 OpenSSL source/runtime skew recorded",
+      "status": "RECORDED",
+      "formalComplete": false
+    },
+    {
+      "id": "D19",
+      "label": "D19 DEVICE_TRUST_VERIFIED false",
+      "status": "PASS_GATE_KEPT",
+      "formalComplete": false
+    },
+    {
+      "id": "D20",
+      "label": "D20 FINAL_RELEASE BLOCKED / not FINAL zip",
+      "status": "PASS_GATE_KEPT",
+      "formalComplete": false
+    }
+  ],
+  "complete": false,
+  "note": "Checklist for delivery hygiene — not FIELD / not UPSTREAM_VERIFIED promotion."
+}

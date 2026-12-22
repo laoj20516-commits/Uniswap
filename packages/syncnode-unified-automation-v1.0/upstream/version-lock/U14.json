@@ -1,0 +1,31 @@
+{
+  "id": "U14",
+  "name": "Vue 3",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v3.5.13",
+  "tag": "v3.5.13",
+  "commit": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+  "archivePath": "upstream/source-archives/U14/U14-tag-v3.5.13.tar.gz",
+  "sha256": "f0346fa6fb96508d03dca55243a5205593a895cd7fd6da9cd421830e69c26945",
+  "sha256Recomputed": "f0346fa6fb96508d03dca55243a5205593a895cd7fd6da9cd421830e69c26945",
+  "licensePath": "upstream/licenses/U14-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "49190d1f742dd61e47fe816df4963e5186a2a62100d9122f9883a60ea32973ac",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/vuejs/core/tar.gz/refs/tags/v3.5.13",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U14.json",
+    "upstream/source-cache/U14.acquisition.json",
+    "upstream/source-archives/U14/U14-tag-v3.5.13.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.928Z"
+}

@@ -840,10 +840,7 @@ export class TokenProvider implements ITokenProvider {
       `TokenProvider.getTokenSymbol: retrying ${retryAddresses.length} address(es) with bytes32 ABI`
     )
 
-    const bytes32Batch = await this.multicall2Provider.callSameFunctionOnMultipleContracts<
-      undefined,
-      [string]
-    >({
+    const bytes32Batch = await this.multicall2Provider.callSameFunctionOnMultipleContracts<undefined, [string]>({
       addresses: retryAddresses,
       contractInterface: TokenProvider.BYTES32_SYMBOL_INTERFACE,
       functionName: 'symbol',
@@ -869,10 +866,7 @@ export class TokenProvider implements ITokenProvider {
       try {
         results[i] = { success: true, result: [parseBytes32String(hexSymbol)] }
       } catch (error) {
-        log.error(
-          { error, address: addresses[i], hexSymbol },
-          `TokenProvider.getTokenSymbol: bytes32 parse failed`
-        )
+        log.error({ error, address: addresses[i], hexSymbol }, `TokenProvider.getTokenSymbol: bytes32 parse failed`)
         results[i] = { success: false, returnData: hexSymbol }
       }
     }

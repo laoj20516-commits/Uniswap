@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-12T03:32:41.705Z",
+  "components": {
+    "SimpleWebAuthn": {
+      "applicable": true,
+      "ok": true,
+      "detail": "webauthn-lab exit=0"
+    },
+    "jose": {
+      "applicable": true,
+      "ok": true,
+      "detail": "verify-jose exit=0"
+    },
+    "opa": {
+      "applicable": true,
+      "ok": true,
+      "detail": "opa_test=true; eval_deny=true; eval_allow=true; denyOut=false; allowOut=true"
+    },
+    "playwright": {
+      "applicable": true,
+      "ok": true,
+      "detail": "live suite 6/6"
+    },
+    "sqlite": {
+      "applicable": true,
+      "ok": true,
+      "detail": "c_smoke=true; version_file=true; runtime=Python.sqlite3"
+    },
+    "OWASP-ASVS": {
+      "applicable": true,
+      "ok": true,
+      "detail": "clause mapping + integrity (no compile)"
+    },
+    "OpenSSF-Scorecard": {
+      "applicable": true,
+      "ok": true,
+      "detail": "         __  ____     ____    ___    ____    _____    ____      _      ____    ____\n        / / / ___|   / ___|  / _ \\  |  _ \\  | ____|  / ___|    / \\    |  _ \\  |  _ \\\n       / /  \\___ \\  | |     | |"
+    }
+  },
+  "ok": true
+}

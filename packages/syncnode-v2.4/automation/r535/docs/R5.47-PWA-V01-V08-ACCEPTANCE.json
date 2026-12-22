@@ -1,0 +1,41 @@
+{
+  "title": "PRODUCT_PWA_V01_V08_ACCEPTANCE",
+  "phase": "post_architecture_freeze_security_acceptance",
+  "auditedAt": "2026-12-13T15:50:55.476Z",
+  "ARCHITECTURE_MODE": "A",
+  "ARCHITECTURE_FROZEN": true,
+  "numbering": {
+    "product": "PWA-V01..PWA-V08",
+    "smvLab": "V01..V18",
+    "note": "Do not conflate product PWA-V* with Lab V*"
+  },
+  "PWA_ACCEPTANCE_TOTAL": 8,
+  "PWA_ACCEPTANCE_PASS": 7,
+  "PWA_ACCEPTANCE_BLOCKED": 1,
+  "PWA_V01_V08_VERIFIED": false,
+  "externalIndependentReview": "PENDING",
+  "UPSTREAM_UG_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "items": {
+    "PWA-V01": { "name": "Vite repeatable build", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] },
+    "PWA-V02": { "name": "Workbox SW lifecycle", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] },
+    "PWA-V03": { "name": "Classic PWA fallback", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] },
+    "PWA-V04": { "name": "Cache isolation", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] },
+    "PWA-V05": { "name": "Build failure preserves dist", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] },
+    "PWA-V06": { "name": "No sensitive cache", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] },
+    "PWA-V07": {
+      "name": "Cross-browser and device",
+      "status": "BLOCKED",
+      "subitems": "R5.47-PWA-V07-ACCEPTANCE.json",
+      "evidence": ["V07-01..08 NOT_RUN until separate evidence"]
+    },
+    "PWA-V08": { "name": "Product vs SMV Lab isolation", "status": "PASS", "evidence": ["pwa:v01-v08:audit"] }
+  },
+  "auditCommand": "npm run pwa:v01-v08:audit",
+  "docs": {
+    "acceptance": "R5.47-PWA-V01-V08-ACCEPTANCE.zh.md",
+    "pwaV07": "R5.47-PWA-V07-ACCEPTANCE.zh.md",
+    "freeze": "R5.47-ARCHITECTURE-MODE-A-FREEZE.zh.md"
+  }
+}

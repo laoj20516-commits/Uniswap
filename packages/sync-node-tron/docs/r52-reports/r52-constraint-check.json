@@ -1,0 +1,38 @@
+{
+  "scope": "User-confirmed R5.2 supplemental interface constraints",
+  "changes": [
+    "Equal expiresAt across DeviceApproval, UAC and Passkey challenge",
+    "Explicit Owner binding for unified Passkey challenges",
+    "Unique authorizationRevision per UAC",
+    "Negative tests for signature purpose confusion and unauthorized policy widening"
+  ],
+  "date": "2026-11-07",
+  "realNileBroadcasts": 0,
+  "tests": {
+    "log": "cache/r52-constraints/tests.tap",
+    "failed": 0,
+    "passed": 72
+  },
+  "historicalAcceptanceUpdated": false,
+  "serviceRestarted": false,
+  "runtimeConfigChanged": false,
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "files": [
+    {
+      "sha256": "96d948287c43bbf090ee7c55102e8f23e00f07aaddd1c22d02b6aedbd00535be",
+      "path": "packages/sync-node-tron/scripts/unified-workflow/unified-authorization.mjs"
+    },
+    {
+      "sha256": "f196a3a1cd86f5276593e73d14cb0c3db4809b2b2b89e580187b5a3934432141",
+      "path": "packages/sync-node-tron/scripts/unified-workflow/owner-vault-service.mjs"
+    },
+    {
+      "sha256": "dde694a9aa5a263f5be666336b7cc753dbb467fd319fb532eb565ad6c5624e50",
+      "path": "packages/sync-node-tron/test-node/unified-workflow-r52.test.mjs"
+    },
+    {
+      "sha256": "930cfc3aa3cc90ea48019bd943be6c8384e601db0d7dd851b3c952829b5d2160",
+      "path": "packages/sync-node-tron/docs/R5.2-FROZEN-CONSTRAINTS.md"
+    }
+  ]
+}

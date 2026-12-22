@@ -1,0 +1,15 @@
+{
+  "id": "RELEASE-STATUS",
+  "generatedAt": "2026-12-15T11:10:22.111Z",
+  "packageName": "SyncNode-Device-Trust-Verification-Lab-v1.0-Review-Candidate.zip",
+  "FINAL_RELEASE": "BLOCKED",
+  "INDEPENDENT_REVIEW_COMPLETE": false,
+  "UPSTREAM_VERIFIED": "0/14",
+  "DEVICE_TRUST_VERIFIED": false,
+  "VUE3_INTEGRATED": false,
+  "PWA_INTEGRATED": false,
+  "WEBKIT_VERIFIED": false,
+  "FIELD_SECURITY_PASS": "0/6",
+  "NEXT_PHASE": "INDEPENDENT_SIGN_OFF",
+  "mayRenameToFinal": false
+}

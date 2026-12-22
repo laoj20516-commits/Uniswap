@@ -1,0 +1,31 @@
+{
+  "id": "U12",
+  "name": "JSON Schema",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "2020-12",
+  "tag": "2020-12",
+  "commit": "601a66c8b0f25246bf0e1fb488c5b5f030a79b72",
+  "archivePath": "upstream/source-archives/U12/U12-commit-601a66c8b0f25246bf0e1fb488c5b5f030a79b72.tar.gz",
+  "sha256": "578dd7a1fcf66f46aaf2af4f45a37f3205c6c572f838f45fe89cb2e19f9164a1",
+  "sha256Recomputed": "578dd7a1fcf66f46aaf2af4f45a37f3205c6c572f838f45fe89cb2e19f9164a1",
+  "licensePath": "upstream/licenses/U12-LICENSE.txt",
+  "licenseSpdx": "NOASSERTION",
+  "licenseSha256": "909b25a80d4945b21d3adb2fb17f90bf592e0274bdf117c069c088a8e44dc7b6",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/json-schema-org/json-schema-spec/tar.gz/601a66c8b0f25246bf0e1fb488c5b5f030a79b72",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U12.json",
+    "upstream/source-cache/U12.acquisition.json",
+    "upstream/source-archives/U12/U12-commit-601a66c8b0f25246bf0e1fb488c5b5f030a79b72.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.921Z"
+}

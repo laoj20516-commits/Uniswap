@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2915,8 +2919,22 @@ var require_bn = __commonJS({
 
 // test/OracleLibrary.spec.ts
 var import_chai2 = require("chai");
-var import_hardhat = require("hardhat");
+var import_hardhat2 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
+
+// test/OracleLibrary.spec.ts
 var import_ethers2 = require("ethers");
 
 // test/shared/expandTo18Decimals.ts
@@ -3609,6 +3627,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({
@@ -3630,7 +3651,7 @@ describe("OracleLibrary", () => {
   let oracle;
   const BN0 = import_ethers2.BigNumber.from(0);
   const oracleTestFixture = async () => {
-    const tokenFactory = await import_hardhat.ethers.getContractFactory("TestERC20");
+    const tokenFactory = await import_hardhat2.ethers.getContractFactory("TestERC20");
     const tokens2 = [
       await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2)),
       // do not use maxu256 to avoid overflowing
@@ -3638,7 +3659,7 @@ describe("OracleLibrary", () => {
       await tokenFactory.deploy(import_ethers2.constants.MaxUint256.div(2))
     ];
     tokens2.sort((a, b) => a.address.toLowerCase() < b.address.toLowerCase() ? -1 : 1);
-    const oracleFactory = await import_hardhat.ethers.getContractFactory("OracleTest");
+    const oracleFactory = await import_hardhat2.ethers.getContractFactory("OracleTest");
     const oracle2 = await oracleFactory.deploy();
     return {
       tokens: tokens2,
@@ -3646,14 +3667,14 @@ describe("OracleLibrary", () => {
     };
   };
   beforeEach("deploy fixture", async () => {
-    const fixtures = await (0, import_hardhat_network_helpers.loadFixture)(oracleTestFixture);
+    const fixtures = await loadFixture(oracleTestFixture);
     tokens = fixtures["tokens"];
     oracle = fixtures["oracle"];
   });
   describe("#consult", () => {
     let mockObservableFactory;
     before("create mockObservableFactory", async () => {
-      mockObservableFactory = await import_hardhat.ethers.getContractFactory("MockObservable");
+      mockObservableFactory = await import_hardhat2.ethers.getContractFactory("MockObservable");
     });
     it("reverts when period is 0", async () => {
       await (0, import_chai2.expect)(oracle.consult(oracle.address, 0)).to.be.revertedWith("BP");
@@ -3803,7 +3824,7 @@ describe("OracleLibrary", () => {
       (0, import_chai2.expect)(result["secondsAgo"]).to.equal(secondsAgo);
     };
     before("create mockObservationsFactory", async () => {
-      mockObservationsFactory = await import_hardhat.ethers.getContractFactory("MockObservations");
+      mockObservationsFactory = await import_hardhat2.ethers.getContractFactory("MockObservations");
     });
     it("fetches the oldest timestamp from the slot after observationIndex", async () => {
       const blockTimestamps = [2, 3, 1, 0];
@@ -3866,7 +3887,7 @@ describe("OracleLibrary", () => {
     let lastObservationCurrentTimestamp;
     let liquidity;
     before("create mockObservationsFactory", async () => {
-      mockObservationsFactory = await import_hardhat.ethers.getContractFactory("MockObservations");
+      mockObservationsFactory = await import_hardhat2.ethers.getContractFactory("MockObservations");
     });
     const deployMockObservationsContract = async () => {
       mockObservations = await mockObservationsFactory.deploy(

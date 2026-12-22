@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SyncNode · LAB / MOCK WALLET 控制台</title>
+  <link rel="stylesheet" href="./lab.css" />
+</head>
+<body>
+  <div class="lab-banner">LAB / MOCK WALLET · 统一实验控制台 · FINAL_RELEASE=BLOCKED</div>
+  <header>
+    <strong>SyncNode</strong>
+    <small>LAB</small>
+  </header>
+  <main>
+    <h1>统一钱包实验入口</h1>
+    <p class="muted">R5.48 + V2.5 · Unified Mock Wallet Integration v1.1</p>
+    <p class="warn" id="health">检查 Lab 服务…</p>
+
+    <div class="modes">
+      <a class="real" href="/pwa/">
+        <strong>模式 A · 真实钱包</strong>
+        TronLink / WalletConnect · 原有 V2.5 · 生产门禁不变
+      </a>
+      <a class="primary" href="./login.html">
+        <strong>模式 B · Mock Login</strong>
+        虚构账户 · 设备 / 批准 / KeyVault / 权限 / 虚拟交易
+      </a>
+    </div>
+
+    <div class="panel" id="consolePanel">
+      <div class="row"><span>Sessions</span><strong id="sessCount">—</strong></div>
+      <div class="row"><span>Accounts</span><strong id="accCount">—</strong></div>
+      <div class="row"><span>Audit head</span><code id="auditHead">—</code></div>
+    </div>
+
+    <div class="panel" id="sessionPanel" hidden>
+      <div class="row"><span>当前账户</span><strong id="acc">—</strong></div>
+      <div class="row"><span>地址</span><code id="addr">—</code></div>
+      <div class="row"><span>设备</span><strong id="dev">—</strong></div>
+      <div class="row"><span>批准</span><strong id="appr">—</strong></div>
+      <div class="row"><span>权限</span><strong id="perm">—</strong></div>
+      <div class="row"><span>余额</span><strong id="bal">—</strong></div>
+    </div>
+  </main>
+  <footer>Mock 成功不解真实 DeviceApproval / KeyVault / Active#3。</footer>
+  <script type="module">
+    import { labApi, getLabToken, setLabToken } from './lab-client.js';
+    const healthEl = document.getElementById('health');
+    try {
+      const snap = await labApi.console();
+      healthEl.textContent = `Lab v${snap.version || snap.health?.version} OK · sessions=${snap.health.activeSessions}`;
+      healthEl.style.color = '#76efd0';
+      document.getElementById('sessCount').textContent = String(snap.health.activeSessions);
+      document.getElementById('accCount').textContent = String(snap.accounts.length);
+      document.getElementById('auditHead').textContent = snap.auditHead?.[0]?.type || '—';
+    } catch (e) {
+      healthEl.textContent = 'Lab API 不可用: ' + e.message;
+    }
+    if (getLabToken()) {
+      try {
+        const { session } = await labApi.session();
+        document.getElementById('sessionPanel').hidden = false;
+        document.getElementById('acc').textContent = session.accountId;
+        document.getElementById('addr').textContent = session.address;
+        document.getElementById('dev').textContent = session.device?.status || '—';
+        document.getElementById('appr').textContent = session.approval?.status || '—';
+        document.getElementById('perm').textContent = session.permissionState || '—';
+        document.getElementById('bal').textContent = session.ledger?.balanceUsdt || '—';
+      } catch {
+        setLabToken(null);
+      }
+    }
+  </script>
+</body>
+</html>

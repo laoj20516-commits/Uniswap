@@ -120,7 +120,7 @@ export abstract class SignatureTransfer {
     if (isPermitTransferFrom(permit)) {
       validateTokenPermissions(permit.permitted)
       const types = witness ? permitTransferFromWithWitnessType(witness) : PERMIT_TRANSFER_FROM_TYPES
-      const values = witness ? Object.assign(permit, { witness: witness.witness }) : permit
+      const values = witness ? { ...permit, witness: witness.witness } : permit
       return {
         domain,
         types,
@@ -129,7 +129,7 @@ export abstract class SignatureTransfer {
     } else {
       permit.permitted.forEach(validateTokenPermissions)
       const types = witness ? permitBatchTransferFromWithWitnessType(witness) : PERMIT_BATCH_TRANSFER_FROM_TYPES
-      const values = witness ? Object.assign(permit, { witness: witness.witness }) : permit
+      const values = witness ? { ...permit, witness: witness.witness } : permit
       return {
         domain,
         types,

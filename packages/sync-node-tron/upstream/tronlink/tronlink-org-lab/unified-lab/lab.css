@@ -1,0 +1,46 @@
+*{box-sizing:border-box}
+body{
+  margin:auto;padding:24px 16px;max-width:490px;min-height:100vh;
+  background:radial-gradient(ellipse at top,#133939,transparent 65%),#08151b;
+  color:#f2fffc;font:16px/1.55 system-ui,-apple-system,sans-serif;
+}
+.lab-banner{
+  position:sticky;top:0;z-index:20;margin:-24px -16px 16px;padding:8px 12px;
+  background:#1a1a2e;color:#ffd166;font:12px/1.4 ui-monospace,monospace;text-align:center;
+  border-bottom:1px solid #418374;
+}
+header{display:flex;align-items:center;gap:10px;font-size:1.25rem}
+small{
+  font:700 11px/1 ui-monospace,monospace;letter-spacing:.08em;
+  border:1px solid #418374;color:#82efd4;border-radius:7px;padding:4px 7px;
+}
+main{
+  text-align:center;background:#10232b;border:1px solid #29454b;border-radius:22px;
+  padding:28px 18px 20px;margin:2vh auto 20px;
+}
+h1{font-size:1.55rem;margin:12px 0 6px}
+p,footer,a,label{color:#afc6cb}
+.muted{color:#7f959b;font-size:.9rem}
+.field{display:block;text-align:left;margin:0 0 14px;font-size:.9rem}
+select,button,a.btn{
+  display:block;width:100%;font:inherit;text-align:center;padding:13px 14px;
+  border-radius:14px;border:1px solid #29454b;background:#0c1b22;color:#f2fffc;
+  margin:.45rem 0;cursor:pointer;text-decoration:none;
+}
+button.primary,a.primary{background:#77efd0;color:#082821;border:none;font-weight:700}
+button.ghost{background:transparent}
+.panel{
+  text-align:left;background:#0c1b22;border:1px solid #29454b;border-radius:14px;
+  padding:12px 14px;margin:14px 0;font-size:.88rem;
+}
+.panel .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.panel code{word-break:break-all;font-size:.75rem}
+.modes{display:grid;gap:10px;margin:16px 0}
+.modes a{
+  display:block;padding:14px;border-radius:14px;border:1px solid #29454b;
+  background:#0c1b22;color:#f2fffc;text-decoration:none;text-align:left;
+}
+.modes a strong{display:block;color:#76efd0;margin-bottom:4px}
+.modes a.real{border-color:#3d7eff}
+footer{text-align:center;font-size:.8rem;line-height:1.8;margin-top:12px}
+.warn{color:#ffd166;font-size:.85rem;margin:10px 0}

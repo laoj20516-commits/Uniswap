@@ -1,0 +1,41 @@
+{
+  "id": "U14",
+  "name": "fast-check",
+  "version": "4.11.0",
+  "tag": "v4.11.0",
+  "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+  "officialSource": "https://github.com/dubzzz/fast-check",
+  "SOURCE_ARCHIVED": true,
+  "labRuntimeDependency": "fast-check@4.11.0 (exact)",
+  "integration": {
+    "arbitraries": "src/p02/fast-check-arbitraries.mjs",
+    "tests": "test/p02-fast-check.test.mjs",
+    "jointWith": ["U05-Zod", "U01-XState", "U10-INV01-INV10"],
+    "numRunsPerProperty": 80,
+    "redefinesStateMachine": false
+  },
+  "labContractTests": {
+    "command": "npm test",
+    "result": "REPORTED_PASS_30/30",
+    "priorBaseline": "20/20",
+    "u14PropertyCases": 10
+  },
+  "propertiesCovered": [
+    "Trust Snapshot Zod parse / unknown keys",
+    "STATUS vs VERIFIED semantic split",
+    "contradictions hard-fail",
+    "Account isolation INV02",
+    "Credential lifecycle INV07",
+    "DeviceApproval INV03",
+    "INV01—INV10 formal gate consistency",
+    "XState illegal transitions",
+    "State recovery degrade",
+    "Regression: real fast-check runtime"
+  ],
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "formalPassAdded": false,
+  "note": "Property tests exercise existing Zod/XState/INV checkers; do not claim UPSTREAM_VERIFIED or FIELD PASS.",
+  "updatedAt": "2026-12-15T07:35:00.000Z"
+}

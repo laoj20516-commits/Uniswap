@@ -1,0 +1,19 @@
+
+> syncnode-ictrl-bridge@0.1.0 smoke
+> node src/smoke.mjs
+
+{
+  "id": "78842de0-cfd3-4261-b89a-b7427e78480b",
+  "owner": "TEST_OWNER",
+  "deviceId": "iphone-test",
+  "planHash": "e63ce1f9db0aaf0c4f3c056360af6558ca0f0d9e26adb2142da02ad0d087f99b",
+  "state": "AWAITING_HOLDER_OFFICIAL_CONFIRMATION",
+  "completed": [
+    "OPEN_TRONLINK",
+    "WALLET_SELECTOR",
+    "WALLET_DETAILS",
+    "BACKUP_ENTRY",
+    "KEYSTORE_ENTRY"
+  ],
+  "createdAt": 1795074138736
+}

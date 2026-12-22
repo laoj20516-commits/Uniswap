@@ -1,0 +1,1299 @@
+{
+  "summary": {
+    "tool": "p5-b05-unseal-window",
+    "runs": 25,
+    "labExecutions": 50,
+    "hostLoadBurners": 0,
+    "stallVsOutcome": {
+      "runsWithStallAtLeast10s": 9,
+      "runsWithAnyLabFailure": 3,
+      "failedRunsWithStallBelow10s": [],
+      "passingRunsWithStallAtLeast10s": [
+        5,
+        10,
+        13,
+        16,
+        17,
+        18,
+        19,
+        20,
+        24
+      ],
+      "maxStallInAllPassingRunsMs": 17605
+    },
+    "executionsWithProbeErrors": 3,
+    "executionsWhereLabItselfFailed": 3,
+    "probeErrorCodesSeen": [
+      "ECONNRESET"
+    ],
+    "errorWindowMs": {
+      "minFirst": 0,
+      "maxLast": 0
+    },
+    "firstOkAtMs": {
+      "min": 0,
+      "max": 0
+    },
+    "note": "REPORTED. The probe is an extra client and may perturb timing; one host, one binary; mechanism evidence, not a fix."
+  },
+  "records": [
+    {
+      "run": 1,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8831,
+      "serverPostUnsealCompleteLoggedAtMs": 8837,
+      "serverLogLagAfterUnsealReturnMs": 6,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8485,
+        6782
+      ],
+      "maxLoopStallMs": 8485
+    },
+    {
+      "run": 1,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 15621,
+      "serverPostUnsealCompleteLoggedAtMs": 15633,
+      "serverLogLagAfterUnsealReturnMs": 12,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8485,
+        6782
+      ],
+      "maxLoopStallMs": 8485
+    },
+    {
+      "run": 2,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 15388,
+      "serverPostUnsealCompleteLoggedAtMs": 15391,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 20,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8098,
+        7016
+      ],
+      "maxLoopStallMs": 8098
+    },
+    {
+      "run": 2,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8351,
+      "serverPostUnsealCompleteLoggedAtMs": 15389,
+      "serverLogLagAfterUnsealReturnMs": 7038,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8098,
+        7016
+      ],
+      "maxLoopStallMs": 8098
+    },
+    {
+      "run": 3,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 9081,
+      "serverPostUnsealCompleteLoggedAtMs": 17303,
+      "serverLogLagAfterUnsealReturnMs": 8222,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8844,
+        8201
+      ],
+      "maxLoopStallMs": 8844
+    },
+    {
+      "run": 3,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17300,
+      "serverPostUnsealCompleteLoggedAtMs": 17303,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 19,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8844,
+        8201
+      ],
+      "maxLoopStallMs": 8844
+    },
+    {
+      "run": 4,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7912,
+      "serverPostUnsealCompleteLoggedAtMs": 17690,
+      "serverLogLagAfterUnsealReturnMs": 9778,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7448,
+        9756
+      ],
+      "maxLoopStallMs": 9756
+    },
+    {
+      "run": 4,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17686,
+      "serverPostUnsealCompleteLoggedAtMs": 17690,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7448,
+        9756
+      ],
+      "maxLoopStallMs": 9756
+    },
+    {
+      "run": 5,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 16884,
+      "serverPostUnsealCompleteLoggedAtMs": 16889,
+      "serverLogLagAfterUnsealReturnMs": 5,
+      "probes": 24,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        16415
+      ],
+      "maxLoopStallMs": 16415
+    },
+    {
+      "run": 5,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 11067,
+      "serverPostUnsealCompleteLoggedAtMs": 16886,
+      "serverLogLagAfterUnsealReturnMs": 5819,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        16415
+      ],
+      "maxLoopStallMs": 16415
+    },
+    {
+      "run": 6,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7515,
+      "serverPostUnsealCompleteLoggedAtMs": 13351,
+      "serverLogLagAfterUnsealReturnMs": 5836,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7269,
+        5815
+      ],
+      "maxLoopStallMs": 7269
+    },
+    {
+      "run": 6,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 13345,
+      "serverPostUnsealCompleteLoggedAtMs": 13352,
+      "serverLogLagAfterUnsealReturnMs": 7,
+      "probes": 25,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7269,
+        5815
+      ],
+      "maxLoopStallMs": 7269
+    },
+    {
+      "run": 7,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7818,
+      "serverPostUnsealCompleteLoggedAtMs": 14423,
+      "serverLogLagAfterUnsealReturnMs": 6605,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7353,
+        6583
+      ],
+      "maxLoopStallMs": 7353
+    },
+    {
+      "run": 7,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14420,
+      "serverPostUnsealCompleteLoggedAtMs": 14423,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 20,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7353,
+        6583
+      ],
+      "maxLoopStallMs": 7353
+    },
+    {
+      "run": 8,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 9479,
+      "serverPostUnsealCompleteLoggedAtMs": 16609,
+      "serverLogLagAfterUnsealReturnMs": 7130,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        9027,
+        7108
+      ],
+      "maxLoopStallMs": 9027
+    },
+    {
+      "run": 8,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 16606,
+      "serverPostUnsealCompleteLoggedAtMs": 16609,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 20,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        9027,
+        7108
+      ],
+      "maxLoopStallMs": 9027
+    },
+    {
+      "run": 9,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8331,
+      "serverPostUnsealCompleteLoggedAtMs": 14244,
+      "serverLogLagAfterUnsealReturnMs": 5913,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7887,
+        5892
+      ],
+      "maxLoopStallMs": 7887
+    },
+    {
+      "run": 9,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14241,
+      "serverPostUnsealCompleteLoggedAtMs": 14244,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 21,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7887,
+        5892
+      ],
+      "maxLoopStallMs": 7887
+    },
+    {
+      "run": 10,
+      "lab": 0,
+      "labOk": false,
+      "labFailed": [
+        "ND_EXCEPTION"
+      ],
+      "unsealReturnedAtMs": 8268,
+      "serverPostUnsealCompleteLoggedAtMs": 18655,
+      "serverLogLagAfterUnsealReturnMs": 10387,
+      "probes": 1,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 0,
+      "lastErrorAtMs": 0,
+      "firstOkAtMs": null,
+      "okStatuses": [],
+      "labEvents": [
+        {
+          "ev": "exception",
+          "ms": 18657,
+          "afterCase": "ND03_Unseal",
+          "cause": "ECONNRESET",
+          "childAlive": true
+        },
+        {
+          "ev": "case",
+          "name": "ND_EXCEPTION",
+          "ms": 18657
+        }
+      ],
+      "loopStallsMs": [
+        7804,
+        10668
+      ],
+      "maxLoopStallMs": 10668,
+      "probeDetail": [
+        {
+          "t": 0,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": []
+    },
+    {
+      "run": 10,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18654,
+      "serverPostUnsealCompleteLoggedAtMs": 18960,
+      "serverLogLagAfterUnsealReturnMs": 306,
+      "probes": 5,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7804,
+        10668
+      ],
+      "maxLoopStallMs": 10668
+    },
+    {
+      "run": 11,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7730,
+      "serverPostUnsealCompleteLoggedAtMs": 17653,
+      "serverLogLagAfterUnsealReturnMs": 9923,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7449,
+        9902
+      ],
+      "maxLoopStallMs": 9902
+    },
+    {
+      "run": 11,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17649,
+      "serverPostUnsealCompleteLoggedAtMs": 17652,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7449,
+        9902
+      ],
+      "maxLoopStallMs": 9902
+    },
+    {
+      "run": 12,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 5977,
+      "serverPostUnsealCompleteLoggedAtMs": 13582,
+      "serverLogLagAfterUnsealReturnMs": 7605,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        5525,
+        7583
+      ],
+      "maxLoopStallMs": 7583
+    },
+    {
+      "run": 12,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 13579,
+      "serverPostUnsealCompleteLoggedAtMs": 13582,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 10,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        5525,
+        7583
+      ],
+      "maxLoopStallMs": 7583
+    },
+    {
+      "run": 13,
+      "lab": 0,
+      "labOk": false,
+      "labFailed": [
+        "ND_EXCEPTION"
+      ],
+      "unsealReturnedAtMs": 7348,
+      "serverPostUnsealCompleteLoggedAtMs": 17501,
+      "serverLogLagAfterUnsealReturnMs": 10153,
+      "probes": 1,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 0,
+      "lastErrorAtMs": 0,
+      "firstOkAtMs": null,
+      "okStatuses": [],
+      "labEvents": [
+        {
+          "ev": "exception",
+          "ms": 17502,
+          "afterCase": "ND03_Unseal",
+          "cause": "ECONNRESET",
+          "childAlive": true
+        },
+        {
+          "ev": "case",
+          "name": "ND_EXCEPTION",
+          "ms": 17504
+        }
+      ],
+      "loopStallsMs": [
+        6894,
+        10440
+      ],
+      "maxLoopStallMs": 10440,
+      "probeDetail": [
+        {
+          "t": 0,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": []
+    },
+    {
+      "run": 13,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17500,
+      "serverPostUnsealCompleteLoggedAtMs": 17809,
+      "serverLogLagAfterUnsealReturnMs": 309,
+      "probes": 7,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        6894,
+        10440
+      ],
+      "maxLoopStallMs": 10440
+    },
+    {
+      "run": 14,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8821,
+      "serverPostUnsealCompleteLoggedAtMs": 17839,
+      "serverLogLagAfterUnsealReturnMs": 9018,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8585,
+        8997
+      ],
+      "maxLoopStallMs": 8997
+    },
+    {
+      "run": 14,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17836,
+      "serverPostUnsealCompleteLoggedAtMs": 17839,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 21,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8585,
+        8997
+      ],
+      "maxLoopStallMs": 8997
+    },
+    {
+      "run": 15,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 9733,
+      "serverPostUnsealCompleteLoggedAtMs": 18584,
+      "serverLogLagAfterUnsealReturnMs": 8851,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        9484,
+        8828
+      ],
+      "maxLoopStallMs": 9484
+    },
+    {
+      "run": 15,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18582,
+      "serverPostUnsealCompleteLoggedAtMs": 18585,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 19,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        9484,
+        8828
+      ],
+      "maxLoopStallMs": 9484
+    },
+    {
+      "run": 16,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7331,
+      "serverPostUnsealCompleteLoggedAtMs": 7333,
+      "serverLogLagAfterUnsealReturnMs": 2,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        6883,
+        10539
+      ],
+      "maxLoopStallMs": 10539
+    },
+    {
+      "run": 16,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17891,
+      "serverPostUnsealCompleteLoggedAtMs": 17894,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 19,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        6883,
+        10539
+      ],
+      "maxLoopStallMs": 10539
+    },
+    {
+      "run": 17,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8777,
+      "serverPostUnsealCompleteLoggedAtMs": 18068,
+      "serverLogLagAfterUnsealReturnMs": 9291,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        17605
+      ],
+      "maxLoopStallMs": 17605
+    },
+    {
+      "run": 17,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18065,
+      "serverPostUnsealCompleteLoggedAtMs": 18068,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 20,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        17605
+      ],
+      "maxLoopStallMs": 17605
+    },
+    {
+      "run": 18,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6677,
+      "serverPostUnsealCompleteLoggedAtMs": 15089,
+      "serverLogLagAfterUnsealReturnMs": 8412,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        14650
+      ],
+      "maxLoopStallMs": 14650
+    },
+    {
+      "run": 18,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 15087,
+      "serverPostUnsealCompleteLoggedAtMs": 15089,
+      "serverLogLagAfterUnsealReturnMs": 2,
+      "probes": 24,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        14650
+      ],
+      "maxLoopStallMs": 14650
+    },
+    {
+      "run": 19,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6248,
+      "serverPostUnsealCompleteLoggedAtMs": 12608,
+      "serverLogLagAfterUnsealReturnMs": 6360,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        12372
+      ],
+      "maxLoopStallMs": 12372
+    },
+    {
+      "run": 19,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 12605,
+      "serverPostUnsealCompleteLoggedAtMs": 12607,
+      "serverLogLagAfterUnsealReturnMs": 2,
+      "probes": 19,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        12372
+      ],
+      "maxLoopStallMs": 12372
+    },
+    {
+      "run": 20,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 10590,
+      "serverPostUnsealCompleteLoggedAtMs": 10594,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        10358,
+        6855
+      ],
+      "maxLoopStallMs": 10358
+    },
+    {
+      "run": 20,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17464,
+      "serverPostUnsealCompleteLoggedAtMs": 17468,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 8,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        10358,
+        6855
+      ],
+      "maxLoopStallMs": 10358
+    },
+    {
+      "run": 21,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 10050,
+      "serverPostUnsealCompleteLoggedAtMs": 19020,
+      "serverLogLagAfterUnsealReturnMs": 8970,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        9575,
+        8949
+      ],
+      "maxLoopStallMs": 9575
+    },
+    {
+      "run": 21,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 19017,
+      "serverPostUnsealCompleteLoggedAtMs": 19020,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        9575,
+        8949
+      ],
+      "maxLoopStallMs": 9575
+    },
+    {
+      "run": 22,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6873,
+      "serverPostUnsealCompleteLoggedAtMs": 6877,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        6612,
+        7490
+      ],
+      "maxLoopStallMs": 7490
+    },
+    {
+      "run": 22,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14384,
+      "serverPostUnsealCompleteLoggedAtMs": 14387,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 6,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        6612,
+        7490
+      ],
+      "maxLoopStallMs": 7490
+    },
+    {
+      "run": 23,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7563,
+      "serverPostUnsealCompleteLoggedAtMs": 16777,
+      "serverLogLagAfterUnsealReturnMs": 9214,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7117,
+        9192
+      ],
+      "maxLoopStallMs": 9192
+    },
+    {
+      "run": 23,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 16775,
+      "serverPostUnsealCompleteLoggedAtMs": 16777,
+      "serverLogLagAfterUnsealReturnMs": 2,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7117,
+        9192
+      ],
+      "maxLoopStallMs": 9192
+    },
+    {
+      "run": 24,
+      "lab": 0,
+      "labOk": false,
+      "labFailed": [
+        "ND_EXCEPTION"
+      ],
+      "unsealReturnedAtMs": 8292,
+      "serverPostUnsealCompleteLoggedAtMs": 18460,
+      "serverLogLagAfterUnsealReturnMs": 10168,
+      "probes": 1,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 0,
+      "lastErrorAtMs": 0,
+      "firstOkAtMs": null,
+      "okStatuses": [],
+      "labEvents": [
+        {
+          "ev": "exception",
+          "ms": 18461,
+          "afterCase": "ND03_Unseal",
+          "cause": "ECONNRESET",
+          "childAlive": true
+        },
+        {
+          "ev": "case",
+          "name": "ND_EXCEPTION",
+          "ms": 18461
+        }
+      ],
+      "loopStallsMs": [
+        7824,
+        10449
+      ],
+      "maxLoopStallMs": 10449,
+      "probeDetail": [
+        {
+          "t": 0,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": []
+    },
+    {
+      "run": 24,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18457,
+      "serverPostUnsealCompleteLoggedAtMs": 18762,
+      "serverLogLagAfterUnsealReturnMs": 305,
+      "probes": 18,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        7824,
+        10449
+      ],
+      "maxLoopStallMs": 10449
+    },
+    {
+      "run": 25,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8586,
+      "serverPostUnsealCompleteLoggedAtMs": 18371,
+      "serverLogLagAfterUnsealReturnMs": 9785,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8118,
+        9764
+      ],
+      "maxLoopStallMs": 9764
+    },
+    {
+      "run": 25,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18369,
+      "serverPostUnsealCompleteLoggedAtMs": 18372,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 6,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "loopStallsMs": [
+        8118,
+        9764
+      ],
+      "maxLoopStallMs": 9764
+    }
+  ]
+}

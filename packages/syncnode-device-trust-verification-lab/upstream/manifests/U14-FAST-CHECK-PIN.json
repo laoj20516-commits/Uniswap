@@ -1,0 +1,13 @@
+{
+  "id": "U14",
+  "name": "fast-check",
+  "version": "4.11.0",
+  "tag": "v4.11.0",
+  "commit": "60d68efc639aba994f489bd0dedeceba2be4cf51",
+  "npmTarballSha256": "bf5721ede5fd693682a44ebf5e34c74b33de5ca8bb5586dc557b7d9c76e9d5bc",
+  "licenseSha256": "599bc753fca21934283f2a61145a8f196c3f784b7fb9d82fb10762f5da7414b9",
+  "officialSource": "https://github.com/dubzzz/fast-check",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:34:31.174Z"
+}

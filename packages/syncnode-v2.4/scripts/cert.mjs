@@ -1,0 +1,3 @@
+import selfsigned from 'selfsigned';import fs from 'node:fs';
+fs.mkdirSync('certs',{recursive:true});if(fs.existsSync('certs/key.pem'))throw Error('Existing certificate retained; choose a new directory to regenerate');
+const p=selfsigned.generate([{name:'commonName',value:'localhost'}],{days:30,keySize:2048,algorithm:'sha256',extensions:[{name:'basicConstraints',cA:true},{name:'subjectAltName',altNames:[{type:2,value:'localhost'},{type:7,ip:'127.0.0.1'},{type:7,ip:'10.0.2.2'}]}]});fs.writeFileSync('certs/key.pem',p.private);fs.writeFileSync('certs/cert.pem',p.cert);console.log('Development TLS generated. Trust cert.pem explicitly; never disable verification.');

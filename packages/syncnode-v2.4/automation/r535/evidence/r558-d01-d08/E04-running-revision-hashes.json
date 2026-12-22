@@ -1,0 +1,30 @@
+﻿{
+    "id":  "E04",
+    "status":  "REVIEWED",
+    "PASS_CLAIMED":  false,
+    "reportedPwaRev":  "r558-p03-notpaired",
+    "bootRevMarker":  "web/pwa/r548-executor-boot.js REV = r558-p03-notpaired",
+    "hashes":  [
+                   {
+                       "file":  "device-binding-ui.js",
+                       "sha256":  "8d69f71d8bf446e7f2f086f1f8c41c7f5fb5147ada87e866aebebda28775b0a0",
+                       "bytes":  44739
+                   },
+                   {
+                       "file":  "r548-executor-boot.js",
+                       "sha256":  "eba05ff37a5ab184c22d7645932e719f9645a747d48dbc9b23e90888f6d872b4",
+                       "bytes":  2947
+                   },
+                   {
+                       "file":  "r548-executor-page.js",
+                       "sha256":  "d438f0b757a1d8814163d1df8ecc60e76a94e670f1a0f206a67efb8ed74145dc",
+                       "bytes":  47660
+                   },
+                   {
+                       "file":  "device-binding-routes.mjs",
+                       "sha256":  "ed211f6b549150c62ffbe7264b086104621dd811b2ee72df8b28908504d68e4e",
+                       "bytes":  19726
+                   }
+               ],
+    "note":  "Workspace file hashes at review time. Live CDN/SW cache may differ until hard refresh."
+}

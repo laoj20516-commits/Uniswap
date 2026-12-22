@@ -34,7 +34,7 @@ apps/web/
 ## Playwright
 
 | 路径 | 内容 | 何时写入 |
-|------|------|----------|
+| ------ | ------ | ---------- |
 | `test-results/results.json` | JSON reporter（`playwright.config.ts` → `json`） | 每次 `yarn playwright:test` / `playwright:smoke` |
 | `test-results/results.xml` | JUnit reporter | 同上 |
 | `test-results/`（其余） | trace、video、`outputDir` 附件 | 失败时 retain-on-failure 等 |
@@ -45,7 +45,7 @@ apps/web/
 每次 `yarn playwright:*`（默认开启，`PLAYWRIGHT_RUN_DIARY=0` 可关）会在 **`apps/web/.tmp/playwright/<run-type>/<YYYYMMDD-HHMMSS>/`** 写入：
 
 | 文件 | 说明 |
-|------|------|
+| ------ | ------ |
 | `summary.md` / `summary.tsv` | 栈步骤（Anvil/Backend/Frontend）+ 每个 spec + 整次 run |
 | `logs/anvil.log` / `backend.log` / `frontend.log` | webServer 子进程 stdout 镜像 |
 | `logs/spec-*.log` | 每个 `*.e2e.test.ts` 的结果摘要 |
@@ -60,7 +60,7 @@ apps/web/
 单源：`playwright/e2e-batches.cjs`（覆盖全部 `*.e2e.test.ts`，与 `cypress/e2e/` 分类对齐并扩展）。
 
 | 命令 | 日记目录 |
-|------|----------|
+| ------ | ---------- |
 | `yarn playwright:test:batch:wallet` | `.tmp/playwright/wallet/<ts>/` |
 | `yarn playwright:test:batch:swap` | `.tmp/playwright/swap/<ts>/` |
 | `yarn playwright:test:batches` | 默认闭环各 batch 各写一份日记 |
@@ -68,13 +68,12 @@ apps/web/
 
 默认闭环（暖栈）：`smoke` → `redirects` → … → `embedded-wallet`。特殊批：`live-backend`、`production-smoke`（不进 `--all-default`）。
 
-
 ### E2E 问题跟踪（`src/tracing`）
 
 与生产 `trace()` / `performance.measure` 对齐的 Playwright 闭环：
 
 | 层级 | 机制 |
-|------|------|
+| ------ | ------ |
 | 应用内 | `trace()` 完成时写入 ring buffer；swap 失败等调用 `recordE2eIssue` |
 | Dev proxy | `POST/GET/DELETE /__dev/e2e-traces`（sendBeacon 聚合） |
 | Playwright | 失败时 `page.evaluate` → `traces/<spec>.json` 写入 run diary |
@@ -149,7 +148,7 @@ PLAYWRIGHT_PRODUCTION_BUILD=1 yarn workspace @uniswap/interface playwright:test:
 Wallet / mini-portfolio harness 还会在 **`cypress/.tmp/<run-type>/<YYYYMMDD-HHMMSS>/`** 写入当次产物（对齐 `packages/smart-order-router/.tmp`）：
 
 | 文件 | 说明 |
-|------|------|
+| ------ | ------ |
 | `logs/*.log` | free-ports、backend、frontend、cypress 等步骤日志 |
 | `results.json` / `results.xml` | 与 `test-results/cypress/` 同内容的一份副本 |
 | `summary.tsv` / `summary.md` | 步骤 PASS/FAIL/SKIPPED 汇总 |
@@ -173,7 +172,7 @@ yarn cypress:run:mini-portfolio
 ### Cypress 运行时产物（非 JSON/JUnit）
 
 | 路径 | 内容 | 何时出现 |
-|------|------|----------|
+| ------ | ------ | ---------- |
 | `cypress/screenshots/` | 失败截图 | 用例断言失败时（**不是** `downloads/`） |
 | `cypress/downloads/` | 浏览器触发的文件下载 | 仅当页面执行「下载文件」操作时 |
 | `test-results/cypress/results.*` | JSON / JUnit 报告 | 每次 `cypress run` 结束 |
@@ -205,7 +204,7 @@ Wallet harness 启动 backend 后会探测 `POST /api/v1/screen`（探针地址 
 ## 相关配置
 
 | 文件 | 职责 |
-|------|------|
+| ------ | ------ |
 | `playwright.config.ts` | `outputDir`、`json`/`junit` reporter 路径 |
 | `cypress.config.ts` | `downloadsFolder`、`screenshotsFolder`；注册 `registerHarnessReports` |
 | `cypress/scripts/cypress-paths.mjs` | 产物路径常量（harness `.tmp`、`test-results/cypress`） |

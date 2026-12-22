@@ -1,0 +1,42 @@
+{
+  "id": "U05",
+  "name": "Zod",
+  "layer": "L02",
+  "officialSource": "https://github.com/colinhacks/zod",
+  "version": "3.22.4",
+  "tag": "v3.22.4",
+  "expectedCommit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+  "obtainedAt": "2026-12-15T06:41:29.448Z",
+  "DNS_RESOLUTION_FAILED": false,
+  "clone": {
+    "ok": true,
+    "reused": true,
+    "commit": "e7a9b9b3033991be6b4225f1be21da39c250bbb0",
+    "path": "upstream/trees/zod",
+    "commitMatchesPin": true,
+    "error": null
+  },
+  "npmPack": {
+    "ok": true,
+    "file": "zod-3.22.4.tgz",
+    "sha256": "223589510fcb008fea6ae0f22bf3003b11df5525cf60309f6f371a5b7cca4bf4",
+    "path": "upstream/npm-pack/zod-3.22.4.tgz",
+    "error": null
+  },
+  "license": {
+    "path": "upstream/trees/zod/LICENSE",
+    "sha256": "49f641c71bdfecaec4653547de3536f5706781d7a8549273972e1a2da6dca939",
+    "spdx": "MIT"
+  },
+  "packageJson": {
+    "path": "upstream/trees/zod/package.json",
+    "sha256": "36269731342a42c36867cef5bee9731d75e0a00ff2bd22b219c0e517405b683f"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "REPORTED_PASS_55/55_SUITE_462/462_TEST",
+  "BUILD": "NOT_REQUIRED_FOR_PIN",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "Tree is gitignored; this JSON + licenses/ are the portable pin evidence. Native Jest re-run after disk free."
+}

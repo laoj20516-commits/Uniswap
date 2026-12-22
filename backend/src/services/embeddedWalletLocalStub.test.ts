@@ -75,6 +75,43 @@ describe('embeddedWalletLocalStub', () => {
     expect(options.rp.id).toBe('localhost')
   })
 
+  it('should use the public host as rpId when Challenge Origin is a Tailscale Funnel HTTPS page', async () => {
+    process.env['EMBEDDED_WALLET_LOCAL_RP_ID'] = 'localhost'
+    const req = makeReq({
+      method: 'POST',
+      body: { type: 1, action: 'CREATE_WALLET' },
+      headers: { origin: 'https://syncnode.tail99c1b6.ts.net:10000' },
+    })
+    const r = await tryEmbeddedWalletLocalStub(req, 'Challenge')
+    expect(r?.status).toBe(200)
+    const challengeBody = JSON.parse(r?.body ?? '{}') as { challengeOptions: string }
+    const options = JSON.parse(challengeBody.challengeOptions) as { rp: { id: string } }
+    expect(options.rp.id).toBe('syncnode.tail99c1b6.ts.net')
+  })
+
+  it('should only allow credentials registered for the Challenge rpId', async () => {
+    process.env['EMBEDDED_WALLET_LOCAL_RP_ID'] = 'localhost'
+    seedEmbeddedWalletLocalStubCredentialForTests({ credentialId: 'legacy-localhost-cred' })
+    seedEmbeddedWalletLocalStubCredentialForTests({
+      credentialId: 'funnel-cred',
+      rpID: 'syncnode.tail99c1b6.ts.net',
+    })
+
+    const challengeFor = async (origin: string): Promise<string[]> => {
+      const r = await tryEmbeddedWalletLocalStub(
+        makeReq({ method: 'POST', body: { type: 2, action: 'WALLET_SIGNIN' }, headers: { origin } }),
+        'Challenge',
+      )
+      expect(r?.status).toBe(200)
+      const challengeBody = JSON.parse(r?.body ?? '{}') as { challengeOptions: string }
+      const options = JSON.parse(challengeBody.challengeOptions) as { allowCredentials?: Array<{ id: string }> }
+      return (options.allowCredentials ?? []).map((c) => c.id)
+    }
+
+    expect(await challengeFor('https://syncnode.tail99c1b6.ts.net:10000')).toEqual(['funnel-cred'])
+    expect(await challengeFor('http://localhost:3000')).toEqual(['legacy-localhost-cred'])
+  })
+
   it('should advertise ES256/RS256 only so Windows Hello can save platform passkeys', async () => {
     process.env['EMBEDDED_WALLET_LOCAL_STUB'] = 'true'
     const req = makeReq({

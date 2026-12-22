@@ -1,0 +1,170 @@
+{
+  "tool": "p5-b05-controlled-failure-check",
+  "note": "REPORTED; controlled failures only (NOT a reproduction of the original faults); temp copies deleted",
+  "results": [
+    {
+      "label": "unified-authentication-webauthn-gateway",
+      "exitNonZero": true,
+      "diagLines": 1,
+      "labelMatches": true,
+      "originalAssertionKept": true,
+      "phases": [
+        "setup-tls-and-servers",
+        "browser-launch",
+        "webauthn-virtual-authenticator",
+        "initial-goto",
+        "enrollment-and-login",
+        "scoped-read-and-hmac-replay"
+      ],
+      "lastPhase": "scoped-read-and-hmac-replay",
+      "serverEventsRecorded": 200,
+      "serverEventsCapped": true,
+      "serverNames": [
+        "edge-gateway-https",
+        "backend-https"
+      ],
+      "serverCounters": {
+        "edge-gateway-https": {
+          "connections": 7,
+          "tlsConnections": 4
+        },
+        "backend-https": {
+          "connections": 2,
+          "tlsConnections": 2
+        }
+      },
+      "navStart": {
+        "startMs": 1427,
+        "freeMB": 1100,
+        "processCounts": {
+          "node": 9,
+          "chrome": 8
+        }
+      },
+      "pageEvents": 1,
+      "lagMaxMs": 735,
+      "freeMB": 1061,
+      "longTokenLikeRunsInDiagLine": 0
+    },
+    {
+      "label": "key-import-http-owner-keyvault",
+      "exitNonZero": true,
+      "diagLines": 1,
+      "labelMatches": true,
+      "originalAssertionKept": true,
+      "phases": [
+        "setup-servers-and-vault",
+        "browser-launch",
+        "initial-goto",
+        "unlock-and-dual-approval"
+      ],
+      "lastPhase": "unlock-and-dual-approval",
+      "serverEventsRecorded": 73,
+      "serverEventsCapped": false,
+      "serverNames": [
+        "https-2",
+        "https-1"
+      ],
+      "serverCounters": {
+        "https-2": {
+          "connections": 22,
+          "tlsConnections": 8
+        },
+        "https-1": {
+          "connections": 1,
+          "tlsConnections": 1
+        }
+      },
+      "navStart": {
+        "startMs": 1624,
+        "freeMB": 1054,
+        "processCounts": {
+          "node": 9,
+          "chrome": 8
+        }
+      },
+      "pageEvents": 2,
+      "lagMaxMs": 870,
+      "freeMB": 897,
+      "longTokenLikeRunsInDiagLine": 0
+    },
+    {
+      "label": "explicit-migration-browser",
+      "exitNonZero": true,
+      "diagLines": 1,
+      "labelMatches": true,
+      "originalAssertionKept": true,
+      "phases": [
+        "setup-server-and-vault",
+        "browser-launch",
+        "initial-goto",
+        "owner-session-and-migration"
+      ],
+      "lastPhase": "owner-session-and-migration",
+      "serverEventsRecorded": 118,
+      "serverEventsCapped": false,
+      "serverNames": [
+        "https"
+      ],
+      "serverCounters": {
+        "https": {
+          "connections": 35,
+          "tlsConnections": 13
+        }
+      },
+      "navStart": {
+        "startMs": 1184,
+        "freeMB": 1103,
+        "processCounts": {
+          "node": 9,
+          "chrome": 8
+        }
+      },
+      "pageEvents": 6,
+      "lagMaxMs": 1508,
+      "freeMB": 994,
+      "longTokenLikeRunsInDiagLine": 0
+    },
+    {
+      "label": "tron-wallet-rc2-browser",
+      "exitNonZero": true,
+      "diagLines": 1,
+      "labelMatches": true,
+      "originalAssertionKept": true,
+      "phases": [
+        "server-setup",
+        "browser-launch",
+        "initial-goto",
+        "reown-unavailable",
+        "imtoken-bundle-and-injected-page",
+        "connect-and-render-wallet",
+        "rate-limited-refresh",
+        "reload-restore",
+        "disconnect"
+      ],
+      "lastPhase": "disconnect",
+      "serverEventsRecorded": 51,
+      "serverEventsCapped": false,
+      "serverNames": [
+        "rc2-http"
+      ],
+      "serverCounters": {
+        "rc2-http": {
+          "connections": 13
+        }
+      },
+      "navStart": {
+        "startMs": 525,
+        "freeMB": 1281,
+        "processCounts": {
+          "node": 9,
+          "chrome": 8
+        }
+      },
+      "pageEvents": 4,
+      "lagMaxMs": 14,
+      "freeMB": 1138,
+      "longTokenLikeRunsInDiagLine": 0
+    }
+  ]
+}

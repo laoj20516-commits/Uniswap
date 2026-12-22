@@ -1,0 +1,55 @@
+[write-remappings] wrote remappings.txt (13 entries)
+[sync-foundry-optimizer] track=upstream (already applied)
+[resolve-hardhat-env] outbound proxy http://127.0.0.1:7897
+[resolve-hardhat-env] FORK_URL=https://eth-mainnet.g.alchemy.com/v*/*** @ block 24661102
+Warning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing "SPDX-License-Identifier: <SPDX-License>" to each source file. Use "SPDX-License-Identifier: UNLICENSED" for non-open-source code. Please see https://spdx.org for more information.
+--> lib/v2-core/contracts/interfaces/IUniswapV2Pair.sol
+
+
+Warning: Transient storage as defined by EIP-1153 can break the composability of smart contracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.
+  --> contracts/libraries/MaxInputAmount.sol:11:13:
+   |
+11 |             tstore(MAX_AMOUNT_IN_SLOT, maxAmountIn)
+   |             ^^^^^^
+
+
+Warning: Unreachable code.
+   --> lib/v4-periphery/src/V4Router.sol:123:17:
+    |
+123 |                 return;
+    |                 ^^^^^^^
+
+
+Warning: Unreachable code.
+   --> lib/v4-periphery/src/V4Router.sol:126:17:
+    |
+126 |                 return;
+    |                 ^^^^^^^
+
+
+Compiled 165 Solidity files successfully (evm target: cancun).
+run-typechain: deduped ABI in 1 artifact(s)
+run-typechain: successfully generated 646 typings in typechain
+sync-erc20-abi: using ABI from artifacts\lib\solmate\src\tokens\ERC20.sol\ERC20.json
+sync-erc20-abi: wrote test\artifacts-stub\ERC20.ts
+Compiling 229 files with Solc 0.8.26
+Solc 0.8.26 finished in 527.67s
+Compiler run successful with warnings:
+Warning (5740): Unreachable code.
+   --> lib/v4-periphery/src/V4Router.sol:123:17:
+    |
+123 |                 return;
+    |                 ^^^^^^^
+
+Warning (5740): Unreachable code.
+   --> lib/v4-periphery/src/V4Router.sol:126:17:
+    |
+126 |                 return;
+    |                 ^^^^^^^
+
+Warning (2018): Function state mutability can be restricted to pure
+  --> test/foundry-tests/MaxInputAmount.t.sol:24:5:
+   |
+24 |     function test_maxAmtInSlot() public {
+   |     ^ (Relevant source part starts here and spans across multiple lines).
+

@@ -1,7 +1,7 @@
 ﻿{
   "batchSize": 3,
   "delayBetweenBatches": 3000,
-  "poolsPerChain": 100,
+  "poolsPerChain": 500,
   "incrementalUpdate": true,
   "pruneChainProtocolOnEmptyFetch": true,
   "includeTestnets": true,

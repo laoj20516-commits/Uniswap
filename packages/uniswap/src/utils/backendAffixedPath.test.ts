@@ -9,11 +9,22 @@ describe('shouldPreferSameOriginBackendProxy', () => {
     expect(shouldPreferSameOriginBackendProxy(undefined)).toBe(false)
   })
 
-  it('should return true for localhost and 127.0.0.1 only', () => {
+  it('should return true for localhost and 127.0.0.1 when protocol is unknown', () => {
     expect(shouldPreferSameOriginBackendProxy('localhost')).toBe(true)
     expect(shouldPreferSameOriginBackendProxy('127.0.0.1')).toBe(true)
     expect(shouldPreferSameOriginBackendProxy('app.uniswap.org')).toBe(false)
     expect(shouldPreferSameOriginBackendProxy('')).toBe(false)
+  })
+
+  it('should return true for remote http(s) pages served through the dev proxy (Funnel / LAN)', () => {
+    expect(shouldPreferSameOriginBackendProxy('syncnode.tail99c1b6.ts.net', 'https:')).toBe(true)
+    expect(shouldPreferSameOriginBackendProxy('192.168.1.10', 'http:')).toBe(true)
+  })
+
+  it('should return false for extension pages so loopback stays absolute', () => {
+    expect(shouldPreferSameOriginBackendProxy('ceofpnbcmdjbibjjdniemjemmgaibeih', 'chrome-extension:')).toBe(
+      false,
+    )
   })
 })
 
@@ -48,6 +59,23 @@ describe('resolveBackendAffixedPath', () => {
     )
     expect(
       resolveBackendAffixedPath(path, 'http://localhost:4000', 'ceofpnbcmdjbibjjdniemjemmgaibeih'),
+    ).toBe('http://localhost:4000/v1/graphql')
+  })
+
+  it('should return relative path for loopback backend on a Tailscale Funnel https page', () => {
+    expect(
+      resolveBackendAffixedPath(path, 'http://127.0.0.1:4000', 'syncnode.tail99c1b6.ts.net', 'https:'),
+    ).toBe(path)
+  })
+
+  it('should keep absolute loopback URL on extension pages even with protocol supplied', () => {
+    expect(
+      resolveBackendAffixedPath(
+        path,
+        'http://localhost:4000',
+        'ceofpnbcmdjbibjjdniemjemmgaibeih',
+        'chrome-extension:',
+      ),
     ).toBe('http://localhost:4000/v1/graphql')
   })
 
@@ -93,5 +121,19 @@ describe('coerceLoopbackBackendUrlToSameOriginPath', () => {
         'https://metrics.interface.gateway.uniswap.org/v1/x',
       ),
     ).toBe('https://metrics.interface.gateway.uniswap.org/v1/x')
+  })
+
+  it('should strip loopback host to path on a Tailscale Funnel https page', () => {
+    const funnel = { hostname: 'syncnode.tail99c1b6.ts.net', protocol: 'https:' }
+    expect(coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/api/unitags', funnel)).toBe(
+      '/api/unitags',
+    )
+  })
+
+  it('should keep absolute loopback URL on extension pages', () => {
+    const extension = { hostname: 'ceofpnbcmdjbibjjdniemjemmgaibeih', protocol: 'chrome-extension:' }
+    expect(coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/api', extension)).toBe(
+      'http://127.0.0.1:4000/api',
+    )
   })
 })

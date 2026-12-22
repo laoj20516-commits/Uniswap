@@ -18,7 +18,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
-import { isDevEnv, isPlaywrightEnv } from 'utilities/src/environment/env'
+import { isDevEnv, isPlaywrightEnv, readReactAppEnvVar } from 'utilities/src/environment/env'
 
 const BodyRow = styled.div`
   color: ${({ theme }) => theme.neutral1};
@@ -62,18 +62,25 @@ const CloseButton = tamaguiStyled(X, {
 /**
  * Local Interface / Playwright: quote + `/api/rpc` can be healthy while Multicall
  * `getCurrentBlockTimestamp` still reflects a pinned Anvil fork tip (wall-clock skew).
+ * Keyed on the dev server, not `window.location.hostname`: LAN / Tailscale Funnel origins
+ * reach the same dev backend and pinned fork as `localhost`.
  * Do **not** gate on `isTestEnv()` — Playwright sets that true and would disable suppress,
  * false-positiving “network down” and blocking swap E2E.
  */
-function isLocalInterfaceDevHostname(): boolean {
-  if (typeof window === 'undefined') {
-    return false
-  }
-  const host = window.location.hostname
-  if (host !== 'localhost' && host !== '127.0.0.1') {
-    return false
-  }
+function isLocalInterfaceDevServer(): boolean {
   return isDevEnv() || isPlaywrightEnv()
+}
+
+/**
+ * Production build served for the local lab (e.g. over Tailscale Funnel) routes RPC through the
+ * backend `/api/rpc` proxy, which fronts a pinned Anvil fork whose block timestamp is frozen in
+ * the past. `isDevEnv()` is `false` in that build, so {@link isLocalInterfaceDevServer} no longer
+ * suppresses the stale-fork false-positive and "Ethereum might be down" shows even though the
+ * network is healthy. Gate on the same flag the wagmi transport uses so real deployments
+ * (flag unset / `'false'`) still surface genuine outages.
+ */
+function usesLocalBackendRpcProxy(): boolean {
+  return readReactAppEnvVar('REACT_APP_RPC_USE_BACKEND_PROXY') === 'true'
 }
 
 export function ChainConnectivityWarning() {
@@ -86,7 +93,7 @@ export function ChainConnectivityWarning() {
 
   const isLandingPage = useIsPage(PageType.LANDING)
   /** Buy/Swap 报价可走本地 `/api/rpc`，而此处读块时间走 wagmi 默认 RPC，易误报「网络断开」。 */
-  const suppressRpcMismatchFalsePositive = isLocalInterfaceDevHostname()
+  const suppressRpcMismatchFalsePositive = isLocalInterfaceDevServer() || usesLocalBackendRpcProxy()
 
   const waitMsBeforeWarning = useMemo(
     () =>

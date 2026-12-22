@@ -1,0 +1,131 @@
+---
+description: SyncNode V2.5 工程集成基线已固定。四部分职责不再改；Owner 授权模式冻结为 R5.35 · Password Unlock + DeviceApproval + Timed Unlock Session（保留服务器端统一签名与动态 Owner）。验收以真实源码、实际运行和链上证据为准。
+globs: packages/syncnode-v2.4/**,packages/sync-node-tron/scripts/unified-workflow/**,packages/sync-node-tron/docs/SYNCNODE-V2.5.md,packages/sync-node-tron/docs/v25-merge-validation.json
+alwaysApply: false
+---
+
+# SyncNode V2.5 工程集成基线
+
+本基线已正式固定。下面四部分的职责边界后续不再改变。已有模块保持原入口。TronLink 密钥管理与 APK 获取仍只用 [tron-kdf-parameter-baseline.mdc](mdc:.cursor/rules/tron-kdf-parameter-baseline.mdc)。
+
+## 工程结构
+
+| 部分 | 目录 | 职责 |
+| --- | --- | --- |
+| V2.4 设备中继 | `packages/syncnode-v2.4`，进程 `npm.cmd start` | Android 配对、Android Keystore 签名、DEVICE_INFO、设备前后台重连 |
+| V2.5 网页与 HTTPS | `packages/syncnode-v2.4/server/v25-main.mjs`，进程 `npm.cmd run workflow:v25` | `/workflow/`、HTTPS、`createUnifiedWorkflow`、`createTronAdapters`、本地签名器 |
+| V2.5 状态机 | `packages/sync-node-tron/scripts/unified-workflow/` | 授权计划验证、工作流状态、TRON 交易编排、签名、广播和回执验证 |
+| V2.5 浏览器钱包 | `packages/syncnode-v2.4/web/v25/tronlink.mjs` | 注入的 TronLink / TronWeb、Nile 识别、创世块核对、原钱包地址绑定 |
+
+## Owner 授权模式（已冻结）：R5.35 · Password Unlock + DeviceApproval + Timed Unlock Session
+
+保留：服务器端统一签名（P 在服务端解锁窗口内签三种固定模板）、V3 Keystore、Owner KeyVault、`deviceId` 配对、P-256 DeviceApproval、独立签名器 S、动态 Owner、默认广播关闭。
+
+**取消强制：** Passkey / PRF 作为 KeyVault 解锁与 InitializeOnly 必要条件。
+
+- 首次初始化（InitializeOnly）：持有人钱包会话 + DeviceApproval + 托管同意 → Windows DROP 提供 V3+密码 → Worker `decryptKeystore` → `deriveAddress(P)==plan Owner` → `PASSWORD_V1` 封存（scrypt(password) IKM + serverKey 双因子）。初始化完成后须**显式** `password/unlock`，不隐式常驻。
+- 敏感授权：有效 `unlockToken`（默认 TTL **15 分钟**）+ 已批准的 DeviceApproval（绑定 `planHash` / `nonce` / `expiresAt`）→ 服务器用内存 wrapKey 恢复 P → 签会话/批准/权限交易 → 引擎核验 → 可选广播。
+- 后续运行：固定策略 → S 签名 → 广播 → 链上验证。不再使用 P。
+- 架构事实（必须如实保留）：在解锁会话窗口内，服务器持有可解开 P 的材料。这是明确的服务器端密钥管理模式。
+
+### 安全规则（强制）
+
+1. 明文口令不进日志、DB、会话 JSON、审计字段。
+2. 解锁会话 ≠ 无限制签名权；每项敏感操作仍要 DeviceApproval。
+3. P 仅存在于内存解锁窗口 + 加密 KeyVault 信封；磁盘无明文 P。
+4. 默认 TTL 15 分钟；超时、主动注销、设备解绑、进程重启 → 立即锁定并擦除内存密钥材料。
+5. 权限更新与 USDT 交易分计划、分批准。
+6. **SyncNode 唯一接受的口令 = 能解密本次授权 V3 Keystore 的密码**。产品文案写「V3 Keystore 密码」，不要写「App 锁屏密码」。TronLink App 解锁密码与 V3 导出密码是否相同须用真实样本实测，不得仅因 UI 都叫解锁就等同。
+
+落在上面四部分里，不新增部分：
+
+| 角色 | 所在部分 | 现有实现 |
+| --- | --- | --- |
+| 手机设备批准（DeviceApproval，P-256） | V2.4 设备中继（配对与设备身份） | `device-approval.mjs` 只读 V2.4 `state.json` |
+| V3 密码解锁会话（15m unlockToken） | V2.5 网页与 HTTPS | `POST/DELETE /api/owner-vault/password/unlock`（`v25-workflow.mjs`） |
+| PASSWORD_V1 封存 / 解锁 / 三种签名 | V2.5 状态机 | `password-vault.mjs`、`owner-key-vault.mjs`、`owner-password-session.mjs`、`owner-vault-signer.mjs` |
+| 策略检查与编排、广播与回读 | V2.5 状态机 | `engine.mjs`、`createTronAdapters` |
+
+保持不变的约束：签名器只签三种固定模板；手机设备批准不能替代 Owner 签名；广播默认关闭。旧 PRF 信封报告 `REWRAP_REQUIRED`，本轮不做自动转封。
+
+两条进程分开启动、分开验收。`packages/sync-node-tron` 的 `workflow:v25` 只做只读 preflight 和本地签名器初始化，不启动网页。
+
+## 验收规则
+
+1. V2.4 设备中继账本独立记录。模拟器上的配对、Keystore、DEVICE_INFO、前后台重连只记在该账本。
+2. V2.5 工作流自动化测试独立记录。合成夹具里的交易 ID 只证明自动化测试。
+3. TronLink 验收表保持原样：已冻结 1 项、待执行 7 步。
+4. 真实 Nile 广播未执行，不得标记通过。
+5. 下列九项保持待执行，必须逐项取得实际证据才能更新：实体 Android 手机、真实生物识别、跨网络 HTTPS 中继、Root Lab、Android 浏览器打开 V2.5 HTTPS 网页、TronLink 连接原钱包地址 A、TRON Nile 真实授权签名和广播、链上 Owner/Active 权限回读、真实交易回执及 JSON 证据。
+
+验收依据是真实源码、实际运行结果和链上证据。模拟结果只保留在它自己的记录里。
+
+## 实施顺序
+
+1. 工程集成：核查网页服务、状态机、适配器和接口调用。
+2. 钱包接入：验证 TronLink、Nile、原钱包地址 A。
+3. 独立签名器：验证本地签名身份与链上 Active Permission。
+4. 真实 Nile 端到端：取得明确批准后，执行签名、广播、回执和权限回读。
+
+阶段 4 同时需要服务端 `V25_ALLOW_BROADCAST=true` 和当次请求的真实提交确认。默认广播保持关闭。
+
+## 2026-11-09 本地状态（不改变上面四部分）
+
+官方 V3 Keystore 从服务端预先配置的文件进入现有 `importAndSign` / 显式迁移。浏览器只提交托管同意。解密沿用既有 `decryptKeystore`。声明地址不是钱包 A 时，计划不会生成，也不会解密。iCloud / iTunes 整机备份只做兼容性检测，`directKeyExport` 固定为 false。状态机仍是原来的 12 个状态，不新增第二套 KeyVault。默认广播关闭时，迁移停在 `READY_FOR_BROADCAST`。
+
+## 2026-11-15 R5.35（取代 Passkey/PRF 强制解锁；不改变上面四部分）
+
+正式冻结名：**R5.35 · Password Unlock + DeviceApproval + Timed Unlock Session**（确认选择 1B+2B）。`/api/status` 报告 `ownerUnlock.mode=PASSWORD_SESSION`、`passkeyRequired=false`。
+
+## 2026-11-15 R5.33-A（不改变上面四部分；Owner 授权见 R5.35）
+
+显式 Owner 迁移为 **双入口、一套恢复核心、一套生产 KeyVault**：
+
+| 入口 | 环境 | 官方导出 | 入库 | 审计 `intakeSource` |
+| --- | --- | --- | --- | --- |
+| A | Windows Chrome TronLink 扩展 | 官方 V3 文件 | 本地 accept → DROP（`--owner` 必填） | `LOCAL_EXTENSION` |
+| B | iPhone TronLink + Safari PWA | 复制 → Safari 粘贴 | Safari PWA ECDH → 同 DROP | `IOS_TRONLINK` |
+
+**Owner 模式（2026-11-15 冻结 · 完全动态）：** SyncNode **不属于任何一个固定钱包**。禁止客户端硬编码 Owner、服务端默认 Owner、自动绑定历史「钱包 A」、测试/配置静默回退到固定地址。缺少明确 Owner 配置/绑定时拒绝初始化；更换 Owner 须重新授权与验证。
+
+**运行时连接（入口 B，已冻结）：** iPhone **Safari PWA** 经 **现有 V2.4 HTTPS 中继 + 二维码配对** 与 Windows 通信；**不以 USB 作运行通道**；**Zero IPA**。Funnel `:8443`：`/pwa`/`/enroll`/`/device`→V2.4，`/api`/`/workflow`→V2.5 `:8785`。Owner 来自 `v24DeviceOwners[deviceId]`（及可选显式 `migrationOwner` 钉扎）；Safari 经设备签名调用 `POST /api/owner-backup/target` 动态获取。ECDH Deposit 仍走 V2.5。
+
+**新用户手机入口（方案 C）：** Funnel `/pwa/`。欢迎 → 扫码 → P-256 enroll → Windows 绑定 Owner → Safari 拉取 Owner → 粘贴 V3 → Deposit → InitializeOnly → Vault READY。说明：`packages/syncnode-v2.4/docs/NEW-USER-FIRST-RUN.zh-CN.md`。
+
+禁止把扩展 LevelDB / IndexedDB 当备份接口。两入口共用 `writeAuthorizedDualFiles`、同一 Worker/`migration-v3`、同一 DeviceApproval + InitializeOnly。浏览器不上传 Keystore/密码。
+
+V3 格式门禁仍按真实样本：`aes-128-ctr` + `scrypt` 参数边界；**地址本身不再写死为某一 Owner**。`SCRYPT_MAXMEM_BYTES=512MiB`。
+
+### 2026-11-15 真机 InitializeOnly 门禁（动态 Owner · 本报告为新集成基线）
+
+正式保持：**双入口、一套恢复核心、现有 V2.4/V2.5 通信架构**；不另建通信系统；**暂不启用链上广播**；**完全动态 Owner**。
+
+| 模块 | 正式职责 |
+| --- | --- |
+| V2.4 `:8443` | HTTPS 中继、二维码配对、DeviceApproval |
+| V2.5 `:8785` | 工作流、Owner target、Deposit Session/Commit |
+| Safari PWA `/pwa/`（主） | 动态拉取 Owner、ECDH 提交 |
+| Windows DROP | 接收 V3、DPAPI 密码凭据 |
+| Migration Worker | 解密；`deriveAddress(P) == 本次计划 Owner` |
+| Owner KeyVault | 只接受本次授权计划指定的 Owner |
+
+**验收证据（自动化通过 ≠ READY）：** QR 配对 → `v24DeviceOwners` 明确绑定 → `/api/owner-backup/target` → ECDH Deposit → 双文件 → InitializeOnly → `deriveAddress(P)==plan Owner` → Vault READY。Nile 广播仍待单独批准。
+
+## 2026-11-16 R5.35 实施状态确认（R5.36 集成依据）
+
+**正式进度快照：** [packages/syncnode-v2.4/automation/r535/docs/R5.35-STATUS-BASELINE.zh.md](mdc:packages/syncnode-v2.4/automation/r535/docs/R5.35-STATUS-BASELINE.zh.md)。
+
+| 判断 | 结论 |
+| --- | --- |
+| 阶段 | 已进入**生产接口集成**；**尚未**完成真实 Nile E2E |
+| R5.35 架构 / 本地实现 | 已形成并冻结（PASSWORD_V1 表见该文档第一节） |
+| `automation/r535` | 12/12 本地测试；未注入完整 Live Dependencies |
+| R5.36 Wallet CLI | 起步适配器（查询 / dry-run）；非 iPhone 自动导出 |
+| `PRODUCTION_E2E_SUCCESS` | **未通过**；本地测试不得代替 |
+
+下一阶段顺序（不得跳过证据）：Live deps 注入 → 真机 V3 交接 → Windows KeyVault → Wallet CLI 只读/dry-run → Nile Active #3 → 独立批准 USDT → JSON Evidence。  
+成功判定：`OWNER_KEYVAULT_READY` + `ACTIVE_3_VERIFIED` + `TRC20_TRANSFER_SUCCESS` + 真实 txID + Nile 回执 + JSON 审计。
+
+**2026-11-16 R5.36 #1 已落地：** `packages/syncnode-v2.4/server/r536-live-deps.mjs` 在 `v25-main` 启动时注入现网 deps；`GET /api/r536/status`。`productionReady` 仅表示编排层已接到 Live 对象；**不等于** Nile E2E。`PRODUCTION_E2E_SUCCESS` 不得由该接口置 true。
+
+**2026-11-16 R5.36 真实设备验收冻结基线（严格保持）：** [R5.36-PROGRESS.zh.md](mdc:packages/syncnode-v2.4/automation/r535/docs/R5.36-PROGRESS.zh.md)。#2 执行基线：[R5.36-2-V3-HANDOFF.zh.md](mdc:packages/syncnode-v2.4/automation/r535/docs/R5.36-2-V3-HANDOFF.zh.md) — **不整套重启**；V2.4:8443 / V2.5:8785 **保持运行**；只做强刷网页、确认 Funnel、真实 V3 交接。`OWNER_KEYVAULT_READY=false`；不宣称 KeyVault 成功。证据：`C:\Users\Administrator\SyncNodeEvidence\R536`。取得真实 READY 前不放行 #3；不推进 Wallet CLI/Active#3/广播；不改 PASSWORD_V1；不建演示工程。

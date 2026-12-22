@@ -1,0 +1,36 @@
+{
+  "id": "TL01",
+  "repo": "tronlink-extension",
+  "url": "https://github.com/TronLink/tronlink-extension",
+  "clonePath": "packages/sync-node-tron/upstream/tronlink/tronlink-extension",
+  "history": "FULL_UNSHALLOWED",
+  "checkedOutBranch": "lab/frontend-ui",
+  "tracks": "origin/feature/v3.2.7",
+  "HEAD": "df4be2f021acf19ae898332bd7329973da1248e8",
+  "HEAD_DATE": "2020-01-15",
+  "extensionVersionInTree": "3.2.7",
+  "manifestVersion": "2",
+  "frontendPackages": [
+    "packages/popup",
+    "packages/backgroundScript",
+    "packages/contentScript",
+    "packages/pageHook",
+    "packages/lib"
+  ],
+  "equalsStoreRelease_4_11_2": false,
+  "tronlinkOrgWebsiteSourceOnGitHub": false,
+  "tronlinkOrgWebsiteIssue": "https://github.com/TronLink/tronlink-extension/issues/342",
+  "relatedClones": {
+    "U02_tronwallet_adapter": "tronwallet-adapter/",
+    "TL02_core": "tronlink-extension-core/"
+  },
+  "yarnBuild": {
+    "status": "POPUP_BUILD_OK_OUT_OF_TREE",
+    "note": "Monorepo Yarn 4 packageManager blocks in-tree yarn1; build copy at D:/tmp/tl01-frontend-build. node-sass→sass resolution; Node 18 + NODE_OPTIONS=--openssl-legacy-provider; yarn workspace @tronlink/popup run build succeeded.",
+    "artifact": "D:/tmp/tl01-frontend-build/packages/popup/build",
+    "serve": "http://127.0.0.1:4175",
+    "date": "2026-03-18"
+  },
+  "FINAL_RELEASE": "BLOCKED",
+  "doc": "TL01-FRONTEND-SOURCE.zh-CN.md"
+}

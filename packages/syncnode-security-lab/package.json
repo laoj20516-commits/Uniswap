@@ -1,0 +1,42 @@
+{
+  "name": "@syncnode/security-lab",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wallet:capabilities": "node ../sync-node-nile-orchestrator/tools/pinned-wallet-capabilities.mjs",
+    "wallet:capabilities:test": "vitest run tests/wallet-capabilities.test.ts",
+    "dev": "vite --host 127.0.0.1 --port 8770 --strictPort",
+    "api": "tsx src/server.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx src/server.ts",
+    "test": "vitest run --reporter=default --reporter=json --outputFile=evidence/tests.json",
+    "typecheck": "tsc --noEmit",
+    "pack:lab": "node tools/package.mjs",
+    "verify:package": "node tools/verify-package.mjs",
+    "verify:scenarios": "tsx tools/verify-scenarios.ts",
+    "docker:up": "docker compose -f docker/compose.yml up -d",
+    "docker:down": "docker compose -f docker/compose.yml down",
+    "docker:verify": "tsx tools/verify-docker.ts --confirm-local-permission-test",
+    "docker:dashboard": "tsx src/docker-server.ts",
+    "nile:account": "tsx tools/nile-account.ts",
+    "nile:verify": "tsx tools/verify-nile.ts"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tronweb": "6.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.1.0"
+  },
+  "overrides": {
+    "axios": "1.20.0"
+  }
+}

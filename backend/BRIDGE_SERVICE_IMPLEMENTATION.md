@@ -13,12 +13,14 @@
 **位置**: `server/src/services/bridgeService.ts`
 
 **功能**:
+
 - 支持多个桥接提供商（Socket, LI.FI, Stargate 等）
 - 自动回退机制（如果一个提供商失败，尝试下一个）
 - 占位符回退（如果所有提供商都失败，使用 1:1 占位符）
 - 可配置的提供商和超时设置
 
 **主要函数**:
+
 - `getBridgeQuote()` - 从桥接服务获取报价
 - `getBridgeQuoteWithFallback()` - 获取报价（带占位符回退）
 - `fetchQuoteFromSocket()` - 从 Socket API 获取报价
@@ -29,11 +31,13 @@
 **位置**: `server/src/services/quoteService.ts:632-702`
 
 **修改**:
+
 - 在 BRIDGE 路由处理中调用 `getBridgeQuoteWithFallback()`
 - 使用从桥接服务获取的真实报价替代 1:1 占位符
 - 考虑桥接费用计算 `quoteGasAdjusted`
 
 **代码示例**:
+
 ```typescript
 // 从桥接服务获取真实的报价（带占位符回退）
 const { getBridgeQuoteWithFallback } = await import('./bridgeService.js')
@@ -57,6 +61,7 @@ const quoteGasAdjustedAmount = bridgeQuoteResponse.bridgeFee
 **位置**: `server/src/services/quoteService.orderUtils.ts:1089-1183`
 
 **修改**:
+
 - 添加 `estimatedFillTimeMs` 参数（从桥接服务获取）
 - 使用从桥接服务获取的真实报价
 - 更新注释说明
@@ -123,6 +128,7 @@ BRIDGE 路由请求
 ## 🎯 数据流
 
 ### 输入
+
 ```typescript
 {
   tokenIn: string           // 输入代币地址
@@ -134,6 +140,7 @@ BRIDGE 路由请求
 ```
 
 ### 输出
+
 ```typescript
 {
   outputAmount: string           // 输出代币数量（真实报价）
@@ -165,6 +172,7 @@ BRIDGE 路由请求
 **状态**: ✅ **已实现**
 
 现在 BRIDGE 路由会：
+
 1. ✅ 尝试从桥接服务获取真实的跨链报价
 2. ✅ 支持多个桥接提供商（Socket, LI.FI, Stargate）
 3. ✅ 自动回退机制（如果一个提供商失败，尝试下一个）
@@ -173,7 +181,7 @@ BRIDGE 路由请求
 6. ✅ 使用桥接服务提供的预估完成时间
 
 **下一步**:
+
 - 配置实际的桥接提供商 API Key
 - 测试不同链之间的桥接报价
 - 根据实际使用情况调整超时和重试策略
-

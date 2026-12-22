@@ -1,0 +1,23 @@
+name: syncnode-lab-b39fa8dcaf7e4350a67c83146d3fd9d2
+services:
+  lab:
+    cap_drop:
+      - ALL
+    cpus: 0.5
+    init: true
+    ipc: private
+    mem_limit: "134217728"
+    network_mode: none
+    pids_limit: 32
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    user: 65534:65534
+    build:
+      context: D:\my-uniswap-interface-main\packages\SyncNode-Defensive-Lab-v2.2
+      dockerfile: Dockerfile
+      args:
+        PYTHON_IMAGE: mirror.gcr.io/library/python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+      network: none

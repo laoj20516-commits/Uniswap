@@ -1,0 +1,295 @@
+{
+  "project": "SyncNode Bypass Security Lab",
+  "version": "1.0",
+  "baseline": "BYPASS-V1",
+  "obtainedAt": "2026-12-11T20:22:02.966Z",
+  "note": "Full source trees cloned at Manifest commits under upstream/<name>/. SOURCE_COMMIT and SOURCE_TREE.sha256 recorded per tree. .git directories are kept on disk for rev-parse but excluded from the release ZIP; tree digests provide ZIP integrity.",
+  "components": [
+    {
+      "id": "SimpleWebAuthn",
+      "directory": "upstream/simplewebauthn",
+      "repository": "https://github.com/MasterKale/SimpleWebAuthn.git",
+      "commit": "b1aa6ebe43917a012887de021b3488cf5af8fdf4",
+      "npm": "@simplewebauthn/server",
+      "npmVersion": "14.2.0",
+      "license": {
+        "file": "licenses/simplewebauthn-LICENSE.md",
+        "sha256": "f36fcc559ffec466c1fbf3f4c4ed48f6bd21a1002d17c71a616671ee6cb6d4e7",
+        "source": "LICENSE.md"
+      },
+      "tree": {
+        "sha256": "e52adf440a6207a4d2cc9fd991b35fd9922a0ebe492bf0bd1cf80a274f84f26a",
+        "fileCount": 203
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": true
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "deno_sources=true; deno_not_installed; integrity=server_src_and_deno_json"
+      },
+      "integration": {
+        "status": "INTEGRATION_VERIFIED",
+        "note": "web/webauthn-lab.mjs calls @simplewebauthn/server verifyAuthenticationResponse; runtime npm package pinned to archived line"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z",
+      "regression": {
+        "suite": "tools/run_acceptance.py + webauthn/jose gates",
+        "at": "2026-12-11T20:39:35.947Z",
+        "result": "PASS"
+      }
+    },
+    {
+      "id": "jose",
+      "directory": "upstream/jose",
+      "repository": "https://github.com/panva/jose.git",
+      "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+      "npm": "jose",
+      "npmVersion": "6.3.1",
+      "license": {
+        "file": "licenses/jose-LICENSE.md",
+        "sha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e",
+        "source": "LICENSE.md"
+      },
+      "tree": {
+        "sha256": "a1d7bb3e4ff0750eff32020bd6f6b6a9494aa00e8502704b99596361aa388898",
+        "fileCount": 359
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": true
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "install=0; build=0; hasSrc=true"
+      },
+      "integration": {
+        "status": "INTEGRATION_VERIFIED",
+        "note": "web/verify-jose.mjs imports jose; EdDSA round-trip in acceptance"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z",
+      "regression": {
+        "suite": "tools/run_acceptance.py + webauthn/jose gates",
+        "at": "2026-12-11T20:39:35.962Z",
+        "result": "PASS"
+      }
+    },
+    {
+      "id": "opa",
+      "directory": "upstream/opa",
+      "repository": "https://github.com/open-policy-agent/opa.git",
+      "commit": "50c02e9189b47c49d953d4adca452478d15d9772",
+      "npm": null,
+      "npmVersion": null,
+      "license": {
+        "file": "licenses/opa-LICENSE",
+        "sha256": "2e54cd84a645bea25943c75dd8ae67cb291e66a47a11578333c9b4b3b6b86c85",
+        "source": "LICENSE"
+      },
+      "tree": {
+        "sha256": "9234302aae619dd7b565ef897202f3abcf5bcf35b9aabf64fea439b2e4cbc352",
+        "fileCount": 8124
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "go build -trimpath -ldflags=-s -w -o /out/opa . ; binary=evidence/f01-archive/bin/opa 43.3MB",
+        "policyTests": true
+      },
+      "integration": {
+        "status": "OPA_EVAL_AND_TEST",
+        "note": "opa test + opa eval allow/deny on lab Rego; process engine remains default runtime path"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "playwright",
+      "directory": "upstream/playwright",
+      "repository": "https://github.com/microsoft/playwright.git",
+      "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+      "npm": "playwright",
+      "npmVersion": "1.66.0",
+      "license": {
+        "file": "licenses/playwright-LICENSE",
+        "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+        "source": "LICENSE"
+      },
+      "tree": {
+        "sha256": "dcf3b5e2a1a861a5750487af0624d2c06bae9b869ae64ffa40899e976fbfe101",
+        "fileCount": 3178
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": true
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "verdict": "BROWSER_REGRESSION",
+        "detail": "playwright@1.66.0 chromium security suite; passed=6/6; browsersPath=C:\\SyncNode-Bypass-Lab-backup\\pw-browsers"
+      },
+      "integration": {
+        "status": "BROWSER_SECURITY_REGRESSION",
+        "note": "synthetic localhost fixture; denial paths asserted in Chromium; not real-wallet auth cracking"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "sqlite",
+      "directory": "upstream/sqlite",
+      "repository": "https://github.com/sqlite/sqlite.git",
+      "commit": "befc4fb04c5e682377a6dd0c14ee6fdd5e955812",
+      "npm": null,
+      "npmVersion": null,
+      "license": {
+        "file": "licenses/sqlite-LICENSE.md",
+        "sha256": "be1646a861cab5cc0ce2d0f35c5ec0130b348eeeb86d54db546c2a7d6086ca49",
+        "source": "LICENSE.md"
+      },
+      "tree": {
+        "sha256": "0e6ec662f7eef88307904aa3ac4eced3231cf2000865c306e863da832975eceb",
+        "fileCount": 2334
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "verdict": "C_COMPILE_SMOKE",
+        "detail": "docker debian:bookworm-slim ./configure --disable-tcl && make sqlite3; version=3.56.0"
+      },
+      "integration": {
+        "status": "C_SMOKE_AND_PYTHON_RUNTIME",
+        "note": "C CLI smoke verified; RuntimeStore uses Python stdlib sqlite3"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "OWASP-ASVS",
+      "directory": "upstream/asvs",
+      "repository": "https://github.com/OWASP/ASVS.git",
+      "commit": "55c2dab2cbfc9b80c8e838c114febf3b9dea733d",
+      "npm": null,
+      "npmVersion": null,
+      "license": {
+        "file": "licenses/asvs-LICENSE.md",
+        "sha256": "0bdfb0201d1803634f268cdff0993b8349d2c70e956a06dbb667c8dd65254ec5",
+        "source": "LICENSE.md"
+      },
+      "tree": {
+        "sha256": "46d5ac7f07fa940223ff29e05b1cabddb2b62f9214512f42efcf702670f16ec3",
+        "fileCount": 488
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": false,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": false,
+        "ok": false,
+        "verdict": "NOT_APPLICABLE",
+        "detail": "documentation_standard; P09 clause mapping + integrity instead of compile",
+        "clauseMapping": true
+      },
+      "integration": {
+        "status": "CLAUSE_MAPPING_VERIFIED",
+        "note": "ASVS archive integrity + security-lab/ASVS-MAPPING.zh.md"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    },
+    {
+      "id": "OpenSSF-Scorecard",
+      "directory": "upstream/scorecard",
+      "repository": "https://github.com/ossf/scorecard.git",
+      "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+      "npm": null,
+      "npmVersion": null,
+      "license": {
+        "file": "licenses/scorecard-LICENSE",
+        "sha256": "a5b202061648fe88d7057f16d26d96895bbac48de03385a758381c68aa9971cb",
+        "source": "LICENSE"
+      },
+      "tree": {
+        "sha256": "37c20afd4af058738f8193fed6590d585b79a8ebf9e06c087a19ef46bd2767f2",
+        "fileCount": 1167
+      },
+      "statuses": {
+        "SOURCE_ARCHIVED": true,
+        "BUILD_VERIFIED": true,
+        "INTEGRATION_VERIFIED": true,
+        "REGRESSION_VERIFIED": false
+      },
+      "build": {
+        "attempted": true,
+        "ok": true,
+        "detail": "go build -trimpath -ldflags=-s -w -o /out/scorecard . ; binary=evidence/f01-archive/bin/scorecard 79.4MB"
+      },
+      "integration": {
+        "status": "BINARY_VERSION_OK",
+        "note": "scorecard version via archived binary; full repo scan optional/network-gated"
+      },
+      "obtainedAt": "2026-12-11T20:22:02.966Z"
+    }
+  ],
+  "npmLocknote": "npm versions from npm view at pin time; packages installed under web/ with package-lock",
+  "f01Standard": "FULL_SOURCE_ARCHIVE_REQUIRED",
+  "f01Checks": {
+    "F01-01": true,
+    "F01-02": true,
+    "F01-03": true,
+    "F01-04": true,
+    "F01-05": true,
+    "F01-06": true,
+    "F01-07": [
+      "SimpleWebAuthn",
+      "jose"
+    ],
+    "F01-08_build_verified": [
+      "SimpleWebAuthn",
+      "jose"
+    ],
+    "F01-08_build_partial": [
+      "playwright",
+      "sqlite"
+    ],
+    "F01-08_build_not_applicable": [
+      "OWASP-ASVS"
+    ],
+    "F01-08_build_failed_or_blocked": [
+      {
+        "id": "opa",
+        "detail": "docker_golang_build_status=1; mplete\nafa154b433c7: Pull complete\n1451027d3c0e: Pull complete\n4f4fb700ef54: Pull complete\nDigest: sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253\nStatus: Downloaded newer image for golang:1.22-bookworm\ngo: go.mod requires go >= 1.26.0 (running go 1.22.12; GOTOOLCHAIN=local)\n"
+      },
+      {
+        "id": "OpenSSF-Scorecard",
+        "detail": "docker_golang_build_status=1; go: go.mod requires go >= 1.27.4 (running go 1.22.12; GOTOOLCHAIN=local)\n"
+      }
+    ],
+    "F01-09": [
+      "SimpleWebAuthn",
+      "jose"
+    ],
+    "F01-10": "pending_zip"
+  }
+}

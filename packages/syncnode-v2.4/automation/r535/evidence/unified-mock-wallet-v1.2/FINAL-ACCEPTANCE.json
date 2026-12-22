@@ -1,0 +1,34 @@
+{
+  "deliveryPackage": "SyncNode-R5.48-V2.5-Unified-Mock-Wallet-Integration-v1.2",
+  "runtimeVersion": "v1.1",
+  "deliveryVersion": "v1.2",
+  "status": "INTEGRATION_CANDIDATE",
+  "FINAL_RELEASE": "BLOCKED",
+  "scores": {
+    "P01_P10": "10/10 IMPLEMENTED",
+    "P11": "47/47 REPORTED_PASS",
+    "P12": "0/15 PENDING",
+    "G01_G02": "2/2 PASS",
+    "G03_G09": "PENDING_INDEPENDENT_REVIEW",
+    "G10": "ZIP_BLOCKED"
+  },
+  "artifacts": {
+    "zip": null,
+    "zipSha256": null,
+    "sha256sums": "SHA256SUMS.txt"
+  },
+  "releaseOrder": [
+    "01_freeze_candidate",
+    "02_P12_field",
+    "03_independent_review",
+    "04_rerun_regression_47",
+    "05_final_report",
+    "06_formal_zip",
+    "07_unzip_crc",
+    "08_sha256_verify",
+    "09_G10_signoff",
+    "10_FINAL_RELEASE"
+  ],
+  "currentStep": "01_freeze_candidate",
+  "nextStep": "02_P12_field"
+}

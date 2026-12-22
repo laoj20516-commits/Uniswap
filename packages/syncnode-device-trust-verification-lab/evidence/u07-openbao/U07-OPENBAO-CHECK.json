@@ -1,0 +1,73 @@
+{
+  "id": "U07",
+  "name": "OpenBao",
+  "version": "2.7.3",
+  "ok": true,
+  "passed": 10,
+  "total": 10,
+  "failed": [],
+  "cases": [
+    {
+      "name": "OB01_DevServerHealthy",
+      "pass": true,
+      "bootTail": "path=secret/ type=kv version=\"\"\n2026-12-15T16:18:14.970+0800 [INFO]  beginning post-unseal configuration\n==> OpenBao server started!\n2026-12-15T16:18:14.980+0800 [INFO]  secrets.kv.kv_27ff824a: collecting keys to upgrade\n2026-12-15T16:18:14.980+0800 [INFO]  secrets.kv.kv_27ff824a: done collecting keys: num_keys=1\n2026-12-15T16:18:14.980+0800 [INFO]  secrets.kv.kv_27ff824a: upgrading keys finished\n"
+    },
+    {
+      "name": "OB02_BinaryVersion",
+      "pass": true,
+      "stdout": "OpenBao v2.7.3 (0439ef5812538733afb277b4445a54706edc1db7), committed 2026-11-19T20:06:41Z"
+    },
+    {
+      "name": "OB03_KvV2Mount",
+      "pass": true,
+      "status": 400
+    },
+    {
+      "name": "OB04_WriteAccountA",
+      "pass": true,
+      "status": 200
+    },
+    {
+      "name": "OB05_WriteAccountB",
+      "pass": true,
+      "status": 200
+    },
+    {
+      "name": "OB06_ReadAccountA",
+      "pass": true,
+      "status": 200,
+      "secret": "la****on"
+    },
+    {
+      "name": "OB07_AccountIsolation",
+      "pass": true,
+      "status": 200,
+      "secret": "la****on"
+    },
+    {
+      "name": "OB08_RevokeAccountA",
+      "pass": true,
+      "delStatus": 204,
+      "readStatus": 404
+    },
+    {
+      "name": "OB09_UnsealedDev",
+      "pass": true,
+      "sealed": false
+    },
+    {
+      "name": "OB10_FormalFlagUnchanged",
+      "pass": true,
+      "vaultOk": true,
+      "DEVICE_TRUST_VERIFIED": false,
+      "note": "OpenBao experimental KV ≠ formal device trust / approval"
+    }
+  ],
+  "formalPassAdded": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "OPENBAO": "REPORTED_PASS_10/10",
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T08:18:15.538Z"
+}

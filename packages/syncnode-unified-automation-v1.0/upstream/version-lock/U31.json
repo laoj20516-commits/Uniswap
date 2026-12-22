@@ -1,0 +1,31 @@
+{
+  "id": "U31",
+  "name": "TLA+",
+  "coreComponent": "C05",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v1.8.0",
+  "tag": "v1.8.0",
+  "commit": "5e4bb0c6d36f18541dce9c5b22bc077b8445d5ff",
+  "archivePath": "upstream/source-archives/U31/U31-tag-v1.8.0.tar.gz",
+  "sha256": "43c24b58a9d51f2d47421f44a0630c61272cb5b4f161f8b6c7c04c064f8dad01",
+  "sha256Recomputed": "43c24b58a9d51f2d47421f44a0630c61272cb5b4f161f8b6c7c04c064f8dad01",
+  "licensePath": "upstream/licenses/U31-LICENSE.txt",
+  "licenseSpdx": "MIT",
+  "licenseSha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/tlaplus/tlaplus/tar.gz/refs/tags/v1.8.0",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U31.json",
+    "upstream/source-cache/U31.acquisition.json",
+    "upstream/source-archives/U31/U31-tag-v1.8.0.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:48.657Z"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "U03",
+  "name": "Python Cryptography",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "CRYPTO_AND_IDENTITY",
+  "coreComponent": null,
+  "officialOrganization": "pyca",
+  "maintainers": [
+    "Python Cryptographic Authority"
+  ],
+  "officialRepository": "https://github.com/pyca/cryptography",
+  "officialDocumentation": "https://cryptography.io/",
+  "releaseChannel": "https://pypi.org/project/cryptography/",
+  "licenseReference": "https://github.com/pyca/cryptography/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0 OR BSD-3-Clause",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/pyca/cryptography",
+      "elapsedMs": 984,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://cryptography.io/en/latest/",
+      "elapsedMs": 569,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://pypi.org/project/cryptography/",
+      "elapsedMs": 313,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/pyca/cryptography/blob/main/LICENSE",
+      "elapsedMs": 912,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U03",
+    "upstream/source-manifest/U03.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:02.268Z"
+}

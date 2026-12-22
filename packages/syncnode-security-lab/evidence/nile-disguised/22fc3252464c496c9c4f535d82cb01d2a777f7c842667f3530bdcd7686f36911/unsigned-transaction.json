@@ -1,0 +1,47 @@
+{
+  "raw_data": {
+    "ref_block_bytes": "951e",
+    "ref_block_hash": "596bf8a5713e3b11",
+    "expiration": 1793707653000,
+    "contract": [
+      {
+        "parameter": {
+          "value": {
+            "owner_address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "owner": {
+              "permission_name": "owner",
+              "threshold": 1,
+              "keys": [
+                {
+                  "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "weight": 1
+                }
+              ]
+            },
+            "actives": [
+              {
+                "type": "Active",
+                "id": 2,
+                "permission_name": "active",
+                "threshold": 1,
+                "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+                "keys": [
+                  {
+                    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                    "weight": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "type_url": "type.googleapis.com/protocol.AccountPermissionUpdateContract"
+        },
+        "type": "AccountPermissionUpdateContract"
+      }
+    ],
+    "timestamp": 1793706993000
+  },
+  "raw_data_hex": "0a02951e2208596bf8a5713e3b114088efba8a9a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207eff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170e8ca928a9a34",
+  "txID": "22fc3252464c496c9c4f535d82cb01d2a777f7c842667f3530bdcd7686f36911",
+  "visible": false
+}

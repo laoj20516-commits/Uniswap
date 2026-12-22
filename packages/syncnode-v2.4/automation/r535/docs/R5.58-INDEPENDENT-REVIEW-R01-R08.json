@@ -1,0 +1,50 @@
+{
+  "title": "R558_INDEPENDENT_REVIEW_R01_R08",
+  "INDEPENDENT_REVIEW": "TECHNICAL_REVIEW_COMPLETE",
+  "executed": true,
+  "passed": false,
+  "formalAcceptanceUnchanged": true,
+  "D01_D08_PASS": "0/8",
+  "D01_D08_VERIFIED": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "FEATURE_FREEZE": true,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "FINAL_RELEASE": "BLOCKED",
+  "items": {
+    "R01": {
+      "task": "verify_lab_source",
+      "status": "REVIEWED_OK"
+    },
+    "R02": {
+      "task": "verify_run_logs",
+      "status": "REVIEWED_OK"
+    },
+    "R03": {
+      "task": "verify_json_evidence",
+      "status": "REVIEWED_OK"
+    },
+    "R04": {
+      "task": "recompute_sha256",
+      "status": "REVIEWED_OK"
+    },
+    "R05": {
+      "task": "confirm_lab_prod_isolation",
+      "status": "REVIEWED_OK"
+    },
+    "R06": {
+      "task": "confirm_gates_not_lowered",
+      "status": "REVIEWED_OK"
+    },
+    "R07": {
+      "task": "separate_lab_vs_field",
+      "status": "REVIEWED_OK"
+    },
+    "R08": {
+      "task": "write_independent_review_report",
+      "status": "REVIEWED_OK"
+    }
+  },
+  "report": "automation/r535/evidence/r558-d01-d08/R01-R08-independent-review-report.json",
+  "note": "In-repo technical review complete. Not external auditor. Does not elevate formal PASS or release.",
+  "updatedAt": "2026-12-13T16:36:26.906Z"
+}

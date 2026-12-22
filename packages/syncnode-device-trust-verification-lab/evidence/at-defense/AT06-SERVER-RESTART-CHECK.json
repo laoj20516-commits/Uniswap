@@ -1,0 +1,131 @@
+{
+  "id": "AT06-SERVER-RESTART",
+  "generatedAt": "2026-12-15T15:50:43.605Z",
+  "FIELD_BASELINE": "SyncNode R5.48 + V2.5 — FIELD VALIDATION BASELINE",
+  "FEATURE_EXPANSION_THIS_ROUND": false,
+  "isolated": {
+    "mode": "ISOLATED_HTTPS_PROCESS_RECYCLE",
+    "passed": 11,
+    "total": 11,
+    "failed": [],
+    "cases": [
+      {
+        "id": "AT06-01_BindOptions",
+        "pass": true,
+        "status": 200
+      },
+      {
+        "id": "AT06-02_RelayPending",
+        "pass": true,
+        "approvalIdPreview": "7c62a2c0"
+      },
+      {
+        "id": "AT06-03_PhoneApprove",
+        "pass": true,
+        "status": 200
+      },
+      {
+        "id": "AT06-04_CommitPersist",
+        "pass": true,
+        "status": 200,
+        "ownerCount": 2
+      },
+      {
+        "id": "AT06-05_DiskHasBothOwners",
+        "pass": true,
+        "owners": [
+          "TCLBgkbfVkJroVBJVqBEsxtPNQEQMTQCLQ",
+          "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8"
+        ]
+      },
+      {
+        "id": "AT06-06_ReloadOwnersFromDisk",
+        "pass": true,
+        "owners": [
+          "TCLBgkbfVkJroVBJVqBEsxtPNQEQMTQCLQ",
+          "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8"
+        ]
+      },
+      {
+        "id": "AT06-07_BoundStillVerifiesAfterRestart",
+        "pass": true
+      },
+      {
+        "id": "AT06-08_UnboundStillRejected",
+        "pass": true
+      },
+      {
+        "id": "AT06-09_AutobindSkipsTombstone",
+        "pass": true,
+        "logs": [],
+        "unbound": [
+          "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+        ]
+      },
+      {
+        "id": "AT06-10_HandoffBoundAfterRecycle",
+        "pass": true,
+        "status": 200,
+        "boundDeviceCount": 1,
+        "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+        "DEVICE_TRUST_VERIFIED": false
+      },
+      {
+        "id": "AT06-11_UnpairedStillRejectedAfterRecycle",
+        "pass": true,
+        "status": 409,
+        "code": "DEVICE_TRUST_INCONSISTENT"
+      }
+    ],
+    "ok": true
+  },
+  "live": {
+    "mode": "LIVE_STACK_RESTART",
+    "ok": true,
+    "restartExit": 0,
+    "restartStderrTail": "",
+    "before": {
+      "present": true,
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\SyncNode\\v25\\v25.local.json",
+      "sha256": "04e458d4f1270cfc8b1cbdaa58b11d85ec893fccf00d1d3abc4871d5ea78a5b1",
+      "ownerDeviceCount": 14,
+      "unboundCount": 0,
+      "ownerDeviceIdsPreview": [
+        "25bcfc84…",
+        "2b6abb33…",
+        "5b63d314…"
+      ]
+    },
+    "after": {
+      "present": true,
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\SyncNode\\v25\\v25.local.json",
+      "sha256": "04e458d4f1270cfc8b1cbdaa58b11d85ec893fccf00d1d3abc4871d5ea78a5b1",
+      "ownerDeviceCount": 14,
+      "unboundCount": 0,
+      "ownerDeviceIdsPreview": [
+        "25bcfc84…",
+        "2b6abb33…",
+        "5b63d314…"
+      ]
+    },
+    "ownersCountUnchanged": true,
+    "configShaUnchanged": true,
+    "note": "v25.local.json unchanged across restart (expected if no writes)",
+    "r52": {
+      "enabled": true,
+      "version": "R5.2",
+      "broadcastEnabled": false
+    }
+  },
+  "AT06": "REPORTED_PASS",
+  "AT_INDEPENDENT_VERIFIED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "REAL_WALLET_KEY_IMPORT": false,
+  "note": "Isolated recycle + live stack restart evidence. Independent sign-off still required (0/16)."
+}

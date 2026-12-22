@@ -1,0 +1,110 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nile 真实签名与转账验收</title>
+<style>body{font:16px system-ui;max-width:960px;margin:32px auto;padding:0 20px;background:#fafafa;color:#162536}button,input,select{font:inherit;padding:9px;margin:5px}input{width:85%}input[type=checkbox]{width:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eaf0f4;padding:18px}section{background:white;border:1px solid #ccd5dc;border-radius:10px;margin:16px 0;padding:18px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #e3e8ec;padding:5px;vertical-align:top;text-align:left;overflow-wrap:anywhere}.verified,.detected{color:#047857}.declared,.accessor{color:#92400e}.failed{color:#b91c1c}.missing,.absent-layer,.unknown{color:#9ca3af}</style>
+<h1>Nile 真实签名与转账验收</h1>
+<p>仅 Nile 测试网。支持固定合约的 1 USDT、原生 TRX 和单独的权限收紧。改权与转账是不同交易，不会原子回滚。签名和广播分开确认，不自动执行或失败重发。</p>
+<section><button id="discover">发现钱包</button><label>钱包 <select id="wallets"></select></label><button id="connect">连接并核验 Nile</button><p id="wallet"></p></section>
+<section><h2>1. 创建并查看交易</h2>
+<label>操作 <select id="asset"><option value="NILE_USDT">1 Nile USDT（固定合约）</option><option value="PERMISSION">单独收紧当前账户权限</option><option value="TRX">原生 TRX 转账</option></select></label>
+<p>USDT 合约：TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf；6 位小数。发行者地址不是转账收款地址。</p>
+<label>收款地址（须为已激活普通 Nile 账户）<input id="to" autocomplete="off" value="TC9FRAgg9Mwq48pxFfZ5d3bsEfi1vH1Cc4"></label><br>
+<label id="amount-label">转账数量（USDT 最小单位；1000000 = 1 USDT）<input id="amount" inputmode="numeric" value="1000000"></label><br>
+<label><input id="self-ack" type="checkbox">我确认付款与收款地址相同时是在做自转账验收，账户 USDT 净余额不会因此增加。</label><br>
+<label>本地预检费用预算（SUN；整个验收累计最多 200 TRX）<input id="budget" inputmode="numeric" value="200000000"></label><br>
+<div id="permission-panel" hidden><p>先读取当前权限，再取消勾选希望移除的操作。owner/witness、active 密钥和权重保持不变。所有勾选初始代表当前状态，不代表已经选择收紧目标。</p><button id="read-permissions">只读加载当前权限</button><pre id="account-info"></pre><div id="permission-editor"></div></div>
+<button id="prepare">生成预览，不签名</button></section>
+<pre id="preview">尚无交易。参数由你填写，不预设收款人或金额。</pre>
+<section><h2>2. 明确确认钱包签名</h2><p>核对上方完整账户、收款人、资产金额、估算费用和交易内容。勾选确认后点击按钮，唤起真实 TronLink 交易签名弹窗；在钱包中再次核对并确认。签名成功后不会自动广播。</p>
+<label>签名通道 <select id="signer-kind"><option value="provider">注入 TronWeb：trx.sign</option><option value="adapter">TronLinkAdapter：signTransaction（需先 adapter.connect）</option></select></label><br>
+<label><input id="sign-reviewed" type="checkbox">我已核对当前交易预览，确认请求钱包签名。</label><br><button id="sign">确认并请求 TronLink 签名</button></section>
+<section><h2>能力逐项验证</h2><p>只读检查、事件和未签名构造预览保持原样。消息签名、TIP-712、添加 Nile USDT 和 multiSign 先点「编排」，再输入 EVIDENCE 确认串，钱包只请求一次。切网和 adapter 连接仍是单独按钮。广播类能力没有按钮。</p>
+<label>钱包版本（取自 chrome://extensions，页面无法读取）<input id="cap-wallet-version" autocomplete="off" placeholder="例如 4.11.2"></label><button id="cap-reinspect">按版本重新记录</button><br>
+<button id="cap-reads">重新运行只读检查</button>
+<fieldset><legend>构造参数（只构造未签名预览，不签名不广播）</legend>
+<label>收款/代理地址（须不同于当前账户）<input id="cap-recipient" autocomplete="off" value="THPvaUhoh2Qn2y9THCZML3H815hhFhn5YC"></label><br>
+<label>TRX 数量（SUN）<input id="cap-trx" inputmode="numeric" value="1"></label><br>
+<label>USDT 数量（最小单位）<input id="cap-usdt" inputmode="numeric" value="1"></label><br>
+<label>质押/解锁/代理数量（SUN，至少 1000000）<input id="cap-resource-amount" inputmode="numeric" value="1000000"></label><br>
+<label>资源 <select id="cap-resource"><option>ENERGY</option><option>BANDWIDTH</option></select></label><br>
+<label>USDT fee_limit（SUN）<input id="cap-fee-limit" inputmode="numeric" value="30000000"></label><br>
+<label><input id="cap-build-confirm" type="checkbox">我已确认以上构造参数</label><br><button id="cap-build">构造全部预览</button></fieldset>
+<pre id="cap-previews">尚未构造。</pre>
+<p id="cap-key"></p><p id="cap-message" role="status"></p>
+<fieldset><legend>固定证据编排（与 TRX、权限收紧、1 USDT 分开，不广播）</legend>
+<p>消息签名、TIP-712、添加 Nile USDT 和 multiSign 各自独立。先点对应行的「编排」，核对完整内容，再输入以 EVIDENCE 开头的确认串。这个确认串不能用于转账签名或广播。</p>
+<pre id="cap-evidence">尚未编排。</pre>
+<input id="cap-evidence-id" type="hidden">
+<label>证据确认串<input id="cap-evidence-confirm" autocomplete="off"></label>
+<button id="cap-evidence-commit" disabled>按确认串请求一次</button>
+</fieldset>
+<table><thead><tr><th>能力</th><th>策略</th><th>请求方式</th><th>状态</th><th>证据</th><th>操作</th></tr></thead><tbody id="cap-rows"></tbody></table>
+<pre id="cap-log"></pre><button id="cap-export">导出能力验证记录</button></section>
+<section><h2>资源提案（独立于二维码 TRX、权限收紧和 1 USDT）</h2>
+<p>只预览完整交易，确认后只签名。本区没有广播按钮。确认串以 RESOURCE-SIGN 开头，不能用于上面的转账验收，也不能交给中继。</p>
+<label>提案 <select id="resource-kind"><option value="freeze">质押 2.0</option><option value="unfreeze">解锁 2.0</option><option value="delegate">代理资源</option><option value="undelegate">回收资源</option></select></label>
+<label>资源 <select id="resource-type"><option>ENERGY</option><option>BANDWIDTH</option></select></label><br>
+<label>数量（SUN，至少 1000000）<input id="resource-amount" inputmode="numeric" value="1000000"></label><br>
+<label>代理地址（质押和解锁不使用；代理和回收必须是其他账户）<input id="resource-to" autocomplete="off" value="THPvaUhoh2Qn2y9THCZML3H815hhFhn5YC"></label><br>
+<label><input id="resource-reviewed" type="checkbox">我已核对下面的资源提案参数。</label><br>
+<button id="resource-prepare">生成资源提案，不签名</button>
+<pre id="resource-preview">尚无资源提案。</pre>
+<label>签名通道 <select id="resource-signer"><option value="provider">注入 TronWeb：trx.sign</option><option value="adapter">TronLinkAdapter：signTransaction</option></select></label><br>
+<label>资源确认串（RESOURCE-SIGN、类型、空格、txID）<input id="resource-confirm" autocomplete="off"></label>
+<button id="resource-sign">确认并只签名</button><button id="resource-cancel">取消当前资源提案</button>
+</section>
+<section><h2>3. 中继广播到 Nile（默认关闭）</h2><p>原生转账和改权没有链上 fee_limit；USDT 的 fee_limit 仅限制 Energy。预算是按当前参数计算的本地预检值，不能硬性保证实际链上总费用上限。广播后无法撤回，改权成功后转账失败不会恢复权限。节点构造的交易约 60 秒后过期，过期后提交会被拒绝，需重新预览和签名。</p>
+<p id="relay-mode" role="status"></p>
+<label><input id="fee-ack" type="checkbox">我已理解费用预算为预检值，并核对交易内容。</label><br>
+<label><input id="relay-reviewed" type="checkbox">我确认把当前已签名交易交给本地中继排队（入队不提交）。确认串：<code id="relay-required"></code></label><br>
+<button id="relay-enqueue">入队，不提交</button><br>
+<label>广播确认（BROADCAST 加空格及完整 txID）<input id="broadcast-confirm" autocomplete="off"></label><button id="broadcast">提交到 Nile（仅一次，不自动重发）</button><br>
+<button id="relay-reconcile">回查中继交易与固化结果</button>
+<pre id="relay-state">无中继记录。</pre></section>
+<button id="refresh">刷新本地状态</button><button id="reconcile">只读回查固化交易</button><button id="cancel">取消尚未提交的交易</button><button id="export">导出验收记录</button><p id="message" role="status"></p>
+<script type="module" nonce="__SESSION_TOKEN__">
+import {discoverTronWallets} from '/src/wallet/discovery.mjs';
+import {ProviderSigner} from '/src/wallet/signers.mjs';
+import {requestReviewedTrialSignature} from '/src/wallet/trial-signing.mjs';
+import {ResourceProposal} from '/src/wallet/resource-proposal.mjs';
+import {createCapabilityConsole} from '/tools/nile-capability-console.mjs';
+const token='__SESSION_TOKEN__',$=id=>document.getElementById(id);
+let candidates=[],signer=null,context=null,state=null,permissionSnapshot=null;
+const names={0:'激活账户',1:'TRX 转账',2:'TRC10 转账',4:'投票',5:'申请超级代表',6:'发行 TRC10',8:'更新超级代表',9:'购买 TRC10',10:'修改账户名称',11:'质押 1.0',12:'解锁 1.0',13:'领取投票奖励',14:'提取 TRC10',15:'更新 TRC10',16:'发起提议',17:'赞成提议',18:'撤销提议',19:'设置账户 ID',30:'创建智能合约',31:'触发智能合约（包含代币转账）',33:'更新合约参数',41:'创建 Bancor 交易',42:'Bancor 注资',43:'Bancor 撤资',44:'执行 Bancor 交易',45:'更新合约能量限制',48:'清除合约 ABI',49:'更新佣金比例',54:'质押 2.0',55:'解锁 2.0',56:'提取到期 TRX',57:'代理资源',58:'回收资源',59:'取消解锁资产'};
+const say=t=>$('message').textContent=t;
+async function api(route,data){const r=await fetch('/api/'+route,{method:data?'POST':'GET',headers:{'x-trial-token':token,...(data?{'content-type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const j=await r.json();if(!r.ok)throw Error(j.error);return j;}
+async function refresh(){state=await api('state');$('preview').textContent=JSON.stringify(state,null,2);if($('sign-reviewed').dataset.txid!==state.tx?.txID||state.state!=='preview'){$('sign-reviewed').checked=false;delete $('sign-reviewed').dataset.txid;}renderRelay();}
+function renderRelay(){const on=state?.relayEnabled===true;$('relay-mode').textContent=on?'中继已用 --enable-nile-broadcast 启动：提交时会真实广播到 nile.trongrid.io。':'中继广播关闭：服务未带 --enable-nile-broadcast 启动，提交会被拒绝。';
+for(const id of ['relay-enqueue','broadcast','relay-reconcile','broadcast-confirm','relay-reviewed'])$(id).disabled=!on;
+$('relay-required').textContent=state?.relayConfirmation??'（需先完成签名）';
+if($('relay-reviewed').dataset.confirmation!==state?.relayConfirmation){$('relay-reviewed').checked=false;delete $('relay-reviewed').dataset.confirmation;}
+const exp=state?.tx?.raw_data?.expiration;$('relay-state').textContent=state?.relay||exp?JSON.stringify({trialState:state.state,expiresAt:exp?new Date(exp).toLocaleTimeString():null,relay:state.relay},null,2):'无中继记录。';}
+$('sign-reviewed').onchange=()=>{if($('sign-reviewed').checked&&state?.state==='preview')$('sign-reviewed').dataset.txid=state.tx.txID;else delete $('sign-reviewed').dataset.txid;};
+$('relay-reviewed').onchange=()=>{if($('relay-reviewed').checked&&state?.relayConfirmation)$('relay-reviewed').dataset.confirmation=state.relayConfirmation;else delete $('relay-reviewed').dataset.confirmation;};
+function bind(id,fn){$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{await fn();}catch(e){say(String(e));}finally{b.disabled=false;if(state)renderRelay();}};}
+bind('discover',async()=>{candidates=await discoverTronWallets({window});$('wallets').replaceChildren(...candidates.map((w,i)=>{const o=document.createElement('option');o.value=i;o.textContent=w.info.name+' / '+w.source;return o;}));say('发现 '+candidates.length+' 个钱包；尚未请求账户。');});
+bind('connect',async()=>{const w=candidates[Number($('wallets').value)];if(!w?.provider)throw Error('请先发现并选择钱包');capabilities.attach(w);await capabilities.connect();signer=new ProviderSigner(w.provider);context=await signer.context();$('wallet').textContent=JSON.stringify(context);await capabilities.afterConnect(context);say('Nile 已核验，只读检查已记录。请填写交易参数。');});
+$('wallets').onchange=()=>{signer=null;context=null;permissionSnapshot=null;capabilities.detach();$('permission-editor').replaceChildren();$('wallet').textContent='钱包已切换，请重新连接。';};
+$('asset').onchange=()=>{$('permission-panel').hidden=$('asset').value!=='PERMISSION';$('amount').disabled=$('asset').value==='PERMISSION';$('to').disabled=$('asset').value==='PERMISSION';$('amount-label').firstChild.textContent=$('asset').value==='TRX'?'转账金额（整数 SUN；1000000 = 1 TRX）':'转账数量（USDT 最小单位；1000000 = 1 USDT）';};
+bind('read-permissions',async()=>{if(!signer)throw Error('请先连接');context=await signer.context();const a=await api('account',{account:context.account});permissionSnapshot=a.permissions;$('account-info').textContent=JSON.stringify(a,null,2);$('permission-editor').replaceChildren();for(const p of permissionSnapshot.actives){const field=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=`active #${p.id} / ${p.permission_name} / 阈值 ${p.threshold} / 密钥权重保持原样`;field.append(legend);for(let t=0;t<256;t++){if(!(parseInt(p.operations.slice((t>>3)*2,(t>>3)*2+2),16)&(1<<(t&7))))continue;const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=true;input.dataset.permission=String(p.id);input.dataset.operation=String(t);label.append(input,document.createTextNode(names[t]??`链上操作 #${t}`));field.append(label,document.createElement('br'));}$('permission-editor').append(field);}say('当前权限已加载；尚未选择任何改权差异。');});
+bind('prepare',async()=>{if(!signer)throw Error('请先连接');context=await signer.context();const asset=$('asset').value;let target;if(asset==='PERMISSION'){if(!permissionSnapshot)throw Error('请先加载当前权限');target=structuredClone(permissionSnapshot);for(const p of target.actives){const bytes=new Uint8Array(32);for(const el of $('permission-editor').querySelectorAll('input:checked'))if(Number(el.dataset.permission)===p.id){const t=Number(el.dataset.operation);bytes[t>>3]|=1<<(t&7);}p.operations=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}}await api('prepare',{account:context.account,to:$('to').value.trim(),amountSun:$('amount').value.trim(),feeBudgetSun:$('budget').value.trim(),requestId:crypto.randomUUID(),asset,target,acknowledgeSelfTransfer:$('self-ack').checked});await refresh();say('预览已保存。尚未签名；核对资产类型、收款人、金额和权限差异后再操作。');});
+bind('sign',async()=>{if(!signer)throw Error('请连接预览对应的钱包');if(!$('sign-reviewed').checked)throw Error('请先核对并勾选当前交易预览');const reviewedTransactionId=$('sign-reviewed').dataset.txid;const kind=$('signer-kind').value;const wallet=capabilities.signingWallet(kind,signer);say(`等待你在真实 TronLink 弹窗中核对并确认签名（通道 ${wallet.capability}）…`);try{const accepted=await requestReviewedTrialSignature({wallet,api,reviewedTransactionId});await refresh();const r=capabilities.recordSignature(kind,accepted);say(r.outcome==='verified'?`真实签名已返回并保存到本地（${wallet.capability}），签名者与服务端固定账户一致。未广播。`:`签名已返回但未计为验证：${r.evidence}`);}catch(e){await refresh();capabilities.recordSigningError(kind,e);throw e;}});
+$('signer-kind').onchange=()=>say($('signer-kind').value==='adapter'&&!capabilities.adapterConnected()?'已选 adapter 通道：请先在能力表中点击 adapter.connect 的「请求」，再签名。':'已切换签名通道。');
+const relayOutcome={queued:'已入队，尚未提交。',pending:'节点已接受广播，尚未固化；请稍后回查。','submission-unknown':'提交结果未知，不会自动重发；请回查。',verified:'中继交易已固化并成功。',failed:'中继交易已固化但执行失败。'};
+bind('relay-enqueue',async()=>{await refresh();if(!state.relayEnabled)throw Error('中继广播未开启');if(!$('fee-ack').checked)throw Error('请先确认费用说明');
+const confirmation=$('relay-reviewed').dataset.confirmation;if(!$('relay-reviewed').checked||confirmation!==state.relayConfirmation)throw Error('请先勾选当前交易的中继确认');
+await api('relay-enqueue',{confirmation});await refresh();say(relayOutcome[state.relay?.state]??'已入队。');});
+bind('broadcast',async()=>{await refresh();if(!state.relayEnabled)throw Error('中继广播未开启');if(state.state!=='relayed')throw Error('请先入队当前已签名交易');
+if(!signer)throw Error('请先连接');const ctx=await signer.context();if(ctx.account.toLowerCase()!==state.owner)throw Error('钱包账户改变');
+await api('relay-dispatch',{txID:state.tx.txID,confirmation:$('broadcast-confirm').value.trim()});$('broadcast-confirm').value='';await refresh();say(relayOutcome[state.relay?.state]??'已处理。');});
+bind('relay-reconcile',async()=>{await refresh();if(!state.tx?.txID)throw Error('没有交易');await api('relay-reconcile',{txID:state.tx.txID});await refresh();
+say(state.state==='verified'?'真实 Nile 交易已固化并通过验收。':state.state==='expired'?'交易已过期且未上链，可重新预览。':`中继 ${state.relay?.state??'无记录'}，验收状态 ${state.state}。`);});
+bind('refresh',refresh);bind('reconcile',async()=>{await api('reconcile',{});await refresh();say(state.state==='verified'?'真实 Nile 转账已固化并通过验收。':'已回查；当前状态 '+state.state);});
+bind('cancel',async()=>{await api('cancel',{});await refresh();});
+const capabilities=createCapabilityConsole({doc:document,win:window,api});
+const resourceProposal=new ResourceProposal();
+function showResource(view){$('resource-preview').textContent=JSON.stringify(view,null,2);if($('resource-confirm').dataset.tx!==view.txID){$('resource-confirm').value='';$('resource-confirm').dataset.tx=view.txID??'';}}
+bind('resource-prepare',async()=>{if(!signer)throw Error('请先连接');context=await signer.context();const view=await resourceProposal.prepare({kind:$('resource-kind').value,tronWeb:capabilities.tronWeb(),account:context.account.toLowerCase(),params:{confirmed:$('resource-reviewed').checked,resource:$('resource-type').value,resourceAmountSun:$('resource-amount').value.trim(),recipient:$('resource-to').value.trim()}});showResource(view);say('资源提案已生成。尚未签名，也不会进入 TRX、权限或 USDT 验收。');});
+bind('resource-sign',async()=>{if(!signer)throw Error('请先连接');const kind=$('resource-signer').value;const wallet=capabilities.signingWallet(kind,signer);const view=await resourceProposal.sign({confirmation:$('resource-confirm').value.trim(),wallet,verify:body=>api('verify-signature',body)});showResource(view);const recorded=capabilities.recordSignature(kind,{state:'signed',realSignatureVerified:view.signatureEvidence?.matches===true,tx:{txID:view.txID},signatureEvidence:view.signatureEvidence});say(recorded.outcome==='verified'?`资源提案已签名并保存到本地。未广播。`:`资源提案已签名，但未计为验证：${recorded.evidence}`);});
+bind('resource-cancel',async()=>{showResource(await resourceProposal.cancel());say('资源提案已取消。没有广播。');});
+bind('export',async()=>{await refresh();const u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='nile-real-transfer-verification.json';a.click();URL.revokeObjectURL(u);});
+await refresh();
+</script></html>

@@ -1,0 +1,116 @@
+{
+  "network": "nile",
+  "chainId": 3448148188,
+  "package": "sync-node-proxy",
+  "target": "proxy",
+  "contract": "NodeProxy",
+  "buildId": "0.8.26-cancun-ir-d4236437a928",
+  "hex41": {
+    "proxy": "41914dc3c44c163695278b9127b8ce5d8c6432175e",
+    "deployer": "416d29ee05c891c880b9348c9998cd97cd948de6a9",
+    "token": "41775780427085f169254eb44004d67fe937fcdbd0",
+    "ops": "41c1600f87ba57808841e81b860bbf52ff63913006",
+    "engine": "414a911f4d462a03b3f300475e0d1274047f4321ae"
+  },
+  "base58": {
+    "proxy": "TPDW94X1yRGAkwxjbf6UziALLa4gnNgger",
+    "deployer": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD",
+    "token": "TLrEEZf1qREkHEBptrHrneb7RMRDGNzUFU",
+    "ops": "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd",
+    "engine": "TGmUrXWD22hStHYab61CSb6Krq47Pj6CvQ"
+  },
+  "runtimeHashes": {
+    "proxy": "0x7029dfb9c7faf0ca0882dae59fb145f397de4802cdf001287db4d4deefe13c10"
+  },
+  "fingerprint": {
+    "genesisBlockId": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+    "checkpointHeight": 72339934,
+    "checkpointBlockId": "00000000044fd1de74d6238501208c69de9fca9cb80414177066430ce2585941"
+  },
+  "vault": {
+    "base58": "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd",
+    "deploymentTxID": "d4fd74325de863e5ede55490ead6316a06285a6688559af567b672b06680e8c6"
+  },
+  "deployment": {
+    "txID": "61f109c71c028b5324951b18a9f317b86910bdace04dce815c37c71a286701af",
+    "blockNumber": 72346015,
+    "energy": 60814,
+    "feeSun": 6075000,
+    "feeLimit": 9122100
+  },
+  "solidReceipt": {
+    "txID": "61f109c71c028b5324951b18a9f317b86910bdace04dce815c37c71a286701af",
+    "blockNumber": 72346015,
+    "solidHeightAtCheck": 72346015,
+    "energy": 60814,
+    "feeSun": 6075000
+  },
+  "checks": [
+    {
+      "name": "node is Nile",
+      "pass": true,
+      "detail": "3448148188"
+    },
+    {
+      "name": "solid genesis is the pinned Nile genesis",
+      "pass": true,
+      "detail": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc"
+    },
+    {
+      "name": "config checkpoint is solidified and matches walletsolidity",
+      "pass": true,
+      "detail": "#72339934 00000000044fd1de74d6238501208c69de9fca9cb80414177066430ce2585941"
+    },
+    {
+      "name": "engineAddress has runtime code",
+      "pass": true,
+      "detail": "TGmUrXWD22hStHYab61CSb6Krq47Pj6CvQ"
+    },
+    {
+      "name": "engine token() = config.token",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "engine ops() = vault C",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "NodeProxy creation simulates successfully",
+      "pass": true,
+      "detail": "energy 60814"
+    },
+    {
+      "name": "deployer can pay (estimate only — not a success guarantee)",
+      "pass": true,
+      "detail": "TKvQtJNpvf7KbwH6nBqEbQ3i5foXvpKyLD: balance 5376.5965 TRX, staked energy 62, estimate ~18 TRX, fee_limit 9.1221 TRX"
+    },
+    {
+      "name": "NodeProxy deployment SUCCESS (full node)",
+      "pass": true,
+      "detail": "61f109c71c028b5324951b18a9f317b86910bdace04dce815c37c71a286701af block 72346015 energy 60814 fee 6.075 TRX"
+    },
+    {
+      "name": "deployment receipt solidified (walletsolidity)",
+      "pass": true,
+      "detail": "block 72346015 ≤ solid head 72346015"
+    },
+    {
+      "name": "solidified address = full-node address",
+      "pass": true,
+      "detail": "41914dc3c44c163695278b9127b8ce5d8c6432175e"
+    },
+    {
+      "name": "NodeProxy runtime = build-tvm (immutables masked)",
+      "pass": true,
+      "detail": "0x7029dfb9c7faf0ca0882dae59fb145f397de4802cdf001287db4d4deefe13c10"
+    },
+    {
+      "name": "proxy.implementation() = engine",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "writtenAt": "2026-11-01T23:14:51.209Z"
+}

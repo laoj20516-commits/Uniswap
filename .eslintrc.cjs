@@ -17,6 +17,12 @@ module.exports = {
     'build',
     // Upstream axios test suite (jasmine/mocha globals); not part of our lint surface
     'packages/axios/vendor/**',
+    // Local Nile scrape/working cache (gitignored); not package source
+    'packages/sync-node-nile-orchestrator/cache/**',
+    // SyncNode WalletConnect browser bundle (generated)
+    'packages/syncnode-v2.4/web/v25/vendor/**',
+    // Device Trust Lab console vendored Vue ESM (third-party; not first-party lint surface)
+    'packages/syncnode-device-trust-verification-lab/web/console/vendor/**',
     // Legacy / tooling packages: no compatible flat ESLint project config at repo root
     'packages/v3-periphery/**',
     'packages/v3-sdk/**',
@@ -43,6 +49,65 @@ module.exports = {
       files: ['**/*.mjs'],
       parser: 'espree',
       env: { node: true, es2022: true },
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+    },
+    {
+      // Vendored SyncNode V2.5 merge package declares "type":"module" with .js imports.
+      files: ['packages/sync-node-tron/vendor/**/*.js'],
+      parser: 'espree',
+      env: { node: true, es2022: true },
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+    },
+    {
+      // SyncNode PWA ESM (incl. web/pwa/web-crypto/*); must follow the script default for **/*.js.
+      files: ['packages/syncnode-v2.4/web/pwa/**/*.js'],
+      excludedFiles: ['packages/syncnode-v2.4/web/pwa/service-worker.js'],
+      parser: 'espree',
+      env: { browser: true, es2022: true },
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+    },
+    {
+      // SMV Lab Vue dashboard ("type":"module") — vite.config.js + src/*.js
+      files: ['packages/syncnode-security-mechanism-lab-v3/dashboard/**/*.{js,mjs}'],
+      parser: 'espree',
+      env: { node: true, browser: true, es2022: true },
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+    },
+    {
+      // SyncNode Mode A Vite PWA ("type":"module") — vite.config.js + src/*.js
+      files: ['packages/syncnode-v2.4/web/pwa-vite/**/*.{js,mjs}'],
+      excludedFiles: [
+        'packages/syncnode-v2.4/web/pwa-vite/public/**',
+        'packages/syncnode-v2.4/web/pwa-vite/node_modules/**',
+        'packages/syncnode-v2.4/web/pwa-vite/dev-dist/**',
+      ],
+      parser: 'espree',
+      env: { node: true, browser: true, serviceworker: true, es2022: true },
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+    },
+    {
+      // TronLink.org lab mock/unified ESM (browser modules with .js imports).
+      files: [
+        'packages/sync-node-tron/upstream/tronlink/tronlink-org-lab/mock-shared/**/*.js',
+        'packages/sync-node-tron/upstream/tronlink/tronlink-org-lab/unified-lab/**/*.js',
+      ],
+      parser: 'espree',
+      env: { browser: true, es2022: true },
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: 'module',

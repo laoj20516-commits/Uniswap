@@ -1,0 +1,16 @@
+{
+  "id": "V07-05",
+  "status": "NOT_RUN",
+  "deviceOrEngine": "",
+  "criteria": {
+    "oldSwObserved": false,
+    "newSwInstalled": false,
+    "skipWaitingOrRefreshApplied": false,
+    "noMixedWrongVersionAssets": false
+  },
+  "precacheNamesBefore": [],
+  "precacheNamesAfter": [],
+  "operator": "",
+  "testedAt": null,
+  "note": "Prove no wrong-version mix after SW update."
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Level 3 EIP-7702 签名关卡测试（只签名、不广播）</title>
+    <style>
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f6f4ef; color: #1a1a1a; }
+      main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+      h1 { font-size: 1.4rem; color: #0b3d2e; margin: 0 0 0.5rem; }
+      .banner { border: 1px solid #d4cfc4; background: #fff8e8; padding: 0.85rem 1rem; margin: 1rem 0; line-height: 1.5; }
+      button { background: #0b3d2e; color: #fff; border: 0; padding: 0.65rem 1rem; font-size: 0.95rem; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #111; color: #e8e8e8; padding: 1rem; border-radius: 4px; min-height: 12rem; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Level 3 EIP-7702 签名关卡测试</h1>
+      <div class="banner">
+        验证 MetaMask 是否愿意签署一份<strong>由项目构造</strong>、以你自己的 EOA 作为
+        <code>verifyingContract</code> 的 <code>PackedUserOperation</code>（MetaMask
+        <code>EIP7702StatelessDeleGator</code> 的签名格式）。<br />
+        本页只调用 <code>eth_signTypedData_v4</code>，<strong>不会</strong>调用 wallet_sendCalls /
+        eth_sendTransaction。签名内容的所有 gas 字段为 0、callData 为空、nonce 使用随机 key，
+        <strong>永远无法被打包上链</strong>。拒签也是有效结果，请照实记录。
+      </div>
+      <p>
+        <button id="run" type="button">连接并请求签名</button>
+        <button id="control" type="button">对照：verifyingContract = DeleGator 实现合约</button>
+        <button id="copy" type="button" disabled>复制 JSON</button>
+      </p>
+      <p>
+        <button id="perms" type="button">只读：查询 ERC-7715 支持的权限类型</button>
+        <span style="font-size: 0.85rem; color: #444">
+          只调用 <code>wallet_getSupportedExecutionPermissions</code> 和
+          <code>wallet_getGrantedExecutionPermissions</code>，<strong>不会</strong>请求或授予任何权限。
+        </span>
+      </p>
+      <p style="font-size: 0.85rem; color: #444">
+        对照组只把 <code>verifyingContract</code> 换成实现合约
+        <code>0x63c0…E32B</code>，用于区分“拒绝以自己账户作为 verifyingContract”与“拒绝此类 typed data”。
+        对照组的签名对你的 EOA 无效，同样不可上链。
+      </p>
+      <pre id="out">尚未运行</pre>
+    </main>
+    <script type="module">
+      const CHAIN_ID = 11155111;
+      const ENTRY_POINT = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+      const DOMAIN_NAME = "EIP7702StatelessDeleGator";
+      const DOMAIN_VERSION = "1";
+      const ZERO32 = "0x" + "00".repeat(32);
+
+      function randomNonce() {
+        const bytes = crypto.getRandomValues(new Uint8Array(24));
+        const key = bytes.reduce((acc, b) => (acc << 8n) | BigInt(b), 0n);
+        return (key << 64n).toString();
+      }
+
+      const DELEGATOR_IMPL = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
+
+      function describeError(error) {
+        const plain = {};
+        if (error && typeof error === "object") {
+          for (const key of ["code", "message", "data", "stack"]) {
+            if (key in error) plain[key] = key === "stack" ? String(error[key]).split("\n")[0] : error[key];
+          }
+          try {
+            plain.json = JSON.parse(JSON.stringify(error));
+          } catch {
+            plain.json = null;
+          }
+        } else {
+          plain.message = String(error);
+        }
+        return plain;
+      }
+
+      function typedDataFor(account, verifyingContract) {
+        return {
+          types: {
+            EIP712Domain: [
+              { name: "name", type: "string" },
+              { name: "version", type: "string" },
+              { name: "chainId", type: "uint256" },
+              { name: "verifyingContract", type: "address" },
+            ],
+            PackedUserOperation: [
+              { name: "sender", type: "address" },
+              { name: "nonce", type: "uint256" },
+              { name: "initCode", type: "bytes" },
+              { name: "callData", type: "bytes" },
+              { name: "accountGasLimits", type: "bytes32" },
+              { name: "preVerificationGas", type: "uint256" },
+              { name: "gasFees", type: "bytes32" },
+              { name: "paymasterAndData", type: "bytes" },
+              { name: "entryPoint", type: "address" },
+            ],
+          },
+          primaryType: "PackedUserOperation",
+          domain: { name: DOMAIN_NAME, version: DOMAIN_VERSION, chainId: CHAIN_ID, verifyingContract },
+          message: {
+            sender: account,
+            nonce: randomNonce(),
+            initCode: "0x",
+            callData: "0x",
+            accountGasLimits: ZERO32,
+            preVerificationGas: "0",
+            gasFees: ZERO32,
+            paymasterAndData: "0x",
+            entryPoint: ENTRY_POINT,
+          },
+        };
+      }
+
+      const out = document.getElementById("out");
+      const copyBtn = document.getElementById("copy");
+      let lastJson = "";
+
+      async function run(variant) {
+        const provider = window.ethereum;
+        if (!provider) {
+          out.textContent = "未检测到 window.ethereum";
+          return;
+        }
+        out.textContent = "请求中…";
+        const report = { at: new Date().toISOString(), test: "level3-7702-sign-gate", variant, broadcast: false };
+        try {
+          report.walletVersion = await provider.request({ method: "web3_clientVersion" }).catch(() => null);
+          report.chainIdHex = await provider.request({ method: "eth_chainId" });
+          const accounts = await provider.request({ method: "eth_requestAccounts" });
+          report.account = accounts[0] ?? null;
+          if (report.chainIdHex !== "0x" + CHAIN_ID.toString(16)) {
+            report.result = { status: "wrong_chain" };
+          } else if (!report.account) {
+            report.result = { status: "no_account" };
+          } else {
+            const verifyingContract = variant === "control-impl" ? DELEGATOR_IMPL : report.account;
+            const typedData = typedDataFor(report.account, verifyingContract);
+            report.typedData = typedData;
+            const startedAt = performance.now();
+            try {
+              const signature = await provider.request({
+                method: "eth_signTypedData_v4",
+                params: [report.account, JSON.stringify(typedData)],
+              });
+              report.result = { status: "signed", signature };
+            } catch (error) {
+              report.result = { status: "refused", error: describeError(error) };
+            }
+            report.result.elapsedMs = Math.round(performance.now() - startedAt);
+          }
+        } catch (error) {
+          report.result = { status: "error", error: describeError(error) };
+        }
+        lastJson = JSON.stringify(report, null, 2);
+        out.textContent = lastJson;
+        copyBtn.disabled = false;
+      }
+
+      document.getElementById("perms").addEventListener("click", async () => {
+        const provider = window.ethereum;
+        if (!provider) {
+          out.textContent = "未检测到 window.ethereum";
+          return;
+        }
+        out.textContent = "查询中…";
+        const report = { at: new Date().toISOString(), test: "erc7715-supported-permissions", broadcast: false, grantsRequested: false };
+        report.walletVersion = await provider.request({ method: "web3_clientVersion" }).catch(() => null);
+        report.chainIdHex = await provider.request({ method: "eth_chainId" }).catch(() => null);
+        const accounts = await provider.request({ method: "eth_requestAccounts" }).catch(() => []);
+        report.account = accounts[0] ?? null;
+        for (const method of ["wallet_getSupportedExecutionPermissions", "wallet_getGrantedExecutionPermissions"]) {
+          try {
+            report[method] = { status: "ok", result: await provider.request({ method, params: [] }) };
+          } catch (error) {
+            report[method] = { status: "failed", error: describeError(error) };
+          }
+        }
+        lastJson = JSON.stringify(report, null, 2);
+        out.textContent = lastJson;
+        copyBtn.disabled = false;
+      });
+
+      document.getElementById("run").addEventListener("click", () => run("eoa"));
+      document.getElementById("control").addEventListener("click", () => run("control-impl"));
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastJson) return;
+        await navigator.clipboard.writeText(lastJson);
+        copyBtn.textContent = "已复制";
+        setTimeout(() => (copyBtn.textContent = "复制 JSON"), 1200);
+      });
+    </script>
+  </body>
+</html>

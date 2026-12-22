@@ -1,0 +1,10 @@
+{
+  "advisories": [
+    {
+      "id": "GHSA-848j-6mx2-7j84",
+      "package": "elliptic",
+      "severity": "low",
+      "reason": "Every published elliptic version (<=6.6.1) is affected; there is no patched release. Reached only through Hardhat 2's @ethersproject v5 / ethereumjs-util dev toolchain (local signing in tests and scripts), never shipped. Removal requires the Hardhat 3 migration."
+    }
+  ]
+}

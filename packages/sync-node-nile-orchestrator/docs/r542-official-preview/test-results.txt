@@ -1,0 +1,62 @@
+
+> syncnode-r542-official-integration@0.1.0 test
+> node --test test/*.test.mjs
+
+TAP version 13
+# Subtest: TRC20 TriggerSmartContract bitmap
+ok 1 - TRC20 TriggerSmartContract bitmap
+  ---
+  duration_ms: 1.616099
+  type: 'test'
+  ...
+# Subtest: permission update preserves existing owner and active
+ok 2 - permission update preserves existing owner and active
+  ---
+  duration_ms: 0.420332
+  type: 'test'
+  ...
+# Subtest: invalid recipient denied
+ok 3 - invalid recipient denied
+  ---
+  duration_ms: 0.722097
+  type: 'test'
+  ...
+# Subtest: amount denied
+ok 4 - amount denied
+  ---
+  duration_ms: 0.151053
+  type: 'test'
+  ...
+# Subtest: expired denied
+ok 5 - expired denied
+  ---
+  duration_ms: 0.352921
+  type: 'test'
+  ...
+# Subtest: tampering rejected
+ok 6 - tampering rejected
+  ---
+  duration_ms: 6.539107
+  type: 'test'
+  ...
+# Subtest: approval rejected
+ok 7 - approval rejected
+  ---
+  duration_ms: 1.120657
+  type: 'test'
+  ...
+# Subtest: successful simulation and replay rejected
+ok 8 - successful simulation and replay rejected
+  ---
+  duration_ms: 4.391162
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.404641

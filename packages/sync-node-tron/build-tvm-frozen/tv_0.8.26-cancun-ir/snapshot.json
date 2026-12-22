@@ -1,0 +1,16 @@
+{
+  "id": "0.8.26-cancun-ir",
+  "inputHash": "0xf8f746075f80e908c396d0a511ed878e0a8e7cbabf1ff0d21ae92081722ff2e3",
+  "excluded": {
+    "EmptyLogic": "not deployed from this build; ABI order of the two Initialized events depended on compile-time source order, so the saved standard input does not reproduce it"
+  },
+  "verifiedAgainst": {
+    "network": "nile",
+    "factory": "TDQDJcQw1zNwGqakUkbmGx83zeS3hYj8Zv",
+    "implementation": "TVhRXuU22VWdbx9kVc2hys6an7T9GuFeZP",
+    "proxies": [
+      "TF2GGX9SSCqmgpYyR8PSsRAKhraZQSy3Bn"
+    ]
+  },
+  "frozenAt": "2026-10-26T17:23:06.867Z"
+}

@@ -3,4 +3,19 @@ node_modules/
 cache/
 out/
 *.local.json
+# Local userStatistics outbox / consent (operator machine only)
+.local/
 .env
+.env.*
+!.env.example
+# Play-installed TronLink APK set and its signature notes — never commit
+tronlink-apk/
+# Official TronLink core shallow clones (nested git) — never commit
+upstream/tronlink/tronlink-extension-core/
+upstream/tronlink/tronlink-extension/
+upstream/tronlink/tronwallet-adapter/
+upstream/tronlink/tronlink-android-core/
+upstream/tronlink/tronlink-iOS-core/
+# wallet-inspection scratch / secret files — never commit
+*pw*.txt
+tl-dbcopy*/

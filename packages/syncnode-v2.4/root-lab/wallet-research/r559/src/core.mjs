@@ -1,0 +1,8 @@
+import {createHash, randomUUID} from 'node:crypto';
+export const ACCOUNT_A='TCbZ6avoQM3isTbw1AbyU5598aze5aibwd';
+export function operationsFor(ids){const b=Buffer.alloc(32);for(const id of ids){if(!Number.isInteger(id)||id<0||id>255)throw Error('INVALID_CONTRACT_ID');b[id>>3]|=1<<(id&7)}return b.toString('hex')}
+export function canonical(x){if(Array.isArray(x))return '['+x.map(canonical).join(',')+']';if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';return JSON.stringify(x)}
+export function hashPlan(plan){return createHash('sha256').update(canonical(plan)).digest('hex')}
+export function makePlan({owner=ACCOUNT_A,signer,usdtContract,recipient,maxAmountBaseUnits,expiresAt}){if(!signer||!usdtContract||!recipient||!/^\d+$/.test(String(maxAmountBaseUnits))||!Number.isFinite(expiresAt)||expiresAt<=Date.now())throw Error('INVALID_PLAN');const plan={id:randomUUID(),network:'nile',owner,signer,permissionId:3,contractType:31,usdtContract,recipient,maxAmountBaseUnits:String(maxAmountBaseUnits),expiresAt};return {...plan,planHash:hashPlan(plan)}}
+export function validatePlan(plan,now=Date.now()){const {planHash,...body}=plan;if(plan.network!=='nile'||plan.owner!==ACCOUNT_A||plan.contractType!==31||plan.permissionId!==3||plan.expiresAt<=now||hashPlan(body)!==planHash)throw Error('PLAN_REJECTED');return true}
+export function validateTransfer(plan,tx){validatePlan(plan);if(tx.owner!==plan.owner||tx.permissionId!==3||tx.contractType!==31||tx.contractAddress!==plan.usdtContract||tx.recipient!==plan.recipient||!/^\d+$/.test(String(tx.amountBaseUnits))||BigInt(tx.amountBaseUnits)>BigInt(plan.maxAmountBaseUnits)||BigInt(tx.amountBaseUnits)<=0n)throw Error('TRANSFER_REJECTED');return true}

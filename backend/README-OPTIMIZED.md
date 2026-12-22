@@ -79,7 +79,7 @@ yarn health:check
 ### 环境变量
 
 | 变量名 | 说明 | 默认值 | 必需 |
-|--------|------|--------|------|
+| -------- | ------ | -------- | ------ |
 | `NODE_ENV` | 运行环境 | `development` | ✅ |
 | `PORT` | 服务器端口 | `4000` | ❌ |
 | `DATABASE_URL` | 数据库连接串 | - | ✅ |
@@ -106,9 +106,9 @@ yarn health:check
 
 ### 访问监控
 
-- **Prometheus**: http://localhost:9090
-- **Grafana**: http://localhost:3001 (admin/admin123)
-- **应用指标**: http://localhost:4000/metrics
+- **Prometheus**: <http://localhost:9090>
+- **Grafana**: <http://localhost:3001> (admin/admin123)
+- **应用指标**: <http://localhost:4000/metrics>
 
 ### 日志文件
 
@@ -162,16 +162,19 @@ docker run -d \
 ### 常见问题
 
 1. **环境配置错误**
+
    ```bash
    yarn validate:env
    ```
 
 2. **健康检查失败**
+
    ```bash
    yarn health:check
    ```
 
 3. **数据库连接问题**
+
    ```bash
    # 检查数据库状态
    docker-compose ps postgres
@@ -181,6 +184,7 @@ docker run -d \
    ```
 
 4. **Redis 连接问题**
+
    ```bash
    # 检查 Redis 状态
    docker-compose ps redis
@@ -192,18 +196,21 @@ docker run -d \
 ### 性能调优
 
 1. **调整缓存 TTL**
+
    ```env
    CACHE_TTL=7200        # API 缓存 2 小时
    STATIC_CACHE_TTL=31536000  # 静态文件 1 年
    ```
 
 2. **调整限流参数**
+
    ```env
    RATE_LIMIT_WINDOW_MS=1800000  # 30 分钟窗口
    RATE_LIMIT_MAX_REQUESTS=200   # 200 个请求
    ```
 
 3. **监控配置**
+
    ```env
    ENABLE_METRICS=true
    LOG_LEVEL=info
@@ -250,6 +257,7 @@ docker run -d \
 ## 📝 更新日志
 
 ### v2.0.0 (当前版本)
+
 - ✅ 统一环境配置管理
 - ✅ 性能优化和缓存策略
 - ✅ 监控和日志系统
@@ -258,8 +266,9 @@ docker run -d \
 - ✅ 健康检查和故障排除
 
 ### 计划功能
+
 - 🔄 自动扩缩容
 - 🔄 CDN 集成
 - 🔄 负载均衡
 - 🔄 自动备份
-- 🔄 蓝绿部署 
+- 🔄 蓝绿部署

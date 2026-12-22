@@ -1,0 +1,12 @@
+d75f8c5b9e2a398a980612ae237ec58d27ff999a57404fa66de4a043be1351dc  test-v25/lab-mock-api.test.mjs
+89f9568a1bc437a3b07140783a8bfb58120cb5c7a4aa5f5ec5c162df52f49714  test-v25/lab-mock-api.at01-at40.test.mjs
+2528375b74afbfe04cba280f2272411d908eb03e5b719c3b9326167b6fe63c3e  server/lab/mock-lab-service.mjs
+a98a19f9c28d52ef904f2ea9ed5beb963765ca94f074cf3a21ef75a55aef39dc  server/lab/http.mjs
+c182e029860f58690a5e0415b8ed3264032c59996eeca4a6fe7b68683f0075f6  automation/r535/docs/R5.48-UNIFIED-MOCK-WALLET-INTEGRATION-v1.2.zh.md
+61d53e3ac4f214d3dbbcd265cf4bb29c752be768ca9b68c45eef30621f6dbe69  automation/r535/evidence/unified-mock-wallet-v1.2/STATUS.json
+8166980c9e593d16685001c3e42424beb7272b09852238c989e632d22a94c01c  automation/r535/evidence/unified-mock-wallet-v1.2/FIELD-ACCEPTANCE.json
+d5f1c0bd24f61cb6f2129e9b0aa385a63ecc58d1491de731cb2948653954ee24  automation/r535/evidence/unified-mock-wallet-v1.2/FINAL-ACCEPTANCE.json
+24dfebc666631032e42b577b6f5c8f0f25536c3d0d42fa81513ea621b3ab179b  automation/r535/evidence/unified-mock-wallet-v1.2/FINAL-REPORT.zh-CN.md
+9abd3195124ed94ae810d8ef89b386d7d6b8ec9e9a65f2cfcbdb4f6bdeda7411  automation/r535/evidence/unified-mock-wallet-v1.2/regression/GATE-RUN.json
+5b87f3bdbe3e5aae517dfadf7e7fccac761f0ba1d4653335240a628b21cddc43  automation/r535/evidence/unified-mock-wallet-v1.2/release-gates/GATES.json
+e0650500a2e99c93b02e98a7c072f7254f1be2b94e4289d82405ef95c9423626  automation/r535/evidence/unified-mock-wallet-v1.2/independent-review/REVIEW-RESULT.json

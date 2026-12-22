@@ -1,0 +1,83 @@
+{
+  "readAt": "2026-11-03T12:02:57.399Z",
+  "network": "TRON_NILE",
+  "account": "41884d13379385e2fa8ef02d6143b4186260acd331",
+  "reportStatus": "FAILED",
+  "reportPermissionState": "TIGHTENED_PENDING_RESTORE",
+  "permissionStatus": "TIGHTENED",
+  "currentPermissions": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "savedOriginal": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "transactions": [
+    {
+      "txID": "c5db89b6cf8b8b501248ceb2a11370a467b503084d533a75f8fd92afcc9cab74",
+      "label": "lastAttempt",
+      "solidified": true,
+      "seenByFullNode": true,
+      "blockNumber": 72390017,
+      "contractRet": "SUCCESS",
+      "fee": 100373000
+    }
+  ]
+}

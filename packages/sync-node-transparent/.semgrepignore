@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+cache/
+types/
+deployments/
+security-reports/
+coverage/
+out/
+cache_forge/

@@ -1,15 +1,16 @@
 import { ApolloCache, NormalizedCacheObject } from '@apollo/client'
 import { CurrencyAmount, NativeCurrency, Token } from '@uniswap/sdk-core'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
-import { fetchTradingApiIndicativeQuoteIgnoring404 } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiIndicativeQuoteQuery'
+import { is404Error } from 'uniswap/src/data/apiClients/FetchError'
+import { fetchQuote } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import {
   PortfolioBalancesQuery,
   TokenDocument,
   TokenQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import {
-  IndicativeQuoteRequest,
-  IndicativeQuoteResponse,
+  QuoteRequest,
+  RoutingPreference,
   TradeType,
 } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -21,6 +22,7 @@ import {
 import { getOnChainBalancesFetch } from 'uniswap/src/features/portfolio/api'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { STABLECOIN_AMOUNT_OUT } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
+import { mapDiscriminatedQuoteToIndicativeResponse } from 'uniswap/src/features/transactions/swap/types/trade'
 import { toTradingApiSupportedChainId } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import {
@@ -113,6 +115,7 @@ export async function fetchOnChainBalances({
             onchainQuantityCurrencyAmount,
             token,
             cachedPortfolio,
+            swapper: accountAddress,
           })
         : undefined
 
@@ -142,10 +145,12 @@ async function getDenominatedValue({
   onchainQuantityCurrencyAmount,
   token,
   cachedPortfolio,
+  swapper,
 }: {
   onchainQuantityCurrencyAmount: CurrencyAmount<NativeCurrency | Token>
   token: NonNullable<TokenQuery['token']>
   cachedPortfolio: NonNullable<PortfolioBalancesQuery['portfolios']>[0]
+  swapper: Address
 }): Promise<DenominatedValue | undefined> {
   const inferredDenominatedValue = getInferredCachedDenominatedValue({
     cachedPortfolio,
@@ -157,7 +162,8 @@ async function getDenominatedValue({
     return inferredDenominatedValue
   }
 
-  // If we don't have enough data to calculate the USD value, we continue by fetching an indicative quote.
+  // If we don't have enough data to calculate the USD value, fetch a FASTEST quote to stablecoin.
+  // (Replaces deprecated /v1/indicative_quote.)
 
   // For logging purposes.
   const extra = {
@@ -201,16 +207,16 @@ async function getDenominatedValue({
     return undefined
   }
 
-  const indicativeQuote = await fetchIndicativeQuote({
+  const amountOut = await fetchFastestQuoteOutputAmount({
     type: TradeType.EXACT_INPUT,
     amount: onchainQuantityCurrencyAmount.quotient.toString(),
     tokenInChainId: chainId,
     tokenOutChainId: chainId,
     tokenIn: tokenAddress,
     tokenOut: stablecoinCurrency.address,
+    swapper,
+    routingPreference: RoutingPreference.FASTEST,
   })
-
-  const amountOut = indicativeQuote?.output.amount
 
   if (!amountOut) {
     return undefined
@@ -259,17 +265,28 @@ function getInferredCachedDenominatedValue({
   return undefined
 }
 
-async function fetchIndicativeQuote(
-  params: IndicativeQuoteRequest,
-): Promise<IndicativeQuoteResponse | undefined> {
+async function fetchFastestQuoteOutputAmount(
+  params: QuoteRequest,
+): Promise<string | undefined> {
   try {
-    return await fetchTradingApiIndicativeQuoteIgnoring404({ params })
+    const quote = await fetchQuote({ ...params, v4Enabled: true })
+    const indicative = mapDiscriminatedQuoteToIndicativeResponse(quote, {
+      tokenIn: params.tokenIn ?? '',
+      tokenOut: params.tokenOut ?? '',
+      tokenInChainId: params.tokenInChainId as number,
+      tokenOutChainId: params.tokenOutChainId as number,
+      type: params.type,
+    })
+    return indicative?.output.amount
   } catch (error) {
-    // We log any other errors, but we don't want to throw and instead just continue with an "N/A" value.
+    // 404 means no quote for the pair — treat as N/A (same as former indicative Ignoring404).
+    if (is404Error(error)) {
+      return undefined
+    }
     getLogger().error(error, {
       tags: {
         file: 'fetchOnChainBalances.ts',
-        function: 'getIndicativeQuote',
+        function: 'fetchFastestQuoteOutputAmount',
       },
       extra: {
         params,

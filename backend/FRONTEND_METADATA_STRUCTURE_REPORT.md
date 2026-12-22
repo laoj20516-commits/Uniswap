@@ -68,7 +68,7 @@ export type isSpam = boolean;
 
 ## 🔍 前端使用方式
 
-### 在 `tradingApiSwappableTokenToCurrencyInfo.ts` 中的使用：
+### 在 `tradingApiSwappableTokenToCurrencyInfo.ts` 中的使用
 
 ```typescript
 export function tradingApiSwappableTokenToCurrencyInfo(
@@ -162,6 +162,7 @@ return createSwappableToken(
 ```
 
 **潜在问题**:
+
 - ⚠️ `nativeProject.logo?.url` 可能是 `undefined`，但代码使用 `||` 提供了默认值
 - ⚠️ 需要确保 `nativeProject` 不为 `null` 或 `undefined`
 - ⚠️ 需要确保 `nativeSafetyLevel` 是有效的 `SafetyLevel` 值
@@ -214,7 +215,7 @@ const nativeSafetyLevel: SafetyLevel =
 ## 📊 数据结构对比
 
 | 字段 | 前端类型 | 后端实现 | 状态 |
-|------|---------|---------|------|
+| ------ | --------- | --------- | ------ |
 | `project` | `TokenProject` (必需) | ✅ 已实现 | ✅ |
 | `project.logo` | `TokenProjectLogo \| null` | ✅ 已实现 | ✅ |
 | `project.logo.url` | `string` (必需) | ⚠️ 需要确保格式 | ⚠️ |
@@ -240,14 +241,15 @@ const nativeSafetyLevel: SafetyLevel =
 **当前状态**: ✅ **基本匹配，但需要优化**
 
 ### 主要问题
+
 1. ⚠️ 需要确保 `getTokenProject` 返回的数据格式正确
 2. ⚠️ 需要验证 `safetyLevel` 是有效的枚举值
 3. ⚠️ 需要确保 `logo` 格式正确（`{ url: string }` 或 `null`）
 4. ⚠️ 考虑添加根级别的 `isSpam` 字段（向后兼容）
 
 ### 建议的优化
+
 1. 添加默认值处理，确保 `project` 字段始终存在
 2. 验证 `safetyLevel` 枚举值
 3. 确保 `logo` 格式正确
 4. 添加根级别的 `isSpam` 字段（可选）
-

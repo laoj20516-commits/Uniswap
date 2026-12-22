@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncNode 授权说明与授权（Nile 测试网）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 900px; line-height: 1.5; }
+  button, select, input { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  .warn { background: #fff4e5; border: 1px solid #f0c36d; padding: 8px; border-radius: 6px; }
+  .facts { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .facts td { border: 1px solid #ddd; padding: 6px; vertical-align: top; }
+  .facts td:first-child { width: 11em; font-weight: 600; }
+  .mono { font-family: ui-monospace, monospace; word-break: break-all; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+  label { display: block; margin: 4px 0; }
+</style>
+</head>
+<body>
+<h3>SyncNode 授权说明（Nile 测试网）</h3>
+<p class="note">本页只用于 Nile 测试网，私钥只在 TronLink 内。下面的事实（节点版本、资金去向 ops、所有者、暂停状态、你的余额和授权额度、Permit2 域）都通过你钱包自己的节点读取；签名前页面会用本地 ABI 重新编码并逐字节核对交易。广播后只查链，结果不明时不要重复操作。</p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">连接 TronLink 并检查 Nile</button>
+  <button id="refresh" disabled>重新读取链上事实</button>
+  <pre id="wallet">未连接。在 TronLink 切换账户后请重新点击连接。</pre>
+</section>
+
+<section>
+  <h4>授权前必须知道的事</h4>
+  <table class="facts">
+    <tr><td>授权给谁</td><td id="f-spender">连接后读取</td></tr>
+    <tr><td>钱会去哪里</td><td id="f-ops">连接后读取</td></tr>
+    <tr><td>谁能把钱转走</td><td id="f-who">连接后读取</td></tr>
+    <tr><td>去向能否改变</td><td id="f-change">连接后读取</td></tr>
+    <tr><td>合约能否升级</td><td id="f-upgrade">连接后读取</td></tr>
+    <tr><td>你现在的状态</td><td id="f-mine">连接后读取</td></tr>
+    <tr><td>怎么撤销</td><td>把额度改回 0：本页“撤销”按钮，或在 TronScan / TronLink 的授权管理里撤销。撤销只阻止以后的转账，已经转走的不会退回。</td></tr>
+  </table>
+  <p id="f-banner" class="warn" hidden></p>
+</section>
+
+<section>
+  <h4>方式一：普通授权（approve）</h4>
+  <p class="note">授权后，任何人都可以在额度内触发 sync，把你的代币转到上面的 ops 地址；ops 或所有者可以调用 maintain，一次把“额度和余额中较小者”全部转走。额度一直有效，直到你撤销或被用完。</p>
+  <label>额度（USDT）：<input id="approve-amount" placeholder="例如 10" style="width: 9em"></label>
+  <label><input type="checkbox" id="unlimited"> 无限额度（不推荐）</label>
+  <label id="unlimited-ack-row" hidden><input type="checkbox" id="unlimited-ack"> 我明白：无限额度下 ops 可以随时把我这个地址上的全部 USDT 一次转走，包括以后转入的</label>
+  <label><input type="checkbox" id="approve-ack"> <span id="approve-ack-text">我已阅读上表：授权对象、资金去向和谁能转走</span></label>
+  <button id="build-approve" disabled>方式一：授权给【节点】</button>
+  <button id="build-revoke" disabled>方式一：撤销【节点】额度（改为 0）</button>
+</section>
+
+<section>
+  <h4>方式二：Permit2 一次性签名</h4>
+  <p class="note">分两步。第 1 步：给 Permit2 合约一个额度（Permit2 只有凭你的签名才会转账）。第 2 步：你签一条 TIP-712 消息，内容是“允许节点从我地址一次性转走 N USDT，在截止时间前有效，只能用一次”；签名只保存在本页内存里，由你自己提交 syncWithPermit，代币转到 ops。注意：任何拿到这条签名的人都能在截止前提交它，所以不要把签名发给任何人。</p>
+  <label>第 1 步，Permit2 额度（USDT）：<input id="permit2-amount" placeholder="例如 10" style="width: 9em"></label>
+  <label><input type="checkbox" id="permit2-ack"> 我明白：Permit2 额度本身不会转走代币，但之后我签的每一条 Permit2 消息都会在这个额度内生效</label>
+  <button id="build-permit2-approve" disabled>方式二第 1 步：授权给【Permit2】（先勾选上面的“我明白”）</button>
+  <button id="build-permit2-revoke" disabled>方式二：撤销【Permit2】额度（改为 0）</button>
+  <hr>
+  <label>第 2 步，本次转出（USDT）：<input id="permit-amount" placeholder="例如 5" style="width: 9em"></label>
+  <label><input type="checkbox" id="permit-ack"> <span id="permit-ack-text">我已核对签名内容：金额、节点、截止时间，代币会转到 ops</span></label>
+  <button id="sign-permit" disabled>在 TronLink 签名 Permit2 消息</button>
+  <button id="drop-permit" disabled>丢弃签名</button>
+  <p id="permit-why" class="note"></p>
+  <pre id="permit">（无签名）</pre>
+  <button id="build-sync-permit" disabled>构建 syncWithPermit 交易（由你的地址发送）</button>
+</section>
+
+<section>
+  <h4>待签名交易</h4>
+  <pre id="pending-summary"></pre>
+  <pre id="pending">（无）</pre>
+  <label><input type="checkbox" id="reviewed" disabled> 我已核对上面的交易：发送方、合约、方法、对象、金额</label>
+  <button id="sign-send" disabled>TronLink 签名并发送</button>
+  <button id="discard" disabled>放弃这笔交易</button>
+  <pre id="receipt-result"></pre>
+</section>
+
+<pre id="status">打开本页后先连接 TronLink。</pre>
+
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-approve.mjs"></script>
+</body>
+</html>

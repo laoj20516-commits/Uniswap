@@ -1,6 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
-import { JsonRpcProvider } from '@ethersproject/providers';
+import { JsonRpcProvider, StaticJsonRpcProvider } from '@ethersproject/providers';
 import { getLogger } from './logger.js';
 import { ChainId } from '../types/tradingApi.js';
 import { ALL_CHAIN_IDS } from '../constants/chainAddresses.js';
@@ -77,10 +77,12 @@ function createCachedProvider(
     name: `chain-${chainIdEnum}`,
   };
   const timeoutMs = options?.httpTimeoutMs;
+  // The chain is fixed per cache entry. A plain JsonRpcProvider re-sends eth_chainId before
+  // every request, doubling round trips and stalling every concurrent call on one slow probe.
   const provider =
     timeoutMs != null && Number.isFinite(timeoutMs) && timeoutMs > 0
-      ? new JsonRpcProvider({ url: rpcUrl, timeout: Math.floor(timeoutMs) }, network)
-      : new JsonRpcProvider(rpcUrl, network);
+      ? new StaticJsonRpcProvider({ url: rpcUrl, timeout: Math.floor(timeoutMs) }, network)
+      : new StaticJsonRpcProvider(rpcUrl, network);
   cachedProvidersByKey.set(cacheKey, provider);
   return provider;
 }
@@ -110,16 +112,38 @@ function getErrorMessage(error: unknown): string {
   return String(error);
 }
 
+function errorField(error: unknown, key: 'code' | 'reason'): string {
+  return error != null && typeof error === 'object' && key in error ? String(Reflect.get(error, key)) : ''
+}
+
+const TRANSPORT_ERROR_CODES = new Set(['SERVER_ERROR', 'TIMEOUT', 'NETWORK_ERROR'])
+const TRANSPORT_ERROR_REASONS = new Set(['missing response', 'bad response', 'timeout'])
+
+/**
+ * ethers v5 wraps every failed `eth_call` as CALL_EXCEPTION "missing revert data", including an
+ * endpoint that is down (no response, HTTP 4xx/5xx, timeout). The nested `error` tells them apart.
+ */
+function isTransportFailureInsideCallException(error: unknown): boolean {
+  if (errorField(error, 'code') !== 'CALL_EXCEPTION' || error == null || typeof error !== 'object') {
+    return false
+  }
+  const nested = 'error' in error ? error.error : undefined
+  return (
+    TRANSPORT_ERROR_CODES.has(errorField(nested, 'code')) &&
+    TRANSPORT_ERROR_REASONS.has(errorField(nested, 'reason'))
+  )
+}
+
 /**
  * Transport / provider failures should rotate quote RPC URLs.
  * Contract reverts / empty pool results must NOT rotate — the same call fails on every URL
  * and destroys keep-alive sockets (MaxListeners / force-exit under quote fan-out).
  */
 export function isQuoteRpcRetryableError(error: unknown): boolean {
-  const code =
-    error != null && typeof error === 'object' && 'code' in error
-      ? String((error as { code?: unknown }).code)
-      : ''
+  const code = errorField(error, 'code')
+  if (isTransportFailureInsideCallException(error)) {
+    return true
+  }
   if (
     code === 'CALL_EXCEPTION' ||
     code === 'UNPREDICTABLE_GAS_LIMIT' ||
@@ -183,9 +207,11 @@ export function destroyHttpKeepAliveAgents(): void {
 
 /**
  * Destroy keep-alive sockets for one RPC host (ethers v5 has no provider.destroy).
- * Safe for per-URL failover: only that hostname:port is cleared, not the whole globalAgent.
+ * `idle` clears only pooled sockets: in-use ones carry other callers' requests to the same host,
+ * and cutting them turns one caller's timeout into failures for every concurrent request.
+ * `all` is for shutdown.
  */
-export function destroyHttpKeepAliveSocketsForUrl(rpcUrl: string): void {
+export function destroyHttpKeepAliveSocketsForUrl(rpcUrl: string, scope: 'idle' | 'all' = 'all'): void {
   let parsed: URL
   try {
     parsed = new URL(rpcUrl)
@@ -202,7 +228,8 @@ export function destroyHttpKeepAliveSocketsForUrl(rpcUrl: string): void {
   // Node Agent keys are typically `${host}:${port}:` (see agent.getName).
   const keyPrefixes = [`${hostname}:${port}:`, `${hostname}:${port}`]
 
-  for (const bucket of [agent.sockets, agent.freeSockets] as const) {
+  const buckets = scope === 'idle' ? [agent.freeSockets] : [agent.sockets, agent.freeSockets]
+  for (const bucket of buckets) {
     if (bucket == null) {
       continue
     }
@@ -249,7 +276,7 @@ export function destroyCachedProviderForUrl(chainId: number, rpcUrl: string): vo
     preferredQuoteRpcUrlByChainId.delete(chainId);
   }
   // ethers v5: Map + removeAllListeners is not enough — drop orphan keep-alive sockets for this host.
-  destroyHttpKeepAliveSocketsForUrl(rpcUrl);
+  destroyHttpKeepAliveSocketsForUrl(rpcUrl, 'idle');
 }
 
 /** Drop all cached providers for one chain (AlphaRouter route timeout / hung RPC). */
@@ -300,7 +327,7 @@ function evictStaleProvidersForChain(chainId: number, activeKey: string): void {
     cachedProvidersByKey.delete(key);
   }
   for (const url of urlsToSocketDestroy) {
-    destroyHttpKeepAliveSocketsForUrl(url);
+    destroyHttpKeepAliveSocketsForUrl(url, 'idle');
   }
 }
 

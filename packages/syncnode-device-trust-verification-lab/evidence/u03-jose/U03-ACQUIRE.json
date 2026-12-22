@@ -1,0 +1,35 @@
+{
+  "id": "U03",
+  "name": "JOSE",
+  "officialSource": "https://github.com/panva/jose",
+  "version": "6.3.1",
+  "obtainedAt": "2026-12-15T07:55:24.323Z",
+  "acquireMethod": "reuse-bypass-tree+npm-pack",
+  "clone": {
+    "ok": true,
+    "reused": false,
+    "method": "junction",
+    "reuseLabel": "bypass-lab-v1",
+    "commit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+    "expectedCommit": "58bb92ae61193d83eb6cb7dc4a538b435d9eb822",
+    "commitMatchesPin": true,
+    "path": "upstream/trees/jose",
+    "error": null
+  },
+  "npmPack": {
+    "ok": true,
+    "file": "jose-6.3.1.tgz",
+    "sha256": "02f2a6868ce73e86add2805a1dc0d2e427499ae7fdb9578fe57d723c1842effb"
+  },
+  "license": {
+    "path": "upstream/trees/jose/LICENSE.md",
+    "sha256": "2205666af10f71c2bcfddfd2fde0d468c6e3e09f4a77485b9f734890a3a54e4e"
+  },
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "NATIVE_TEST": "JOSE_LAB_REPORTED_PASS_11/11",
+  "JOSE_CHECK": "evidence/u03-jose/U03-JOSE-CHECK.json",
+  "REPLACE_R5591": false,
+  "formalPassAdded": false,
+  "note": "JOSE success ≠ DeviceApproval / Owner auth / DEVICE_TRUST_VERIFIED."
+}

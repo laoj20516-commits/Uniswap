@@ -1,0 +1,16 @@
+﻿4d95f167466a54d2c0f6f5b1e07c5207215ca84993f7db01655a01a1ef3e3932  packages\syncnode-device-trust-verification-lab\src\p09\readiness-wait.mjs
+733a3d93fbb65b1deefae5719e2d20b9dfe38eec441a17d3a21db39fa2e52ad4  packages\syncnode-device-trust-verification-lab\src\p09\openbao-nondev-lab.mjs
+e43991be40296b9aa4e04fb1749669fcdd5c5280c13da874569584db078af75c  packages\syncnode-device-trust-verification-lab\test\p17-batch03-test-infra-guards.test.mjs
+1d58a2ae84e679fd1b8cfed7ff4df5e84744828990293e2a2fd9959e5380a37b  packages\syncnode-device-trust-verification-lab\test\p18-at09-readiness-deterministic.test.mjs
+c3d0f9ed12cdbae17171334f72207edad2c5999441d21ecda9db9bc9826365be  packages\syncnode-device-trust-verification-lab\test\p19-at09-readiness-exception-semantics.test.mjs
+401837ea2fc7257d72ca6c8b1f3f182d1008e2e649d62f77f2c42a3ab1f943ab  packages\syncnode-device-trust-verification-lab\test\p20-failure-diagnostics-simulated.test.mjs
+16390803d95fb63785599a67f47e6b2fd5a80e849caa7a0535a9cef80442b60b  packages\syncnode-device-trust-verification-lab\test\fixtures\p20-failure-diagnostics-fixture.mjs
+cc177335389a5e4981a8e6c11dec40d6bc0d06998515f897b3907ba5d722be36  packages\syncnode-device-trust-verification-lab\test\fixtures\p20-canaries.mjs
+5f9c57ecc34b0e1b599d22dcf1eeadd16ccd0d53688ea01fd14eaf7ea19f8bd4  packages\syncnode-device-trust-verification-lab\tools\p5-at09-deterministic-mutation-check.mjs
+42af86ff10cb641ab08ca3bc7f2ceaa5e333303616707f15d1eecb279dffcef3  packages\syncnode-device-trust-verification-lab\tools\p5-rc2-diag-mutation-check.mjs
+3e39dfdaa4c8c772f4146dddec2f3fd06b7f484488d52250f5f8c2c5b26a5a95  packages\syncnode-device-trust-verification-lab\tools\p5-at09-ab-prerefactor.mjs
+65444e4c7cbf07871df3c222d3a61dee97be5a4c78e9d9293296626137dbefd9  packages\syncnode-device-trust-verification-lab\package.json
+f816f4dabc0d5a791fd3b1cc8a52845a6edd9ffc19f4279390c001525cd1d3e8  packages\syncnode-device-trust-verification-lab\STATUS.json
+f327eaaea1533768ba12fe93b60d549cc216d89797e9444b18f8771078caa254  packages\syncnode-v2.4\test-v25\explicit-migration-browser.test.mjs
+9a7a71107fadd1a0710af07df757d92f7e78d5e53031cec81b4c6f49101c70ec  packages\syncnode-v2.4\test-v25\tron-wallet-rc2-browser.test.mjs
+9e9153786b865d0a6a92c288b637c0a39f3d3373008b43f4b9302991ad9ee832  packages\syncnode-v2.4\test-v25\helpers\failure-diagnostics.mjs

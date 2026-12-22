@@ -708,7 +708,7 @@ export function useQuoteRoutingParams({
     }
 
     if (!v4HooksToggleFFEnabled) {
-      return { protocols }
+      return { protocols, routingPreference: RoutingPreference.BEST_PRICE }
     } else {
       let finalProtocols = [...protocols]
       let hooksOptions: HooksOptions
@@ -724,7 +724,11 @@ export function useQuoteRoutingParams({
         hooksOptions = HooksOptions.V4_NO_HOOKS
       }
 
-      return { protocols: finalProtocols, hooksOptions }
+      return {
+        protocols: finalProtocols,
+        hooksOptions,
+        routingPreference: RoutingPreference.BEST_PRICE,
+      }
     }
   }, [
     isUSDQuote,

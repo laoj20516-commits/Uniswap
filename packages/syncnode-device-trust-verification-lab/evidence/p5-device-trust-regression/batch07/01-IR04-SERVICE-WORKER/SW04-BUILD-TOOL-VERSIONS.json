@@ -1,0 +1,15 @@
+﻿{
+  "declared": {
+    "vite": "^6.0.7",
+    "vite-plugin-pwa": "^0.21.1",
+    "workbox-precaching": "^7.3.0"
+  },
+  "installed": {
+    "vite": "6.4.6",
+    "pwa": "0.21.2",
+    "wb": "7.4.1",
+    "wbCore": "7.4.1"
+  },
+  "hasLock": true,
+  "node": "v22.13.1"
+}

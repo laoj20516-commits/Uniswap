@@ -1,0 +1,13 @@
+{
+  "id": "D04",
+  "status": "NOT_RUN",
+  "passStandard": "unpaired / reject / timeout reported separately",
+  "cases": {
+    "DEVICE_NOT_PAIRED": { "observed": false, "stage": "PAIRING_LOOKUP" },
+    "DEVICE_APPROVAL_REJECTED": { "observed": false, "stage": "HOLDER_APPROVAL" },
+    "DEVICE_APPROVAL_TIMEOUT": { "observed": false, "stage": "HOLDER_APPROVAL_WAIT" }
+  },
+  "operator": "",
+  "testedAt": null,
+  "note": "describeAutoBindFailure copy is REPORTED; FIELD re-verify still required for D04 PASS"
+}

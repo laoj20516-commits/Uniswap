@@ -155,7 +155,7 @@ const response: GetSwappableTokensResponse = {
 4. ✅ 响应中的所有 tokens 都包含根级别 `isSpam` 字段
 
 **实现方式**:
+
 - 根级别的 `isSpam` 字段值始终与 `project.isSpam` 保持一致
 - 字段是可选的（`isSpam?: boolean`），但后端总是包含它以确保向后兼容性
 - 所有 tokens 都通过统一的 `createSwappableToken` 函数创建，确保一致性
-

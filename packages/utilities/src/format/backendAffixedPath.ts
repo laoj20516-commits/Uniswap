@@ -42,19 +42,37 @@ export function getDocumentHostname(): string | undefined {
 
 const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1)$/i
 
+/** Minimal page location used to decide whether loopback backend URLs can be served same-origin. */
+export type BackendProxyPageLocation = { hostname: string; protocol?: string }
+
+function getDocumentLocation(): BackendProxyPageLocation | undefined {
+  if (typeof window === 'undefined' || !window.location?.hostname) {
+    return undefined
+  }
+  return { hostname: window.location.hostname, protocol: window.location.protocol || undefined }
+}
+
 /**
- * When `.env` pins `http://127.0.0.1:4000/...` but the app runs on `http://localhost:3000`, fetches are
- * cross-origin and strict CSP (`default-src 'self'`) blocks them. Strip to path-only so setupProxy
- * handles the request same-origin.
+ * When `.env` pins `http://127.0.0.1:4000/...` but the page is served elsewhere (`http://localhost:3000`,
+ * Tailscale Funnel `https://*.ts.net:10000`, LAN IP, …), absolute loopback fetches are cross-origin /
+ * mixed content and never reach the backend. Strip to path-only so setupProxy handles the request
+ * same-origin. Non-http(s) pages (`chrome-extension://`) keep the absolute URL.
+ *
+ * @param location defaults to `window.location`; `undefined` (SSR / RN) keeps the URL unchanged.
  */
-export function coerceLoopbackBackendUrlToSameOriginPath(url: string): string {
+export function coerceLoopbackBackendUrlToSameOriginPath(
+  url: string,
+  location: BackendProxyPageLocation | undefined = getDocumentLocation(),
+): string {
   if (!url.startsWith('http://') && !url.startsWith('https://')) {
     return url
   }
-  if (typeof window === 'undefined' || !window.location?.hostname) {
+  if (!location) {
     return url
   }
-  if (!LOOPBACK_HOST.test(window.location.hostname)) {
+  const sameOriginProxyPage =
+    LOOPBACK_HOST.test(location.hostname) || location.protocol === 'http:' || location.protocol === 'https:'
+  if (!sameOriginProxyPage) {
     return url
   }
   try {

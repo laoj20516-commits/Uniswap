@@ -38,6 +38,7 @@ gas-report.txt
 # 构建输出
 dist/
 build/
+storage-layouts/
 # sync 运行结果
 results/
 

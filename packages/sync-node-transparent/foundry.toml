@@ -1,0 +1,45 @@
+# Foundry layout for the fuzz / invariant suite (test/foundry) and the Halmos proofs
+# (test/halmos), both built on test/shared/NodeFixture.sol. Hardhat stays the build of record
+# (hardhat.config.ts); keep the compiler settings below identical to it.
+#
+# forge-std / halmos-cheatcodes are NOT vendored here: they resolve to the submodules already
+# checked out in ../Data-Sync-Utils-/lib. OpenZeppelin comes from this package's node_modules.
+[profile.default]
+src = "contracts"
+test = "test"
+script = "test/foundry"
+out = "out"
+cache_path = "cache_forge"
+libs = ["node_modules", "../Data-Sync-Utils-/lib"]
+allow_paths = ["../Data-Sync-Utils-/lib"]
+remappings = [
+  "forge-std/=../Data-Sync-Utils-/lib/forge-std/src/",
+  "halmos-cheatcodes/=../Data-Sync-Utils-/lib/halmos-cheatcodes/src/",
+  "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+  "@openzeppelin/contracts-upgradeable/=node_modules/@openzeppelin/contracts-upgradeable/",
+]
+solc = "0.8.26"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+evm_version = "cancun"
+# Halmos reads the AST from out/, and forge's incremental cache does not rebuild a file just
+# because a later build asks for --ast. Emitting it on every build keeps artifacts from
+# test:forge usable by Halmos.
+ast = true
+extra_output = ["storageLayout"]
+
+# Failure persistence defaults to cache/, which is Hardhat's cache directory.
+[fuzz]
+runs = 256
+failure_persist_dir = "cache_forge/fuzz"
+
+[invariant]
+runs = 64
+depth = 32
+failure_persist_dir = "cache_forge/invariant"
+# Handler keeps legitimate actions in bounds, so any revert there is a real failure.
+fail_on_revert = true
+
+[lint]
+lint_on_build = false

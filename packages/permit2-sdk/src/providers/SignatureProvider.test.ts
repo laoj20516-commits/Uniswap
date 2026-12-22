@@ -194,7 +194,7 @@ describe('SignatureProvider', () => {
           deadline: BigNumber.from(BLOCK_TIMESTAMP + 3600),
         }
 
-        expect(await signatureProvider.isPermitValid(permit)).toBe(true)
+        expect(await signatureProvider.isPermitValid(permit, OWNER)).toBe(true)
       })
 
       it('should return false for expired permits', async () => {
@@ -206,7 +206,7 @@ describe('SignatureProvider', () => {
           deadline: BigNumber.from(BLOCK_TIMESTAMP - 3600),
         }
 
-        expect(await signatureProvider.isPermitValid(permit)).toBe(false)
+        expect(await signatureProvider.isPermitValid(permit, OWNER)).toBe(false)
       })
 
       it('should return false when the permit nonce is already used', async () => {
@@ -221,7 +221,7 @@ describe('SignatureProvider', () => {
           deadline: BigNumber.from(BLOCK_TIMESTAMP + 3600),
         }
 
-        expect(await signatureProvider.isPermitValid(permit)).toBe(false)
+        expect(await signatureProvider.isPermitValid(permit, OWNER)).toBe(false)
       })
 
       it('should validate a batch permit the same way', async () => {
@@ -236,7 +236,7 @@ describe('SignatureProvider', () => {
           deadline: BigNumber.from(BLOCK_TIMESTAMP + 3600),
         }
 
-        expect(await signatureProvider.isPermitValid(permit)).toBe(true)
+        expect(await signatureProvider.isPermitValid(permit, OWNER)).toBe(true)
       })
     })
 
@@ -250,9 +250,44 @@ describe('SignatureProvider', () => {
           deadline: BigNumber.from(BLOCK_TIMESTAMP + 3600),
         }
 
-        const result = await signatureProvider.validatePermit(permit)
+        const result = await signatureProvider.validatePermit(permit, OWNER)
 
         expect(result).toEqual({ isUsed: false, isExpired: false, isValid: true })
+      })
+
+      it("should report a used nonce from the signer's bitmap even when the spender's bitmap is empty", async () => {
+        const nonce = BigNumber.from(123)
+        const { wordPos, bitPos } = SignatureProvider.getNoncePositions(nonce)
+        mockNonceBitmap.mockImplementation(async (owner, requestedWord) =>
+          owner === OWNER && requestedWord.eq(wordPos) ? bitmapWithBit(bitPos) : BigNumber.from(0)
+        )
+        const permit: PermitTransferFrom = {
+          permitted: { token: TOKEN, amount: BigNumber.from(1000000) },
+          spender: SPENDER,
+          nonce,
+          deadline: BigNumber.from(BLOCK_TIMESTAMP + 3600),
+        }
+
+        const result = await signatureProvider.validatePermit(permit, OWNER)
+
+        expect(result).toEqual({ isUsed: true, isExpired: false, isValid: false })
+        expect(mockNonceBitmap.mock.calls.map(([owner]) => owner)).toEqual([OWNER])
+      })
+
+      it("should treat a permit as valid when only the spender's bitmap has the nonce bit set", async () => {
+        const nonce = BigNumber.from(123)
+        const { wordPos, bitPos } = SignatureProvider.getNoncePositions(nonce)
+        mockNonceBitmap.mockImplementation(async (owner, requestedWord) =>
+          owner === SPENDER && requestedWord.eq(wordPos) ? bitmapWithBit(bitPos) : BigNumber.from(0)
+        )
+        const permit: PermitBatchTransferFrom = {
+          permitted: [{ token: TOKEN, amount: BigNumber.from(1000000) }],
+          spender: SPENDER,
+          nonce,
+          deadline: BigNumber.from(BLOCK_TIMESTAMP + 3600),
+        }
+
+        expect(await signatureProvider.isPermitValid(permit, OWNER)).toBe(true)
       })
     })
 
@@ -325,10 +360,9 @@ describe('SignatureProvider', () => {
           deadline,
         }
 
-        // validatePermit / isPermitValid use permit.spender for the nonce owner (upstream)
-        const isNonceUsed = await signatureProvider.isNonceUsed(SPENDER, nonce)
+        const isNonceUsed = await signatureProvider.isNonceUsed(OWNER, nonce)
         const isExpired = await signatureProvider.isExpired(deadline)
-        const isValid = await signatureProvider.isPermitValid(permit)
+        const isValid = await signatureProvider.isPermitValid(permit, OWNER)
 
         expect(isValid).toBe(!isNonceUsed && !isExpired)
       })

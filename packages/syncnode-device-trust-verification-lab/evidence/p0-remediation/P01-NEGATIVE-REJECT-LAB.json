@@ -1,0 +1,37 @@
+{
+  "id": "P01-NEGATIVE-REJECT-LAB",
+  "generatedAt": "2026-12-16T07:34:00.000Z",
+  "scope": "Independent lab simulation — STALE / revoke / expire / cross-account / pubkey-only / inventory-override",
+  "DEVELOPMENT_SCOPE": "FROZEN",
+  "PWA_REV_TARGET": "r559.1-p01-r05-inv-override",
+  "testFile": "packages/syncnode-v2.4/automation/r548/tests/p01-negative-reject.test.mjs",
+  "runner": "node --test automation/r548/tests/p01-negative-reject.test.mjs",
+  "reported": "10/10 PASS",
+  "cases": {
+    "N01": { "title": "STALE G4+deposit refuse", "result": "PASS" },
+    "N02": { "title": "inventory unpaired overrides candidate", "result": "PASS" },
+    "N03": { "title": "revoked → reject", "result": "PASS" },
+    "N04": { "title": "expired → reject", "result": "PASS" },
+    "N05": { "title": "cross-account → DEVICE_BOUND_OTHER_ACCOUNT", "result": "PASS" },
+    "N06": { "title": "historical candidate no session auth", "result": "PASS" },
+    "N07": { "title": "unmatched candidate identity", "result": "PASS" },
+    "N08": { "title": "pubkey-only ≠ authority", "result": "PASS" },
+    "N09": { "title": "inventory/candidate conflict", "result": "PASS" },
+    "N10": { "title": "positive inventory control (PRODUCTION_E2E_SUCCESS stays false)", "result": "PASS" }
+  },
+  "mapsTo": {
+    "DEP10": "LAB_REPORTED_PASS",
+    "R05_FAIL_CLOSED": "LAB_REPORTED_PASS",
+    "P01_NEGATIVE_REGRESSION": "LAB_REPORTED_PASS",
+    "FIELD_NEGATIVE": "PENDING — Safari synthetic STALE still required for FIELD01 close"
+  },
+  "P01_POSITIVE_CONSISTENCY": "OBSERVED_AT_0732",
+  "P01_FIELD_VALIDATED": false,
+  "R05_FAIL_CLOSED_VERIFIED": false,
+  "noteZh": "实验室负向 10/10 不等于现场负向验收；不得据此关闭 FIELD01 或置 DEVICE_TRUST_VERIFIED=true",
+  "REAL_WALLET_V3_IMPORT_ALLOWED": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "DEVICE_APPROVAL_ISSUED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

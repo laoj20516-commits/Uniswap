@@ -1,0 +1,53 @@
+00a899d66d1e52b393afe1c86e0a461c
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    Object.defineProperty(o, k2, { enumerable: true, get: function() { return m[k]; } });
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// @ts-ignore TS6133
+const globals_1 = require("@jest/globals");
+const z = __importStar(require("../index"));
+const literalTuna = z.literal("tuna");
+const literalFortyTwo = z.literal(42);
+const literalTrue = z.literal(true);
+const terrificSymbol = Symbol("terrific");
+const literalTerrificSymbol = z.literal(terrificSymbol);
+(0, globals_1.test)("passing validations", () => {
+    literalTuna.parse("tuna");
+    literalFortyTwo.parse(42);
+    literalTrue.parse(true);
+    literalTerrificSymbol.parse(terrificSymbol);
+});
+(0, globals_1.test)("failing validations", () => {
+    (0, globals_1.expect)(() => literalTuna.parse("shark")).toThrow();
+    (0, globals_1.expect)(() => literalFortyTwo.parse(43)).toThrow();
+    (0, globals_1.expect)(() => literalTrue.parse(false)).toThrow();
+    (0, globals_1.expect)(() => literalTerrificSymbol.parse(Symbol("terrific"))).toThrow();
+});
+(0, globals_1.test)("invalid_literal should have `received` field with data", () => {
+    const data = "shark";
+    const result = literalTuna.safeParse(data);
+    if (!result.success) {
+        const issue = result.error.issues[0];
+        if (issue.code === "invalid_literal") {
+            (0, globals_1.expect)(issue.received).toBe(data);
+        }
+    }
+});
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXG15LXVuaXN3YXAtaW50ZXJmYWNlLW1haW5cXHBhY2thZ2VzXFxzeW5jbm9kZS1kZXZpY2UtdHJ1c3QtdmVyaWZpY2F0aW9uLWxhYlxcdXBzdHJlYW1cXHRyZWVzXFx6b2RcXHNyY1xcX190ZXN0c19fXFxsaXRlcmFsLnRlc3QudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBQUEsb0JBQW9CO0FBQ3BCLDJDQUE2QztBQUU3Qyw0Q0FBOEI7QUFFOUIsTUFBTSxXQUFXLEdBQUcsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxNQUFNLENBQUMsQ0FBQztBQUN0QyxNQUFNLGVBQWUsR0FBRyxDQUFDLENBQUMsT0FBTyxDQUFDLEVBQUUsQ0FBQyxDQUFDO0FBQ3RDLE1BQU0sV0FBVyxHQUFHLENBQUMsQ0FBQyxPQUFPLENBQUMsSUFBSSxDQUFDLENBQUM7QUFFcEMsTUFBTSxjQUFjLEdBQUcsTUFBTSxDQUFDLFVBQVUsQ0FBQyxDQUFDO0FBQzFDLE1BQU0scUJBQXFCLEdBQUcsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxjQUFjLENBQUMsQ0FBQztBQUV4RCxJQUFBLGNBQUksRUFBQyxxQkFBcUIsRUFBRSxHQUFHLEVBQUU7SUFDL0IsV0FBVyxDQUFDLEtBQUssQ0FBQyxNQUFNLENBQUMsQ0FBQztJQUMxQixlQUFlLENBQUMsS0FBSyxDQUFDLEVBQUUsQ0FBQyxDQUFDO0lBQzFCLFdBQVcsQ0FBQyxLQUFLLENBQUMsSUFBSSxDQUFDLENBQUM7SUFDeEIscUJBQXFCLENBQUMsS0FBSyxDQUFDLGNBQWMsQ0FBQyxDQUFDO0FBQzlDLENBQUMsQ0FBQyxDQUFDO0FBRUgsSUFBQSxjQUFJLEVBQUMscUJBQXFCLEVBQUUsR0FBRyxFQUFFO0lBQy9CLElBQUEsZ0JBQU0sRUFBQyxHQUFHLEVBQUUsQ0FBQyxXQUFXLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxFQUFFLENBQUM7SUFDbkQsSUFBQSxnQkFBTSxFQUFDLEdBQUcsRUFBRSxDQUFDLGVBQWUsQ0FBQyxLQUFLLENBQUMsRUFBRSxDQUFDLENBQUMsQ0FBQyxPQUFPLEVBQUUsQ0FBQztJQUNsRCxJQUFBLGdCQUFNLEVBQUMsR0FBRyxFQUFFLENBQUMsV0FBVyxDQUFDLEtBQUssQ0FBQyxLQUFLLENBQUMsQ0FBQyxDQUFDLE9BQU8sRUFBRSxDQUFDO0lBQ2pELElBQUEsZ0JBQU0sRUFBQyxHQUFHLEVBQUUsQ0FBQyxxQkFBcUIsQ0FBQyxLQUFLLENBQUMsTUFBTSxDQUFDLFVBQVUsQ0FBQyxDQUFDLENBQUMsQ0FBQyxPQUFPLEVBQUUsQ0FBQztBQUMxRSxDQUFDLENBQUMsQ0FBQztBQUVILElBQUEsY0FBSSxFQUFDLHdEQUF3RCxFQUFFLEdBQUcsRUFBRTtJQUNsRSxNQUFNLElBQUksR0FBRyxPQUFPLENBQUM7SUFDckIsTUFBTSxNQUFNLEdBQUcsV0FBVyxDQUFDLFNBQVMsQ0FBQyxJQUFJLENBQUMsQ0FBQztJQUMzQyxJQUFJLENBQUMsTUFBTSxDQUFDLE9BQU8sRUFBRTtRQUNuQixNQUFNLEtBQUssR0FBRyxNQUFNLENBQUMsS0FBSyxDQUFDLE1BQU0sQ0FBQyxDQUFDLENBQUMsQ0FBQztRQUNyQyxJQUFJLEtBQUssQ0FBQyxJQUFJLEtBQUssaUJBQWlCLEVBQUU7WUFDcEMsSUFBQSxnQkFBTSxFQUFDLEtBQUssQ0FBQyxRQUFRLENBQUMsQ0FBQyxJQUFJLENBQUMsSUFBSSxDQUFDLENBQUM7U0FDbkM7S0FDRjtBQUNILENBQUMsQ0FBQyxDQUFDIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxteS11bmlzd2FwLWludGVyZmFjZS1tYWluXFxwYWNrYWdlc1xcc3luY25vZGUtZGV2aWNlLXRydXN0LXZlcmlmaWNhdGlvbi1sYWJcXHVwc3RyZWFtXFx0cmVlc1xcem9kXFxzcmNcXF9fdGVzdHNfX1xcbGl0ZXJhbC50ZXN0LnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8vIEB0cy1pZ25vcmUgVFM2MTMzXHJcbmltcG9ydCB7IGV4cGVjdCwgdGVzdCB9IGZyb20gXCJAamVzdC9nbG9iYWxzXCI7XHJcblxyXG5pbXBvcnQgKiBhcyB6IGZyb20gXCIuLi9pbmRleFwiO1xyXG5cclxuY29uc3QgbGl0ZXJhbFR1bmEgPSB6LmxpdGVyYWwoXCJ0dW5hXCIpO1xyXG5jb25zdCBsaXRlcmFsRm9ydHlUd28gPSB6LmxpdGVyYWwoNDIpO1xyXG5jb25zdCBsaXRlcmFsVHJ1ZSA9IHoubGl0ZXJhbCh0cnVlKTtcclxuXHJcbmNvbnN0IHRlcnJpZmljU3ltYm9sID0gU3ltYm9sKFwidGVycmlmaWNcIik7XHJcbmNvbnN0IGxpdGVyYWxUZXJyaWZpY1N5bWJvbCA9IHoubGl0ZXJhbCh0ZXJyaWZpY1N5bWJvbCk7XHJcblxyXG50ZXN0KFwicGFzc2luZyB2YWxpZGF0aW9uc1wiLCAoKSA9PiB7XHJcbiAgbGl0ZXJhbFR1bmEucGFyc2UoXCJ0dW5hXCIpO1xyXG4gIGxpdGVyYWxGb3J0eVR3by5wYXJzZSg0Mik7XHJcbiAgbGl0ZXJhbFRydWUucGFyc2UodHJ1ZSk7XHJcbiAgbGl0ZXJhbFRlcnJpZmljU3ltYm9sLnBhcnNlKHRlcnJpZmljU3ltYm9sKTtcclxufSk7XHJcblxyXG50ZXN0KFwiZmFpbGluZyB2YWxpZGF0aW9uc1wiLCAoKSA9PiB7XHJcbiAgZXhwZWN0KCgpID0+IGxpdGVyYWxUdW5hLnBhcnNlKFwic2hhcmtcIikpLnRvVGhyb3coKTtcclxuICBleHBlY3QoKCkgPT4gbGl0ZXJhbEZvcnR5VHdvLnBhcnNlKDQzKSkudG9UaHJvdygpO1xyXG4gIGV4cGVjdCgoKSA9PiBsaXRlcmFsVHJ1ZS5wYXJzZShmYWxzZSkpLnRvVGhyb3coKTtcclxuICBleHBlY3QoKCkgPT4gbGl0ZXJhbFRlcnJpZmljU3ltYm9sLnBhcnNlKFN5bWJvbChcInRlcnJpZmljXCIpKSkudG9UaHJvdygpO1xyXG59KTtcclxuXHJcbnRlc3QoXCJpbnZhbGlkX2xpdGVyYWwgc2hvdWxkIGhhdmUgYHJlY2VpdmVkYCBmaWVsZCB3aXRoIGRhdGFcIiwgKCkgPT4ge1xyXG4gIGNvbnN0IGRhdGEgPSBcInNoYXJrXCI7XHJcbiAgY29uc3QgcmVzdWx0ID0gbGl0ZXJhbFR1bmEuc2FmZVBhcnNlKGRhdGEpO1xyXG4gIGlmICghcmVzdWx0LnN1Y2Nlc3MpIHtcclxuICAgIGNvbnN0IGlzc3VlID0gcmVzdWx0LmVycm9yLmlzc3Vlc1swXTtcclxuICAgIGlmIChpc3N1ZS5jb2RlID09PSBcImludmFsaWRfbGl0ZXJhbFwiKSB7XHJcbiAgICAgIGV4cGVjdChpc3N1ZS5yZWNlaXZlZCkudG9CZShkYXRhKTtcclxuICAgIH1cclxuICB9XHJcbn0pO1xyXG4iXSwidmVyc2lvbiI6M30=

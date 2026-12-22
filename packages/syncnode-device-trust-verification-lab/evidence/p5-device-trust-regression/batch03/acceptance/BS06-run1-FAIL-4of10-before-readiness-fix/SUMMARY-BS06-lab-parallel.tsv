@@ -1,0 +1,12 @@
+﻿stage	round	valid	tests	pass	fail	cancelled	ECONNRESET	ERR_ABORTED	duration_ms	wall_ms	failset_sha256_8	failed_tests
+BS06-lab-parallel	1	True	129	129	0	0	0	0	21721.5192	21842	e3b0c442	
+BS06-lab-parallel	2	True	129	129	0	0	0	0	20367.078	20456	e3b0c442	
+BS06-lab-parallel	3	True	129	129	0	0	0	0	18149.7547	18257	e3b0c442	
+BS06-lab-parallel	4	True	129	129	0	0	0	0	17623.0603	17718	e3b0c442	
+BS06-lab-parallel	5	True	129	129	0	0	0	0	17442.803	17536	e3b0c442	
+BS06-lab-parallel	6	True	129	129	0	0	0	0	20524.0631	20617	e3b0c442	
+BS06-lab-parallel	7	True	129	128	1	0	0	0	16721.9481	16814	3fb1fd33	AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir)
+BS06-lab-parallel	8	True	129	128	1	0	0	0	22843.1386	22941	3fb1fd33	AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir)
+BS06-lab-parallel	9	True	129	127	2	0	0	0	24280.7094	24391	f3c0a4b9	AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir) || P0-06: lab KeyVault security (OpenBao + JOSE) without real wallet
+BS06-lab-parallel	10	True	129	127	2	0	0	0	18035.8787	18138	3eb402cb	AT01—AT16: defensive regression locks soft/orphan/lanes/gates without formal PASS || AT09 (P5-STABILITY-02-LAB-AT09): should let two concurrent OpenBao non-dev lab runs both pass (no shared work dir)
+DONE

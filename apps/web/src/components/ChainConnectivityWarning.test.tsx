@@ -33,8 +33,22 @@ async function renderWarningTree(
 }
 
 describe('ChainConnectivityWarning', () => {
+  // `setupTests.core.ts` sets REACT_APP_RPC_USE_BACKEND_PROXY='true' for all tests, which the
+  // component treats as "local Anvil fork → suppress stale-block false positive". Clear it so the
+  // warning-rendering cases exercise the real network-down path; the dedicated case below re-sets it.
+  const envWritable = process.env as Record<string, string | undefined>
+  let prevBackendProxy: string | undefined
   beforeEach(() => {
+    prevBackendProxy = envWritable.REACT_APP_RPC_USE_BACKEND_PROXY
+    delete envWritable.REACT_APP_RPC_USE_BACKEND_PROXY
     setPathname('/swap')
+  })
+  afterEach(() => {
+    if (prevBackendProxy === undefined) {
+      delete envWritable.REACT_APP_RPC_USE_BACKEND_PROXY
+    } else {
+      envWritable.REACT_APP_RPC_USE_BACKEND_PROXY = prevBackendProxy
+    }
   })
 
   it('does not render on the landing page even when the block timestamp is stale', async () => {
@@ -56,6 +70,18 @@ describe('ChainConnectivityWarning', () => {
       expect(screen.getByText(/Network warning/i)).toBeVisible()
     })
     expect(screen.getByText(/Ethereum might be down/i)).toBeVisible()
+  })
+
+  it('does not render against the local backend RPC proxy (pinned Anvil fork) even when block time is stale', async () => {
+    envWritable.REACT_APP_RPC_USE_BACKEND_PROXY = 'true'
+    await renderWarningTree(<ChainConnectivityWarning />)
+
+    await waitFor(
+      () => {
+        expect(screen.queryByText(/Network warning/i)).toBeNull()
+      },
+      { timeout: 4000 },
+    )
   })
 
   it('uses mainnet copy when swap input chain is Ethereum mainnet', async () => {

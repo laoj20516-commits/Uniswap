@@ -1,0 +1,19 @@
+{
+  "name": "Device Trust Lab Console",
+  "short_name": "DT-Lab",
+  "description": "LAB_ONLY observation console — does not grant DeviceApproval or formal trust",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1419",
+  "theme_color": "#1a222c",
+  "lang": "zh-CN",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "./icon-lab.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

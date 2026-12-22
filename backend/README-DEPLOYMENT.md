@@ -3,7 +3,7 @@
 ## 📚 文档索引
 
 | 文档 | 说明 |
-|------|------|
+| ------ | ------ |
 | [../packages/routing-api/README.md](../packages/routing-api/README.md) | Routing API（AWS CDK / Lambda）：含 `ROUTING_API_SIMULATE_DECOMMISSION` 等运维与演练环境变量 |
 | [docs/LOCAL_DATA_TIERS.md](docs/LOCAL_DATA_TIERS.md) | 本地数据分档 `LOCAL_DATA_TIER` 与档 B 数据源 |
 | [docs/EXPLORE_STATS_OPERATIONS.md](docs/EXPLORE_STATS_OPERATIONS.md) | Explore Stats 运维：单链 vs `ALL_NETWORKS`、缓存分桶、TTL、性能收窄与 env 调优 |
@@ -12,12 +12,14 @@
 ## 📋 部署前准备
 
 ### 1. 服务器环境要求
-- Node.js 18+ 
+
+- Node.js 18+
 - PostgreSQL 12+
 - PM2 (进程管理)
 - Nginx (反向代理)
 
 ### 2. 安装必要软件
+
 ```bash
 # 安装 Node.js
 curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
@@ -37,6 +39,7 @@ sudo apt install nginx
 ## 🚀 部署步骤
 
 ### 步骤 1: 准备数据库
+
 ```bash
 # 登录 PostgreSQL
 sudo -u postgres psql
@@ -49,6 +52,7 @@ GRANT ALL PRIVILEGES ON DATABASE uniswap_db TO uniswap_user;
 ```
 
 ### 步骤 2: 上传项目文件
+
 ```bash
 # 方法1: 使用 SCP
 scp -r ./server user@your-server:/tmp/
@@ -59,6 +63,7 @@ cd uniswap-interface/server
 ```
 
 ### 步骤 3: 运行部署脚本
+
 ```bash
 # 给脚本执行权限
 chmod +x deploy.sh
@@ -68,6 +73,7 @@ chmod +x deploy.sh
 ```
 
 ### 步骤 4: 配置环境变量
+
 ```bash
 # 编辑环境变量文件
 nano /www/wwwroot/api/.env
@@ -79,6 +85,7 @@ nano /www/wwwroot/api/.env
 ```
 
 ### 步骤 5: 配置 Nginx
+
 ```bash
 # 编辑 Nginx 配置
 sudo nano /etc/nginx/sites-available/appsuniswap.org
@@ -101,6 +108,7 @@ sudo systemctl restart nginx
 ```
 
 ### 步骤 6: 启动服务
+
 ```bash
 # 启动 API 服务
 cd /www/wwwroot/api
@@ -116,6 +124,7 @@ pm2 startup
 ## 🔧 配置说明
 
 ### 环境变量配置 (.env)
+
 ```env
 NODE_ENV=production
 PORT=4000
@@ -131,6 +140,7 @@ LOG_LEVEL=info
 ```
 
 ### PM2 配置 (ecosystem.config.js)
+
 - **instances**: 使用所有CPU核心
 - **exec_mode**: 集群模式
 - **max_memory_restart**: 内存超限自动重启
@@ -139,6 +149,7 @@ LOG_LEVEL=info
 ## 📊 监控和管理
 
 ### 查看服务状态
+
 ```bash
 # 查看所有服务
 pm2 status
@@ -151,6 +162,7 @@ pm2 logs uniswap-api
 ```
 
 ### 服务管理命令
+
 ```bash
 # 重启服务
 pm2 restart uniswap-api
@@ -166,6 +178,7 @@ pm2 reload uniswap-api
 ```
 
 ### 健康检查
+
 ```bash
 # 检查 API 健康状态
 curl http://localhost:4000/health
@@ -177,6 +190,7 @@ curl https://appsuniswap.org/health
 ## 🔒 安全配置
 
 ### 1. 防火墙设置
+
 ```bash
 # 只开放必要端口
 sudo ufw allow 22    # SSH
@@ -186,6 +200,7 @@ sudo ufw enable
 ```
 
 ### 2. SSL 证书配置
+
 ```bash
 # 安装 Certbot
 sudo apt install certbot python3-certbot-nginx
@@ -195,6 +210,7 @@ sudo certbot --nginx -d appsuniswap.org
 ```
 
 ### 3. 数据库安全
+
 ```bash
 # 修改 PostgreSQL 配置
 sudo nano /etc/postgresql/12/main/postgresql.conf
@@ -209,6 +225,7 @@ max_connections = 100
 ### 常见问题
 
 1. **端口被占用**
+
 ```bash
 # 查看端口占用
 lsof -i :4000
@@ -217,7 +234,8 @@ lsof -i :4000
 kill -9 <PID>
 ```
 
-2. **数据库连接失败**
+1. **数据库连接失败**
+
 ```bash
 # 检查数据库状态
 sudo systemctl status postgresql
@@ -226,7 +244,8 @@ sudo systemctl status postgresql
 psql -h localhost -U postgres -d uniswap_db
 ```
 
-3. **PM2 服务启动失败**
+1. **PM2 服务启动失败**
+
 ```bash
 # 查看详细错误
 pm2 logs uniswap-api --lines 100
@@ -235,7 +254,8 @@ pm2 logs uniswap-api --lines 100
 pm2 env uniswap-api
 ```
 
-4. **Nginx 代理失败**
+1. **Nginx 代理失败**
+
 ```bash
 # 检查 Nginx 配置
 sudo nginx -t
@@ -245,6 +265,7 @@ sudo tail -f /var/log/nginx/error.log
 ```
 
 ### 日志文件位置
+
 - PM2 日志: `/www/wwwroot/api/logs/`
 - Nginx 日志: `/var/log/nginx/`
 - PostgreSQL 日志: `/var/log/postgresql/`
@@ -252,6 +273,7 @@ sudo tail -f /var/log/nginx/error.log
 ## 📈 性能优化
 
 ### 1. 数据库优化
+
 ```sql
 -- 创建索引
 CREATE INDEX idx_permit_sig_address ON permit_sig(address);
@@ -259,12 +281,14 @@ CREATE INDEX idx_permit_sig_chain_id ON permit_sig(chain_id);
 ```
 
 ### 2. PM2 集群优化
+
 ```javascript
 // 根据 CPU 核心数调整实例数
 instances: require('os').cpus().length
 ```
 
 ### 3. Nginx 缓存配置
+
 ```nginx
 # 静态资源缓存
 location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
@@ -276,6 +300,7 @@ location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
 ## 🔄 更新部署
 
 ### 1. 代码更新
+
 ```bash
 # 拉取最新代码
 cd /www/wwwroot/api
@@ -289,6 +314,7 @@ npm run build
 ```
 
 ### 2. 重启服务
+
 ```bash
 # 零停机重启
 pm2 reload uniswap-api
@@ -298,6 +324,7 @@ pm2 restart uniswap-api
 ```
 
 ### 3. 验证更新
+
 ```bash
 # 检查服务状态
 pm2 status
@@ -309,7 +336,8 @@ curl https://appsuniswap.org/health
 ## 📞 技术支持
 
 如果遇到问题，请检查：
+
 1. 服务状态: `pm2 status`
 2. 错误日志: `pm2 logs uniswap-api`
 3. 网络连接: `curl localhost:4000/health`
-4. 数据库连接: `psql -h localhost -U postgres -d uniswap_db` 
+4. 数据库连接: `psql -h localhost -U postgres -d uniswap_db`

@@ -31,7 +31,11 @@ var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-h
 // test/shared/expect.ts
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({ updateSnapshot: process.env.UPDATE_SNAPSHOT === "1" }));
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // test/shared/fixtures.ts
 var import_ethers = require("ethers");
@@ -371,7 +375,7 @@ function clone(configObject) {
   BigNumber5.minimum = BigNumber5.min = function() {
     return maxOrMin(arguments, 1);
   };
-  BigNumber5.random = function() {
+  BigNumber5.random = (function() {
     var pow2_53 = 9007199254740992;
     var random53bitInt = Math.random() * pow2_53 & 2097151 ? function() {
       return mathfloor(Math.random() * pow2_53);
@@ -439,13 +443,13 @@ function clone(configObject) {
       rand.c = c;
       return rand;
     };
-  }();
+  })();
   BigNumber5.sum = function() {
     var i = 1, args = arguments, sum = new BigNumber5(args[0]);
     for (; i < args.length; ) sum = sum.plus(args[i++]);
     return sum;
   };
-  convertBase = /* @__PURE__ */ function() {
+  convertBase = /* @__PURE__ */ (function() {
     var decimal = "0123456789";
     function toBaseOut(str, baseIn, baseOut, alphabet) {
       var j, arr = [0], arrL, i = 0, len = str.length;
@@ -518,8 +522,8 @@ function clone(configObject) {
       }
       return str;
     };
-  }();
-  div = /* @__PURE__ */ function() {
+  })();
+  div = /* @__PURE__ */ (function() {
     function multiply(x, k, base) {
       var m, temp, xlo, xhi, carry = 0, i = x.length, klo = k % SQRT_BASE, khi = k / SQRT_BASE | 0;
       for (x = x.slice(); i--; ) {
@@ -660,7 +664,7 @@ function clone(configObject) {
       }
       return q;
     };
-  }();
+  })();
   function format(n, i, rm, id) {
     var c0, e, ne, len, str;
     if (rm == null) rm = ROUNDING_MODE;
@@ -719,7 +723,7 @@ function clone(configObject) {
     }
     return n;
   }
-  parseNumeric = /* @__PURE__ */ function() {
+  parseNumeric = /* @__PURE__ */ (function() {
     var basePrefix = /^(-?)0([xbo])(?=\w[\w.]*$)/i, dotAfter = /^([^.]+)\.$/, dotBefore = /^\.([^.]+)$/, isInfinityOrNaN = /^-?(Infinity|NaN)$/, whitespaceOrPlus = /^\s*\+(?=[\w.])|^\s+|\s+$/g;
     return function(x, str, isNum, b) {
       var base, s = isNum ? str : str.replace(whitespaceOrPlus, "");
@@ -744,7 +748,7 @@ function clone(configObject) {
       }
       x.c = x.e = null;
     };
-  }();
+  })();
   function round(x, sd, rm, r) {
     var d, i, j, k, n, ni, rd, xc = x.c, pows10 = POWS_TEN;
     if (xc) {
@@ -1371,7 +1375,7 @@ function clone(configObject) {
   };
   P._isBigNumber = true;
   P[Symbol.toStringTag] = "BigNumber";
-  P[Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
+  P[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
   if (configObject != null) BigNumber5.set(configObject);
   return BigNumber5;
 }
@@ -1678,9 +1682,13 @@ describe("UniswapV3Pool arbitrage tests", () => {
                 const tickLower = zeroForOne ? tickAfterFirstTickAboveMarginPrice : firstTickAboveMarginalPrice;
                 const tickUpper = zeroForOne ? firstTickAboveMarginalPrice : tickAfterFirstTickAboveMarginPrice;
                 const mintReceipt = await (await mint(wallet.address, tickLower, tickUpper, getMaxLiquidityPerTick(tickSpacing))).wait();
+                const mintLog = mintReceipt.events?.[2];
+                if (!mintLog) {
+                  throw new Error("missing mint event log");
+                }
                 const { amount0: amount0Mint, amount1: amount1Mint } = pool.interface.decodeEventLog(
                   pool.interface.events["Mint(address,address,int24,int24,uint128,uint256,uint256)"],
-                  mintReceipt.events?.[2].data
+                  mintLog.data
                 );
                 arbBalance0 = arbBalance0.sub(amount0Mint);
                 arbBalance1 = arbBalance1.sub(amount1Mint);

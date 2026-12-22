@@ -1,0 +1,42 @@
+{
+  "schema": "SyncNode.R5.37.1.Evidence.v1",
+  "forbid": ["keystore", "password", "privateKey", "clipboardPlaintext", "mnemonic"],
+  "note": "Fill on real device runs only. Never paste secrets into these files.",
+  "A_xpc_device": {
+    "file": "XPC_EVIDENCE_A.json",
+    "path": "SyncNodeEvidence/R537/evidence/XPC_EVIDENCE_A.json",
+    "stage": "1_XPC_DEVICE",
+    "status": "PENDING_REAL_DEVICE",
+    "ok": null,
+    "iphoneUdid": "",
+    "iosVersion": "",
+    "xcuitestDriverVersion": "",
+    "appiumVersion": "",
+    "appiumSessionId": "",
+    "remoteXpcTunnel": { "required": true, "ready": null, "registryPort": 43000 },
+    "xpcClipboardResult": { "ok": null, "code": null, "mode": "xpc" },
+    "clipboardOnce": { "authorized": null, "consumed": null, "tokenPrefix": null },
+    "v3Sha256": "",
+    "taskBinding": { "taskId": "", "nonce": null, "remoteStatus": null, "bound": null },
+    "recordedAt": null,
+    "operator": ""
+  },
+  "B_password_deposit_e2e": {
+    "stage": "2_PASSWORD_DEPOSIT_E2E",
+    "ok": null,
+    "depositSessionId": "",
+    "payloadType": "PASSWORD_ONLY",
+    "taskId": "",
+    "nonce": "",
+    "planHash": null,
+    "stashDigestSha256": "",
+    "backupHashMatch": null,
+    "macVerified": null,
+    "ownerAddressMatch": null,
+    "r537StatusAfter": "",
+    "keyVaultClaimed": false,
+    "note": "keyVaultClaimed must stay false until stage 4 real wallet evidence",
+    "recordedAt": null,
+    "operator": ""
+  }
+}

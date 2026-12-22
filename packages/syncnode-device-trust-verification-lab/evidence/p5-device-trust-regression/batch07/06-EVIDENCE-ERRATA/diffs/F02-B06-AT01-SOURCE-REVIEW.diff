@@ -1,0 +1,12 @@
+﻿diff --git a/P5-R09-INDEPENDENT-REVIEW/15-BATCH06-ADDENDUM/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md b/batch06/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md
+index 1d13198b..6a3e7e1a 100644
+--- a/P5-R09-INDEPENDENT-REVIEW/15-BATCH06-ADDENDUM/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md
++++ b/batch06/01-SOURCE-REVIEW/B06-AT01-SOURCE-REVIEW.zh.md
+@@ -12,6 +12,7 @@
+ | `cleanup` | 先 `killBaoTree` 仍在运行的 CLI 子进程,再按原样处理 server |
+ | ND02 之前 | `init = await runCli('operator-init', 同样参数)` 取代 `spawnSync` |
+ | ND03 之前 | `unseal = await runCli('operator-unseal', ['operator','unseal',unsealKey])` 取代 `spawnSync` |
++
+ 未改动:三处 `waitUntilReady({timeoutMs: readyTimeoutMs…})`、`readyTimeoutMs = 60_000`、三处 `fetch(`、`httpJson`、`ND02` fail-closed 分支、`ND03` 判定(`unseal.status === 0`)、`ND_EXCEPTION` catch、`summarize`、安全标志。`killBaoTree` 中的 `taskkill` 仍是 `spawnSync`(清理,非 CLI 路径)。
+ 
+ ## 2. 与原 `spawnSync` 调用的语义差异(逐项)

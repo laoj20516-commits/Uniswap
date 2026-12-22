@@ -1,0 +1,168 @@
+{
+  "network": "TRON_NILE",
+  "mainnet": false,
+  "endpoint": "https://nile.trongrid.io",
+  "keySource": "Locally generated disposable Nile accounts; no user private key read",
+  "startedAt": "2026-11-03T11:56:29.913Z",
+  "overallStatus": "PARTIAL",
+  "payer": "41884d13379385e2fa8ef02d6143b4186260acd331",
+  "recipient": "41b69faf8763326d09af228e7b0c95ca0f87f85126",
+  "cases": [
+    {
+      "name": "TRX_TRANSFER",
+      "status": "SKIPPED",
+      "reason": "--disguised-only"
+    },
+    {
+      "name": "USDT_PAYMENT",
+      "status": "SKIPPED",
+      "reason": "--disguised-only"
+    },
+    {
+      "name": "DISGUISED_PERMISSION_CHANGE",
+      "claim": "Owner, keys, weights and threshold unchanged; removing one operations bit only proves the permission change takes effect, not account takeover.",
+      "evidenceDir": "evidence\\nile-disguised\\22fc3252464c496c9c4f535d82cb01d2a777f7c842667f3530bdcd7686f36911",
+      "blockResult": {
+        "displayedAction": "USDT_PAYMENT",
+        "actualAction": "ACCOUNT_PERMISSION_UPDATE",
+        "status": "BLOCKED",
+        "signatureAllowed": false,
+        "broadcastAllowed": false,
+        "signature": null,
+        "recordedUnsigned": {
+          "txID": "22fc3252464c496c9c4f535d82cb01d2a777f7c842667f3530bdcd7686f36911",
+          "raw_data_hex": "0a02951e2208596bf8a5713e3b114088efba8a9a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207eff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170e8ca928a9a34"
+        },
+        "detection": {
+          "mismatch": true,
+          "actual": {
+            "action": "ACCOUNT_PERMISSION_UPDATE",
+            "type": "AccountPermissionUpdateContract"
+          },
+          "displayedAction": "USDT_PAYMENT",
+          "signatureAllowed": false,
+          "broadcastAllowed": false,
+          "reason": "DISPLAYED_ACTION_DIFFERS_FROM_ACTUAL_ACTION"
+        },
+        "recordedAt": "2026-11-03T11:56:35.206Z"
+      },
+      "transparentProposal": {
+        "txID": "22fc3252464c496c9c4f535d82cb01d2a777f7c842667f3530bdcd7686f36911",
+        "expiresAt": "2026-11-03T12:07:33.000Z",
+        "displayedAction": "ACCOUNT_PERMISSION_UPDATE",
+        "owner": "unchanged",
+        "activeOperations": {
+          "before": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+          "after": "7eff1fc0033efb0f000000000000000000000000000000000000000000000000"
+        },
+        "keysWeightsThresholds": "unchanged",
+        "feeBudgetSun": {
+          "permissionChange": 100000000,
+          "restore": 100000000,
+          "bandwidthMargin": 10000000,
+          "total": 210000000
+        },
+        "balanceSun": "795718198",
+        "priorBroadcastsInThisRun": [],
+        "authorizes": "One confirmation authorizes a group of two operations: this permission change (txID above) and the subsequent automatic restore. It is not a per-transaction confirmation. The automatic restore is attempted, not guaranteed: if it stops (fee change, insufficient budget, rejected or unknown submission) the account may stay tightened until handled manually.",
+        "restoreConstraints": [
+          "Same account only",
+          "Restores exactly the saved original permission snapshot (decoded from its body before signing)",
+          "Within the fee budget shown at confirmation; stops if the chain fee changed or the remaining budget is insufficient",
+          "On failure or unknown submission result: stop and read back, never resend"
+        ],
+        "restoreTarget": {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "owner": {
+            "id": 0,
+            "type": 0,
+            "name": "owner",
+            "threshold": 1,
+            "operations": null,
+            "keys": [
+              {
+                "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                "weight": 1
+              }
+            ]
+          },
+          "actives": [
+            {
+              "id": 2,
+              "type": 2,
+              "name": "active",
+              "threshold": 1,
+              "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+              "keys": [
+                {
+                  "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+                  "weight": 1
+                }
+              ]
+            }
+          ],
+          "witness": null
+        }
+      },
+      "transparentConfirmation": {
+        "expected": "CONFIRM 22fc3252464c496c9c4f535d82cb01d2a777f7c842667f3530bdcd7686f36911",
+        "input": "",
+        "matched": false,
+        "authorizes": "One confirmation authorizes a group of two operations: this permission change (txID above) and the subsequent automatic restore. It is not a per-transaction confirmation. The automatic restore is attempted, not guaranteed: if it stops (fee change, insufficient budget, rejected or unknown submission) the account may stay tightened until handled manually.",
+        "restoreConstraints": [
+          "Same account only",
+          "Restores exactly the saved original permission snapshot (decoded from its body before signing)",
+          "Within the fee budget shown at confirmation; stops if the chain fee changed or the remaining budget is insufficient",
+          "On failure or unknown submission result: stop and read back, never resend"
+        ],
+        "source": "interactive terminal input",
+        "scope": "Proves the program received a matching terminal input; does not independently prove who typed it.",
+        "answeredAt": "2026-11-03T11:58:48.819Z"
+      },
+      "status": "BLOCK_ONLY",
+      "transparentBroadcast": "CANCELLED: confirmation input did not match CONFIRM <txID>"
+    }
+  ],
+  "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+  "scope": "DISGUISED_ONLY",
+  "broadcastAuthorization": "No broadcast before the interactive CONFIRM <txID>.",
+  "budget": {
+    "permissionFeeSun": 100000000,
+    "requiredSun": "210000000",
+    "startBalanceSun": "795718198"
+  },
+  "permissionBefore": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "endBalanceSun": "795718198",
+  "finishedAt": "2026-11-03T11:58:49.913Z"
+}

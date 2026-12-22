@@ -1,0 +1,26 @@
+{
+  "tool": "buildDeviceTrustSnapshot with synthetic paired+bound device",
+  "status": "REPORTED",
+  "independentVerification": false,
+  "cases": [
+    {
+      "depositReadyClaim": false,
+      "vaultIntegrityVerified": false,
+      "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+      "contradictions": []
+    },
+    {
+      "depositReadyClaim": true,
+      "vaultIntegrityVerified": false,
+      "DEVICE_TRUST_STATUS": "INCONSISTENT",
+      "contradictions": ["DEPOSIT_READY_WITHOUT_INTEGRITY"]
+    },
+    {
+      "depositReadyClaim": true,
+      "vaultIntegrityVerified": true,
+      "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+      "contradictions": []
+    }
+  ],
+  "note": "Handoff sets depositReadyClaim from acquisition supported before vault integrity exists → K04. Keep K04; split navigation claim from trust claim after independent review."
+}

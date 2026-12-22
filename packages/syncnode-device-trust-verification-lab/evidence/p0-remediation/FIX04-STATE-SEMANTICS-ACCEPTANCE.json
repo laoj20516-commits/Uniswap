@@ -1,0 +1,24 @@
+{
+  "id": "FIX04-STATE-SEMANTICS-ACCEPTANCE",
+  "generatedAt": "2026-12-15T23:50:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate",
+  "FIX04_ACCEPTANCE": "PENDING",
+  "FIX04_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "testFile": "packages/syncnode-v2.4/automation/r548/tests/fix04-state-semantics.test.mjs",
+  "command": "node --test automation/r548/tests/fix04-state-semantics.test.mjs",
+  "matrix": {
+    "F04-01": { "result": "REPORTED_PASS", "rule": "BOUND ≠ DEVICE_TRUST_VERIFIED" },
+    "F04-02": { "result": "REPORTED_PASS", "rule": "PAIRED ≠ account/trade authorization" },
+    "F04-03": { "result": "REPORTED_PASS", "rule": "pubkey ≠ pairing credential" },
+    "F04-04": { "result": "REPORTED_PASS", "rule": "TRUST_VERIFIED summary ≠ formal pass" },
+    "F04-05": { "result": "REPORTED_PASS", "rule": "formal flag forced false" },
+    "F04-06": { "result": "REPORTED_PASS", "rule": "DEPOSIT_DEVICE_READY ≠ depositReady" },
+    "F04-07": { "result": "REPORTED_PASS", "rule": "not-configured ≠ integrity-failure wording" },
+    "F04-08": { "result": "REPORTED_PASS", "rule": "ready ≠ issued ≠ approved" },
+    "F04-09": { "result": "REPORTED_PASS", "rule": "wallet connect ≠ tradeAuthorization" },
+    "F04-10": { "result": "REPORTED_PASS", "rule": "INCONSISTENT/REVOKED fail-closed" }
+  },
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

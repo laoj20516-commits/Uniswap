@@ -1,0 +1,41 @@
+{
+ "kind": "SyncNode V2.5 R5.2 read-only configuration preflight",
+ "checkedAt": "2026-11-07T07:30+08:00",
+ "mode": "READ_ONLY",
+ "secretsRead": "none printed; the S key file was loaded in memory only to derive its public address, as the server does at startup",
+ "configFile": "%LOCALAPPDATA%/SyncNodeV25/v25.local.json",
+ "configKeys": ["dataDir", "signerDir", "origin"],
+ "compatibility": {
+  "legacyMode": "compatible: every key is accepted by the R5.2 v25-main.mjs; r52 unset, so no Owner vault, device gate or relay is enabled",
+  "r52Mode": "not startable: r52=true requires ownerVault, v24StateFile, v24DeviceOwners and v24ApprovalRelay, none of which are configured"
+ },
+ "checks": {
+  "independentSigner": {"status": "OK", "file": "signer/syncnode-v25-signer.key", "pathProblems": [], "aclProblems": [], "address": "TR1AvmM1APDtN5TA4FegpbUp657QUVWVwi"},
+  "workflowLedger": {"status": "OK", "dir": "%LOCALAPPDATA%/SyncNodeV25/ledger", "pathProblems": [], "aclProblems": []},
+  "ownerVault": {"status": "MISSING", "detail": "no local-wallet vault envelope exists for A (TCbZ6avoQM3isTbw1AbyU5598aze5aibwd); A's local-wallet instance uses the TronLink keyring source, which stays under the frozen TronLink baseline"},
+  "ownerVaultCredential": {"status": "MISSING", "detail": "no credential JSON (credentialId, rpId, COSE publicKey); it is produced only when a Passkey is enrolled for the vault"},
+  "v24StateFile": {"status": "MISSING", "detail": "packages/syncnode-v2.4/data/ does not exist; only emulator-smoke state.json copies under reports/, which are not a production device ledger"},
+  "v24DeviceOwners": {"status": "MISSING", "detail": "no physical Android device is paired, so there is no device ID to bind to A"},
+  "v24ApprovalRelay": {"status": "MISSING", "detail": "V2.4 relay not running (nothing on :8443); no relay HTTPS origin and no private admin-token file outside the repository"},
+  "tls": {"status": "LOCAL_ONLY", "cert": "packages/syncnode-v2.4/certs/cert.pem", "subject": "CN=localhost", "selfSigned": true, "san": "DNS:localhost, IP:127.0.0.1, IP:10.0.2.2", "validTo": "2026-12-06T16:11:01Z", "keyFile": "inside the repository (git-ignored) with inherited ACL; acceptable for localhost development, not for a phone-facing deployment"},
+  "phoneOrigin": {"status": "MISSING", "detail": "origin is https://localhost:8785; a phone Passkey needs an HTTPS domain trusted by the phone, and the vault credential rpId must serve that domain"},
+  "v25Service": {"status": "NOT_RUNNING", "detail": "the previously started V2.5 process has exited; not restarted during preflight"}
+ },
+ "otherFindings": [
+  "packages/sync-node-tron/.env (git-ignored, untracked) holds non-empty PRIVATE_KEY, MNEMONIC, TRONLINK_PASSWORD, KEYSTORE and KEYSTORE_PASSWORD entries with inherited ACL; values were not read"
+ ],
+ "actionsAfterPreflight": {
+  "envFileMoved": {"by": "user decision (move_anyway)", "to": "%LOCALAPPDATA%/SyncNodeTron/private-env/sync-node-tron.env", "dirAclProblems": [], "fileAclProblems": [], "contentVerified": "sha256 equal before removal (hash not recorded)", "originalRemoved": true, "note": "plain delete, not a secure wipe; TronLink tools tl-keyring-read-leveldb.cjs --env and tl-keystore-address-check.cjs read packages/sync-node-tron/.env and now fall back to piped or interactive input"},
+  "v24RelayPrepared": {
+   "dataDir": "%LOCALAPPDATA%/SyncNodeV24/data",
+   "adminTokenFile": "%LOCALAPPDATA%/SyncNodeV24/secrets/relay-admin-token.txt",
+   "pathProblems": [], "aclProblems": [], "tokenLength": 43,
+   "relay": "started with npm.cmd start, bound to 127.0.0.1:8443, TLS = repository localhost self-signed cert",
+   "probe": {"adminWithToken": 200, "devices": 0, "adminNoToken": 401, "adminWrongToken": 401, "v25ApprovalClientUnknownId": "rejected (relay reachable over CA-verified TLS)"},
+   "stateFile": "not yet created; the relay writes %LOCALAPPDATA%/SyncNodeV24/data/state.json on the first change (pairing). Until then the V2.5 registry denies every device approval",
+   "notPhoneReachable": "localhost bind and localhost certificate; phone access waits for the domain decision"
+  }
+ },
+ "unchanged": ["v25.local.json", "V25_ALLOW_BROADCAST (off)", "TronLink frozen files and acceptance table", "Root Lab"],
+ "broadcasts": 0
+}

@@ -1,0 +1,2 @@
+ Container syncnode-accounts-5460177aaae34c93b536d26b84611aa5-red-1 Restarting 
+ Container syncnode-accounts-5460177aaae34c93b536d26b84611aa5-red-1 Started 

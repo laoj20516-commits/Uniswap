@@ -1,0 +1,17 @@
+{
+  "id": "R559_S08_AUDIT",
+  "validator": "web/pwa/device-trust-validator.js",
+  "tests": "automation/r548/tests/device-trust-validator.test.mjs",
+  "docs": [
+    "automation/r535/docs/R5.59-DEVICE-TRUST-CONSISTENCY.zh.md",
+    "automation/r535/docs/R5.59-DEVICE-TRUST-CONSISTENCY.json"
+  ],
+  "gates": {
+    "DEVICE_TRUST_VERIFIED": false,
+    "AUTO_REPAIR_TRUST": false,
+    "PRODUCTION_E2E_SUCCESS": false,
+    "FINAL_RELEASE": "BLOCKED"
+  },
+  "independentReview": "PENDING",
+  "updatedAt": "2026-12-14T00:20:00.000Z"
+}

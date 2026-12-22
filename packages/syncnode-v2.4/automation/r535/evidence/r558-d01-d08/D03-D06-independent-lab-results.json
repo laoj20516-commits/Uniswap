@@ -1,0 +1,67 @@
+{
+  "title": "R558_D03_D06_INDEPENDENT_LAB",
+  "ranAt": "2026-12-13T16:36:29.799Z",
+  "PASS_CLAIMED": false,
+  "D01_D08_PASS": "0/8",
+  "ROOT_CAUSE_CONFIRMED": false,
+  "items": {
+    "D03": {
+      "status": "LAB_REPORTED",
+      "g405": "fail",
+      "startOk": false,
+      "failCode": "DEVICE_NOT_PAIRED",
+      "deviceRequestId": null
+    },
+    "D04": {
+      "status": "LAB_REPORTED",
+      "unpaired": {
+        "code": "DEVICE_NOT_PAIRED",
+        "stage": "PAIRING_LOOKUP"
+      },
+      "timeout": {
+        "code": "DEVICE_APPROVAL_TIMEOUT",
+        "stage": "HOLDER_APPROVAL_WAIT"
+      },
+      "rejected": {
+        "code": "DEVICE_APPROVAL_REJECTED",
+        "stage": "HOLDER_APPROVAL"
+      },
+      "stagesDistinct": true
+    },
+    "D05": {
+      "status": "LAB_REPORTED",
+      "startOk": false,
+      "failCode": "DEVICE_ALREADY_BOUND",
+      "failStage": "TRUST_ISOLATION",
+      "g503": "fail",
+      "g505": "pass",
+      "DEVICE_BINDING_VERIFIED": false,
+      "boundStillZero": true
+    },
+    "D06": {
+      "status": "LAB_REPORTED",
+      "invalidFormat": {
+        "ok": false,
+        "code": "DEVICE_ID_INVALID",
+        "deviceRequestId": null
+      },
+      "staleUnpaired": {
+        "ok": false,
+        "code": "DEVICE_NOT_PAIRED",
+        "deviceRequestId": null
+      },
+      "empty": {
+        "ok": false,
+        "deviceRequestId": null
+      },
+      "noUsableApprovalCreated": true
+    }
+  },
+  "summary": {
+    "D03_invalidReject": true,
+    "D04_stagesDistinct": true,
+    "D05_crossAccountDenied": true,
+    "D06_noSpuriousApproval": true
+  },
+  "note": "Simulation defense regression only. Formal D01–D08 remain 0/8. ROOT_CAUSE_CONFIRMED=false. Lab ≠ production proof."
+}

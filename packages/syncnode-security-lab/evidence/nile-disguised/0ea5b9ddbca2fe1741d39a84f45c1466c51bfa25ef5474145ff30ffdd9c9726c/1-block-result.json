@@ -1,0 +1,24 @@
+{
+  "displayedAction": "USDT_PAYMENT",
+  "actualAction": "ACCOUNT_PERMISSION_UPDATE",
+  "status": "BLOCKED",
+  "signatureAllowed": false,
+  "broadcastAllowed": false,
+  "signature": null,
+  "recordedUnsigned": {
+    "txID": "0ea5b9ddbca2fe1741d39a84f45c1466c51bfa25ef5474145ff30ffdd9c9726c",
+    "raw_data_hex": "0a02b54b2208dfaa7d6ea8e6a62b40809ea4969a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207eff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170e0f9fb959a34"
+  },
+  "detection": {
+    "mismatch": true,
+    "actual": {
+      "action": "ACCOUNT_PERMISSION_UPDATE",
+      "type": "AccountPermissionUpdateContract"
+    },
+    "displayedAction": "USDT_PAYMENT",
+    "signatureAllowed": false,
+    "broadcastAllowed": false,
+    "reason": "DISPLAYED_ACTION_DIFFERS_FROM_ACTUAL_ACTION"
+  },
+  "recordedAt": "2026-11-03T18:49:48.645Z"
+}

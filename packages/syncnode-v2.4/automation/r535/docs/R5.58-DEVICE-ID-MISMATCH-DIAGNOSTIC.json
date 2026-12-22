@@ -1,0 +1,43 @@
+{
+  "title": "R558_DEVICE_ID_MISMATCH_DIAGNOSTIC_FIX",
+  "registeredAt": "2026-12-14",
+  "DIAGNOSTIC_FIX": "REPORTED_PASS",
+  "REGRESSION_TESTS": "24/24",
+  "independentReview": "PENDING",
+  "DEVICE_ID_MISMATCH_RESOLVED": false,
+  "DEVICE_BINDING_COMPLETED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "DEVICE_APPROVAL_COMPLETED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "ACTIVE_3_CREATED": false,
+  "SIGNER_S_READY": false,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "status": {
+    "P01_candidateMismatch": "LOCATED_UNRESOLVED",
+    "P02_accountDeviceBinding": "BLOCKED",
+    "P03_accountKeyVault": "NOT_CONFIGURED",
+    "stagedErrorCopy": "REPORTED_PASS",
+    "pwaDistSync": "REPORTED_PASS",
+    "failClosed": "PRESERVED"
+  },
+  "phaseNext": "R5.58-D01-D08-ACCEPTANCE",
+  "D01_D08_VERIFIED": false,
+  "nextAcceptance": ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08"],
+  "rules": [
+    "G5 inventory paired ≠ current user has approval authority on that device",
+    "Do not auto-replace candidate deviceId to obtain authorization",
+    "Do not modify Vue/Vite/PWA architecture for this track",
+    "Do not lower DeviceApproval gates"
+  ],
+  "sources": [
+    "web/pwa/device-binding-ui.js",
+    "web/pwa/r548-executor-page.js",
+    "web/pwa/r548-executor-boot.js",
+    "automation/r548/tests/device-binding-ui.test.mjs"
+  ],
+  "rev": "r558-p03-notpaired",
+  "priorField": "R5.48-DEVICE-ID-MISMATCH-FIELD.zh.md",
+  "note": "Implementation-reported tests and copy fix; independent source/log review still PENDING"
+}

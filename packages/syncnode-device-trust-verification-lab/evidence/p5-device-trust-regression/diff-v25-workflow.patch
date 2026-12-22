@@ -1,0 +1,33 @@
+﻿diff --git a/automation/r535/evidence/r559-device-trust/R559.1-SOURCE-REVIEW-PACK-unpacked/v25-workflow.mjs b/server/v25-workflow.mjs
+index 460fe3f5..27d96373 100644
+--- a/automation/r535/evidence/r559-device-trust/R559.1-SOURCE-REVIEW-PACK-unpacked/v25-workflow.mjs
++++ b/server/v25-workflow.mjs
+@@ -789,6 +789,8 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
+   return wcPhoneHandoff;
+  };
++ const wcInstance={pid:process.pid,startedAt:new Date().toISOString()};
+  app.get('/api/walletconnect/config',(_req,res)=>{
+-  res.json({...resolveWalletConnectPublicConfig({origin}),pairMode:'server-sign-client',sdk:walletSdkCatalog()});
++  // instance: non-sensitive identity so two listeners on one port can be told apart (diagnostic D11).
++  res.json({...resolveWalletConnectPublicConfig({origin}),pairMode:'server-sign-client',sdk:walletSdkCatalog(),instance:wcInstance});
+  });
+  const wcQrPng=async(uri)=>{
+@@ -1271,5 +1273,17 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
+     orphanBound:snap.deviceTrust.orphanBound===true,
+     SERVER_ENFORCEMENT:true,
+-    summaryZh:snap.deviceTrust.summaryZh,
++    // Rebuild summary from forced fields — never advertise VERIFIED=true while API keeps false
++    summaryZh:[
++     `ACCOUNT_BINDING_STATUS=${snap.ACCOUNT_BINDING_STATUS}`,
++     `DEVICE_TRUST_STATUS=${snap.DEVICE_TRUST_STATUS}`,
++     'DEVICE_TRUST_VERIFIED=false',
++     `DEPOSIT_READY=${depositReady}`,
++     `DEPOSIT_DEVICE_READY=${snap.DEPOSIT_DEVICE_READY===true}`,
++     (snap.deviceTrust.contradictions||[]).length
++      ?`矛盾=${(snap.deviceTrust.contradictions||[]).map((c)=>c.code).join(',')}`
++      :(snap.DEVICE_TRUST_STATUS==='TRUST_VERIFIED'
++       ?'STATUS=TRUST_VERIFIED≠正式旗标（须独立验收才可将 VERIFIED 置 true）'
++       :'无跨模块矛盾'),
++    ].join(' · '),
+     PRODUCTION_E2E_SUCCESS:false,
+    },

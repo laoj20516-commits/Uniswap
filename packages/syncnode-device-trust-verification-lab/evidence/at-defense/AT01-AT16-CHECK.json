@@ -1,0 +1,143 @@
+{
+  "id": "AT01-AT16",
+  "generatedAt": "2026-12-15T15:51:28.522Z",
+  "SOURCE_REMEDIATION": "REPORTED_COMPLETE",
+  "UNIT_TESTS": "REPORTED_PASS",
+  "DEVICE_TRUST_FIELD_VALIDATION": "PENDING",
+  "LAB_KEYVAULT_TEST": "REPORTED_PASS",
+  "AT_REPORTED_PASS": "16/16",
+  "AT_PENDING_FIELD": "0/16",
+  "AT_FAILED": 0,
+  "AT_INDEPENDENT_VERIFIED": "0/16",
+  "cases": [
+    {
+      "id": "AT01",
+      "title": "G4/G5/P02 同源验证",
+      "status": "REPORTED_PASS",
+      "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+      "soft": [
+        "STALE_BROWSER_CANDIDATE"
+      ]
+    },
+    {
+      "id": "AT02",
+      "title": "过期浏览器候选：不误判账户、不授予候选权限",
+      "status": "REPORTED_PASS",
+      "softFindings": [
+        "STALE_BROWSER_CANDIDATE"
+      ],
+      "discarded": true,
+      "picked": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "AT03",
+      "title": "孤立设备绑定强制阻断",
+      "status": "REPORTED_PASS",
+      "contradictions": [
+        "BOUND_BUT_CANDIDATE_UNPAIRED"
+      ]
+    },
+    {
+      "id": "AT04",
+      "title": "设备凭证撤销拒绝失效凭证",
+      "status": "REPORTED_PASS",
+      "DEVICE_TRUST_STATUS": "REVOKED"
+    },
+    {
+      "id": "AT05",
+      "title": "浏览器刷新：会话候选可清除且不发明替代 id",
+      "status": "REPORTED_PASS",
+      "AUTO_REPLACE_CANDIDATE": false
+    },
+    {
+      "id": "AT06",
+      "title": "服务端重启持久化",
+      "status": "REPORTED_PASS",
+      "evidence": "evidence/at-defense/AT06-SERVER-RESTART-CHECK.json",
+      "isolatedOk": true,
+      "liveOk": true,
+      "AT_INDEPENDENT_VERIFIED": false
+    },
+    {
+      "id": "AT07",
+      "title": "账户切换不跨账户污染",
+      "status": "REPORTED_PASS",
+      "contradictions": [
+        "OWNER_SCOPE_MISMATCH"
+      ]
+    },
+    {
+      "id": "AT08",
+      "title": "空 inventory 不产生虚假通过或错误矛盾",
+      "status": "REPORTED_PASS",
+      "DEVICE_TRUST_STATUS": "PAIRED"
+    },
+    {
+      "id": "AT09",
+      "title": "独立实验 KeyVault 账户隔离",
+      "status": "REPORTED_PASS",
+      "passed": "7/7"
+    },
+    {
+      "id": "AT10",
+      "title": "实验密钥完整性（JOSE 验签）",
+      "status": "REPORTED_PASS",
+      "integrity": "lab-jose"
+    },
+    {
+      "id": "AT11",
+      "title": "DeviceApproval 必须明确批准（未签发 ≠ 已批准）",
+      "status": "REPORTED_PASS",
+      "readyForDeviceApproval": false
+    },
+    {
+      "id": "AT12",
+      "title": "重放/篡改验证强制拒绝",
+      "status": "REPORTED_PASS",
+      "replay": "lab-tamper-reject"
+    },
+    {
+      "id": "AT13",
+      "title": "越权/跨账户验证强制拒绝",
+      "status": "REPORTED_PASS",
+      "crossAccount": "lab-reject"
+    },
+    {
+      "id": "AT14",
+      "title": "三通道独立性（无授权替代）",
+      "status": "REPORTED_PASS",
+      "lanes": [
+        "deviceBindingReady",
+        "keyVaultInitializeReady",
+        "tradeAuthorizationReady"
+      ],
+      "substitutionForbidden": true
+    },
+    {
+      "id": "AT15",
+      "title": "审计证据可独立复核",
+      "status": "REPORTED_PASS",
+      "files": [
+        "evidence/p0-remediation/FIELD-TRUST-R02-ALIGN.json",
+        "evidence/p0-remediation/FIELD-TRUST-ALIGN.json",
+        "STATUS.json"
+      ]
+    },
+    {
+      "id": "AT16",
+      "title": "发布门禁保持阻断",
+      "status": "REPORTED_PASS",
+      "DEVICE_TRUST_VERIFIED": false,
+      "FINAL_RELEASE": "BLOCKED"
+    }
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "ACCOUNT_KEYVAULT_CONFIGURED": false,
+  "DEVICE_APPROVAL_REQUIRED": true,
+  "BROADCAST_ENABLED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "formalPassAdded": false,
+  "NEW_CORE_COMPONENTS": 0,
+  "note": "Lab defensive regression over R5.48 judgment — not FIELD independent sign-off"
+}

@@ -20,7 +20,7 @@ Align with **Uniswap/interface** production: fix scroll lock so page siblings ar
 
 ## Architecture (correct)
 
-```
+``
 Modal / Sheet open
   └─ Dialog disableRemoveScroll (skip Tamagui Dialog’s built-in lock)
   └─ Sheet forceRemoveScrollEnabled={false} (skip Sheet Frame’s react-remove-scroll)
@@ -28,7 +28,7 @@ Modal / Sheet open
 
 AccountDrawer
   └─ RemoveScroll enabled={isOpen && isMobileWeb} only
-```
+``
 
 ## Anti-patterns (do not reintroduce)
 

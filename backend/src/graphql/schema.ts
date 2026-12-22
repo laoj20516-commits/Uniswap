@@ -13,8 +13,8 @@
  * transforming subgraph data to match the frontend requirements.
  */
 
-import type { DocumentNode } from 'graphql'
 import { gql } from 'graphql-tag'
+import type { DocumentNode } from 'graphql'
 
 export const typeDefs: DocumentNode = gql`
   """This directive allows results to be deferred during execution"""

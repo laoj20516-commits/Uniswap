@@ -1,0 +1,8 @@
+﻿MODIFIED test-v25\device-binding-http.test.mjs
+MODIFIED test-v25\explicit-migration-browser.test.mjs
+MODIFIED test-v25\g5-security-acceptance.test.mjs
+ADDED test-v25\helpers\tron-hex-leak.mjs
+MODIFIED test-v25\password-unlock-http-r535.test.mjs
+
+NOTE: web\pwa-dist\syncnode-pwa-vite.json showed as REMOVED only because the AFTER listing filter excluded any path containing "pwa-vite" (file name matches); the file exists unchanged (hash D6C8956C... = BEFORE).
+RESULT: no file under server/ or web/ changed; only test-v25 files (4 modified incl. batch02 DEC01 file, 1 added test helper). Production code untouched.

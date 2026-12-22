@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nile Policy V3 一次性创建并激活（TronLink）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 880px; line-height: 1.5; }
+  button { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>Nile Policy V3：一笔交易创建 Spender + Permit2 授权 + 激活</h3>
+<p class="note">只用于 Nile 测试网，V3 不属于交付的 wallet-client。私钥只在 TronLink 内。一次点击会依次弹出两次 TronLink 确认：先是 Permit2 类型消息签名（不上链），再是对 V3 工厂 createAndActivate 的一笔交易；这笔交易原子完成 CREATE2 创建 Spender、提交 Permit2 授权、激活，任一步失败全部回滚。前提：底层授权（代币 → Permit2）已不少于终身预算。交易签名后先记录 txID 再广播一次；结果不明时只查链，不要重复点击。</p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">1. 连接 TronLink（owner）并检查 Nile</button>
+  <pre id="wallet">未连接。切换 TronLink 账户后请重新点击连接。</pre>
+  <pre id="policy">读取中…</pre>
+</section>
+
+<section>
+  <h4>2. 核验（只读，经 TronLink 节点）</h4>
+  <button id="verify" disabled>核验</button>
+  <pre id="verify-result">尚未核验。</pre>
+</section>
+
+<section>
+  <h4>3. 一次性创建并激活</h4>
+  <label><input id="activate-reviewed" type="checkbox" disabled> 我已核对上面的 Policy：预测 Spender、operator、treasury、单笔/日/终身额度、有效期</label><br>
+  <button id="activate" disabled>Permit2 签名 + 一笔交易创建并激活</button>
+  <pre id="built">（尚未构建交易）</pre>
+  <button id="receipt" disabled>查回执</button>
+  <pre id="receipt-result">（无）</pre>
+</section>
+
+<section>
+  <button id="refresh-state">刷新 Policy 链上状态</button>
+  <pre id="policy-state">尚未读取。</pre>
+</section>
+
+<div id="status">尚未开始。</div>
+
+<script type="importmap">{"imports":{"ethers":"/vendor/ethers-shim.mjs"}}</script>
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-owner-v3.mjs"></script>
+</body>
+</html>

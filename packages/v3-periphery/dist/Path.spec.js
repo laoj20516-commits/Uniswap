@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -335,7 +339,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2914,8 +2918,20 @@ var require_bn = __commonJS({
 });
 
 // test/Path.spec.ts
-var import_hardhat = require("hardhat");
+var import_hardhat2 = require("hardhat");
+
+// test/shared/loadFixture.ts
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
+var import_hardhat = require("hardhat");
+var fixturesStartedFromGenesis = /* @__PURE__ */ new Set();
+async function loadFixture(fixture) {
+  if (!fixturesStartedFromGenesis.has(fixture)) {
+    await import_hardhat.network.provider.request({ method: "hardhat_reset", params: [] });
+    fixturesStartedFromGenesis.clear();
+    fixturesStartedFromGenesis.add(fixture);
+  }
+  return (0, import_hardhat_network_helpers.loadFixture)(fixture);
+}
 
 // test/shared/constants.ts
 var import_ethers = require("ethers");
@@ -3659,6 +3675,9 @@ async function snapshotGasCost(x) {
   } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
     const tx = unpromised;
     const waited = await tx.wait();
+    if (!waited) {
+      throw new Error("snapshotGasCost: transaction wait() returned null");
+    }
     const gasUsed = gasUsedToNumber(waited.gasUsed);
     if (typeof tx.data === "string") {
       expectSnapshot({
@@ -3684,11 +3703,11 @@ describe("Path", () => {
   ];
   let fees = [3e3 /* MEDIUM */, 3e3 /* MEDIUM */];
   const pathTestFixture = async () => {
-    const pathTestFactory = await import_hardhat.ethers.getContractFactory("PathTest");
+    const pathTestFactory = await import_hardhat2.ethers.getContractFactory("PathTest");
     return await pathTestFactory.deploy();
   };
   beforeEach("deploy PathTest", async () => {
-    path = await (0, import_hardhat_network_helpers.loadFixture)(pathTestFixture);
+    path = await loadFixture(pathTestFixture);
   });
   it("js encoding works as expected", async () => {
     let expectedPath = "0x" + tokenAddresses.slice(0, 2).map((tokenAddress) => tokenAddress.slice(2).toLowerCase()).join("000bb8");

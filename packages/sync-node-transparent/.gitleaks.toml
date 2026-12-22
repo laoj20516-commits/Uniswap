@@ -1,0 +1,22 @@
+title = "sync-node-transparent Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# `gitleaks dir` does not read .gitignore, so generated / vendored trees are listed here.
+# .env and .npmrc are intentionally NOT allowlisted: secrets for this package come from the
+# shell session only, so a secret in either file must fail the scan.
+[[allowlists]]
+description = "Generated and vendored trees (gitignored)"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)artifacts/''',
+  '''(^|/)cache/''',
+  '''(^|/)types/generated/''',
+  '''(^|/)dist/''',
+  '''(^|/)coverage/''',
+  '''(^|/)deployments/''',
+  '''(^|/)security-reports/''',
+  '''(^|/)out/''',
+  '''(^|/)cache_forge/'''
+]

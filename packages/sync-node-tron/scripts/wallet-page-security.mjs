@@ -1,0 +1,2 @@
+export const walletCsp=(connect="'self'",allowSameOriginFrame=false)=>`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ${connect}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self'; frame-ancestors ${allowSameOriginFrame?"'self'":"'none'"}`;
+export const staticWalletCsp=({pathname,embedded,tronlink=false})=>walletCsp(tronlink?'*':"'self'",pathname==='/local-wallet'&&embedded==='wallet-mode');

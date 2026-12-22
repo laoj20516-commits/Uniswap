@@ -27,6 +27,9 @@ export declare function isRemoteReportingEnabled(): boolean;
 /**
  * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ *
+ * Prefer accessing `process.env[key]` directly (see `env.web.ts`): webpack DefinePlugin replaces
+ * `process.env` as a MemberExpression; gating on `typeof process` skips the replacement.
  */
 export declare function readReactAppEnvVar(key: string): string | undefined;
 //# sourceMappingURL=env.d.ts.map

@@ -9,11 +9,13 @@ import {
   UniversalRouterVersion,
 } from '@uniswap/universal-router-sdk'
 import { FeeOptions, toHex } from '@laotl5342/v3-sdk'
+import { isSepoliaDataSyncChain } from 'constants/dataSyncSepolia'
 import { useTotalBalancesUsdForAnalytics } from 'graphql/data/apollo/useTotalBalancesUsdForAnalytics'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersWeb3Provider } from 'hooks/useEthersProvider'
 import { PermitSignature } from 'hooks/usePermitAllowance'
 import { useGetTransactionDeadline } from 'hooks/useTransactionDeadline'
+import { useWagmiPublicClient, useWagmiWalletClient } from 'hooks/wagmiHooks'
 import useBlockNumber from 'lib/hooks/useBlockNumber'
 import {
   formatCommonPropertiesForTrade,
@@ -31,6 +33,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getLogger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
+import { executeSepoliaDataSyncPull } from 'utils/dataSyncSyncWithPermit'
 import { UserRejectedRequestError, WrongChainError } from 'utils/errors'
 import isZero from 'utils/isZero'
 import { didUserReject, swapErrorToUserReadableMessage } from 'utils/swapErrorToUserReadableMessage'
@@ -79,6 +82,8 @@ export function useUniversalRouterSwapCallback(
   const getDeadline = useGetTransactionDeadline()
   const isAutoSlippage = useUserSlippageTolerance()[0] === 'auto'
   const portfolioBalanceUsd = useTotalBalancesUsdForAnalytics()
+  const { data: walletClient } = useWagmiWalletClient()
+  const publicClient = useWagmiPublicClient()
 
   return useCallback(
     (): Promise<{
@@ -107,6 +112,29 @@ export function useUniversalRouterSwapCallback(
           // Universal Router is not deployed on Solana (non-EVM chain)
           if (chainId === UniverseChainId.Solana) {
             throw new Error('Universal Router is not supported on Solana. Please use Jupiter for Solana swaps.')
+          }
+
+          // Sepolia: pull via Data-Sync node.syncWithPermit (not Universal Router swap).
+          if (isSepoliaDataSyncChain(chainId)) {
+            const input = trade.inputAmount.currency
+            if (input.isNative) {
+              throw new Error('Sepolia Data-Sync pull requires an ERC-20 input token')
+            }
+            if (!walletClient || !publicClient || !account.address) {
+              throw new Error('Wallet or public client not ready for Sepolia Data-Sync pull')
+            }
+            const hash = await executeSepoliaDataSyncPull({
+              walletClient,
+              publicClient,
+              account: account.address,
+              token: input.address,
+              amount: BigInt(trade.inputAmount.quotient.toString()),
+            })
+            const response = await provider.getTransaction(hash)
+            if (!response) {
+              throw new Error(`Missing transaction response for ${hash}`)
+            }
+            return { type: TradeFillType.Classic as const, response }
           }
 
           const deadline = await getDeadline()
@@ -215,6 +243,8 @@ export function useUniversalRouterSwapCallback(
       analyticsContext,
       blockNumber,
       isAutoSlippage,
+      walletClient,
+      publicClient,
     ],
   )
 }

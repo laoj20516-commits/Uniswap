@@ -1,0 +1,59 @@
+{
+  "id": "D01",
+  "status": "NOT_RUN",
+  "progressNote": "SOURCE_AUDIT_CLUE_ONLY — not actual acceptance; not PASS",
+  "hypothesis": "sessionStorage.syncnode-device-id precedence may retain stale candidates; not independently confirmed",
+  "passStandard": "deviceId source clear and auditable",
+  "auditedAt": "2026-12-14T00:23:00.000Z",
+  "sourcesChecked": [
+    {
+      "key": "sessionStorage.syncnode-device-id",
+      "writers": [
+        "web/pwa/device-binding-ui.js#rememberCandidateDeviceId",
+        "web/pwa/device-registration.js (enroll)",
+        "web/pwa/onboarding-app.js (device enrollment / state restore)"
+      ],
+      "readers": [
+        "readStoredPairedDeviceId",
+        "describeLocalPairing",
+        "paintG3 autofill when input empty"
+      ],
+      "auditable": true
+    },
+    {
+      "key": "sessionStorage.syncnode-device-session",
+      "purpose": "CANDIDATE_DEVICE_ID metadata (preview + timestamp)",
+      "writers": ["rememberCandidateDeviceId", "device-registration.js"],
+      "auditable": true
+    },
+    {
+      "key": "handoff.suggestedDeviceId",
+      "writers": ["server handoff / migration status"],
+      "readers": ["paintG3 — only if input empty AND no local sessionStorage id"],
+      "auditable": true
+    },
+    {
+      "key": "G5 inventory pickBindCandidateFromInventory",
+      "writers": ["server diagnostics inventory"],
+      "readers": ["fillDevicePicker — only if g3-device-id input still empty"],
+      "auditable": true,
+      "fieldRisk": "Stale sessionStorage id wins over inventory candidate (paintG3 runs before / blocks inventory autofill)"
+    }
+  ],
+  "fieldObservation": {
+    "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+    "localIdPrefix": "37331fde",
+    "likelySource": "sessionStorage.syncnode-device-id residual (not in server inventory of 14)",
+    "environmentHintMismatch": {
+      "observedRun": 4,
+      "uiCopy": "当前更像 Safari…",
+      "providerSource": "TIP6963",
+      "connectSucceeded": true,
+      "linkedToP01": false
+    }
+  },
+  "operator": "implementation_source_audit",
+  "testedAt": "2026-12-14",
+  "independentLab": "D01-D02-independent-lab-results.json (stale precedence reproduced in sim)",
+  "note": "Lab reproduced sessionStorage precedence. ROOT_CAUSE_CONFIRMED=false. D01 NOT_RUN / no PASS."
+}

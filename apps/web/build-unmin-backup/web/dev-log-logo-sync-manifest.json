@@ -1,0 +1,1136 @@
+{
+  "syncedAt": "2026-08-27T01:09:40.026Z",
+  "log": "D:\\my-uniswap-interface-main\\apps\\web\\scripts\\fixtures\\session-token-logos-404-20260827.log",
+  "jobs": [
+    {
+      "mirrorPath": "/web/token-logos/1_0x759f8b83db57033aed95545694f6ada480b6e987.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x759f8b83db57033aed95545694f6ada480b6e987.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x759f8b83db57033aed95545694f6ada480b6e987/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x759F8B83db57033aed95545694F6AdA480b6e987/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x759f8b83db57033aed95545694f6ada480b6e987/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x759F8B83db57033aed95545694F6AdA480b6e987/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x759f8b83db57033aed95545694f6ada480b6e987.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x5dac0e3e4bc880fab204c243b62cfd828c1f79e2.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x5dac0e3e4bc880fab204c243b62cfd828c1f79e2.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x5dac0e3e4bc880fab204c243b62cfd828c1f79e2/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x5DAc0e3e4BC880fAB204C243B62cfd828c1F79E2/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x5dac0e3e4bc880fab204c243b62cfd828c1f79e2/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x5DAc0e3e4BC880fAB204C243B62cfd828c1F79E2/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x5dac0e3e4bc880fab204c243b62cfd828c1f79e2.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x0ca7244f798765de51a2b911f16ebcb7367362d1.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x0ca7244f798765de51a2b911f16ebcb7367362d1.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x0ca7244f798765de51a2b911f16ebcb7367362d1/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x0cA7244F798765De51A2b911f16EbCb7367362d1/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x0ca7244f798765de51a2b911f16ebcb7367362d1/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x0cA7244F798765De51A2b911f16EbCb7367362d1/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x0ca7244f798765de51a2b911f16ebcb7367362d1.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x526526528f35ac738177003b8773b402b8df8143.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x526526528f35ac738177003b8773b402b8df8143.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x526526528f35ac738177003b8773b402b8df8143/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x526526528F35AC738177003b8773B402B8Df8143/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x526526528f35ac738177003b8773b402b8df8143/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x526526528F35AC738177003b8773B402B8Df8143/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x526526528f35ac738177003b8773b402b8df8143.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x888888888887715fb9d9f84175af9e6cce46807e.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x888888888887715fb9d9f84175af9e6cce46807e.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x888888888887715fb9d9f84175af9e6cce46807e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x888888888887715FB9D9F84175Af9e6cCE46807e/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x888888888887715fb9d9f84175af9e6cce46807e/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x888888888887715FB9D9F84175Af9e6cCE46807e/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x888888888887715fb9d9f84175af9e6cce46807e.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0x6B175474E89094C44Da98b954EedeAC495271d0F\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6b175474e89094c44da98b954eedeac495271d0f/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6b175474e89094c44da98b954eedeac495271d0f/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xB0076DE78Dc50581770BBa1D211dDc0aD4F2a241/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xB0076DE78Dc50581770BBa1D211dDc0aD4F2a241\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xb0076de78dc50581770bba1d211ddc0ad4f2a241/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xB0076DE78Dc50581770BBa1D211dDc0aD4F2a241/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xb0076de78dc50581770bba1d211ddc0ad4f2a241/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xB0076DE78Dc50581770BBa1D211dDc0aD4F2a241/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x98A878b1Cd98131B271883B390f68D2c90674665/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0x98A878b1Cd98131B271883B390f68D2c90674665\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x98a878b1cd98131b271883b390f68d2c90674665/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x98A878b1Cd98131B271883B390f68D2c90674665/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x98a878b1cd98131b271883b390f68d2c90674665/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x98A878b1Cd98131B271883B390f68D2c90674665/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xD533a949740bb3306d119CC777fa900bA034cd52/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xD533a949740bb3306d119CC777fa900bA034cd52\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xd533a949740bb3306d119cc777fa900ba034cd52/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xD533a949740bb3306d119CC777fa900bA034cd52/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xd533a949740bb3306d119cc777fa900ba034cd52/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xD533a949740bb3306d119CC777fa900bA034cd52/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x419D0d8BdD9aF5e606Ae2232ed285Aff190E711b/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0x419D0d8BdD9aF5e606Ae2232ed285Aff190E711b\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x419d0d8bdd9af5e606ae2232ed285aff190e711b/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x419D0d8BdD9aF5e606Ae2232ed285Aff190E711b/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x419d0d8bdd9af5e606ae2232ed285aff190e711b/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x419D0d8BdD9aF5e606Ae2232ed285Aff190E711b/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xD31a59c85aE9D8edEFeC411D448f90841571b89c/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xD31a59c85aE9D8edEFeC411D448f90841571b89c\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xd31a59c85ae9d8edefec411d448f90841571b89c/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xD31a59c85aE9D8edEFeC411D448f90841571b89c/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xd31a59c85ae9d8edefec411d448f90841571b89c/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xD31a59c85aE9D8edEFeC411D448f90841571b89c/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xdAC17F958D2ee523a2206206994597C13D831ec7\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdac17f958d2ee523a2206206994597c13d831ec7/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdac17f958d2ee523a2206206994597c13d831ec7/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc20059e0317DE91738d13af027DfC4a50781b066/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xc20059e0317DE91738d13af027DfC4a50781b066\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc20059e0317de91738d13af027dfc4a50781b066/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc20059e0317DE91738d13af027DfC4a50781b066/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xc20059e0317de91738d13af027dfc4a50781b066/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xc20059e0317DE91738d13af027DfC4a50781b066/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdeF1b2D939EdC0E4d35806c59b3166F790175afe/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xdeF1b2D939EdC0E4d35806c59b3166F790175afe\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdef1b2d939edc0e4d35806c59b3166f790175afe/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdeF1b2D939EdC0E4d35806c59b3166F790175afe/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdef1b2d939edc0e4d35806c59b3166f790175afe/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdeF1b2D939EdC0E4d35806c59b3166F790175afe/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC9fAEbA86e8567477783B8432945F131D84E3fdA/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0xC9fAEbA86e8567477783B8432945F131D84E3fdA\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc9faeba86e8567477783b8432945f131d84e3fda/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC9fAEbA86e8567477783B8432945F131D84E3fdA/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xc9faeba86e8567477783b8432945f131d84e3fda/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC9fAEbA86e8567477783B8432945F131D84E3fdA/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x51cB253744189f11241becb29BeDd3F1b5384fdB/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0x51cB253744189f11241becb29BeDd3F1b5384fdB\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x51cb253744189f11241becb29bedd3f1b5384fdb/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x51cB253744189f11241becb29BeDd3F1b5384fdB/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x51cb253744189f11241becb29bedd3f1b5384fdb/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x51cB253744189f11241becb29BeDd3F1b5384fdB/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xb0076de78dc50581770bba1d211ddc0ad4f2a241.png",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xb0076de78dc50581770bba1d211ddc0ad4f2a241.png",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0xb0076de78dc50581770bba1d211ddc0ad4f2a241.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xdef1b2d939edc0e4d35806c59b3166f790175afe.png",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xdef1b2d939edc0e4d35806c59b3166f790175afe.png",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0xdef1b2d939edc0e4d35806c59b3166f790175afe.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0x98a878b1cd98131b271883b390f68d2c90674665.png",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0x98a878b1cd98131b271883b390f68d2c90674665.png",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0x98a878b1cd98131b271883b390f68d2c90674665.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.svg",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.svg",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.svg"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xf19304e6bfe0a18d2a0171758aa433921f192897.svg",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xf19304e6bfe0a18d2a0171758aa433921f192897.svg",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0xf19304e6bfe0a18d2a0171758aa433921f192897.svg"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0x1b0a1e33c971e43327371f515351023d483a9880.webp",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0x1b0a1e33c971e43327371f515351023d483a9880.webp",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0x1b0a1e33c971e43327371f515351023d483a9880.webp"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.webp",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.webp",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.webp"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xf19304e6bfe0a18d2a0171758aa433921f192897.webp",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xf19304e6bfe0a18d2a0171758aa433921f192897.webp",
+      "tryUrls": [
+        "https://token-icons.s3.amazonaws.com/0xf19304e6bfe0a18d2a0171758aa433921f192897.webp"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x527e8d368298dea5a53be257e5300f4dbafb7a97.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x527e8d368298dea5a53be257e5300f4dbafb7a97.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x527e8d368298dea5a53be257e5300f4dbafb7a97/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x527e8D368298deA5a53be257e5300F4DBafb7a97/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x527e8d368298dea5a53be257e5300f4dbafb7a97/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x527e8D368298deA5a53be257e5300F4DBafb7a97/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x527e8d368298dea5a53be257e5300f4dbafb7a97/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x527e8D368298deA5a53be257e5300F4DBafb7a97/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x527e8d368298dea5a53be257e5300f4dbafb7a97.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xe9f5a048103293aeeb05f1d986bb91ef38410d8e.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xe9f5a048103293aeeb05f1d986bb91ef38410d8e.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xe9f5a048103293aeeb05f1d986bb91ef38410d8e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xE9f5a048103293aEEb05F1D986Bb91Ef38410D8E/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xe9f5a048103293aeeb05f1d986bb91ef38410d8e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xE9f5a048103293aEEb05F1D986Bb91Ef38410D8E/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xe9f5a048103293aeeb05f1d986bb91ef38410d8e/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xE9f5a048103293aEEb05F1D986Bb91Ef38410D8E/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xe9f5a048103293aeeb05f1d986bb91ef38410d8e.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x30a538effd91acefb1b12ce9bc0074ed18c9dfc9.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x30a538effd91acefb1b12ce9bc0074ed18c9dfc9.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x30a538effd91acefb1b12ce9bc0074ed18c9dfc9/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x30a538eFFD91ACeFb1b12CE9Bc0074eD18c9dFc9/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x30a538effd91acefb1b12ce9bc0074ed18c9dfc9/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x30a538eFFD91ACeFb1b12CE9Bc0074eD18c9dFc9/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x30a538effd91acefb1b12ce9bc0074ed18c9dfc9/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x30a538eFFD91ACeFb1b12CE9Bc0074eD18c9dFc9/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x30a538effd91acefb1b12ce9bc0074ed18c9dfc9.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xb139400e664144908bf5c9f7a757dc2993ecb139.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xb139400e664144908bf5c9f7a757dc2993ecb139.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xb139400e664144908bf5c9f7a757dc2993ecb139/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xb139400e664144908bF5c9F7a757dC2993eCb139/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xb139400e664144908bf5c9f7a757dc2993ecb139/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xb139400e664144908bF5c9F7a757dC2993eCb139/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xb139400e664144908bf5c9f7a757dc2993ecb139/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xb139400e664144908bF5c9F7a757dC2993eCb139/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xb139400e664144908bf5c9f7a757dc2993ecb139.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xb1c3960aeeaf4c255a877da04b06487bba698386.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xb1c3960aeeaf4c255a877da04b06487bba698386.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xb1c3960aeeaf4c255a877da04b06487bba698386/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xB1C3960aeeAf4C255A877da04b06487BBa698386/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xb1c3960aeeaf4c255a877da04b06487bba698386/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xB1C3960aeeAf4C255A877da04b06487BBa698386/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xb1c3960aeeaf4c255a877da04b06487bba698386/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xB1C3960aeeAf4C255A877da04b06487BBa698386/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xb1c3960aeeaf4c255a877da04b06487bba698386.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x85c36e4fd9c6c385ac5232fdfe71989ac8666888.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x85c36e4fd9c6c385ac5232fdfe71989ac8666888.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x85c36e4fd9c6c385ac5232fdfe71989ac8666888/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x85c36E4Fd9c6c385aC5232FDfE71989ac8666888/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x85c36e4fd9c6c385ac5232fdfe71989ac8666888/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x85c36E4Fd9c6c385aC5232FDfE71989ac8666888/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x85c36e4fd9c6c385ac5232fdfe71989ac8666888/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x85c36E4Fd9c6c385aC5232FDfE71989ac8666888/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x85c36e4fd9c6c385ac5232fdfe71989ac8666888.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xe0a87be0e45e5790d602f7f8ebd6d15a40083de7.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xe0a87be0e45e5790d602f7f8ebd6d15a40083de7.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xe0a87be0e45e5790d602f7f8ebd6d15a40083de7/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xE0A87BE0e45E5790D602F7f8EbD6d15a40083de7/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xe0a87be0e45e5790d602f7f8ebd6d15a40083de7/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xE0A87BE0e45E5790D602F7f8EbD6d15a40083de7/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xe0a87be0e45e5790d602f7f8ebd6d15a40083de7/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xE0A87BE0e45E5790D602F7f8EbD6d15a40083de7/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xe0a87be0e45e5790d602f7f8ebd6d15a40083de7.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x454f676d44df315eef9b5425178d5a8b524cea03.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x454f676d44df315eef9b5425178d5a8b524cea03.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x454f676d44df315eef9b5425178d5a8b524cea03/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x454F676D44DF315EEf9B5425178d5a8B524CEa03/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x454f676d44df315eef9b5425178d5a8b524cea03/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x454F676D44DF315EEf9B5425178d5a8B524CEa03/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x454f676d44df315eef9b5425178d5a8b524cea03/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x454F676D44DF315EEf9B5425178d5a8B524CEa03/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x454f676d44df315eef9b5425178d5a8b524cea03.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x87b40e0cc30755ecb93ac1eb07a3636c9fa18149.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x87b40e0cc30755ecb93ac1eb07a3636c9fa18149.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x87b40e0cc30755ecb93ac1eb07a3636c9fa18149/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x87B40e0cc30755Ecb93Ac1EB07a3636C9fA18149/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x87b40e0cc30755ecb93ac1eb07a3636c9fa18149/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x87B40e0cc30755Ecb93Ac1EB07a3636C9fA18149/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x87b40e0cc30755ecb93ac1eb07a3636c9fa18149/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x87B40e0cc30755Ecb93Ac1EB07a3636C9fA18149/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x87b40e0cc30755ecb93ac1eb07a3636c9fa18149.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xf6da5f30cd96b12ec7a4757500a6e4170e8069aa.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xf6da5f30cd96b12ec7a4757500a6e4170e8069aa.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xf6da5f30cd96b12ec7a4757500a6e4170e8069aa/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xF6da5f30CD96B12eC7A4757500a6e4170e8069aa/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf6da5f30cd96b12ec7a4757500a6e4170e8069aa/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xF6da5f30CD96B12eC7A4757500a6e4170e8069aa/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xf6da5f30cd96b12ec7a4757500a6e4170e8069aa/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xF6da5f30CD96B12eC7A4757500a6e4170e8069aa/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xf6da5f30cd96b12ec7a4757500a6e4170e8069aa.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x4e8fdab76bb887b3ca3c9f953de018eabc45c61e.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x4e8fdab76bb887b3ca3c9f953de018eabc45c61e.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x4e8fdab76bb887b3ca3c9f953de018eabc45c61e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x4e8FdAb76Bb887b3CA3C9f953de018eABc45c61e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4e8fdab76bb887b3ca3c9f953de018eabc45c61e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4e8FdAb76Bb887b3CA3C9f953de018eABc45c61e/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x4e8fdab76bb887b3ca3c9f953de018eabc45c61e/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x4e8FdAb76Bb887b3CA3C9f953de018eABc45c61e/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x4e8fdab76bb887b3ca3c9f953de018eabc45c61e.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x091646e8bb34451c9b3fc40eee15fc35d18372cf.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x091646e8bb34451c9b3fc40eee15fc35d18372cf.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x091646e8bb34451c9b3fc40eee15fc35d18372cf/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x091646E8bB34451C9B3FC40EEe15FC35D18372Cf/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x091646e8bb34451c9b3fc40eee15fc35d18372cf/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x091646E8bB34451C9B3FC40EEe15FC35D18372Cf/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x091646e8bb34451c9b3fc40eee15fc35d18372cf/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x091646E8bB34451C9B3FC40EEe15FC35D18372Cf/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x091646e8bb34451c9b3fc40eee15fc35d18372cf.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x083c8d6da60efbd02d36060eab3120354e1ee942.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x083c8d6da60efbd02d36060eab3120354e1ee942.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x083c8d6da60efbd02d36060eab3120354e1ee942/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x083C8d6DA60eFBD02D36060eab3120354E1Ee942/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x083c8d6da60efbd02d36060eab3120354e1ee942/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x083C8d6DA60eFBD02D36060eab3120354E1Ee942/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x083c8d6da60efbd02d36060eab3120354e1ee942/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x083C8d6DA60eFBD02D36060eab3120354E1Ee942/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x083c8d6da60efbd02d36060eab3120354e1ee942.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x1249772ae88136e62bc834e091cbdad31fa0bacf.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x1249772ae88136e62bc834e091cbdad31fa0bacf.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x1249772ae88136e62bc834e091cbdad31fa0bacf/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x1249772ae88136E62bC834E091cBDaD31FA0BACF/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1249772ae88136e62bc834e091cbdad31fa0bacf/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1249772ae88136E62bC834E091cBDaD31FA0BACF/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x1249772ae88136e62bc834e091cbdad31fa0bacf/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x1249772ae88136E62bC834E091cBDaD31FA0BACF/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x1249772ae88136e62bc834e091cbdad31fa0bacf.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x783e70bda911477e3b2ad6bd2eaca11a4c84b305.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x783e70bda911477e3b2ad6bd2eaca11a4c84b305.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x783e70bda911477e3b2ad6bd2eaca11a4c84b305/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x783E70bdA911477E3b2ad6BD2EAcA11A4c84B305/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x783e70bda911477e3b2ad6bd2eaca11a4c84b305/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x783E70bdA911477E3b2ad6BD2EAcA11A4c84B305/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x783e70bda911477e3b2ad6bd2eaca11a4c84b305/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x783E70bdA911477E3b2ad6BD2EAcA11A4c84B305/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x783e70bda911477e3b2ad6bd2eaca11a4c84b305.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x8b37a40f2cc327b8e814dd3e1d5feccfa122178e.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x8b37a40f2cc327b8e814dd3e1d5feccfa122178e.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x8b37a40f2cc327b8e814dd3e1d5feccfa122178e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x8B37A40f2cc327B8E814dd3E1d5fECCFA122178E/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x8b37a40f2cc327b8e814dd3e1d5feccfa122178e/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x8B37A40f2cc327B8E814dd3E1d5fECCFA122178E/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x8b37a40f2cc327b8e814dd3e1d5feccfa122178e/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x8B37A40f2cc327B8E814dd3E1d5fECCFA122178E/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x8b37a40f2cc327b8e814dd3e1d5feccfa122178e.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x2F2115399cf9fCD1F347D71Bd764f5e3e1737bD9/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x2F2115399cf9fCD1F347D71Bd764f5e3e1737bD9/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x2F2115399cf9fCD1F347D71Bd764f5e3e1737bD9/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xdb13df2ea134e7df2208d74b96db063837db5b5c.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xdb13df2ea134e7df2208d74b96db063837db5b5c.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xdb13df2ea134e7df2208d74b96db063837db5b5c/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xdB13dF2ea134e7dF2208D74b96db063837Db5B5c/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdb13df2ea134e7df2208d74b96db063837db5b5c/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xdB13dF2ea134e7dF2208D74b96db063837Db5B5c/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xdb13df2ea134e7df2208d74b96db063837db5b5c/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xdB13dF2ea134e7dF2208D74b96db063837Db5B5c/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xdb13df2ea134e7df2208d74b96db063837db5b5c.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x1bd7a5b40bb147347e541e1b694ccf40b88f090a.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x1bd7a5b40bb147347e541e1b694ccf40b88f090a.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x1bd7a5b40bb147347e541e1b694ccf40b88f090a/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x1Bd7A5B40BB147347e541e1B694cCf40b88F090A/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1bd7a5b40bb147347e541e1b694ccf40b88f090a/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1Bd7A5B40BB147347e541e1B694cCf40b88F090A/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x1bd7a5b40bb147347e541e1b694ccf40b88f090a/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x1Bd7A5B40BB147347e541e1B694cCf40b88F090A/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x1bd7a5b40bb147347e541e1b694ccf40b88f090a.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x72684fcb794598a922e7de3b47f72a28a1238984.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x72684fcb794598a922e7de3b47f72a28a1238984.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x72684fcb794598a922e7de3b47f72a28a1238984/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x72684FcB794598a922e7dE3b47F72a28a1238984/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x72684fcb794598a922e7de3b47f72a28a1238984/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x72684FcB794598a922e7dE3b47F72a28a1238984/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x72684fcb794598a922e7de3b47f72a28a1238984/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x72684FcB794598a922e7dE3b47F72a28a1238984/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x72684fcb794598a922e7de3b47f72a28a1238984.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x99999999999fcc662a7bf2b75ea160bc4aa06359.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x99999999999fcc662a7bf2b75ea160bc4aa06359.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x99999999999fcc662a7bf2b75ea160bc4aa06359/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x99999999999FcC662a7bF2B75eA160Bc4aa06359/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x99999999999fcc662a7bf2b75ea160bc4aa06359/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x99999999999FcC662a7bF2B75eA160Bc4aa06359/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x99999999999fcc662a7bf2b75ea160bc4aa06359/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x99999999999FcC662a7bF2B75eA160Bc4aa06359/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x99999999999fcc662a7bf2b75ea160bc4aa06359.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x6c84a8f1c29108F47a79964b5Fe888D4f4D0dE40/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6c84a8f1c29108F47a79964b5Fe888D4f4D0dE40/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x6c84a8f1c29108F47a79964b5Fe888D4f4D0dE40/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xc936e4f4d64901efacc524dc2b34f3d0f1430169.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xc936e4f4d64901efacc524dc2b34f3d0f1430169.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xc936e4f4d64901efacc524dc2b34f3d0f1430169/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xC936e4f4d64901efACC524dc2B34F3d0F1430169/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc936e4f4d64901efacc524dc2b34f3d0f1430169/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC936e4f4d64901efACC524dc2B34F3d0F1430169/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xc936e4f4d64901efacc524dc2b34f3d0f1430169/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xC936e4f4d64901efACC524dc2B34F3d0F1430169/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xc936e4f4d64901efacc524dc2b34f3d0f1430169.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x330bd769382cfc6d50175903434ccc8d206dcae5.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x330bd769382cfc6d50175903434ccc8d206dcae5.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x330bd769382cfc6d50175903434ccc8d206dcae5/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x330bD769382cFc6d50175903434CCC8D206DCAE5/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x330bd769382cfc6d50175903434ccc8d206dcae5/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x330bD769382cFc6d50175903434CCC8D206DCAE5/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x330bd769382cfc6d50175903434ccc8d206dcae5/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x330bD769382cFc6d50175903434CCC8D206DCAE5/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x330bd769382cfc6d50175903434ccc8d206dcae5.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x68f5a7d68277f7a1bf12ed88b29d2b5314cbdae4.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x68f5a7d68277f7a1bf12ed88b29d2b5314cbdae4.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x68f5a7d68277f7a1bf12ed88b29d2b5314cbdae4/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x68f5A7D68277f7a1Bf12ED88B29D2b5314Cbdae4/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x68f5a7d68277f7a1bf12ed88b29d2b5314cbdae4/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x68f5A7D68277f7a1Bf12ED88B29D2b5314Cbdae4/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x68f5a7d68277f7a1bf12ed88b29d2b5314cbdae4/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x68f5A7D68277f7a1Bf12ED88B29D2b5314Cbdae4/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x68f5a7d68277f7a1bf12ed88b29d2b5314cbdae4.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x34ed22901667ac7a2f1046148053dea0726ee306.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x34ed22901667ac7a2f1046148053dea0726ee306.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x34ed22901667ac7a2f1046148053dea0726ee306/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x34Ed22901667AC7A2F1046148053dEA0726ee306/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x34ed22901667ac7a2f1046148053dea0726ee306/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x34Ed22901667AC7A2F1046148053dEA0726ee306/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x34ed22901667ac7a2f1046148053dea0726ee306/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x34Ed22901667AC7A2F1046148053dEA0726ee306/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x34ed22901667ac7a2f1046148053dea0726ee306.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x431402e8b9de9aa016c743880e04e517074d8cec.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x431402e8b9de9aa016c743880e04e517074d8cec.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x431402e8b9de9aa016c743880e04e517074d8cec/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x431402e8b9dE9aa016C743880e04E517074D8cEC/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x431402e8b9de9aa016c743880e04e517074d8cec/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x431402e8b9dE9aa016C743880e04E517074D8cEC/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x431402e8b9de9aa016c743880e04e517074d8cec/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x431402e8b9dE9aa016C743880e04E517074D8cEC/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x431402e8b9de9aa016c743880e04e517074d8cec.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x9842989969687f7d249d01cae1d2ff6b7b6b6d35.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x9842989969687f7d249d01cae1d2ff6b7b6b6d35.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x9842989969687f7d249d01cae1d2ff6b7b6b6d35/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x9842989969687f7d249d01Cae1D2ff6b7b6b6D35/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x9842989969687f7d249d01cae1d2ff6b7b6b6d35/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x9842989969687f7d249d01Cae1D2ff6b7b6b6D35/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x9842989969687f7d249d01cae1d2ff6b7b6b6d35/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x9842989969687f7d249d01Cae1D2ff6b7b6b6D35/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x9842989969687f7d249d01cae1d2ff6b7b6b6d35.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xa45c500a4b78488254f1b29c280772a6bdfe0139.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xa45c500a4b78488254f1b29c280772a6bdfe0139.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xa45c500a4b78488254f1b29c280772a6bdfe0139/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xA45c500a4B78488254F1B29C280772A6BdfE0139/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xa45c500a4b78488254f1b29c280772a6bdfe0139/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA45c500a4B78488254F1B29C280772A6BdfE0139/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xa45c500a4b78488254f1b29c280772a6bdfe0139/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xA45c500a4B78488254F1B29C280772A6BdfE0139/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xa45c500a4b78488254f1b29c280772a6bdfe0139.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x228eb14bfc48a127beec5f922ac60ad9d703e3b0.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x228eb14bfc48a127beec5f922ac60ad9d703e3b0.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x228eb14bfc48a127beec5f922ac60ad9d703e3b0/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x228eB14BFC48A127BeEc5f922AC60aD9D703E3B0/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x228eb14bfc48a127beec5f922ac60ad9d703e3b0/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x228eB14BFC48A127BeEc5f922AC60aD9D703E3B0/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x228eb14bfc48a127beec5f922ac60ad9d703e3b0/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x228eB14BFC48A127BeEc5f922AC60aD9D703E3B0/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x228eb14bfc48a127beec5f922ac60ad9d703e3b0.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x7a49ec128b509e973fa7093e066c8fb65665b1df.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x7a49ec128b509e973fa7093e066c8fb65665b1df.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x7a49ec128b509e973fa7093e066c8fb65665b1df/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x7a49eC128B509e973fA7093e066C8FB65665B1Df/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x7a49ec128b509e973fa7093e066c8fb65665b1df/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x7a49eC128B509e973fA7093e066C8FB65665B1Df/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x7a49ec128b509e973fa7093e066c8fb65665b1df/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x7a49eC128B509e973fA7093e066C8FB65665B1Df/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x7a49ec128b509e973fa7093e066c8fb65665b1df.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x91ad3ce6e45cf6bfec6b9b978432582534e0bd8b.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x91ad3ce6e45cf6bfec6b9b978432582534e0bd8b.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x91ad3ce6e45cf6bfec6b9b978432582534e0bd8b/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x91aD3Ce6E45Cf6bFec6b9B978432582534e0bd8B/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x91ad3ce6e45cf6bfec6b9b978432582534e0bd8b/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x91aD3Ce6E45Cf6bFec6b9B978432582534e0bd8B/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x91ad3ce6e45cf6bfec6b9b978432582534e0bd8b/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x91aD3Ce6E45Cf6bFec6b9B978432582534e0bd8B/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x91ad3ce6e45cf6bfec6b9b978432582534e0bd8b.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x594db0ee397c0f16601446f80005d417f0616945.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x594db0ee397c0f16601446f80005d417f0616945.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x594db0ee397c0f16601446f80005d417f0616945/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x594DB0Ee397C0F16601446f80005d417F0616945/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x594db0ee397c0f16601446f80005d417f0616945/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x594DB0Ee397C0F16601446f80005d417F0616945/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x594db0ee397c0f16601446f80005d417f0616945/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x594DB0Ee397C0F16601446f80005d417F0616945/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x594db0ee397c0f16601446f80005d417f0616945.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xd1d3ab541dec9e351ca4eda109801edb1e45f5bc.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xd1d3ab541dec9e351ca4eda109801edb1e45f5bc.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xd1d3ab541dec9e351ca4eda109801edb1e45f5bc/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xd1D3AB541dEc9E351ca4eDa109801eDb1e45F5bc/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xd1d3ab541dec9e351ca4eda109801edb1e45f5bc/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xd1D3AB541dEc9E351ca4eDa109801eDb1e45F5bc/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xd1d3ab541dec9e351ca4eda109801edb1e45f5bc/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xd1D3AB541dEc9E351ca4eDa109801eDb1e45F5bc/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xd1d3ab541dec9e351ca4eda109801edb1e45f5bc.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xe03d28b601ddb94d573dceaa890e361aca54b47d.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xe03d28b601ddb94d573dceaa890e361aca54b47d.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xe03d28b601ddb94d573dceaa890e361aca54b47d/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xe03d28b601DDb94d573dCeAa890E361aca54B47D/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xe03d28b601ddb94d573dceaa890e361aca54b47d/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xe03d28b601DDb94d573dCeAa890E361aca54B47D/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xe03d28b601ddb94d573dceaa890e361aca54b47d/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xe03d28b601DDb94d573dCeAa890E361aca54B47D/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xe03d28b601ddb94d573dceaa890e361aca54b47d.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xb20a678f6cd9ae9dbd7ed9b84454f6e3ed4fd9ea.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xb20a678f6cd9ae9dbd7ed9b84454f6e3ed4fd9ea.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xb20a678f6cd9ae9dbd7ed9b84454f6e3ed4fd9ea/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xb20a678F6cd9AE9dbD7eD9B84454f6E3ED4fd9EA/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xb20a678f6cd9ae9dbd7ed9b84454f6e3ed4fd9ea/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xb20a678F6cd9AE9dbD7eD9B84454f6E3ED4fd9EA/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xb20a678f6cd9ae9dbd7ed9b84454f6e3ed4fd9ea/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xb20a678F6cd9AE9dbD7eD9B84454f6E3ED4fd9EA/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xb20a678f6cd9ae9dbd7ed9b84454f6e3ed4fd9ea.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x437cc33344a0b27a429f795ff6b469c72698b291.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x437cc33344a0b27a429f795ff6b469c72698b291.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x437cc33344a0b27a429f795ff6b469c72698b291/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x437cc33344a0B27A429f795ff6B469C72698B291/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x437cc33344a0b27a429f795ff6b469c72698b291/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x437cc33344a0B27A429f795ff6B469C72698B291/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x437cc33344a0b27a429f795ff6b469c72698b291/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x437cc33344a0B27A429f795ff6B469C72698B291/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x437cc33344a0b27a429f795ff6b469c72698b291.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0x53c950a4fbb5c580c4fb5808db0950a8813f3c60.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0x53c950a4fbb5c580c4fb5808db0950a8813f3c60.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x53c950a4fbb5c580c4fb5808db0950a8813f3c60/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0x53c950a4fbB5C580c4Fb5808Db0950A8813F3C60/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x53c950a4fbb5c580c4fb5808db0950a8813f3c60/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x53c950a4fbB5C580c4Fb5808Db0950A8813F3C60/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x53c950a4fbb5c580c4fb5808db0950a8813f3c60/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x53c950a4fbB5C580c4Fb5808Db0950A8813F3C60/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x53c950a4fbb5c580c4fb5808db0950a8813f3c60.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/42161_0xc293374667d40e912dd44c22b0578e517e450249.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\42161_0xc293374667d40e912dd44c22b0578e517e450249.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xc293374667d40e912dd44c22b0578e517e450249/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/arbitrum/assets/0xC293374667d40E912dd44C22B0578e517e450249/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc293374667d40e912dd44c22b0578e517e450249/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC293374667d40E912dd44C22B0578e517e450249/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xc293374667d40e912dd44c22b0578e517e450249/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0xC293374667d40E912dd44C22B0578e517e450249/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xc293374667d40e912dd44c22b0578e517e450249.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC855E771A7f9cf83fFEa371084B6F24c4E0c7493/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC855E771A7f9cf83fFEa371084B6F24c4E0c7493/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xc855e771a7f9cf83ffea371084b6f24c4e0c7493.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x1b0a1e33c971e43327371f515351023d483a9880.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x1b0a1e33c971e43327371f515351023d483a9880.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1b0a1e33c971e43327371f515351023d483a9880/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1b0a1e33C971e43327371f515351023D483A9880/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1b0a1e33c971e43327371f515351023d483a9880/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1b0a1e33C971e43327371f515351023D483A9880/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x1b0a1e33c971e43327371f515351023d483a9880.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xf19304e6bfe0a18d2a0171758aa433921f192897.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xf19304e6bfe0a18d2a0171758aa433921f192897.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf19304e6bfe0a18d2a0171758aa433921f192897/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf19304e6bFE0A18D2a0171758aA433921F192897/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xf19304e6bfe0a18d2a0171758aa433921f192897/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xf19304e6bFE0A18D2a0171758aA433921F192897/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xf19304e6bfe0a18d2a0171758aa433921f192897.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x47f48a6349c2ee6a43156f4d353fd024a802baae.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x47f48a6349c2ee6a43156f4d353fd024a802baae.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x47f48a6349c2ee6a43156f4d353fd024a802baae/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x47F48A6349C2EE6a43156f4d353Fd024a802BAaE/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x47f48a6349c2ee6a43156f4d353fd024a802baae/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x47F48A6349C2EE6a43156f4d353Fd024a802BAaE/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x47f48a6349c2ee6a43156f4d353fd024a802baae.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x6467e7952b94191b4e9adb53df26f1ec79d47d03.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x6467e7952b94191b4e9adb53df26f1ec79d47d03.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6467e7952b94191b4e9adb53df26f1ec79d47d03/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6467e7952b94191B4e9aDb53Df26f1ec79d47d03/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6467e7952b94191b4e9adb53df26f1ec79d47d03/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6467e7952b94191B4e9aDb53Df26f1ec79d47d03/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x6467e7952b94191b4e9adb53df26f1ec79d47d03.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xf8173a39c56a554837c4c7f104153a005d284d11.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xf8173a39c56a554837c4c7f104153a005d284d11.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf8173a39c56a554837c4c7f104153a005d284d11/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf8173a39c56a554837C4C7f104153A005D284D11/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xf8173a39c56a554837c4c7f104153a005d284d11/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xf8173a39c56a554837C4C7f104153A005D284D11/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xf8173a39c56a554837c4c7f104153a005d284d11.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xd71b21e4cd96eb9263d9d064001a46dd6972e6cc.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xd71b21e4cd96eb9263d9d064001a46dd6972e6cc.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xd71b21e4cd96eb9263d9d064001a46dd6972e6cc/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xd71B21e4cD96eB9263D9d064001A46dd6972e6CC/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xd71b21e4cd96eb9263d9d064001a46dd6972e6cc/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xd71B21e4cD96eB9263D9d064001A46dd6972e6CC/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xd71b21e4cd96eb9263d9d064001a46dd6972e6cc.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x5c3fa1f5dddc102b7f734a92bd5a7c6665bd7279.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x5c3fa1f5dddc102b7f734a92bd5a7c6665bd7279.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x5c3fa1f5dddc102b7f734a92bd5a7c6665bd7279/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x5c3Fa1f5dddc102B7f734a92BD5A7c6665Bd7279/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x5c3fa1f5dddc102b7f734a92bd5a7c6665bd7279/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x5c3Fa1f5dddc102B7f734a92BD5A7c6665Bd7279/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x5c3fa1f5dddc102b7f734a92bd5a7c6665bd7279.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x4c9edd5852cd905f086c759e8383e09bff1e68b3.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x4c9edd5852cd905f086c759e8383e09bff1e68b3.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4c9edd5852cd905f086c759e8383e09bff1e68b3/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4c9EDD5852cd905f086C759E8383e09bff1E68B3/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x4c9edd5852cd905f086c759e8383e09bff1e68b3/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x4c9EDD5852cd905f086C759E8383e09bff1E68B3/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x4c9edd5852cd905f086c759e8383e09bff1e68b3.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xf280b16ef293d8e534e370794ef26bf312694126.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xf280b16ef293d8e534e370794ef26bf312694126.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf280b16ef293d8e534e370794ef26bf312694126/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xf280B16EF293D8e534e370794ef26bF312694126/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xf280b16ef293d8e534e370794ef26bf312694126/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xf280B16EF293D8e534e370794ef26bF312694126/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xf280b16ef293d8e534e370794ef26bf312694126.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x98a878b1cd98131b271883b390f68d2c90674665.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x98a878b1cd98131b271883b390f68d2c90674665.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x98a878b1cd98131b271883b390f68d2c90674665/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x98A878b1Cd98131B271883B390f68D2c90674665/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x98a878b1cd98131b271883b390f68d2c90674665/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x98A878b1Cd98131B271883B390f68D2c90674665/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x98a878b1cd98131b271883b390f68d2c90674665.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xaca92e438df0b2401ff60da7e4337b687a2435da.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xaca92e438df0b2401ff60da7e4337b687a2435da.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xaca92e438df0b2401ff60da7e4337b687a2435da/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xacA92E438df0B2401fF60dA7E4337B687a2435DA/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xaca92e438df0b2401ff60da7e4337b687a2435da/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xacA92E438df0B2401fF60dA7E4337B687a2435DA/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xaca92e438df0b2401ff60da7e4337b687a2435da.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x9d39a5de30e57443bff2a8307a4256c8797a3497.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x9d39a5de30e57443bff2a8307a4256c8797a3497.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x9d39a5de30e57443bff2a8307a4256c8797a3497/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x9D39A5DE30e57443BfF2A8307A4256c8797A3497/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x9d39a5de30e57443bff2a8307a4256c8797a3497/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x9D39A5DE30e57443BfF2A8307A4256c8797A3497/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x9d39a5de30e57443bff2a8307a4256c8797a3497.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x437cc33344a0b27a429f795ff6b469c72698b291.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x437cc33344a0b27a429f795ff6b469c72698b291.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x437cc33344a0b27a429f795ff6b469c72698b291/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x437cc33344a0B27A429f795ff6B469C72698B291/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x437cc33344a0b27a429f795ff6b469c72698b291/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x437cc33344a0B27A429f795ff6B469C72698B291/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x437cc33344a0b27a429f795ff6b469c72698b291.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4d5F47FA6A74757f35C14fD3a6Ef8E3C9BC514E8/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x4d5F47FA6A74757f35C14fD3a6Ef8E3C9BC514E8/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x44b28991b167582f18ba0259e0173176ca125505.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x44b28991b167582f18ba0259e0173176ca125505.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x44b28991b167582f18ba0259e0173176ca125505/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x44b28991B167582F18BA0259e0173176ca125505/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x44b28991b167582f18ba0259e0173176ca125505/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x44b28991B167582F18BA0259e0173176ca125505/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x44b28991b167582f18ba0259e0173176ca125505.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0x8de39b057cc6522230ab19c0205080a8663331ef.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0x8de39b057cc6522230ab19c0205080a8663331ef.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x8de39b057cc6522230ab19c0205080a8663331ef/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x8De39B057CC6522230AB19C0205080a8663331Ef/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x8de39b057cc6522230ab19c0205080a8663331ef/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x8De39B057CC6522230AB19C0205080a8663331Ef/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x8de39b057cc6522230ab19c0205080a8663331ef.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\ethereum\\assets\\0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1f9840a85d5af5bf1d1762f925bdaddc4201f984/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1f9840a85d5af5bf1d1762f925bdaddc4201f984/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png",
+      "diskPath": "apps\\web\\public\\web\\464911102-files.gitbook.io\\~\\files\\v0\\b\\gitbook-x-prod.appspot.com\\o\\collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png",
+      "tryUrls": [
+        "https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png?alt=media&token=bd28b063-5a75-4971-890c-97becea09076",
+        "https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/137_0x0000000000000000000000000000000000001010.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\137_0x0000000000000000000000000000000000001010.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0000000000000000000000000000000000001010/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x0000000000000000000000000000000000001010/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0x0000000000000000000000000000000000001010/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x0000000000000000000000000000000000001010.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0000000000000000000000000000000000001010/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\polygon\\assets\\0x0000000000000000000000000000000000001010\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0000000000000000000000000000000000001010/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x0000000000000000000000000000000000001010/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0x0000000000000000000000000000000000001010/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/137_0x3c499c542cef5e3811e1192ce70d8cc03d5c3359.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\137_0x3c499c542cef5e3811e1192ce70d8cc03d5c3359.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359/logo.png",
+        "https://token-icons.s3.amazonaws.com/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/coin-images.coingecko.com/coins/images/66241/large/CL_Token_Logo.png",
+      "diskPath": "apps\\web\\public\\web\\coin-images.coingecko.com\\coins\\images\\66241\\large\\CL_Token_Logo.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/66241/large/CL_Token_Logo.png?1748908187",
+        "https://assets.coingecko.com/coins/images/66241/large/CL_Token_Logo.png",
+        "https://coin-images.coingecko.com/coins/images/66241/large/CL_Token_Logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xc9faeba86e8567477783b8432945f131d84e3fda.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xc9faeba86e8567477783b8432945f131d84e3fda.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/66241/large/CL_Token_Logo.png?1748908187",
+        "https://assets.coingecko.com/coins/images/66241/large/CL_Token_Logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc9faeba86e8567477783b8432945f131d84e3fda/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC9fAEbA86e8567477783B8432945F131D84E3fdA/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xc9faeba86e8567477783b8432945f131d84e3fda/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC9fAEbA86e8567477783B8432945F131D84E3fdA/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xc9faeba86e8567477783b8432945f131d84e3fda.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xc9faeba86e8567477783b8432945f131d84e3fda.png",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xc9faeba86e8567477783b8432945f131d84e3fda.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/66241/large/CL_Token_Logo.png?1748908187",
+        "https://assets.coingecko.com/coins/images/66241/large/CL_Token_Logo.png",
+        "https://token-icons.s3.amazonaws.com/0xc9faeba86e8567477783b8432945f131d84e3fda.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\polygon\\assets\\0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270\\logo.png",
+      "tryUrls": [
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0d500B1d8E3eB4cEc7f0aF5B70aF60E2C0014cb1/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/coin-images.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg",
+      "diskPath": "apps\\web\\public\\web\\coin-images.coingecko.com\\coins\\images\\37681\\large\\KEw4DCX8_400x400.jpg",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg?1715195667",
+        "https://assets.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg",
+        "https://coin-images.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/137_0xbf7970d56a150cd0b60bd08388a4a75a27777777.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\137_0xbf7970d56a150cd0b60bd08388a4a75a27777777.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg?1715195667",
+        "https://assets.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0xbf7970d56a150cd0b60bd08388a4a75a27777777/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xbf7970d56a150cd0b60bd08388a4a75a27777777/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0xbf7970d56a150cd0b60bd08388a4a75a27777777/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xbf7970d56a150cd0b60bd08388a4a75a27777777.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xbf7970d56a150cd0b60bd08388a4a75a27777777.png",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xbf7970d56a150cd0b60bd08388a4a75a27777777.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg?1715195667",
+        "https://assets.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg",
+        "https://token-icons.s3.amazonaws.com/0xbf7970d56a150cd0b60bd08388a4a75a27777777.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp",
+      "diskPath": "apps\\web\\public\\web\\coin-images.coingecko.com\\coins\\images\\40143\\large\\cbbtc.webp",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+        "https://assets.coingecko.com/coins/images/40143/large/cbbtc.webp",
+        "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-logos/1_0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.png",
+      "diskPath": "apps\\web\\public\\web\\token-logos\\1_0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+        "https://assets.coingecko.com/coins/images/40143/large/cbbtc.webp",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf/logo.png",
+        "https://token-icons.s3.amazonaws.com/0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png",
+      "diskPath": "apps\\web\\public\\web\\raw.githubusercontent.com\\Uniswap\\assets\\master\\blockchains\\polygon\\assets\\0xbF7970D56a150cD0b60BD08388A4A75a27777777\\logo.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg?1715195667",
+        "https://assets.coingecko.com/coins/images/37681/large/KEw4DCX8_400x400.jpg",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0xbf7970d56a150cd0b60bd08388a4a75a27777777/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/polygon/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xbf7970d56a150cd0b60bd08388a4a75a27777777/logo.png",
+        "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0xbf7970d56a150cd0b60bd08388a4a75a27777777/logo.png",
+        "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/assets/0xbF7970D56a150cD0b60BD08388A4A75a27777777/logo.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/token-icons.s3.amazonaws.com/0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.png",
+      "diskPath": "apps\\web\\public\\web\\token-icons.s3.amazonaws.com\\0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.png",
+      "tryUrls": [
+        "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+        "https://assets.coingecko.com/coins/images/40143/large/cbbtc.webp",
+        "https://token-icons.s3.amazonaws.com/0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.png"
+      ]
+    },
+    {
+      "mirrorPath": "/web/didcmo2jyrnku.cloudfront.net/assets/eth.png",
+      "diskPath": "apps\\web\\public\\web\\didcmo2jyrnku.cloudfront.net\\assets\\eth.png",
+      "tryUrls": [
+        "https://didcmo2jyrnku.cloudfront.net/assets/eth.png",
+        "https://token-icons.s3.amazonaws.com/eth.png"
+      ]
+    }
+  ]
+}

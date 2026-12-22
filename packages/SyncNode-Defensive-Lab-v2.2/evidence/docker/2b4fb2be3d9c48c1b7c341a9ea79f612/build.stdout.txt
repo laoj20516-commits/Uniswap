@@ -1,0 +1,49 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 818B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 678B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#3 DONE 3.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 79B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.44kB done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 0.0s done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /lab
+#7 CACHED
+
+#8 [3/5] COPY rbp.py runtime_store.py verify_evidence.py experiments.py monitors.py b01_monitors.py b01.py privacy.py integrity.py release-integrity.json app.js app.css dashboard.html detection.py mock_wallet.py mock_keystore.py workflow.py audit.py report.py scheduler.py replay.py lab.py acceptance.py run_docker_acceptance.py container_entry.py /lab/
+#8 CACHED
+
+#9 [4/5] COPY v21_dashboard.py /lab/
+#9 CACHED
+
+#10 [5/5] COPY tests /lab/tests/
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:021c67e500651c10856a53caf01f4fd67dab6e7d3cae7083e69100ef6daaf0dc 0.0s done
+#11 exporting config sha256:795822ac7c8f6c495f5610c1e038c11ea2c59e42e1a8571870eb246c3759c105
+#11 exporting config sha256:795822ac7c8f6c495f5610c1e038c11ea2c59e42e1a8571870eb246c3759c105 0.0s done
+#11 exporting attestation manifest sha256:c5918e57c99e8684ac7f6e868cb2aad05a0b5592da551f72f3392f3752fb4b0b 0.0s done
+#11 exporting manifest list sha256:614eb484b20845044c6a3e57ba66dbb200bf6bdac8dc47840e412f01637f6b41 0.0s done
+#11 naming to docker.io/library/syncnode-lab-2b4fb2be3d9c48c1b7c341a9ea79f612-lab:latest
+#11 naming to docker.io/library/syncnode-lab-2b4fb2be3d9c48c1b7c341a9ea79f612-lab:latest done
+#11 unpacking to docker.io/library/syncnode-lab-2b4fb2be3d9c48c1b7c341a9ea79f612-lab:latest 0.0s done
+#11 DONE 0.2s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s

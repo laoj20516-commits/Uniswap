@@ -1,0 +1,38 @@
+{
+  "fixtureVersion": 1,
+  "syntheticOnly": true,
+  "extensionVersion": "4.11.2",
+  "sourceHashes": {
+    "manifest.json": "f196b19c5dae8ff42497de14f3b787d764a02dc5b13e5259f7c3442a6644099a",
+    "background/background.js": "75435686c47968b653488f2122e1195278666aec833d13d1420b772bc33dd2c0",
+    "vendors/73.js": "ac8c59e3ff05230ba73b4f32f405fdddd62ebb02a28a472a695844e593dc53d4",
+    "vendors/77.js": "4a35e9441171ea4626ec1d6366b4a4e534a582f0cabac92c2525778ddfed469a",
+    "vendors/4423.js": "3de6ddcc9db64bc58ab12111e0d1cbac55e349eb420c672663129cbc80cd3cbe"
+  },
+  "originalMethods": {
+    "createSha256": "4a32c07327dbcfcaf31808d417b0996d0972415d5134912250d376415dafb96f",
+    "signInSha256": "e9bad9101553cab5625b8b1d37ea83bee4d2a724b2287a7fc77dde59bd96b7a2"
+  },
+  "synthetic": {
+    "userHandleHex": "0303030303030303030303030303030303030303030303030303030303030303",
+    "saltHex": "0404040404040404040404040404040404040404040404040404040404040404",
+    "masterKeyHexUtf8": "1b3fa66aaa92bae843e028e8e0674fb74724cc07d7894dba93adb7a0fa3a43d1",
+    "privateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "ownerHex41": "4119e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+    "ownerBase58": "TCLBgkbfVkJroVBJVqBEsxtPNQEQMTQCLQ"
+  },
+  "originalValues": {
+    "keyring": "{\"data\":\"yhMcAJiXzeYPr2lUBoLNArwLHMd9Zus0+7wgLDigrYqUde6cQYY+EFQ8hYWXNUlAIjzssh/557Cy3lrcJZbL5N1TVhHPMwNwfmjng7vifAKTrRpSXXPbHeEEzDOqaMs/FYb3H4TNOwCnhIxtc/MXXzc3X73Jn2Asce4fYV2ubfTdXoGzQfj8ZGs9tlt+1yHlFoXg4krBcobZdy/uIygpuEO5zyIiUAPy4Q==\",\"iv\":\"D9Lfuik1K02rRaEf6Zkr7w==\",\"salt\":\"fQjz9HVmxGDE4dAuCyP1y52hzC7jCg3I4BzSowswLIY=\"}",
+    "passkey_vault": "{\"data\":\"TDLodJ5W8JCThA2MSGkRYWOhBLbyFf4fCvjFyhtFyWYwYxSVCfVzLa0UJUa/arikf9z+EtJuLrPzivP9ujPmSBp0zXfQUzqdVXBATiKbQenDJg==\",\"iv\":\"eTQLturIT4+9Ycwcc/AAXg==\",\"salt\":\"vgCdj8XwN700z5X0vfNLKmOZKh04ZKlP4umTdbyWdJY=\"}",
+    "passkey_tronlink_salt": "0404040404040404040404040404040404040404040404040404040404040404",
+    "passkey_credential_id": "0505050505050505050505050505050505050505050505050505050505050505",
+    "passkey_credential_public_key": "3059301306072a8648ce3d020106082a8648ce3d03010703420004834a9cc430120246b399938592eaee9f38bd1e4738e885d7c797acf58395072846e4d57b90e66cd986429fe1ba03b55230adccbebd6de0c115570f043b05660b"
+  },
+  "checks": {
+    "originalToSyncNode": true,
+    "syncNodeToOriginal": true,
+    "sameOriginalAccount": true
+  },
+  "originalCredentialAuthenticated": false,
+  "realWalletRead": false
+}

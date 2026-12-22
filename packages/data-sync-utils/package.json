@@ -7,9 +7,24 @@
   "engines": {
     "node": "=22.13.1"
   },
+  "exports": {
+    "./abis/SyncEngineV2.json": "./abis/SyncEngineV2.json",
+    "./abis/SyncNodeFactory.json": "./abis/SyncNodeFactory.json",
+    "./abis/*": "./abis/*"
+  },
+  "files": [
+    "abis",
+    "contracts",
+    "docs",
+    "scripts",
+    "hardhat.config.ts",
+    "package.json",
+    "README.md"
+  ],
   "scripts": {
     "clean": "hardhat clean",
-    "build": "hardhat compile",
+    "build": "hardhat compile && yarn export:abis",
+    "export:abis": "node scripts/exportAbis.cjs",
     "test": "hardhat test",
     "coverage": "hardhat coverage",
     "init": "hardhat run scripts/deploy.ts",
@@ -38,7 +53,13 @@
     "create-node:sepolia": "hardhat run scripts/createNode.ts --network sepolia",
     "create-node:mainnet": "hardhat run scripts/createNode.ts --network mainnet",
     "mock-erc20": "hardhat run scripts/deployMockErc20.ts --network localhost",
+    "seed:permit2": "hardhat run scripts/seedPermit2.ts --network localhost",
+    "seed:permit2:hardhat": "hardhat run scripts/seedPermit2.ts",
     "check": "solhint 'contracts/**/*.sol'",
+    "check:storage": "hardhat run scripts/checkStorageLayout.ts",
+    "wire:governance": "hardhat run scripts/wireGovernance.ts --network localhost",
+    "wire:governance:hardhat": "hardhat run scripts/wireGovernance.ts",
+    "wire:governance:mainnet": "hardhat run scripts/wireGovernance.ts --network mainnet",
     "lint": "eslint scripts hardhat.config.ts --ext .ts",
     "format": "prettier --write 'contracts/**/*.sol'",
     "obfuscate": "tsc && node scripts/obfuscate.mjs",
@@ -50,7 +71,8 @@
     "deploy:prod": "DEBUG=false VERBOSE=false yarn deploy:mainnet",
     "lint:fix": "eslint scripts hardhat.config.ts --ext .ts --fix",
     "typecheck": "tsc -b --pretty false",
-    "node": "hardhat node"
+    "node": "hardhat node",
+    "pretest": "hardhat compile && yarn export:abis && yarn check:storage"
   },
   "keywords": [
     "ethereum",

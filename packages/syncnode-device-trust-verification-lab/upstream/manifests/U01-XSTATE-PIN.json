@@ -1,0 +1,13 @@
+{
+  "id": "U01",
+  "name": "XState",
+  "version": "5.33.5",
+  "tag": "v5.33.5",
+  "commit": "54e82ec4a5ce8a593482af3706b6e954e6e9320a",
+  "npmTarballSha256": "0c6e39a3255ecf6772dfeeff2a2424d18794203e63515ae4f7de88601f4cfa75",
+  "licenseSha256": "c0c3ea60f176a12273922ac56cea086547b4b3830be0532867eecba25e81fedd",
+  "officialSource": "https://github.com/statelyai/xstate",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:10:58.488Z"
+}

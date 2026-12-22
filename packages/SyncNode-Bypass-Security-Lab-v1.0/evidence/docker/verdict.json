@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-11T20:16:26.582142+00:00",
+  "compose": "compose.yaml",
+  "constraints": {
+    "network_mode": "none",
+    "read_only": true,
+    "user": "65534:65534",
+    "tmpfs": [
+      "/tmp"
+    ]
+  },
+  "dockerRootHint": {
+    "windowsDataDir": "D:\\DockerDesktopData",
+    "engineRoot": "/var/lib/docker",
+    "note": "Windows path is Docker Desktop's host data root (WSL2 VHD); containers see Linux /var/lib/docker."
+  },
+  "imageId": "sha256:33cb1fa75d369b44fe59a104dcfceab618ef1a9dced40de6eb5fb958dac72c24",
+  "exitCode": 0,
+  "summary": {
+    "unit": {
+      "testsRun": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 13,
+      "ok": true
+    },
+    "gates": {
+      "F03_webauthn": true,
+      "F04_signature": true,
+      "F05_policy_isolation": true,
+      "F06_r01_r10": true,
+      "F07_sqlite": true,
+      "F09_tests": true,
+      "F11_json_sha256": true
+    },
+    "regression": {
+      "cases": 10,
+      "records": 20,
+      "TP": 10,
+      "TN": 10,
+      "FP": 0,
+      "FN": 0,
+      "pass": true
+    },
+    "evidence": "/tmp/bypass-lab-evidence/20261211T201625Z"
+  },
+  "logs": {
+    "build": "20261211T201440Z-build.log",
+    "run": "20261211T201440Z-run.log"
+  }
+}

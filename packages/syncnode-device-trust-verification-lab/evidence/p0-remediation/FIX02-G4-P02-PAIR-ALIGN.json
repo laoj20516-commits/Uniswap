@@ -1,0 +1,39 @@
+{
+  "id": "FIX02-G4-P02-PAIR-ALIGN",
+  "generatedAt": "2026-12-16T00:15:00.000Z",
+  "supersedes": "2026-12-15T23:20:00.000Z (deposit still forced serverCandidateMatches:true)",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — FIX01–FIX10 Security Validation Candidate",
+  "accountFieldRef": "TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg",
+  "FIX02_SOURCE_IMPLEMENTED": true,
+  "FIX02_SAME_SNAPSHOT_HOTFIX": true,
+  "FIX02_REPORTED_TESTS": "51/51 PASS (device-binding-ui.test.mjs)",
+  "PWA_CACHE_REV": "r559.1-g4-p02-same-snap",
+  "PWA_SHA_MATCH_REPORTED": false,
+  "FIELD_DEVICE_STATE_CONSISTENCY": "PENDING_REVIEW",
+  "FIX02_SECURITY_ACCEPTANCE": "PENDING",
+  "problem": {
+    "code": "G4_05_VS_P02_PAIR_PREDICATE_DIVERGENCE",
+    "fieldAddendum": "deposit forced serverCandidateMatches:true while G4 used identity match; inventory find was case-sensitive",
+    "securityAddendum": "Aligning modules must not treat hasPublicKey as pairing authority"
+  },
+  "remediation": {
+    "sharedAuth": "evaluateRelayPairingAuth / isRelayPairingAuthoritative (pairedOnRelay===true + revoke/expiry/conflict/owner/pubkey checks)",
+    "sameSnapshotMatch": "serverCandidateMatchesSession(deviceId, candidate) — G4 + deposit; never force-match",
+    "displayOnly": "isRelayCredentialRecorded (pubkey OR pair flag)",
+    "files": [
+      "packages/syncnode-v2.4/web/pwa/device-binding-ui.js",
+      "packages/syncnode-v2.4/web/pwa/r548-executor-page.js",
+      "packages/syncnode-v2.4/web/pwa/r548-executor-boot.js",
+      "packages/syncnode-v2.4/web/pwa-dist/device-binding-ui.js",
+      "packages/syncnode-v2.4/web/pwa-dist/r548-executor-page.js",
+      "packages/syncnode-v2.4/web/pwa-dist/r548-executor-boot.js",
+      "packages/syncnode-v2.4/automation/r548/tests/device-binding-ui.test.mjs"
+    ]
+  },
+  "fieldEvidence": "evidence/p0-remediation/FIELD-TZGYY-2026-12-16-G4-P02-DIVERGENCE.json",
+  "securityRegressionEvidence": "evidence/p0-remediation/FIX02-SECURITY-REGRESSION.json",
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

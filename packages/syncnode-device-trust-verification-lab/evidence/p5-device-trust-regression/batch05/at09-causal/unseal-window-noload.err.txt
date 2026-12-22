@@ -1,0 +1,21 @@
+﻿node : #1 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=7532/9
+所在位置 行:1 字符: 144
++ ... 09-causal"; node tools/p5-b05-unseal-window.mjs 15 "$o\AT09-unseal-wi ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (#1 labOk=true/t...0 logLag=7532/9:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+#2 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=3/8483
+#3 labOk=false/true probeErrors=1/0 firstOk@=/0 logLag=10451/394
+#4 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=9779/5
+#5 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=8507/4
+#6 labOk=true/false probeErrors=0/1 firstOk@=0/ logLag=438/10276
+#7 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=8103/6
+#8 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=6992/3
+#9 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=8264/4
+#10 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=6680/2
+#11 labOk=false/true probeErrors=1/0 firstOk@=/0 logLag=10064/337
+#12 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=7807/3
+#13 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=7776/6
+#14 labOk=true/true probeErrors=0/1 firstOk@=0/0 logLag=6395/4
+#15 labOk=true/true probeErrors=0/0 firstOk@=0/0 logLag=4/5620

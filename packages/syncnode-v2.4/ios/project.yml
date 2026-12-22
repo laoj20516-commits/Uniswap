@@ -1,0 +1,43 @@
+name: SyncNodeDevice
+options:
+  bundleIdPrefix: org.syncnode
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+targets:
+  SyncNodeDevice:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.syncnode.device
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Face ID protects this iPhone's Secure Enclave device key for registration, backup deposit, and plan approval."
+        INFOPLIST_KEY_NSCameraUsageDescription: "The camera scans the SyncNode pairing QR and, as a backup, the TronLink Keystore QR."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Photos are used only to read a TronLink Keystore QR saved on this iPhone."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        CODE_SIGN_ENTITLEMENTS: Sources/SyncNodeDevice.entitlements
+    # Share Extension not embedded: TronLink uses Copy/QR; unsigned cloud IPA has no App Group provisioning.
+  SyncNodeShareExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ShareExtension
+      - path: Sources/BackupStaging.swift
+      - path: Sources/DeviceError.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.syncnode.device.share
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/SyncNodeShareExtension.entitlements
+schemes:
+  SyncNodeDevice:
+    build:
+      targets:
+        SyncNodeDevice: all

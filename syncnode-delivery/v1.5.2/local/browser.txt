@@ -1,0 +1,15 @@
+[WebServer] (node:6616) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+
+Running 7 tests using 1 worker
+
+  ok 1 integrated.spec.ts:15:3 › LAB approve (1.4s)
+  ok 2 integrated.spec.ts:15:3 › LAB reject (895ms)
+  ok 3 integrated.spec.ts:15:3 › LAB disconnect (910ms)
+  ok 4 integrated.spec.ts:15:3 › LAB timeout (2.6s)
+  ok 5 integrated.spec.ts:34:1 › service interruption and manual recovery (484ms)
+  ok 6 integrated.spec.ts:42:1 › duplicate decision and stale run rejected (339ms)
+  ok 7 lab.spec.ts:2:1 › virtual lifecycle (592ms)
+
+  7 passed (9.8s)

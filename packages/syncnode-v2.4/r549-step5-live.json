@@ -1,0 +1,88 @@
+﻿node : (node:30160) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+所在位置 行:1 字符: 493
++ ... _SIGNED_TX='1'; node scripts/r549-sign-and-broadcast.mjs 2>&1 | Tee-O ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:30160) Ex...nge at any time:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "schemaVersion": 1,
+  "phase": "R5.49_STEP_5",
+  "startedAt": "2026-11-21T08:16:59.730Z",
+  "network": "nile",
+  "chainId": 3448148188,
+  "binding": {
+    "owner": "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd",
+    "signerS": "TR1AvmM1APDtN5TA4FegpbUp657QUVWVwi",
+    "recipient": "TR1AvmM1APDtN5TA4FegpbUp657QUVWVwi",
+    "contract": "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf",
+    "contractHex41": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+    "amount": "1",
+    "feeLimitSun": 100000000,
+    "permissionId": 3,
+    "node": "https://nile.trongrid.io"
+  },
+  "preflight": {
+    "ok": true,
+    "readyForSign": true,
+    "txID": "b9926a55e9dec9d667ea286847ed8c616ed7e9402d0b4f5d07780c25e14de5d7",
+    "errors": [],
+    "chainStatus": {
+      "status": "NOT_FOUND"
+    },
+    "permissionsFingerprint": "{\"account\":\"411cd0003aa1d04336de69f4adbb6d25e043211dda\",\"owner\":{\"id\":0,\"c\":\"{\\\"type\\\":\\\"Owner\\\",\\\"name\\\":\\\"owner\\\",\\\"threshold\\\":1,\\\"operations\\\":null,\\\"keys\\\":[{\\\"hex41\\\":\\\"411cd0003aa1d04336de69f4adbb6d25e043211dda\\\",\\\"weight\\\":1}]}\"},\"actives\":[{\"id\":2,\"c\":\"{\\\"type\\\":\\\"Active\\\",\\\"name\\\":\\\"active\\\",\\\"threshold\\\":1,\\\"operations\\\":\\\"7fff1fc0033efb0f000000000000000000000000000000000000000000000000\\\",\\\"keys\\\":[{\\\"hex41\\\":\\\"411cd0003aa1d04336de69f4adbb6d25e043211dda\\\",\\\"weight\\\":1}]}\"},{\"id\":3,\"c\":\"{\\\"type\\\":\\\"Active\\\",\\\"name\\\":\\\"business\\\",\\\"threshold\\\":1,\\\"operations\\\":\\\"0000008000000000000000000000000000000000000000000000000000000000\\\",\\\"keys\\\":[{\\\"hex41\\\":\\\"41a4e8fcc43688196dcf574bf6c86b0f87d7201c8b\\\",\\\"weight\\\":1}]}\"}],\"witness\":null}"
+  },
+  "signedTx": {
+    "txID": "b9926a55e9dec9d667ea286847ed8c616ed7e9402d0b4f5d07780c25e14de5d7",
+    "Permission_id": 3,
+    "signatureCount": 1
+  },
+  "broadcast": {
+    "result": true,
+    "code": null,
+    "message": null,
+    "error": null
+  },
+  "checks": {
+    "broadcastGateArmed": true,
+    "operatorConfirmed": true,
+    "bindingConfirmed": true,
+    "preflightOk": true,
+    "signingWindowOk": true,
+    "signerAddressMatch": true,
+    "digestRecoversToSignerS": true,
+    "signedKeepsPermissionId3": true,
+    "signedTxIdUnchanged": true,
+    "tallyEnough": true,
+    "signWeightEnough": true,
+    "broadcastAccepted": true
+  },
+  "ok": true,
+  "errors": [],
+  "signed": true,
+  "broadcastEnabled": true,
+  "broadcastAttempted": true,
+  "broadcastAccepted": true,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "note": "Controlled sign+broadcast only; PRODUCTION_E2E_SUCCESS requires step 6 receipt + Transfer",
+  "signEngine": "tronlink-core",
+  "localSeen": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\SyncNode\\v25\\ledger\\r549-tx-seen.json",
+    "recorded": "broadcasted"
+  },
+  "expected": {
+    "ownerHex41": "411cd0003aa1d04336de69f4adbb6d25e043211dda",
+    "signerHex41": "41a4e8fcc43688196dcf574bf6c86b0f87d7201c8b",
+    "toHex41": "41a4e8fcc43688196dcf574bf6c86b0f87d7201c8b",
+    "tokenHex41": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+    "amount": "1",
+    "permissionId": 3,
+    "feeLimit": 100000000,
+    "txID": "b9926a55e9dec9d667ea286847ed8c616ed7e9402d0b4f5d07780c25e14de5d7"
+  },
+  "completedAt": "2026-11-21T08:17:13.723Z",
+  "preparedSignedTxIncluded": true,
+  "evidenceFile": "C:\\Users\\Administrator\\SyncNodeEvidence\\R549\\r549-step5-b9926a55e9dec9d6-1795249033723.json",
+  "approveTokenRequired": "I_CONFIRM_NILE_USDT_BROADCAST"
+}

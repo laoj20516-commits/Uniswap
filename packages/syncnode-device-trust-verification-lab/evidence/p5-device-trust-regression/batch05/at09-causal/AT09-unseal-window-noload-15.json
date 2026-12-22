@@ -1,0 +1,1138 @@
+{
+  "summary": {
+    "tool": "p5-b05-unseal-window",
+    "runs": 15,
+    "labExecutions": 30,
+    "hostLoadBurners": 0,
+    "executionsWithProbeErrors": 4,
+    "executionsWhereLabItselfFailed": 3,
+    "probeErrorCodesSeen": [
+      "ECONNRESET"
+    ],
+    "errorWindowMs": {
+      "minFirst": 0,
+      "maxLast": 584
+    },
+    "firstOkAtMs": {
+      "min": 0,
+      "max": 0
+    },
+    "note": "REPORTED. The probe is an extra client and may perturb timing; one host, one binary; mechanism evidence, not a fix."
+  },
+  "records": [
+    {
+      "run": 1,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6855,
+      "serverPostUnsealCompleteLoggedAtMs": 14387,
+      "serverLogLagAfterUnsealReturnMs": 7532,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 1,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14366,
+      "serverPostUnsealCompleteLoggedAtMs": 14375,
+      "serverLogLagAfterUnsealReturnMs": 9,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 2,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17372,
+      "serverPostUnsealCompleteLoggedAtMs": 17375,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 6,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 2,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8890,
+      "serverPostUnsealCompleteLoggedAtMs": 17373,
+      "serverLogLagAfterUnsealReturnMs": 8483,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 3,
+      "lab": 0,
+      "labOk": false,
+      "labFailed": [
+        "ND_EXCEPTION"
+      ],
+      "unsealReturnedAtMs": 7872,
+      "serverPostUnsealCompleteLoggedAtMs": 18323,
+      "serverLogLagAfterUnsealReturnMs": 10451,
+      "probes": 1,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 0,
+      "lastErrorAtMs": 0,
+      "firstOkAtMs": null,
+      "okStatuses": [],
+      "labEvents": [
+        {
+          "ev": "exception",
+          "ms": 18327,
+          "afterCase": "ND03_Unseal",
+          "cause": "ECONNRESET",
+          "childAlive": true
+        },
+        {
+          "ev": "case",
+          "name": "ND_EXCEPTION",
+          "ms": 18327
+        }
+      ],
+      "probeDetail": [
+        {
+          "t": 0,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": []
+    },
+    {
+      "run": 3,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18317,
+      "serverPostUnsealCompleteLoggedAtMs": 18711,
+      "serverLogLagAfterUnsealReturnMs": 394,
+      "probes": 21,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 4,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8632,
+      "serverPostUnsealCompleteLoggedAtMs": 18411,
+      "serverLogLagAfterUnsealReturnMs": 9779,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 4,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18408,
+      "serverPostUnsealCompleteLoggedAtMs": 18413,
+      "serverLogLagAfterUnsealReturnMs": 5,
+      "probes": 25,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 5,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7495,
+      "serverPostUnsealCompleteLoggedAtMs": 16002,
+      "serverLogLagAfterUnsealReturnMs": 8507,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 5,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 15999,
+      "serverPostUnsealCompleteLoggedAtMs": 16003,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 21,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 6,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 19672,
+      "serverPostUnsealCompleteLoggedAtMs": 20110,
+      "serverLogLagAfterUnsealReturnMs": 438,
+      "probes": 20,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 6,
+      "lab": 1,
+      "labOk": false,
+      "labFailed": [
+        "ND_EXCEPTION"
+      ],
+      "unsealReturnedAtMs": 9399,
+      "serverPostUnsealCompleteLoggedAtMs": 19675,
+      "serverLogLagAfterUnsealReturnMs": 10276,
+      "probes": 1,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 0,
+      "lastErrorAtMs": 0,
+      "firstOkAtMs": null,
+      "okStatuses": [],
+      "labEvents": [
+        {
+          "ev": "exception",
+          "ms": 19678,
+          "afterCase": "ND03_Unseal",
+          "cause": "ECONNRESET",
+          "childAlive": true
+        },
+        {
+          "ev": "case",
+          "name": "ND_EXCEPTION",
+          "ms": 19678
+        }
+      ],
+      "probeDetail": [
+        {
+          "t": 0,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": []
+    },
+    {
+      "run": 7,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8366,
+      "serverPostUnsealCompleteLoggedAtMs": 16469,
+      "serverLogLagAfterUnsealReturnMs": 8103,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 7,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 16464,
+      "serverPostUnsealCompleteLoggedAtMs": 16470,
+      "serverLogLagAfterUnsealReturnMs": 6,
+      "probes": 24,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 8,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6951,
+      "serverPostUnsealCompleteLoggedAtMs": 13943,
+      "serverLogLagAfterUnsealReturnMs": 6992,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 8,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 13940,
+      "serverPostUnsealCompleteLoggedAtMs": 13943,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 17,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 9,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6543,
+      "serverPostUnsealCompleteLoggedAtMs": 14807,
+      "serverLogLagAfterUnsealReturnMs": 8264,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 9,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14804,
+      "serverPostUnsealCompleteLoggedAtMs": 14808,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 5,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 10,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 10811,
+      "serverPostUnsealCompleteLoggedAtMs": 17491,
+      "serverLogLagAfterUnsealReturnMs": 6680,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 10,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 17489,
+      "serverPostUnsealCompleteLoggedAtMs": 17491,
+      "serverLogLagAfterUnsealReturnMs": 2,
+      "probes": 21,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 11,
+      "lab": 0,
+      "labOk": false,
+      "labFailed": [
+        "ND_EXCEPTION"
+      ],
+      "unsealReturnedAtMs": 8537,
+      "serverPostUnsealCompleteLoggedAtMs": 18601,
+      "serverLogLagAfterUnsealReturnMs": 10064,
+      "probes": 1,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 0,
+      "lastErrorAtMs": 0,
+      "firstOkAtMs": null,
+      "okStatuses": [],
+      "labEvents": [
+        {
+          "ev": "exception",
+          "ms": 18603,
+          "afterCase": "ND03_Unseal",
+          "cause": "ECONNRESET",
+          "childAlive": true
+        },
+        {
+          "ev": "case",
+          "name": "ND_EXCEPTION",
+          "ms": 18603
+        }
+      ],
+      "probeDetail": [
+        {
+          "t": 0,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": []
+    },
+    {
+      "run": 11,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 18598,
+      "serverPostUnsealCompleteLoggedAtMs": 18935,
+      "serverLogLagAfterUnsealReturnMs": 337,
+      "probes": 5,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 12,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 8791,
+      "serverPostUnsealCompleteLoggedAtMs": 16598,
+      "serverLogLagAfterUnsealReturnMs": 7807,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 12,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 16595,
+      "serverPostUnsealCompleteLoggedAtMs": 16598,
+      "serverLogLagAfterUnsealReturnMs": 3,
+      "probes": 22,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 13,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6953,
+      "serverPostUnsealCompleteLoggedAtMs": 14729,
+      "serverLogLagAfterUnsealReturnMs": 7776,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 13,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14725,
+      "serverPostUnsealCompleteLoggedAtMs": 14731,
+      "serverLogLagAfterUnsealReturnMs": 6,
+      "probes": 20,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 14,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 7625,
+      "serverPostUnsealCompleteLoggedAtMs": 14020,
+      "serverLogLagAfterUnsealReturnMs": 6395,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 14,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 14017,
+      "serverPostUnsealCompleteLoggedAtMs": 14021,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 20,
+      "probeErrors": 1,
+      "probeErrorCodes": [
+        "ECONNRESET"
+      ],
+      "firstErrorAtMs": 584,
+      "lastErrorAtMs": 584,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": [],
+      "probeDetail": [
+        {
+          "t": 0,
+          "status": 200
+        },
+        {
+          "t": 10,
+          "status": 200
+        },
+        {
+          "t": 21,
+          "status": 200
+        },
+        {
+          "t": 32,
+          "status": 200
+        },
+        {
+          "t": 45,
+          "status": 200
+        },
+        {
+          "t": 60,
+          "status": 200
+        },
+        {
+          "t": 79,
+          "status": 200
+        },
+        {
+          "t": 92,
+          "status": 200
+        },
+        {
+          "t": 108,
+          "status": 200
+        },
+        {
+          "t": 124,
+          "status": 200
+        },
+        {
+          "t": 140,
+          "status": 200
+        },
+        {
+          "t": 158,
+          "status": 200
+        },
+        {
+          "t": 173,
+          "status": 200
+        },
+        {
+          "t": 190,
+          "status": 200
+        },
+        {
+          "t": 205,
+          "status": 200
+        },
+        {
+          "t": 221,
+          "status": 200
+        },
+        {
+          "t": 241,
+          "status": 200
+        },
+        {
+          "t": 252,
+          "status": 200
+        },
+        {
+          "t": 265,
+          "status": 200
+        },
+        {
+          "t": 584,
+          "error": "ECONNRESET"
+        }
+      ],
+      "serverLogAroundUnseal": [
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:40.594+0800 [INFO]  core: security barrier not initialized"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:40.594+0800 [INFO]  core: seal configuration missing, not initialized"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:40.595+0800 [INFO]  core: security barrier not initialized"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:40.599+0800 [INFO]  storage.raft: creating Raft: config=\"&raft.Config{ProtocolVersion:3, HeartbeatTimeout:5000000000, ElectionTimeout:5000000000, CommitTimeout:50000000, MaxAppendEntr"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:40.600+0800 [INFO]  storage.raft: initial configuration: index=1 servers=\"[{Suffrage:Voter ID:dt-lab-nondev-1 Address:127.0.0.1:60929}]\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:40.600+0800 [INFO]  storage.raft: entering follower state: follower=\"Node at dt-lab-nondev-1 [Follower]\" leader-address= leader-id="
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.423+0800 [WARN]  storage.raft: heartbeat timeout reached, starting election: last-leader-addr= last-leader-id="
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.423+0800 [INFO]  storage.raft: entering candidate state: node=\"Node at dt-lab-nondev-1 [Candidate]\" term=2"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.423+0800 [INFO]  storage.raft: pre-vote successful, starting election: term=2 tally=1 refused=0 votesNeeded=1"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.429+0800 [INFO]  storage.raft: election won: term=2 tally=1"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.429+0800 [INFO]  storage.raft: entering leader state: leader=\"Node at dt-lab-nondev-1 [Leader]\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.437+0800 [INFO]  core: security barrier not initialized"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.437+0800 [INFO]  core: acquired HA initialization lock"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.453+0800 [INFO]  core: security barrier initialized: shares=1 threshold=1"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.482+0800 [INFO]  core: post-unseal setup starting"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.488+0800 [INFO]  core: loaded wrapping token key"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.488+0800 [INFO]  core: successfully setup plugin catalog: plugin-directory=\"\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.490+0800 [INFO]  core: reading transactional mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.490+0800 [INFO]  core: no mounts in transactional mount table; adding default mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.496+0800 [INFO]  core: successfully mounted: type=cubbyhole version=\"v2.7.3+builtin.bao\" path=cubbyhole/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.497+0800 [INFO]  core: successfully mounted: type=system version=\"v2.7.3+builtin.bao\" path=sys/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.498+0800 [INFO]  core: successfully mounted: type=identity version=\"v2.7.3+builtin.bao\" path=identity/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.512+0800 [INFO]  core: reading transactional auth mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.512+0800 [INFO]  core: no auth mounts in transactional auth mount table; adding default auth mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.518+0800 [INFO]  core: successfully mounted: type=token version=\"v2.7.3+builtin.bao\" path=token/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.529+0800 [INFO]  rollback: Starting the rollback manager with 256 workers"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.534+0800 [INFO]  rollback: starting rollback manager"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.535+0800 [INFO]  core: restoring leases"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.536+0800 [INFO]  expiration: lease restore complete"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.549+0800 [INFO]  core: entities restored"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.549+0800 [INFO]  core: groups restored"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.550+0800 [INFO]  core: usage gauge collection is disabled"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.556+0800 [INFO]  core: Recorded vault version: vault version=2.7.3 upgrade time=\"2026-12-17 10:15:46.5501551 +0000 UTC\" commit date=2026-11-19T20:06:41Z"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.576+0800 [INFO]  core: post-unseal setup complete"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.596+0800 [INFO]  core: root token generated"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.613+0800 [INFO]  core: pre-seal teardown starting"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.613+0800 [INFO]  core: stopping raft active node"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.613+0800 [INFO]  rollback: stopping rollback manager"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.614+0800 [INFO]  core: pre-seal teardown complete"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.615+0800 [ERROR] core: failed to unlock initialization lock: error=\"cannot find peer\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.808+0800 [INFO]  core.cluster-listener.tcp: starting listener: listener_address=127.0.0.1:60928"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.808+0800 [INFO]  core.cluster-listener: serving cluster requests: cluster_listen_address=127.0.0.1:60928"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.808+0800 [INFO]  storage.raft: creating Raft: config=\"&raft.Config{ProtocolVersion:3, HeartbeatTimeout:15000000000, ElectionTimeout:15000000000, CommitTimeout:50000000, MaxAppendEn"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.809+0800 [INFO]  storage.raft: initial configuration: index=1 servers=\"[{Suffrage:Voter ID:dt-lab-nondev-1 Address:127.0.0.1:60929}]\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: vault is unsealed"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  storage.raft: entering follower state: follower=\"Node at 127.0.0.1:60929 [Follower]\" leader-address= leader-id="
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [WARN]  storage.raft: heartbeat timeout reached, starting election: last-leader-addr= last-leader-id="
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  storage.raft: entering candidate state: node=\"Node at 127.0.0.1:60929 [Candidate]\" term=3"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  storage.raft: pre-vote successful, starting election: term=3 tally=1 refused=0 votesNeeded=1"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: attempting leadership lock acquisition"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: pre-seal teardown starting"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: stopping raft active node"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: pre-seal teardown complete"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: entering read-enabled standby mode"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: post-unseal setup starting"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: successfully setup plugin catalog: plugin-directory=\"\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.810+0800 [INFO]  core: reading transactional mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.811+0800 [INFO]  core: successfully mounted: type=identity version=\"v2.7.3+builtin.bao\" path=identity/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.812+0800 [INFO]  core: successfully mounted: type=system version=\"v2.7.3+builtin.bao\" path=sys/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.812+0800 [INFO]  core: successfully mounted: type=cubbyhole version=\"v2.7.3+builtin.bao\" path=cubbyhole/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.812+0800 [INFO]  core: reading transactional auth mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.812+0800 [INFO]  core: successfully mounted: type=token version=\"v2.7.3+builtin.bao\" path=token/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.812+0800 [INFO]  rollback: Starting the rollback manager with 256 workers"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.812+0800 [INFO]  rollback: starting rollback manager"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.813+0800 [INFO]  storage.raft: election won: term=3 tally=1"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.813+0800 [INFO]  storage.raft: entering leader state: leader=\"Node at 127.0.0.1:60929 [Leader]\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.813+0800 [INFO]  core: skipping lease restoration - standby"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.814+0800 [INFO]  core: entities restored"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.814+0800 [INFO]  core: groups restored"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.816+0800 [INFO]  core: post-unseal setup complete"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.819+0800 [INFO]  core: acquired lock, enabling active operation"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.827+0800 [INFO]  core: pre-seal teardown starting"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.827+0800 [INFO]  core: stopping raft active node"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.828+0800 [INFO]  rollback: stopping rollback manager"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.829+0800 [INFO]  core: pre-seal teardown complete"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.829+0800 [INFO]  core: post-unseal setup starting"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.829+0800 [INFO]  core: loaded wrapping token key"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.829+0800 [INFO]  core: successfully setup plugin catalog: plugin-directory=\"\""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.829+0800 [INFO]  core: reading transactional mount table"
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.829+0800 [INFO]  core: successfully mounted: type=identity version=\"v2.7.3+builtin.bao\" path=identity/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.830+0800 [INFO]  core: successfully mounted: type=system version=\"v2.7.3+builtin.bao\" path=sys/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14021,
+          "line": "2026-12-17T18:15:46.830+0800 [INFO]  core: successfully mounted: type=cubbyhole version=\"v2.7.3+builtin.bao\" path=cubbyhole/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.830+0800 [INFO]  core: reading transactional auth mount table"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.831+0800 [INFO]  core: successfully mounted: type=token version=\"v2.7.3+builtin.bao\" path=token/ namespace=\"ID: root. Path: \""
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.831+0800 [INFO]  rollback: Starting the rollback manager with 256 workers"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.831+0800 [INFO]  rollback: starting rollback manager"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.831+0800 [INFO]  core: restoring leases"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  core: entities restored"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  expiration: lease restore complete"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  core: groups restored"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  core: starting raft active node"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  storage.raft: starting autopilot: config=\"&{false 0 10s 24h0m0s 1000 0 10s}\" reconcile_interval=0s"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  core: usage gauge collection is disabled"
+        },
+        {
+          "ms": 14023,
+          "line": "2026-12-17T18:15:46.832+0800 [INFO]  core: post-unseal setup complete"
+        },
+        {
+          "ms": 14038,
+          "line": "2026-12-17T18:15:46.847+0800 [INFO]  core: successful mount: namespace=\"\" path=secret/ type=kv version=\"\""
+        },
+        {
+          "ms": 14049,
+          "line": "2026-12-17T18:15:46.858+0800 [INFO]  secrets.kv.kv_878311b3: collecting keys to upgrade"
+        },
+        {
+          "ms": 14051,
+          "line": "2026-12-17T18:15:46.858+0800 [INFO]  secrets.kv.kv_878311b3: done collecting keys: num_keys=1"
+        },
+        {
+          "ms": 14051,
+          "line": "2026-12-17T18:15:46.858+0800 [INFO]  secrets.kv.kv_878311b3: upgrading keys finished"
+        }
+      ]
+    },
+    {
+      "run": 15,
+      "lab": 0,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 12321,
+      "serverPostUnsealCompleteLoggedAtMs": 12325,
+      "serverLogLagAfterUnsealReturnMs": 4,
+      "probes": 8,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    },
+    {
+      "run": 15,
+      "lab": 1,
+      "labOk": true,
+      "labFailed": [],
+      "unsealReturnedAtMs": 6702,
+      "serverPostUnsealCompleteLoggedAtMs": 12322,
+      "serverLogLagAfterUnsealReturnMs": 5620,
+      "probes": 1,
+      "probeErrors": 0,
+      "probeErrorCodes": [],
+      "firstErrorAtMs": null,
+      "lastErrorAtMs": null,
+      "firstOkAtMs": 0,
+      "okStatuses": [
+        200
+      ],
+      "labEvents": []
+    }
+  ]
+}

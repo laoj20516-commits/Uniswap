@@ -1,0 +1,70 @@
+{
+  "id": "U25",
+  "name": "Sigstore",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "SUPPLY_CHAIN",
+  "coreComponent": null,
+  "officialOrganization": "sigstore",
+  "maintainers": [
+    "Sigstore / OpenSSF"
+  ],
+  "officialRepository": "https://github.com/sigstore/sigstore",
+  "officialDocumentation": "https://docs.sigstore.dev/",
+  "releaseChannel": "https://github.com/sigstore/sigstore/releases",
+  "licenseReference": "https://github.com/sigstore/sigstore/blob/main/LICENSE",
+  "expectedLicenseFamily": "Apache-2.0",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/sigstore/sigstore",
+      "elapsedMs": 1012,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://docs.sigstore.dev/",
+      "elapsedMs": 927,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/sigstore/sigstore/releases",
+      "elapsedMs": 1098,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/sigstore/sigstore/blob/main/LICENSE",
+      "elapsedMs": 1200,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U25",
+    "upstream/source-manifest/U25.json"
+  ],
+  "verifiedAt": "2026-12-15T18:52:06.439Z"
+}

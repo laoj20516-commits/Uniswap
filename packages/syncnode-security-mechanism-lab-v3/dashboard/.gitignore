@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+.DS_Store
+public/data/
+public/pwa-192.png
+public/pwa-512.png
+public/apple-touch-icon.png

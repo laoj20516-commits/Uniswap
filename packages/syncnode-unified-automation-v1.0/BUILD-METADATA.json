@@ -1,0 +1,15 @@
+{
+  "id": "BUILD-METADATA",
+  "phase": "PHASE_04",
+  "updatedAt": "2026-12-16T03:30:00.000Z",
+  "host": {
+    "windowsNode": "v22.13.1",
+    "wslWork": "/root/syncnode-ua-phase04",
+    "dockerDaemon": "STOPPED",
+    "macosXcode": false
+  },
+  "buildReport": "evidence/phase04/BUILD-REPORT.json",
+  "productionAuthPathModified": false,
+  "upstreamVerified": false,
+  "note": "No independent upstream builds verified this round."
+}

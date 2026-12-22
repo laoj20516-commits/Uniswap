@@ -1,0 +1,18 @@
+{
+  "name": "sync-node-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Frozen SyncNode call path: V approves NodeProxy, calls sync(token,amount); Proxy delegatecalls SyncEngineV2; funds go to ops=C. Independent of packages/sync-node-tron UUPS SyncEngineV2. Not TVM/Nile verified; not deployed.",
+  "scripts": {
+    "test": "forge test",
+    "build": "forge build",
+    "compile:tvm": "node scripts/compile-tvm.cjs",
+    "nile:preflight": "node scripts/nile-preflight.mjs",
+    "nile:deploy-engine": "node scripts/nile-deploy.mjs --target engine",
+    "nile:deploy-proxy": "node scripts/nile-deploy.mjs --target proxy",
+    "nile:sync-rehearsal": "node scripts/nile-sync-rehearsal.mjs",
+    "mainnet:usdt-readonly": "node scripts/mainnet-usdt-readonly.mjs",
+    "nile:op-permission-readonly": "node scripts/nile-op-permission-readonly.mjs",
+    "test:node": "node --test test-node/op-permission.test.mjs"
+  }
+}

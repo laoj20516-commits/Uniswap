@@ -916,3 +916,5 @@ exports[`OrderContent should render without error, open order 1`] = `
   </span>
 </div>
 `;
+
+exports[`OrderContent should render without error, open order 2`] = `<div />`;

@@ -1,0 +1,11 @@
+﻿{
+    "note":  "Active NILE_VAULT_C after virtualAddress + balance-delta _callToken redeploy",
+    "superseded":  "TTbgVVcymnM6uvWTp6NH11MYMmvdSN4Gvd",
+    "txID":  "ec134e602dcda1f701a17f6cbe1558b1ba5dffebc4c31ba77348a364290f70c3",
+    "blockNumber":  72347545,
+    "hex41":  "4122a8dc1d52cd587b4e6e54da89068dd51937582e",
+    "runtimeHash":  "0x66dd9f8d01c69500f5b64fe26b47435b1caa503c4885b1b40c1a09cd1b6f77ef",
+    "vault":  "TD8UGAfL4q4fUn3WJmHELTHFqtLX48E9Vs",
+    "isVirtualMultisigMember":  true,
+    "virtualAddress":  "TCbZ6avoQM3isTbw1AbyU5598aze5aibwd"
+}

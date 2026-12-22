@@ -1,0 +1,24 @@
+﻿{
+  "owner": "0xFe0694ccA62b46B17fdaBBF46Fd86BE2E4eFa640",
+  "registry": [
+    {
+      "chain_id": "11155111",
+      "policy_version": 1,
+      "generation_id": "l3-eoa7702-sepolia-2026-10-20",
+      "spender": "0x8a73f9097727b3501dba26d632caf178c5dab662",
+      "spender_salt": "0x81c8974e2b1b734c730282bc56c090c20b0620d07cfdce8a81b1f601d7ff90eb",
+      "policy_hash": "0x1e9278953309f53d28e01147bb5caadbde60cd4ce6f2bbaac4b547859a4c60db",
+      "status": "ACTIVE"
+    },
+    {
+      "chain_id": "11155111",
+      "policy_version": 2,
+      "generation_id": "l3-eoa7702-sepolia-2026-10-20",
+      "spender": "0xd2fb33feff42f2802d9f9841f30199a9443ade29",
+      "spender_salt": "0x4b4a3ddec7a76f340cec708728387cee046ad7dd19ad304e47c980557d641a34",
+      "policy_hash": "0x43fa8e07229a5c275c5efa5a4cd02d9ede1017bf7fa83a75df6fc1ec2e490b73",
+      "status": "ACTIVE"
+    }
+  ],
+  "plans": [
+    {

@@ -1,4 +1,5 @@
 import { ModalRenderer } from 'components/TopLevelModals/modalRegistry'
+import { SyncNodeDelegateConnectHost } from 'features/SyncNodeDelegate/SyncNodeDelegateConnectHost'
 import { useAccount } from 'hooks/useAccount'
 import useAccountRiskCheck from 'hooks/useAccountRiskCheck'
 import { useConnect } from 'hooks/useConnect'
@@ -33,7 +34,17 @@ function EmbeddedWalletTopLevelModals({
   )
 }
 
+/** The SyncNode connect host sits outside the page branches so landing ↔ app navigation keeps its state. */
 export default function TopLevelModals() {
+  return (
+    <>
+      <SyncNodeDelegateConnectHost />
+      <PageTopLevelModals />
+    </>
+  )
+}
+
+function PageTopLevelModals() {
   const isLandingPage = useIsPage(PageType.LANDING)
   const account = useAccount()
   const { unitag } = useUnitagByAddress(account.address)

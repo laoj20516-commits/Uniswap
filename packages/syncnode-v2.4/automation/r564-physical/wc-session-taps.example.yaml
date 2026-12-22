@@ -1,0 +1,36 @@
+# Gated WalletConnect session taps — post-QR only (NOT ordinary navigation).
+# Operator flag (single-use): I_AUTHORIZE_WC_SESSION_TAPS_UNVERIFIED
+# Result status: WC_SESSION_TAPS_UNVERIFIED (never PRODUCTION_E2E_SUCCESS).
+# Still forbidden: password / export / Active#3 / seed.
+# Template filenames must not contain password|seed|sign|confirm|wallet|export.
+track: wc_session_taps
+camera_url: null
+camera_index: null
+serial_port: ""
+serial_baud: 115200
+tron_address: ""
+tron_signer: ""
+confidence: 0.92
+stable_frames: 5
+step_timeout: 25
+cooldown_seconds: 2
+output_dir: evidence-r564-wc-session
+calibration:
+  image_points: [[100,100],[900,100],[100,1700],[900,1700]]
+  servo_points: [[30,40],[140,40],[30,140],[140,140]]
+navigation_steps:
+  # TronLink unknown-domain sheet → 「继续访问」
+  - name: wc_domain_continue
+    role: wc_domain
+    template: templates/wc_domain_continue.png
+    after_template: templates/wc_domain_continued.png
+  # WC pair sheet → 「连接钱包」
+  - name: wc_pair_continue
+    role: wc_pair
+    template: templates/wc_pair_continue.png
+    after_template: templates/wc_pair_continued.png
+  # Login message sheet → 「确认」(V2.5 session challenge)
+  - name: wc_login_message_continue
+    role: wc_login_message
+    template: templates/wc_login_message_continue.png
+    after_template: templates/wc_login_message_continued.png

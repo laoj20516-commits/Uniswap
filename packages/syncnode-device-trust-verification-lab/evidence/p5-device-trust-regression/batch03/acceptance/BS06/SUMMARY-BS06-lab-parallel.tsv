@@ -1,0 +1,12 @@
+﻿stage	round	valid	tests	pass	fail	cancelled	ECONNRESET	ERR_ABORTED	duration_ms	wall_ms	failset_sha256_8	failed_tests
+BS06-lab-parallel	1	True	129	129	0	0	0	0	17493.7781	17605	e3b0c442	
+BS06-lab-parallel	2	True	129	129	0	0	0	0	16121.3493	16220	e3b0c442	
+BS06-lab-parallel	3	True	129	129	0	0	0	0	21728.8342	21821	e3b0c442	
+BS06-lab-parallel	4	True	129	129	0	0	0	0	19575.4971	19683	e3b0c442	
+BS06-lab-parallel	5	True	129	129	0	0	0	0	20406.2078	20581	e3b0c442	
+BS06-lab-parallel	6	True	129	129	0	0	0	0	21595.2341	21687	e3b0c442	
+BS06-lab-parallel	7	True	129	129	0	0	0	0	19052.1646	19168	e3b0c442	
+BS06-lab-parallel	8	True	129	129	0	0	0	0	19397.2545	19550	e3b0c442	
+BS06-lab-parallel	9	True	129	129	0	0	0	0	19681.8141	19780	e3b0c442	
+BS06-lab-parallel	10	True	129	129	0	0	0	0	18365.1423	18464	e3b0c442	
+DONE

@@ -1,0 +1,10 @@
+{
+  "network": "nile",
+  "account": "T_ORIGINAL_ADDRESS_KEPT_AS_ASSET_HOLDER",
+  "keys": [
+    { "address": "T_ORIGINAL_ADDRESS_KEPT_AS_ASSET_HOLDER", "weight": 1 },
+    { "address": "T_SECOND_SIGNER", "weight": 1 },
+    { "address": "T_THIRD_SIGNER", "weight": 1 }
+  ],
+  "threshold": 2
+}

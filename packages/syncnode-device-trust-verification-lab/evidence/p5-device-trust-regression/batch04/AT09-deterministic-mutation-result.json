@@ -1,0 +1,79 @@
+{
+  "tool": "p5-at09-deterministic-mutation-check",
+  "control": "PASS",
+  "total": 10,
+  "killed": 10,
+  "results": [
+    {
+      "id": "M1",
+      "desc": "deadline never enforced",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 4
+    },
+    {
+      "id": "M2",
+      "desc": "probe exception counts as ready",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 2
+    },
+    {
+      "id": "M3",
+      "desc": "truthy result counts as ready",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 5
+    },
+    {
+      "id": "M4",
+      "desc": "KV upgrade 400 treated as complete",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 1
+    },
+    {
+      "id": "M5",
+      "desc": "raft ready for any <500",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 1
+    },
+    {
+      "id": "M6",
+      "desc": "shared (non-unique) work dir",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 1
+    },
+    {
+      "id": "M7",
+      "desc": "timeout budget shortened to 12 s",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 2
+    },
+    {
+      "id": "M8",
+      "desc": "lab reverts to fixed work dir",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 1
+    },
+    {
+      "id": "M10",
+      "desc": "default readiness budget changed from 60 s",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 1
+    },
+    {
+      "id": "M9",
+      "desc": "lab drops one readiness wait",
+      "status": "KILLED",
+      "detectedBy": "TEST_FAILURE",
+      "failedTests": 1
+    }
+  ],
+  "note": "REPORTED; mutated temp copies only; not independently reviewed"
+}

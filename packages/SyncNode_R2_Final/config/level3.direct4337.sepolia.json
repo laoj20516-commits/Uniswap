@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "network": "sepolia",
+  "chainId": 11155111,
+  "generation": {
+    "id": "l3-sepolia-2026-10-19",
+    "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+    "factory": "0x01fB6746048D3701D6fA57F10F08C130Fe62D256",
+    "implementation": "0xBAc9F57ceE965145Ece75cedA3BDedcde548525D",
+    "paymaster": "0x12071F2D32bBD1D9715af3D6A097FD538b9f68dC",
+    "paymasterSigner": "0x9464af7Ce2eAc8f699dbd05B8667d9eFCF7B99A7",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "policyFactory": "0x320699C41b8e9a03579D2E51B2768549797a87F4",
+    "entryPointCodeHash": "0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58",
+    "implementationCodeHash": "0xe27cea97e827623e75c5938c9a9c3b9fdbba2bbba6aa5470990ac686ba76c2de",
+    "paymasterCodeHash": "0x3baa5097d5c35091537588d16f1e699f215afae410d508f3d757d5535c376980",
+    "permit2CodeHash": "0x96d9f5c3f0fb0423426b7f970186235b7347027f4e5c19c40c412b7d97fc3751",
+    "policyFactoryCodeHash": "0x93c6adac62b5a845015322647de1d624b944ea07af9445e643f4a42c3a2e7839"
+  },
+  "policyTemplate": {
+    "version": 1,
+    "token": "0x801a52e09193e533770075fe4e1F15065EA39016",
+    "treasury": "0x428Fe41249298851dA9af51F9A54DD863Fd4731b",
+    "operator": "0x979e3c91D6e9B03BDD8bD269C5FD5af4E3535af6",
+    "guardian": "0xD480a5516FFfB9D4B8edbbd66765D57fDE9ddce7",
+    "maxPerOperation": "1000000",
+    "maxPerDay": "2000000",
+    "lifetimeBudget": "5000000",
+    "policyTtlSeconds": 2592000,
+    "permittedOperations": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "tokens": [
+    {
+      "address": "0x801a52e09193e533770075fe4e1F15065EA39016",
+      "runtimeCodeHash": "0xb5225c7af597f73bef61cc2603fdf50c229f8d285f6f61a4ae0b78123790cb8e",
+      "category": "STANDARD",
+      "reviewedAt": "2026-10-19"
+    }
+  ],
+  "issuance": {
+    "planTtlSeconds": 900,
+    "minActiveWindowSeconds": 3600,
+    "confirmations": 2
+  }
+}

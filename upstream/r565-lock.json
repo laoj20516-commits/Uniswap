@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "baseline": "SyncNode R5.65 - Native Wallet Protocol Integration",
+  "upstreams": [
+    {
+      "directory": "tronwallet-adapter",
+      "remote": "https://github.com/tronweb3/tronwallet-adapter.git",
+      "tag": "v1.3.4",
+      "describe": "v1.3.4",
+      "commit": "7bd27af717e07b8981a4f4976f419afb3ab4d646",
+      "manifest": "packages/adapters/walletconnect/package.json",
+      "package": "@tronweb3/tronwallet-adapter-walletconnect",
+      "version": "3.1.0",
+      "lockFiles": [
+        {
+          "path": "pnpm-lock.yaml",
+          "gitBlob": "74c7a2faa13dc0c92d35f79aea2cb05fa3add9fe"
+        }
+      ]
+    },
+    {
+      "directory": "walletconnect-tron",
+      "remote": "https://github.com/tronweb3/walletconnect-tron.git",
+      "tag": "v4.0.3",
+      "describe": "v4.0.3",
+      "commit": "37102bc4a7ec28af5aa6ca28eccd2e8aee071cbb",
+      "manifest": "package.json",
+      "package": "@tronweb3/walletconnect-tron",
+      "version": "4.0.3",
+      "lockFiles": [
+        {
+          "path": "pnpm-lock.yaml",
+          "gitBlob": "3aa6e0dc674d55768bcbec1c6ca06aa1729a2ba4"
+        }
+      ]
+    },
+    {
+      "directory": "walletconnect-monorepo",
+      "remote": "https://github.com/WalletConnect/walletconnect-monorepo.git",
+      "tag": "@walletconnect/sign-client@2.23.9",
+      "describe": "@walletconnect/core@2.23.9",
+      "commit": "a451d9fb3982b3ad0f1ad09d0bcfb3565cf99ab7",
+      "manifest": "packages/sign-client/package.json",
+      "package": "@walletconnect/sign-client",
+      "version": "2.23.9",
+      "lockFiles": [
+        {
+          "path": "package-lock.json",
+          "gitBlob": "d84404c04be0875ac104218435418646197298da"
+        }
+      ],
+      "appkitSdk": {
+        "tag": "@walletconnect/sign-client@2.23.7",
+        "commit": "0ed449acf146ecb8e0a7abc59b976e0388c23174"
+      }
+    },
+    {
+      "directory": "appkit",
+      "remote": "https://github.com/reown-com/appkit.git",
+      "tag": "@reown/appkit@1.8.20",
+      "describe": "@reown/appkit-adapter-ton@1.8.20",
+      "commit": "6532aab5c90b6ea10267bec93114d55fe121bdc9",
+      "manifest": "packages/appkit/package.json",
+      "package": "@reown/appkit",
+      "version": "1.8.20",
+      "lockFiles": [
+        {
+          "path": "pnpm-lock.yaml",
+          "gitBlob": "809e0bde2b924f8c789a3b896a264be1764ca5cf"
+        }
+      ]
+    },
+    {
+      "directory": "tronweb",
+      "remote": "https://github.com/tronprotocol/tronweb.git",
+      "tag": "v6.5.1",
+      "describe": "v6.5.1",
+      "commit": "974ea0bcd98c2a10f2e94addd55d4fa3b199f98a",
+      "manifest": "package.json",
+      "package": "tronweb",
+      "version": "6.5.1",
+      "lockFiles": [
+        {
+          "path": "package-lock.json",
+          "gitBlob": "9e6cf1ac9ffde6f8e3115a1a5b18c5d317da6d96"
+        }
+      ]
+    },
+    {
+      "directory": "wallet-cli",
+      "remote": "https://github.com/tronprotocol/wallet-cli.git",
+      "tag": "wallet-cli-4.16.0",
+      "describe": "wallet-cli-4.16.0",
+      "commit": "f631bf810b80303799531eceb151889de0c019ad",
+      "manifest": "ts/package.json",
+      "package": "@tron-walletcli/wallet-cli",
+      "version": "4.16.0",
+      "lockFiles": [
+        {
+          "path": "package-lock.json",
+          "gitBlob": "a3b00319efb89507eff67262cc3041eda7674d79"
+        },
+        {
+          "path": "ts/package-lock.json",
+          "gitBlob": "18c9045842797b598d9e012b41385ab2df1e7de7"
+        }
+      ]
+    }
+  ]
+}

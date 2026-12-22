@@ -1,0 +1,65 @@
+﻿diff --git a/evidence/p5-device-trust-regression/batch06/00-BASELINE/PRE-B06-openbao-nondev-lab.mjs b/src/p09/openbao-nondev-lab.mjs
+index 78ac9738..6daff498 100644
+--- a/evidence/p5-device-trust-regression/batch06/00-BASELINE/PRE-B06-openbao-nondev-lab.mjs
++++ b/src/p09/openbao-nondev-lab.mjs
+@@ -8,6 +8,7 @@ import net from 'node:net';
+ import path from 'node:path';
+ import {fileURLToPath} from 'node:url';
+ import {setTimeout as delay} from 'node:timers/promises';
++import {runCliAsync} from './async-cli.mjs';
+ import {openbaoDoesNotFlipFormal} from './openbao-lab.mjs';
+ import {createRunWorkDir, isKvV2UpgradeComplete, isRaftActiveHealthStatus, waitUntilReady} from './readiness-wait.mjs';
+ 
+@@ -157,7 +158,27 @@ export async function runOpenBaoNonDevLabCases({exe = DEFAULT_EXE, readyTimeoutM
+     emitLogLines(d.toString());
+   });
+ 
++  // Async bao CLI calls (operator init / unseal). Never use spawnSync for them: a synchronous child freezes the event loop that the
++  // OTHER concurrently running lab execution shares, and OpenBao closes its already-accepted, request-less connection after ~10 s
++  // (P5 Batch05 mechanism H07 -> ECONNRESET). Tracked so cleanup can kill a CLI child that is still running.
++  const activeCli = new Set();
++  const runCli = async (name, args) => {
++    const startedAt = Date.now();
++    emit('cli-start', {name});
++    const result = await runCliAsync(exe, args, {env: {...process.env, BAO_ADDR: ADDR, VAULT_ADDR: ADDR}, active: activeCli});
++    // observer data never includes args (the unseal key is an argument) nor stdout/stderr
++    emit('cli-end', {
++      name,
++      durMs: Date.now() - startedAt,
++      status: result.status,
++      signal: result.signal,
++      spawnError: result.error ? String(result.error.code || result.error.message || result.error).slice(0, 80) : undefined,
++    });
++    return result;
++  };
++
+   const cleanup = async () => {
++    for (const cliChild of activeCli) killBaoTree(cliChild);
+     killBaoTree(child);
+     await delay(500);
+     // Synthetic lab data only; remove this run's private directory (retry: Windows may still hold raft files briefly).
+@@ -184,11 +205,7 @@ export async function runOpenBaoNonDevLabCases({exe = DEFAULT_EXE, readyTimeoutM
+       return summarize(cases, false);
+     }
+ 
+-    const init = spawnSync(
+-      exe,
+-      ['operator', 'init', '-key-shares=1', '-key-threshold=1', '-format=json'],
+-      {encoding: 'utf8', env: {...process.env, BAO_ADDR: ADDR, VAULT_ADDR: ADDR}},
+-    );
++    const init = await runCli('operator-init', ['operator', 'init', '-key-shares=1', '-key-threshold=1', '-format=json']);
+     let initJson = null;
+     try {
+       initJson = JSON.parse(init.stdout || '{}');
+@@ -207,10 +224,7 @@ export async function runOpenBaoNonDevLabCases({exe = DEFAULT_EXE, readyTimeoutM
+     }
+ 
+     // do not persist raw keys to disk evidence — keep in memory only for this run
+-    const unseal = spawnSync(exe, ['operator', 'unseal', unsealKey], {
+-      encoding: 'utf8',
+-      env: {...process.env, BAO_ADDR: ADDR, VAULT_ADDR: ADDR},
+-    });
++    const unseal = await runCli('operator-unseal', ['operator', 'unseal', unsealKey]);
+     push('ND03_Unseal', unseal.status === 0, {exit: unseal.status});
+ 
+     const seal = await httpJson(ADDR, 'GET', '/v1/sys/seal-status');

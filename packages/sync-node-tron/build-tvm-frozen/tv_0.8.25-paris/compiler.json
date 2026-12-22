@@ -1,0 +1,6 @@
+{
+  "version": "0.8.25+commit.77bd169f.Emscripten.clang",
+  "sha256": "70a068c5b090ef1b1b2410f92713eabc459501edfebb127034a46f9448d9d244",
+  "url": "https://github.com/tronprotocol/solidity/releases/download/tv_0.8.25/soljson.js",
+  "evmVersion": "paris"
+}

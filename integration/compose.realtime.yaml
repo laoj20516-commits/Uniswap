@@ -1,0 +1,31 @@
+include:
+  - ../packages/SyncNode-Defensive-Lab-v2.2/compose.isolated.yaml
+
+services:
+  event-gateway:
+    image: "${COMPOSE_PROJECT_NAME}-isolated-lab"
+    pull_policy: never
+    user: '24000:24000'
+    network_mode: none
+    read_only: true
+    privileged: false
+    ipc: private
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777']
+    pids_limit: 24
+    mem_limit: 128m
+    volumes: [team-ipc:/team-ipc:ro, team-state:/state, '.:/integration:ro']
+    environment:
+      SYNCNODE_LAB_SOURCE: /lab
+      SYNCNODE_TEAM_SOCKET_DIR: /team-ipc
+      SYNCNODE_GATEWAY_TOKEN: ${SYNCNODE_GATEWAY_TOKEN:-}
+      SYNCNODE_LAB_TOKEN: ${SYNCNODE_LAB_TOKEN:-}
+    depends_on:
+      white: {condition: service_healthy}
+      red: {condition: service_healthy}
+      blue: {condition: service_healthy}
+      purple: {condition: service_healthy}
+    command: [python, -B, /integration/gateway.py, --db, /state/realtime.sqlite, --isolated-queue]
+

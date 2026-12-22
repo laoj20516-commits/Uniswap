@@ -1,0 +1,44 @@
+{
+  "status": "RESTORED_MANUALLY",
+  "txID": "f4675f5651d2bbe4579f5d4a1241e31a742e3969cce4151d18e6725da49f6c44",
+  "blockNumber": 72398020,
+  "sameAccount": "41884d13379385e2fa8ef02d6143b4186260acd331",
+  "bodyMatchesSavedSnapshot": true,
+  "restored": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "feesSun": {
+    "restore": 100000000,
+    "confirmedBudget": 110000000,
+    "withinBudget": true
+  }
+}

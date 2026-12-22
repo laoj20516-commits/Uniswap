@@ -1,0 +1,1 @@
+src/lab.ts(22,91): error TS2339: Property 'balance' does not exist on type '{}'.

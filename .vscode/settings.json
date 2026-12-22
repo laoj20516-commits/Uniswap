@@ -1,4 +1,6 @@
+// No root Jest config: vscode-jest would crawl the whole monorepo and run out of heap.
 {
+  "jest.enable": false,
   "terminal.integrated.env.windows": {
     "PATH": "${env:PATH};${env:SystemRoot}\\System32;${env:SystemRoot}\\System32\\WindowsPowerShell\\v1.0",
     "npm_config_msvs_version": null,
@@ -13,20 +15,28 @@
   "editor.formatOnSave": false,
   "editor.codeActionsOnSave": {},
   "json.validate.enable": false,
+  "markdownlint.ignore": ["**/upstream/**"],
   "files.encoding": "utf8",
   "files.autoGuessEncoding": false,
   "files.associations": {
     "**/.depcheckrc": "yaml",
     // Jest transform cache: first line is a hex digest (e.g. `9b32…`) which TS parses as
     // numeric literal + identifier → TS1351. Never treat as TypeScript/JavaScript.
-    "**/.jest-cache/**": "plaintext"
+    "**/.jest-cache/**": "plaintext",
+    // Nile orchestrator local scrape cache (gitignored): not app source; avoid ESM/TS parse noise.
+    "**/sync-node-nile-orchestrator/cache/**": "plaintext"
   },
   "files.exclude": {
     "**/.wrangler": true,
     "**/.tamagui": true,
-    "**/.jest-cache": true
+    "**/.jest-cache": true,
+    // Read-only upstream reference clones (own .git, dependencies never installed). They are not part
+    // of any SyncNode build or runtime path; their tsserver diagnostics are only editor noise, and the
+    // Problems view honours files.exclude. Does not touch upstream sources or any TypeScript setting.
+    "upstream": true
   },
   "files.watcherExclude": {
+    "packages/sync-node-nile-orchestrator/cache/**": true,
     "**/.git/objects/**": true,
     "**/.git/subtree-cache/**": true,
     "**/node_modules/**": true,
@@ -97,6 +107,7 @@
     "packages/uniswap-v4-subgraph": true,
     "packages/v4-periphery/lib": true,
     "packages/volume-subgraphs": true,
-    "packages/uniswap/src/data/rest/fixtures/generated": true
+    "packages/uniswap/src/data/rest/fixtures/generated": true,
+    "packages/sync-node-nile-orchestrator/cache": true
   }
 }

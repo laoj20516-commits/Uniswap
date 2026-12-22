@@ -1,0 +1,105 @@
+{
+  "id": "IR10",
+  "name": "DT01—DT12 acceptance matrix",
+  "generatedAt": "2026-12-15T10:46:33.900Z",
+  "status": "LAB_DT_MATRIX_REPORTED_PENDING_SIGN",
+  "items": [
+    {
+      "id": "DT01",
+      "title": "Status/formal flag split observable",
+      "labEvidenceHint": "U05 Zod + U01 XState",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT02",
+      "title": "Illegal transitions rejected",
+      "labEvidenceHint": "U01 XState",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT03",
+      "title": "INV catalog enforced",
+      "labEvidenceHint": "U10 TLA+ + U14 fast-check",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT04",
+      "title": "Independent policy DENY without DeviceApproval",
+      "labEvidenceHint": "U04 OPA",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT05",
+      "title": "WebAuthn lab assertions do not flip formal",
+      "labEvidenceHint": "U02",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT06",
+      "title": "JOSE lab does not flip formal",
+      "labEvidenceHint": "U03",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT07",
+      "title": "SQLite isolation/recovery lab",
+      "labEvidenceHint": "U06",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT08",
+      "title": "OpenBao -dev KV isolation (not production)",
+      "labEvidenceHint": "U07",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT09",
+      "title": "OpenSSL/WebCrypto crypto labs",
+      "labEvidenceHint": "U08/U09",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT10",
+      "title": "Playwright Chromium fixture (WebKit pending)",
+      "labEvidenceHint": "U11",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT11",
+      "title": "Vitest orchestration + node:test preserved",
+      "labEvidenceHint": "U12",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    },
+    {
+      "id": "DT12",
+      "title": "OTel evidence correlation no formal flip",
+      "labEvidenceHint": "U13",
+      "status": "PENDING_INDEPENDENT_SIGN",
+      "labReportedEvidence": true,
+      "formalPass": false
+    }
+  ],
+  "formalPass": false
+}

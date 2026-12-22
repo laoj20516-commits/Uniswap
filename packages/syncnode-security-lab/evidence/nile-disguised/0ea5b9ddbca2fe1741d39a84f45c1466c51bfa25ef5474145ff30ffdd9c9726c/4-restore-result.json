@@ -1,0 +1,50 @@
+{
+  "status": "RESTORED",
+  "txID": "15d10d0135f4fd681bdd1f17b6d2a1c8e23c45333366fb56f198bece1e4c8842",
+  "recordedUnsigned": {
+    "txID": "15d10d0135f4fd681bdd1f17b6d2a1c8e23c45333366fb56f198bece1e4c8842",
+    "raw_data_hex": "0a02b5682208a9be175934ad96ef4098f684969a345ad001082e12cb010a3c747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e745065726d697373696f6e557064617465436f6e7472616374128a010a1541884d13379385e2fa8ef02d6143b4186260acd33112241a056f776e657220013a190a1541884d13379385e2fa8ef02d6143b4186260acd3311001224b080210021a06616374697665200132207fff1fc0033efb0f0000000000000000000000000000000000000000000000003a190a1541884d13379385e2fa8ef02d6143b4186260acd331100170b8a181969a34"
+  },
+  "bodyMatchesSavedSnapshot": true,
+  "sameAccount": "41884d13379385e2fa8ef02d6143b4186260acd331",
+  "blockNumber": 72398185,
+  "restored": {
+    "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+    "owner": {
+      "id": 0,
+      "type": 0,
+      "name": "owner",
+      "threshold": 1,
+      "operations": null,
+      "keys": [
+        {
+          "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+          "weight": 1
+        }
+      ]
+    },
+    "actives": [
+      {
+        "id": 2,
+        "type": 2,
+        "name": "active",
+        "threshold": 1,
+        "operations": "7fff1fc0033efb0f000000000000000000000000000000000000000000000000",
+        "keys": [
+          {
+            "address": "41884d13379385e2fa8ef02d6143b4186260acd331",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "witness": null
+  },
+  "feesSun": {
+    "permissionChange": 100373000,
+    "restore": 100373000,
+    "total": 200746000,
+    "confirmedBudget": 210000000,
+    "withinBudget": true
+  }
+}

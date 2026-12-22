@@ -1,0 +1,84 @@
+{
+  "id": "K01-K12-TECHNICAL-ISSUES",
+  "project": "SyncNode-Unified-Automation",
+  "version": "1.0",
+  "status": "TRACKING",
+  "updatedAt": "2026-12-16T02:45:00.000Z",
+  "issues": [
+    {
+      "id": "K01",
+      "title": "G4 / G5 / P02 state divergence",
+      "requirement": "Single readonly diagnostic fact source",
+      "phase01Note": "FIX01 reported in Field Candidate (device-binding-ui / device-trust-validator); Unified must consume same readonly path, not invent a second writer.",
+      "status": "OPEN_FOR_UNIFIED_INTEGRATION"
+    },
+    {
+      "id": "K02",
+      "title": "Multi-component state inconsistency",
+      "requirement": "XState + SQLite coordination",
+      "status": "OPEN"
+    },
+    {
+      "id": "K03",
+      "title": "Experiment task abnormal exit",
+      "requirement": "Persisted checkpoints and recovery",
+      "status": "OPEN"
+    },
+    {
+      "id": "K04",
+      "title": "Illegal experiment permission transitions",
+      "requirement": "OPA + TLA+ independent validation",
+      "status": "OPEN"
+    },
+    {
+      "id": "K05",
+      "title": "Experiment key isolation",
+      "requirement": "Independent OpenBao namespace; no real wallet keys",
+      "status": "OPEN"
+    },
+    {
+      "id": "K06",
+      "title": "Signature message integrity",
+      "requirement": "Independent experiment format + cross-verify",
+      "status": "OPEN"
+    },
+    {
+      "id": "K07",
+      "title": "Replay / duplicate requests",
+      "requirement": "Persisted consumption state",
+      "status": "OPEN"
+    },
+    {
+      "id": "K08",
+      "title": "Incomplete upstream dependencies",
+      "requirement": "Actual source, version, digest checks for 34 focused resources",
+      "phase01Note": "14 Device Trust pins pointed; many Unified U02/U07/U12–U13/U17/U20–U23/U25/U27–U28 still gapped.",
+      "status": "OPEN"
+    },
+    {
+      "id": "K09",
+      "title": "Windows cannot natively run XCTest",
+      "requirement": "Independent macOS experiment executor",
+      "phase01Note": "WSL 2 Ubuntu present (Stopped) — does not satisfy G13/G14.",
+      "status": "OPEN"
+    },
+    {
+      "id": "K10",
+      "title": "Lab results misreported as production success",
+      "requirement": "Environment isolation + independent result labels",
+      "status": "OPEN"
+    },
+    {
+      "id": "K11",
+      "title": "Automation command execution safety",
+      "requirement": "Fixed task registry only",
+      "status": "OPEN"
+    },
+    {
+      "id": "K12",
+      "title": "Release results not independently reviewable",
+      "requirement": "Raw logs, exit codes, file hashes",
+      "status": "OPEN"
+    }
+  ]
+}

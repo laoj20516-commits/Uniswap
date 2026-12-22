@@ -1,0 +1,31 @@
+:root{font-family:system-ui,sans-serif;color:#172329;background:#f4f6f5;line-height:1.6}*{box-sizing:border-box}main{max-width:1000px;margin:0 auto;padding:28px 20px}header{margin-bottom:30px}header>p:first-child{letter-spacing:.15em;color:#35645a;font-size:13px}h1{font-size:30px;margin:8px 0}h2{font-size:20px;margin:0 0 16px}section{padding:24px 0;border-top:1px solid #c8d3cf}label{display:block;margin:12px 0;font-size:14px}input{display:block;width:100%;padding:11px;border:1px solid #aebfb9;background:white;border-radius:4px;font:inherit}input[readonly]{background:#e8eeeb}.check{display:flex;gap:10px;align-items:flex-start}.check input{width:auto;margin-top:6px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}button{background:#24594c;border:0;border-radius:4px;color:white;padding:11px 17px;margin:8px 8px 8px 0;cursor:pointer;font:inherit}button:disabled{opacity:.5;cursor:wait}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e7eeea;padding:16px;max-height:520px;overflow:auto;font-size:13px}#status{font-weight:600}#delegated-phases,#desktop-steps{padding-left:1.25rem}#delegated-phases li{margin:.35rem 0;color:#456}#delegated-phases li[data-state="complete"]{color:#24594c;font-weight:600}#delegated-phases li[data-state="in_progress"]{color:#172329;font-weight:600}#delegated-phases li[data-state="blocked"]{color:#8a6a4a}#desktop-steps{padding-left:1.25rem}#desktop-steps li{margin:.35rem 0;color:#456}#desktop-steps li[data-state="complete"]{color:#24594c;font-weight:600}#desktop-steps li[data-state="in_progress"],#desktop-steps li[data-current="1"]{color:#172329;font-weight:600}#desktop-steps li[data-state="blocked"]{color:#8a6a4a}@media(max-width:600px){.columns{grid-template-columns:1fr}main{padding:20px 14px}h1{font-size:26px}}
+
+.wallet-topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:flex-end;padding:8px max(14px,calc((100vw - 960px)/2));background:#f4f6f5;border-bottom:1px solid #c8d3cf}
+.wallet-topbar[hidden]{display:none}
+.wallet-menu{position:relative;color:#172329}
+.wallet-menu>summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;padding:6px 12px;border:1px solid #aebfb9;border-radius:8px;background:#fff;font:600 14px system-ui,sans-serif}
+.wallet-menu>summary::-webkit-details-marker{display:none}
+.wallet-menu>summary::after{content:"";width:6px;height:6px;border:solid #35645a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-left:3px;margin-bottom:3px}
+.wallet-menu[open]>summary::after{transform:rotate(225deg);margin-bottom:0}
+.wallet-menu-dot{width:8px;height:8px;border-radius:50%;background:#267457}
+.wallet-menu-panel{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,calc(100vw - 28px));padding:16px;background:#fff;border:1px solid #c8d3cf;border-radius:12px;box-shadow:0 8px 24px #17232924}
+.wallet-menu-panel h2{margin:0 0 10px;font-size:16px}
+.wallet-menu-panel dl{display:grid;gap:3px;margin:0;font-size:14px}
+.wallet-menu-panel dt{color:#45605b;margin-top:5px}
+.wallet-menu-panel dd{margin:0}
+.wallet-full-address{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+
+.wallet-panel-heading,.wallet-address-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wallet-menu-panel .wallet-panel-heading h2{margin:0}
+.wallet-address-row .wallet-full-address{min-width:0}
+.wallet-menu-panel .wallet-secondary{flex:none;margin:0;padding:4px 8px;background:#edf4f0;color:#24594c;border:1px solid #c8d3cf;font-size:13px}
+.wallet-session-detail{margin-top:12px;padding-top:9px;border-top:1px solid #dbe5df}
+.wallet-session-detail>summary{cursor:pointer;color:#24594c;font-size:14px;font-weight:600}
+#wallet-menu-feedback{margin:10px 0 0;color:#45605b;font-size:13px}
+
+.wallet-menu-panel{max-height:calc(100dvh - 68px);overflow:auto}
+#wallet-send-form label{margin:8px 0}
+#wallet-send-form label[hidden],#wallet-send-form[hidden]{display:none}
+#wallet-send-form input:not([type="checkbox"]){padding:6px 8px;font-size:14px}
+#wallet-send-summary,#wallet-send-result{font-size:14px;overflow-wrap:anywhere;margin:8px 0}
+#wallet-send-result:empty{display:none}

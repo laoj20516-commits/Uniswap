@@ -165,7 +165,7 @@ export async function awaitTradingQuoteResponse(responsePromise: Promise<Respons
   }
 }
 
-/** Waits until POST `/v1/quote` succeeds (excludes `/indicative_quote`). */
+/** Waits until POST `/v1/quote` succeeds. */
 export async function waitForTradingQuoteOk(page: Page, timeoutMs: number): Promise<void> {
   try {
     await page.waitForResponse(

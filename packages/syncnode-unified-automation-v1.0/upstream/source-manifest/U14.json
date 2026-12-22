@@ -1,0 +1,70 @@
+{
+  "id": "U14",
+  "name": "Vue 3",
+  "resourceType": "OPEN_SOURCE_LIBRARY",
+  "category": "WEB_AND_FRONTEND",
+  "coreComponent": null,
+  "officialOrganization": "vuejs",
+  "maintainers": [
+    "Evan You / Vue.js"
+  ],
+  "officialRepository": "https://github.com/vuejs/core",
+  "officialDocumentation": "https://vuejs.org/guide/introduction.html",
+  "releaseChannel": "https://registry.npmjs.org/vue",
+  "licenseReference": "https://api.github.com/repos/vuejs/core/license",
+  "expectedLicenseFamily": "MIT",
+  "notes": null,
+  "lifecycle": {
+    "REGISTERED": true,
+    "SOURCE_VERIFIED": true,
+    "DOWNLOADED": false,
+    "VERSION_LOCKED": false,
+    "BUILD_VERIFIED": false,
+    "TEST_VERIFIED": false,
+    "BLOCKED": false
+  },
+  "sourceVerification": "SOURCE_VERIFIED",
+  "repositoryOwnershipVerified": true,
+  "licenseVerified": true,
+  "releaseChannelVerified": true,
+  "documentationVerified": true,
+  "sourceDownloaded": false,
+  "versionLocked": false,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "probes": {
+    "repository": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://github.com/vuejs/core",
+      "elapsedMs": 655,
+      "error": null
+    },
+    "documentation": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://vuejs.org/guide/introduction.html",
+      "elapsedMs": 201,
+      "error": null
+    },
+    "releaseChannel": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://registry.npmjs.org/vue",
+      "elapsedMs": 184,
+      "error": null
+    },
+    "licenseReference": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://api.github.com/repos/vuejs/core/license",
+      "elapsedMs": 467,
+      "error": null
+    }
+  },
+  "evidence": [
+    "evidence/phase02/VERIFICATION-LOG.jsonl#U14",
+    "upstream/source-manifest/U14.json"
+  ],
+  "verifiedAt": "2026-12-15T18:51:31.566Z"
+}

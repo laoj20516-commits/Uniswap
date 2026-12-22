@@ -1,0 +1,20 @@
+{
+  "tool": "inline evaluateServerDeviceTrust",
+  "status": "REPORTED",
+  "independentVerification": false,
+  "cases": [
+    {
+      "name": "paired+bound+pubkey without hasHolderApprovalEvidence",
+      "DEVICE_TRUST_STATUS": "INCONSISTENT",
+      "contradictions": ["PUBKEY_WITHOUT_HOLDER_APPROVAL"],
+      "gate": {"ok": false, "status": 409, "code": "DEVICE_TRUST_INCONSISTENT"}
+    },
+    {
+      "name": "same with hasHolderApprovalEvidence:true",
+      "DEVICE_TRUST_STATUS": "TRUST_VERIFIED",
+      "contradictions": [],
+      "gate": {"ok": true}
+    }
+  ],
+  "note": "Demonstrates why DEVICE_ALREADY_BOUND is unreachable on options/preflight when the approval flag is omitted. Must NOT set the flag from ledger binding alone (A-2)."
+}

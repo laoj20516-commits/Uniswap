@@ -1,0 +1,31 @@
+{
+  "id": "U05",
+  "name": "Open Policy Agent",
+  "coreComponent": "C14",
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "GITHUB_TAG_ARCHIVE",
+  "releaseVersion": "v1.23.2",
+  "tag": "v1.23.2",
+  "commit": "2a9196d117a0e4aca67eb4866dbda2cd445e19ee",
+  "archivePath": "upstream/source-archives/U05/U05-tag-v1.23.2.tar.gz",
+  "sha256": "6fe0c57e423a0b1ab01c2137de34aadf4615e06132d45d2eddf78b3c348e5321",
+  "sha256Recomputed": "6fe0c57e423a0b1ab01c2137de34aadf4615e06132d45d2eddf78b3c348e5321",
+  "licensePath": "upstream/licenses/U05-LICENSE.txt",
+  "licenseSpdx": "Apache-2.0",
+  "licenseSha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+  "lockfilePath": null,
+  "downloadUrl": "https://codeload.github.com/open-policy-agent/opa/tar.gz/refs/tags/v1.23.2",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U05.json",
+    "upstream/source-cache/U05.acquisition.json",
+    "upstream/source-archives/U05/U05-tag-v1.23.2.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.795Z"
+}

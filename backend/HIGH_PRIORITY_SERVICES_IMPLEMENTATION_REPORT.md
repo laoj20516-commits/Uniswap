@@ -11,8 +11,9 @@
 ### 1. **Swap Service** (`POST /v1/swap`)
 
 #### 配置文件
+
 - **文件**: `server/src/routes/tradingApi/config/swapServiceConfig.ts`
-- **功能**: 
+- **功能**:
   - 交易模拟配置
   - Gas 价格刷新配置
   - Gas 价格安全倍数
@@ -21,6 +22,7 @@
   - Permit 签名验证配置
 
 #### 服务文件
+
 - **文件**: `server/src/routes/tradingApi/services/swapService.ts`
 - **功能**:
   - 从 `CreateSwapRequest` 中提取 quote
@@ -35,6 +37,7 @@
   - 返回 `CreateSwapResponse`
 
 #### 集成
+
 - **文件**: `server/src/routes/tradingApi/index.ts` (Line ~603-664)
 - **状态**: ✅ 已集成 `createSwapService`
 
@@ -43,6 +46,7 @@
 ### 2. **Swap History Service** (`GET /v1/swaps`)
 
 #### 服务文件
+
 - **文件**: `server/src/routes/tradingApi/services/swapHistoryService.ts`
 - **功能**:
   - 根据交易哈希查询交换状态
@@ -54,6 +58,7 @@
   - 返回 `GetSwapsResponse` 包含交换列表和状态
 
 #### 集成
+
 - **文件**: `server/src/routes/tradingApi/index.ts` (Line ~675-720)
 - **状态**: ✅ 已集成 `getSwapHistoryService`
 
@@ -62,6 +67,7 @@
 ### 3. **Order Service** (`POST /v1/orders`)
 
 #### 配置文件
+
 - **文件**: `server/src/routes/tradingApi/config/orderServiceConfig.ts`
 - **功能**:
   - 订单签名验证配置
@@ -71,6 +77,7 @@
   - 订单存储 TTL
 
 #### 服务文件
+
 - **文件**: `server/src/routes/tradingApi/services/orderService.ts`
 - **功能**:
   - 验证订单签名
@@ -81,6 +88,7 @@
   - 返回 `OrderResponse` 包含订单 ID 和状态
 
 #### 集成
+
 - **文件**: `server/src/routes/tradingApi/index.ts` (Line ~491-529)
 - **状态**: ✅ 已集成 `createOrderService`
 
@@ -89,15 +97,18 @@
 ## 📁 创建的文件
 
 ### 配置文件
+
 1. ✅ `server/src/routes/tradingApi/config/swapServiceConfig.ts`
 2. ✅ `server/src/routes/tradingApi/config/orderServiceConfig.ts`
 
 ### 服务文件
+
 1. ✅ `server/src/routes/tradingApi/services/swapService.ts`
 2. ✅ `server/src/routes/tradingApi/services/swapHistoryService.ts`
 3. ✅ `server/src/routes/tradingApi/services/orderService.ts`
 
 ### 更新的文件
+
 1. ✅ `server/src/routes/tradingApi/index.ts` - 集成新服务
 2. ✅ `server/src/types/tradingApi.ts` - 添加缺失的类型导出
 
@@ -106,6 +117,7 @@
 ## 🔧 类型系统更新
 
 ### 新增类型导出
+
 - `SwapStatus` - 交换状态枚举
 - `TransactionHash` - 交易哈希类型
 - `gasFee` - Gas 费用类型
@@ -123,6 +135,7 @@
 ### Swap Service 实现
 
 #### 交易构建逻辑
+
 1. **ClassicQuote**:
    - 使用 Reactor 地址作为交易目标
    - 编码交换参数（占位符 - 实际应使用 Universal Router）
@@ -139,11 +152,13 @@
    - 处理包装/解包逻辑
 
 #### Gas 处理
+
 - 支持 gas 价格刷新
 - 应用安全倍数（默认 1.2x）
 - 计算 gas 费用
 
 #### 交易模拟
+
 - 可选的交易模拟功能
 - 使用 RPC `call` 方法模拟
 - 返回模拟结果
@@ -151,11 +166,13 @@
 ### Swap History Service 实现
 
 #### 状态查询
+
 - 从链上获取交易收据
 - 根据收据状态确定交换状态
 - 处理未找到的交易（返回 PENDING）
 
 #### 批量查询
+
 - 支持多个交易哈希查询
 - 并行获取所有交易状态
 - 返回完整的交换列表
@@ -163,16 +180,19 @@
 ### Order Service 实现
 
 #### 签名验证
+
 - 可配置的签名验证
 - 检查签名存在性（基础验证）
 - TODO: 实现完整的签名验证逻辑
 
 #### 过期验证
+
 - 检查订单截止时间
 - 检查订单年龄
 - 返回适当的订单状态
 
 #### 路由类型检测
+
 - 根据订单结构自动检测路由类型
 - 支持 DUTCH_LIMIT, DUTCH_V2, DUTCH_V3, PRIORITY
 
@@ -205,6 +225,7 @@
 ## 🔄 与前端的数据结构匹配
 
 ### CreateSwapRequest
+
 ```typescript
 {
   quote: ClassicQuote | WrapUnwrapQuote | BridgeQuote
@@ -217,6 +238,7 @@
 ```
 
 ### CreateSwapResponse
+
 ```typescript
 {
   requestId: string
@@ -226,6 +248,7 @@
 ```
 
 ### GetSwapsResponse
+
 ```typescript
 {
   requestId: string
@@ -239,6 +262,7 @@
 ```
 
 ### OrderRequest
+
 ```typescript
 {
   signature: string
@@ -248,6 +272,7 @@
 ```
 
 ### OrderResponse
+
 ```typescript
 {
   requestId: string
@@ -261,6 +286,7 @@
 ## 📊 测试建议
 
 ### Swap Service
+
 1. 测试 ClassicQuote 交易构建
 2. 测试 BridgeQuote 交易构建
 3. 测试 WrapUnwrapQuote 交易构建
@@ -268,12 +294,14 @@
 5. 测试交易模拟
 
 ### Swap History Service
+
 1. 测试单个交易哈希查询
 2. 测试多个交易哈希批量查询
 3. 测试不同交易状态（PENDING, SUCCESS, FAILED）
 4. 测试无效交易哈希处理
 
 ### Order Service
+
 1. 测试订单创建
 2. 测试签名验证
 3. 测试过期验证
@@ -315,4 +343,3 @@
 - ✅ Lint 错误修复
 
 所有高优先级服务已完整实现并集成到 Trading API 路由中。
-

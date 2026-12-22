@@ -15,7 +15,14 @@ import {
 } from '@laotl5342/v3-sdk'
 import JSBI from 'jsbi'
 import { Route as V4RouteSDK } from '@uniswap/v4-sdk'
-import { BridgeQuoteResponse, ClassicQuoteResponse, DutchQuoteResponse, DutchV3QuoteResponse, PriorityQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import {
+  BridgeQuoteResponse,
+  ClassicQuoteResponse,
+  DiscriminatedQuoteResponse,
+  DutchQuoteResponse,
+  DutchV3QuoteResponse,
+  PriorityQuoteResponse,
+} from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { BigNumber, providers } from 'ethers/lib/ethers'
 import { PollingInterval } from 'uniswap/src/constants/misc'
 import {
@@ -607,6 +614,98 @@ export function validateIndicativeQuoteResponse(response: IndicativeQuoteRespons
     }
   }
   return undefined
+}
+
+/**
+ * Map a full `/v1/quote` response (CLASSIC | DUTCH_* | BRIDGE | …) into the
+ * lightweight IndicativeTrade shape used for swap-form preview UI.
+ *
+ * FASTEST previews are CLASSIC-only (official). UniswapX DUTCH amounts follow the
+ * backend order entity convention (`input.startAmount` / `outputs[0].startAmount`) —
+ * same fields as `apps/web/src/types/uniswapx.ts` `UniswapXBackendOrder`.
+ */
+export function mapDiscriminatedQuoteToIndicativeResponse(
+  data: DiscriminatedQuoteResponse,
+  fallback: {
+    tokenIn: string
+    tokenOut: string
+    tokenInChainId: number
+    tokenOutChainId: number
+    type: IndicativeQuoteResponse['type']
+  },
+): ValidatedIndicativeQuoteResponse | undefined {
+  let inputAmount: string | undefined
+  let outputAmount: string | undefined
+  let inputToken = fallback.tokenIn
+  let outputToken = fallback.tokenOut
+  let inputChainId = fallback.tokenInChainId
+  let outputChainId = fallback.tokenOutChainId
+
+  switch (data.routing) {
+    case Routing.CLASSIC:
+    case Routing.BRIDGE: {
+      inputAmount = data.quote.input?.amount
+      outputAmount = data.quote.output?.amount
+      if (data.quote.input?.token) {
+        inputToken = data.quote.input.token
+      }
+      if (data.quote.output?.token) {
+        outputToken = data.quote.output.token
+      }
+      if (data.quote.chainId !== undefined) {
+        inputChainId = data.quote.chainId
+      }
+      if (data.routing === Routing.BRIDGE && data.quote.destinationChainId !== undefined) {
+        outputChainId = data.quote.destinationChainId
+      } else if (data.quote.chainId !== undefined) {
+        outputChainId = data.quote.chainId
+      }
+      break
+    }
+    case Routing.DUTCH_V2:
+    case Routing.DUTCH_V3: {
+      // Align with UniswapXBackendOrder: input.startAmount / outputs[0].startAmount
+      const orderInfo = data.quote.orderInfo
+      inputAmount = orderInfo.input.startAmount
+      outputAmount = orderInfo.outputs[0]?.startAmount
+      if (orderInfo.input.token) {
+        inputToken = orderInfo.input.token
+      }
+      if (orderInfo.outputs[0]?.token) {
+        outputToken = orderInfo.outputs[0].token
+      }
+      inputChainId = orderInfo.chainId
+      outputChainId = orderInfo.chainId
+      break
+    }
+    case Routing.PRIORITY: {
+      const orderInfo = data.quote.orderInfo
+      inputAmount = orderInfo.input.amount
+      outputAmount = orderInfo.outputs[0]?.amount
+      if (orderInfo.input.token) {
+        inputToken = orderInfo.input.token
+      }
+      if (orderInfo.outputs[0]?.token) {
+        outputToken = orderInfo.outputs[0].token
+      }
+      inputChainId = orderInfo.chainId
+      outputChainId = orderInfo.chainId
+      break
+    }
+    default:
+      return undefined
+  }
+
+  if (!inputAmount || !outputAmount || !data.requestId) {
+    return undefined
+  }
+
+  return validateIndicativeQuoteResponse({
+    requestId: data.requestId,
+    type: fallback.type,
+    input: { amount: inputAmount, chainId: inputChainId, token: inputToken },
+    output: { amount: outputAmount, chainId: outputChainId, token: outputToken },
+  })
 }
 
 export class IndicativeTrade {

@@ -1,0 +1,17 @@
+{
+  "id": "U10",
+  "name": "TLA+",
+  "version": "1.8.0",
+  "tag": "v1.8.0",
+  "commit": "5e4bb0c6d36f18541dce9c5b22bc077b8445d5ff",
+  "jarUrl": "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar",
+  "jarSha1": "e7d7d8591a73fc3caaf03d7f10db883d9bf2665b",
+  "jarSha256": "23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d",
+  "archiveUrl": "https://github.com/tlaplus/tlaplus/archive/refs/tags/v1.8.0.tar.gz",
+  "archiveSha256": null,
+  "licenseSha256": "3fa3a845ce5eb7b9b3508701dc1aa4d084b6b2c27cbae8cd44d277d10ee411bf",
+  "officialSource": "https://github.com/tlaplus/tlaplus",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:29:35.333Z"
+}

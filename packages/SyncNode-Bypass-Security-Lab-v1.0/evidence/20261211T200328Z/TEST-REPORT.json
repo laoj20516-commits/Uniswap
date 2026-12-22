@@ -1,0 +1,80 @@
+{
+  "project": "SyncNode Bypass Security Lab",
+  "version": "1.0",
+  "baseline": "BYPASS-V1",
+  "status": "IMPLEMENTATION_IN_PROGRESS",
+  "generatedAt": "2026-12-11T20:03:29.755348+00:00",
+  "environment": {
+    "os": "Linux",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "python": "3.14.4",
+    "cwd": "/mnt/d/my-uniswap-interface-main/packages/SyncNode-Bypass-Security-Lab-v1.0"
+  },
+  "unitTests": {
+    "testsRun": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 13,
+    "ok": true
+  },
+  "regression": {
+    "path": "/mnt/d/my-uniswap-interface-main/packages/SyncNode-Bypass-Security-Lab-v1.0/evidence/20261211T200328Z/regression.json",
+    "summary": {
+      "cases": 10,
+      "records": 20,
+      "TP": 10,
+      "TN": 10,
+      "FP": 0,
+      "FN": 0,
+      "pass": true
+    },
+    "sha256": "91b085760524c6c6e78437948000db7e8c7dbdda86bda42823813b629237e9ae"
+  },
+  "authScenarios": {
+    "A_explicit": {
+      "pass": true
+    },
+    "B_implicit_refused": {
+      "pass": true,
+      "code": "PERMISSION_REQUIRED"
+    },
+    "C_cross_account_policy": {
+      "pass": true,
+      "reason": "CROSS_ACCOUNT_REFUSED"
+    }
+  },
+  "webauthn": {
+    "good": {
+      "ok": true,
+      "engine": "synthetic",
+      "verified": true
+    },
+    "bad": {
+      "ok": false,
+      "engine": "synthetic",
+      "error": "MISSING_FIELD"
+    }
+  },
+  "jose": {
+    "ok": false,
+    "error": "node_not_on_path",
+    "engine": "missing"
+  },
+  "gates": {
+    "F03_webauthn": true,
+    "F04_signature": true,
+    "F05_policy_isolation": true,
+    "F06_r01_r10": true,
+    "F07_sqlite": true,
+    "F09_tests": true,
+    "F11_json_sha256": true
+  },
+  "scope": "SYNTHETIC_ONLY",
+  "productionClaims": {
+    "PRODUCTION_E2E_SUCCESS": false,
+    "BROADCAST_ENABLED": false,
+    "REAL_DEVICE_VERIFIED": false,
+    "iOS_NOT_TESTED": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "IR03",
+  "name": "Junction independence",
+  "generatedAt": "2026-12-15T08:57:07.706Z",
+  "status": "NO_JUNCTIONS",
+  "junctionCount": 0,
+  "SELF_CONTAINED_PACKAGE": false,
+  "reacquireMap": "review/IR03-REACQUIRE-MAP.json",
+  "mitigation": "Portable path = officialSource + acquire scripts; Review ZIP intentionally omits trees",
+  "formalPass": false
+}

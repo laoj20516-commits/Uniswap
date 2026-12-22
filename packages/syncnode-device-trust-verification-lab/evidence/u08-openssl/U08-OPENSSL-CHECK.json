@@ -1,0 +1,71 @@
+{
+  "id": "U08",
+  "name": "OpenSSL",
+  "nodeOpenSsl": "3.0.15+quic",
+  "ok": true,
+  "passed": 10,
+  "total": 10,
+  "failed": [],
+  "cases": [
+    {
+      "name": "OS01_NodeOpenSslPresent",
+      "pass": true,
+      "nodeOpenSsl": "3.0.15+quic"
+    },
+    {
+      "name": "OS02_Sha256Digest",
+      "pass": true,
+      "sha256": "f3263c08729480090b924504770177dde9ebe4241e3555fb3f3734ef78c38814"
+    },
+    {
+      "name": "OS03_HmacSha256",
+      "pass": true,
+      "hmac": "0227cb80c6a8bfcb…"
+    },
+    {
+      "name": "OS04_EcdsaP256SignVerify",
+      "pass": true
+    },
+    {
+      "name": "OS05_Aes256GcmRoundtrip",
+      "pass": true
+    },
+    {
+      "name": "OS06_RsaOaepRoundtrip",
+      "pass": true
+    },
+    {
+      "name": "OS07_PemImportVerify",
+      "pass": true
+    },
+    {
+      "name": "OS08_CliSha256MatchesNode",
+      "pass": true,
+      "cliPath": "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+      "cliVersion": "OpenSSL 3.2.4 11 Feb 2025 (Library: OpenSSL 3.2.4 11 Feb 2025)",
+      "cliHex": "f3263c08729480090b924504770177dde9ebe4241e3555fb3f3734ef78c38814"
+    },
+    {
+      "name": "OS09_VersionSkewRecorded",
+      "pass": true,
+      "nodeOpenSsl": "3.0.15+quic",
+      "SOURCE_RUNTIME_MATCH": false,
+      "note": "Source archive ≠ Node/OpenSSL CLI runtime; do not conflate."
+    },
+    {
+      "name": "OS10_FormalFlagUnchanged",
+      "pass": true,
+      "cryptoOk": true,
+      "DEVICE_TRUST_VERIFIED": false,
+      "note": "OpenSSL lab crypto ≠ formal device trust / approval"
+    }
+  ],
+  "formalPassAdded": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "OPENSSL": "REPORTED_PASS_10/10",
+  "SOURCE_RUNTIME_MATCH": false,
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T08:20:39.180Z"
+}

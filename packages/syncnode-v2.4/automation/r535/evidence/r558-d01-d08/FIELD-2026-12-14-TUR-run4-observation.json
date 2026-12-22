@@ -1,0 +1,40 @@
+{
+  "id": "FIELD-2026-12-14-TUR-RUN4",
+  "run": 4,
+  "source": "operator_pasted_R548_mobile_run_report",
+  "independentServerLogCheck": false,
+  "independentSourceCheck": false,
+  "ROOT_CAUSE_CONFIRMED": false,
+  "PASS_CLAIMED": false,
+  "account": "TURkt1DrJpL97drta3wPYdRLUjkHXXmUtg",
+  "walletBindingId": "688028b4-f84b-454e-a666-80d3cb0a009e",
+  "observedAtUtc": "2026-12-13T20:03:01.666Z",
+  "observedAtCst": "2026-12-14T04:03:01+08:00",
+  "r558ClassificationVisible": {
+    "error": "DEVICE_NOT_PAIRED",
+    "phase": "PAIRING_LOOKUP",
+    "deviceRequestId": null,
+    "boundDeviceCount": 0,
+    "pairedDeviceCount": 14
+  },
+  "autoBindReject": {
+    "bindStartAt": "2026-12-13T20:03:20.570Z",
+    "bindRejectedAt": "2026-12-13T20:03:20.827Z",
+    "rejectLatencyMs": 257
+  },
+  "candidate": "37331fdea4d9b8c1ebc28ac4827519fda494d09741dacf28ccb53c10b752d898",
+  "environmentHintMismatch": {
+    "uiCopy": "当前更像 Safari。请从首页进入 TronLink，选择要授权的 Nile 账户后再连接。",
+    "providerSource": "TIP6963",
+    "steps": {
+      "provider": true,
+      "connected": true,
+      "walletMatch": true,
+      "ownerSession": true
+    },
+    "causedP01": false,
+    "note": "Surface inconsistency only. Fold into D01/D02; no new acceptance id. Cause not confirmed."
+  },
+  "nextAction": "review four field excerpts and server logs; do not repeat identical connect",
+  "tokenRedacted": true
+}

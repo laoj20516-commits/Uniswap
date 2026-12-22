@@ -1,0 +1,31 @@
+{
+  "id": "U13",
+  "name": "FastAPI",
+  "coreComponent": null,
+  "sourceVerified": true,
+  "acquisitionStatus": "ACQUIRED",
+  "lockStatus": "VERSION_LOCKED",
+  "mode": "PYPI_SDIST",
+  "releaseVersion": "0.115.12",
+  "tag": null,
+  "commit": null,
+  "archivePath": "upstream/source-archives/U13/fastapi-0.115.12.tar.gz",
+  "sha256": "1e2c2a2646905f9e83d32f04a3f86aff4a286669c6c950ca95b5fd68c2602681",
+  "sha256Recomputed": "1e2c2a2646905f9e83d32f04a3f86aff4a286669c6c950ca95b5fd68c2602681",
+  "licensePath": null,
+  "licenseSpdx": null,
+  "licenseSha256": null,
+  "lockfilePath": null,
+  "downloadUrl": "https://files.pythonhosted.org/packages/f4/55/ae499352d82338331ca1e28c7f4a63bfd09479b16395dce38cf50a39e2c2/fastapi-0.115.12.tar.gz",
+  "blockReason": null,
+  "versionLocked": true,
+  "integrityVerified": true,
+  "buildVerified": false,
+  "nativeTestsVerified": false,
+  "evidence": [
+    "upstream/version-lock/U13.json",
+    "upstream/source-cache/U13.acquisition.json",
+    "upstream/source-archives/U13/fastapi-0.115.12.tar.gz"
+  ],
+  "updatedAt": "2026-12-15T19:01:47.923Z"
+}

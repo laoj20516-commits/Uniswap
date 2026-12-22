@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncNode RC2 · TRON 钱包</title>
+  <link rel="stylesheet" href="./tron-wallet.css">
+  <script type="module" src="./tron-wallet.mjs?rev=network-compatibility-1"></script>
+  <script type="module" src="./system-authentication.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span>SYNCNODE V4.1 RC2</span>
+      <h1>TRON 钱包</h1>
+      <a href="./">V2.5 工作流</a>
+    </header>
+    <p id="status" role="status" aria-live="polite">正在读取钱包配置…</p>
+    <p id="connection-evidence" aria-live="polite"></p>
+    <section id="system-auth" hidden aria-labelledby="system-auth-heading">
+      <h2 id="system-auth-heading">系统 Passkey</h2>
+      <p id="system-auth-status" role="status"></p>
+      <form id="system-enrollment" hidden>
+        <label>管理员登记令牌 <input type="password" name="token" autocomplete="off" required></label>
+        <button>登记设备</button>
+      </form>
+      <button id="system-login" type="button" hidden>使用 Passkey 登录</button>
+      <button id="system-logout" type="button" hidden>退出系统登录</button>
+    </section>
+    <section id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">钱包连接中心</h2>
+      <label>网络 <select id="network"><option>Mainnet</option><option>Nile</option></select></label>
+      <p>Mainnet 用于公开账户查询。Nile 用于独立测试和 Owner 工作流。</p>
+      <fieldset>
+        <legend>选择 TRON 钱包</legend>
+        <label><input type="radio" name="wallet" value="TronLink" checked> TronLink</label>
+        <label><input type="radio" name="wallet" value="WalletConnect"> 其他兼容 TRON 的 WalletConnect 钱包</label>
+      </fieldset>
+      <p><button type="button" id="appkit-mainnet">通过 AppKit 测试 Mainnet 钱包</button> <button type="button" id="reown-connect">使用浏览器 SDK 扫码测试 Mainnet</button></p><p id="reown-status" aria-live="polite"></p><img id="reown-qr" alt="Mainnet WalletConnect 配对二维码" hidden><button type="button" id="reown-copy" hidden>复制配对链接</button>
+      <p><button type="button" id="imtoken-browser">在 imToken 内置浏览器读取账户</button></p><p id="imtoken-status" aria-live="polite"></p>
+      <details><summary>TRON 钱包目录</summary><p id="wallet-directory-status"></p><ul id="wallet-directory"></ul><p>目录列出候选钱包。浏览器内置钱包适配与跨设备扫码分别验证。</p><p id="imtoken-compatibility" data-status="VERSION_COMPATIBILITY_UNCONFIRMED">imToken 官方声明支持 TRON WalletConnect 2.0。iOS v2.23.2.9884 94 的 Mainnet 扫码实测失败，该版本的兼容性仍待确认。</p></details>
+      <button id="connect" disabled>生成连接二维码</button>
+      <div id="pairing" hidden>
+        <h3 id="pairing-label">手机扫码批准连接</h3>
+        <img id="qr" alt="WalletConnect 2.0 连接二维码" width="300" height="300">
+        <div class="row">
+          <button id="copy-link">复制连接链接</button>
+          <button id="cancel">取消配对</button>
+        </div>
+      </div>
+    </section>
+    <section id="wallet" aria-labelledby="wallet-title" hidden>
+      <h2 id="wallet-title" tabindex="-1">桌面嵌入式钱包</h2>
+      <p id="account"></p>
+      <section aria-label="钱包会话权限"><h3>钱包会话权限</h3><p id="session-approval" aria-live="polite"></p></section>
+      <div class="row">
+        <button id="receive">收款 · 复制地址</button>
+        <button id="refresh">刷新资产和交易</button>
+        <button id="disconnect">断开</button>
+      </div>
+      <dl class="balances">
+        <div><dt>TRX</dt><dd id="trx">—</dd></div>
+        <div><dt>USDT-TRC20</dt><dd id="usdt">—</dd></div>
+      </dl>
+      <h3>发送转账</h3>
+      <form id="transfer">
+        <label>收款地址 <input id="recipient" required maxlength="34" autocomplete="off" spellcheck="false"></label>
+        <label>金额 <input id="amount" required maxlength="66" inputmode="decimal" autocomplete="off"></label>
+        <label>资产 <select id="asset"><option>TRX</option><option>USDT</option></select></label>
+        <button id="prepare">核对交易</button>
+      </form>
+      <div id="review" hidden>
+        <p id="terms"></p>
+        <div class="row">
+          <button id="verify">请求签名并校验</button>
+          <button id="broadcast">请求签名并广播</button>
+        </div>
+      </div>
+      <p id="outcome" role="status" aria-live="polite"></p>
+      <button id="receipt" hidden>查询链上回执</button>
+      <h3>近期已确认交易</h3>
+      <h4>账户交易</h4>
+      <ul id="account-history"></ul>
+      <h4>USDT-TRC20</h4>
+      <ul id="token-history"></ul>
+      <h3>链上账户权限</h3>
+      <ul id="authorities"></ul>
+      <h3>V2.4 ↔ V2.5</h3>
+      <p id="integration"></p>
+      <button id="workflow">签名并进入 V2.5 Owner 工作流</button>
+    </section>
+  </main>
+</body>
+</html>

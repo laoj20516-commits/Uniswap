@@ -1,0 +1,213 @@
+﻿{
+  "module": "src/p09/openbao-nondev-lab.mjs",
+  "instances": 4,
+  "rounds": 3,
+  "perRound": [
+    {
+      "ok": 0,
+      "failedSets": [
+        [
+          "ND01_FileServerListening"
+        ],
+        [
+          "ND01_FileServerListening"
+        ],
+        [
+          "ND01_FileServerListening"
+        ],
+        [
+          "ND01_FileServerListening"
+        ]
+      ],
+      "details": [
+        [
+          {
+            "name": "ND01_FileServerListening",
+            "bootTail": "2026-12-17T16:02:04.112+0800 [INFO]  proxy environment: http_proxy=\"\" https_proxy=\"\" no_proxy=\"\"\n"
+          }
+        ],
+        [
+          {
+            "name": "ND01_FileServerListening",
+            "bootTail": "2026-12-17T16:02:04.113+0800 [INFO]  proxy environment: http_proxy=\"\" https_proxy=\"\" no_proxy=\"\"\n"
+          }
+        ],
+        [
+          {
+            "name": "ND01_FileServerListening",
+            "bootTail": "2026-12-17T16:02:04.109+0800 [INFO]  proxy environment: http_proxy=\"\" https_proxy=\"\" no_proxy=\"\"\n"
+          }
+        ],
+        [
+          {
+            "name": "ND01_FileServerListening",
+            "bootTail": "2026-12-17T16:02:04.110+0800 [INFO]  proxy environment: http_proxy=\"\" https_proxy=\"\" no_proxy=\"\"\n"
+          }
+        ]
+      ]
+    },
+    {
+      "ok": 1,
+      "failedSets": [
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ],
+        [
+          "ND05_KvV2Mount",
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation",
+          "ND08_Revoke"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation"
+        ]
+      ],
+      "details": [
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 200
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": true
+          }
+        ],
+        [
+          {
+            "name": "ND05_KvV2Mount"
+          },
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 404,
+            "b": 404
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          },
+          {
+            "name": "ND08_Revoke"
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          }
+        ]
+      ]
+    },
+    {
+      "ok": 0,
+      "failedSets": [
+        [
+          "ND05_KvV2Mount",
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation",
+          "ND08_Revoke"
+        ],
+        [
+          "ND05_KvV2Mount",
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation",
+          "ND08_Revoke"
+        ],
+        [
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation",
+          "ND08_Revoke"
+        ],
+        [
+          "ND05_KvV2Mount",
+          "ND06_WriteIsolationPaths",
+          "ND07_AccountIsolation",
+          "ND08_Revoke"
+        ]
+      ],
+      "details": [
+        [
+          {
+            "name": "ND05_KvV2Mount"
+          },
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 404,
+            "b": 404
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          },
+          {
+            "name": "ND08_Revoke"
+          }
+        ],
+        [
+          {
+            "name": "ND05_KvV2Mount"
+          },
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 404,
+            "b": 404
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          },
+          {
+            "name": "ND08_Revoke"
+          }
+        ],
+        [
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 400,
+            "b": 400
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          },
+          {
+            "name": "ND08_Revoke"
+          }
+        ],
+        [
+          {
+            "name": "ND05_KvV2Mount"
+          },
+          {
+            "name": "ND06_WriteIsolationPaths",
+            "a": 404,
+            "b": 404
+          },
+          {
+            "name": "ND07_AccountIsolation",
+            "aOk": false,
+            "bOk": false
+          },
+          {
+            "name": "ND08_Revoke"
+          }
+        ]
+      ]
+    }
+  ],
+  "allOk": false
+}

@@ -1,0 +1,13 @@
+{
+  "id": "U11",
+  "name": "Playwright",
+  "version": "1.66.0",
+  "commit": "f952c26fce719595f9ad6a95753685451dcf5e6d",
+  "npmTarballSha256": "b32ea4c01fcedb2ed06dbb1c220834880fd7429f5f34070430fd44f0d1ea4569",
+  "licenseSha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+  "browsersPath": "C:\\SyncNode-Bypass-Lab-backup\\pw-browsers",
+  "officialSource": "https://github.com/microsoft/playwright",
+  "SOURCE_ARCHIVED": true,
+  "UPSTREAM_VERIFIED": false,
+  "updatedAt": "2026-12-15T07:48:20.226Z"
+}

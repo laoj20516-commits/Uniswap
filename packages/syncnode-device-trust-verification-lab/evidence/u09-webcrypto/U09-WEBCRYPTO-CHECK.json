@@ -1,0 +1,70 @@
+{
+  "id": "U09",
+  "name": "Web Crypto API",
+  "node": "v22.13.1",
+  "ok": true,
+  "passed": 10,
+  "total": 10,
+  "failed": [],
+  "cases": [
+    {
+      "name": "WC01_SubtleAvailable",
+      "pass": true,
+      "node": "v22.13.1"
+    },
+    {
+      "name": "WC02_Sha256Digest",
+      "pass": true,
+      "sha256": "0f809c854985d3d9a85ee0b693cf24be1fb72ed9d78ffcadb8718b85181f64f6"
+    },
+    {
+      "name": "WC03_AesGcmRoundtrip",
+      "pass": true,
+      "ctBytes": 36
+    },
+    {
+      "name": "WC04_HmacSignVerify",
+      "pass": true
+    },
+    {
+      "name": "WC05_EcdsaP256",
+      "pass": true,
+      "sigB64": "USFMe9VhOU1zaxFabIPoj6/3…"
+    },
+    {
+      "name": "WC06_RsaOaep",
+      "pass": true
+    },
+    {
+      "name": "WC07_JwkExportImport",
+      "pass": true,
+      "kty": "EC",
+      "crv": "P-256"
+    },
+    {
+      "name": "WC08_GetRandomValues",
+      "pass": true
+    },
+    {
+      "name": "WC09_WebKitPendingRecorded",
+      "pass": true,
+      "WEBKIT_BROWSER_CRYPTO": "PENDING",
+      "note": "Node SubtleCrypto PASS ≠ WebKit/Safari FIELD"
+    },
+    {
+      "name": "WC10_FormalFlagUnchanged",
+      "pass": true,
+      "webCryptoOk": true,
+      "DEVICE_TRUST_VERIFIED": false,
+      "note": "Web Crypto lab ≠ formal device trust / approval / WebKit FIELD"
+    }
+  ],
+  "formalPassAdded": false,
+  "DEVICE_TRUST_VERIFIED": false,
+  "WEBKIT_BROWSER_CRYPTO": "PENDING",
+  "WEBCRYPTO": "REPORTED_PASS_10/10",
+  "UPSTREAM_VERIFIED": false,
+  "REPLACE_R5591": false,
+  "AUTO_TRUST_PROMOTION": false,
+  "updatedAt": "2026-12-15T08:21:19.414Z"
+}

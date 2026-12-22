@@ -1,0 +1,76 @@
+﻿{
+  "sandbox": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\p5\\sandbox\\packages\\syncnode-v2.4",
+  "baseline": {
+    "failed": [],
+    "passed": [
+      "should reject an orphan binding when the device has no Relay credential",
+      "should accept a device that is both paired on the Relay and bound to the Owner",
+      "should reject a revoked binding as DEVICE_TRUST_REVOKED",
+      "should reject a paired device that is only bound to another Owner (cross-account)",
+      "should reject a paired but unbound device and an unknown device deterministically",
+      "should block a valid device while another binding of the same Owner is an orphan",
+      "should return DEVICE_ID_INVALID for malformed ids and treat hex case variants identically"
+    ]
+  },
+  "mutations": [
+    {
+      "id": "M1",
+      "target": "should reject an orphan binding when the device has no Relay credential",
+      "killed": true,
+      "failedTests": [
+        "should reject an orphan binding when the device has no Relay credential"
+      ]
+    },
+    {
+      "id": "M2",
+      "target": "should accept a device that is both paired on the Relay and bound to the Owner",
+      "killed": true,
+      "failedTests": [
+        "should accept a device that is both paired on the Relay and bound to the Owner",
+        "should return DEVICE_ID_INVALID for malformed ids and treat hex case variants identically"
+      ]
+    },
+    {
+      "id": "M3",
+      "target": "should reject a revoked binding as DEVICE_TRUST_REVOKED",
+      "killed": true,
+      "failedTests": [
+        "should reject a revoked binding as DEVICE_TRUST_REVOKED"
+      ]
+    },
+    {
+      "id": "M4",
+      "target": "should reject a paired device that is only bound to another Owner (cross-account)",
+      "killed": true,
+      "failedTests": [
+        "should reject a paired device that is only bound to another Owner (cross-account)"
+      ]
+    },
+    {
+      "id": "M5",
+      "target": "should reject a paired but unbound device and an unknown device deterministically",
+      "killed": true,
+      "failedTests": [
+        "should reject a paired but unbound device and an unknown device deterministically"
+      ]
+    },
+    {
+      "id": "M6",
+      "target": "should block a valid device while another binding of the same Owner is an orphan",
+      "killed": true,
+      "failedTests": [
+        "should block a valid device while another binding of the same Owner is an orphan"
+      ]
+    },
+    {
+      "id": "M7",
+      "target": "should return DEVICE_ID_INVALID for malformed ids and treat hex case variants identically",
+      "killed": true,
+      "failedTests": [
+        "should return DEVICE_ID_INVALID for malformed ids and treat hex case variants identically"
+      ]
+    }
+  ],
+  "allKilled": true,
+  "baselineClean": true
+}

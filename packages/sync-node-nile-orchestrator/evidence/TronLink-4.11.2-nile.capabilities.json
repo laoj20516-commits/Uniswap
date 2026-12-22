@@ -1,0 +1,223 @@
+{
+  "registry": {
+    "schema": 1,
+    "entries": [
+      {
+        "key": "TronLink@4.11.2+tronweb.6.5.1/nile",
+        "wallet": {
+          "name": "TronLink",
+          "rdns": "org.tronlink.www",
+          "uuid": "bfda97b4-3f01-4dde-a3a0-9fc13fb60cb5",
+          "version": "4.11.2",
+          "flags": {
+            "isTronLink": true
+          },
+          "tronWebVersion": "6.5.1"
+        },
+        "network": "nile",
+        "source": "tip6963",
+        "inspectedAt": 1793654272510,
+        "recordedAt": 1793654272994,
+        "capabilities": {
+          "provider.request": {
+            "status": "detected"
+          },
+          "provider.on": {
+            "status": "detected"
+          },
+          "provider.removeListener": {
+            "status": "detected"
+          },
+          "rpc.eth_requestAccounts": {
+            "status": "verified",
+            "evidence": "eth_requestAccounts returned [\"TCbZ6avoQM3isTbw1AbyU5598aze5aibwd\"] on inspector page, 2026-11-03 05:17 +08",
+            "verifiedAt": 1793654272994
+          },
+          "rpc.wallet_switchEthereumChain": {
+            "status": "declared"
+          },
+          "rpc.wallet_watchAsset": {
+            "status": "declared"
+          },
+          "event.provider.accountsChanged": {
+            "status": "verified",
+            "evidence": "provider accountsChanged observed 05:17:15 +08 with TCbZ6avoQM3isTbw1AbyU5598aze5aibwd",
+            "verifiedAt": 1793654272994
+          },
+          "event.provider.chainChanged": {
+            "status": "declared"
+          },
+          "event.provider.connect": {
+            "status": "declared"
+          },
+          "event.provider.disconnect": {
+            "status": "declared"
+          },
+          "event.legacy.setAccount": {
+            "status": "declared"
+          },
+          "event.legacy.accountsChanged": {
+            "status": "declared"
+          },
+          "event.legacy.setNode": {
+            "status": "declared"
+          },
+          "event.legacy.connect": {
+            "status": "verified",
+            "evidence": "legacy window.postMessage connect observed 05:17:15 +08 on a TIP-6963 page",
+            "verifiedAt": 1793654272994
+          },
+          "event.legacy.disconnect": {
+            "status": "declared"
+          },
+          "tronWeb.trx.getAccount": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getBalance": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getAccountResources": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getBlockByNumber": {
+            "status": "verified",
+            "evidence": "getBlockByNumber(0) returned Nile genesis 0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc via https://nile.trongrid.io",
+            "verifiedAt": 1793654272994
+          },
+          "tronWeb.trx.getTransaction": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getTransactionInfo": {
+            "status": "detected"
+          },
+          "tronWeb.trx.getChainParameters": {
+            "status": "detected"
+          },
+          "tronWeb.contract": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.sendTrx": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.triggerSmartContract": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.updateAccountPermissions": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.freezeBalanceV2": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.unfreezeBalanceV2": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.delegateResource": {
+            "status": "detected"
+          },
+          "tronWeb.transactionBuilder.undelegateResource": {
+            "status": "detected"
+          },
+          "tronWeb.trx.sign": {
+            "status": "detected"
+          },
+          "tronWeb.trx.multiSign": {
+            "status": "detected"
+          },
+          "tronWeb.trx.signMessageV2": {
+            "status": "detected"
+          },
+          "tronWeb.trx.sendRawTransaction": {
+            "status": "detected"
+          },
+          "tronWeb.trx.sendTransaction": {
+            "status": "detected"
+          },
+          "adapter.connect": {
+            "status": "absent-layer"
+          },
+          "adapter.disconnect": {
+            "status": "absent-layer"
+          },
+          "adapter.network": {
+            "status": "absent-layer"
+          },
+          "adapter.switchChain": {
+            "status": "absent-layer"
+          },
+          "adapter.signTransaction": {
+            "status": "absent-layer"
+          },
+          "adapter.multiSign": {
+            "status": "absent-layer"
+          },
+          "adapter.signMessage": {
+            "status": "absent-layer"
+          },
+          "adapter.signTypedData": {
+            "status": "absent-layer"
+          },
+          "adapter.on": {
+            "status": "absent-layer"
+          },
+          "event.adapter.connect": {
+            "status": "absent-layer"
+          },
+          "event.adapter.disconnect": {
+            "status": "absent-layer"
+          },
+          "event.adapter.accountsChanged": {
+            "status": "absent-layer"
+          },
+          "event.adapter.chainChanged": {
+            "status": "absent-layer"
+          },
+          "event.adapter.stateChanged": {
+            "status": "absent-layer"
+          }
+        }
+      }
+    ]
+  },
+  "network": {
+    "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+    "chainId": "0xcd8690dc",
+    "network": "nile",
+    "fullNode": "https://nile.trongrid.io",
+    "solidityNode": "https://nile.trongrid.io",
+    "source": "genesis"
+  },
+  "provenance": {
+    "rawExport": "cache/syncnode-wallet-capabilities.json",
+    "extensionVersion": "4.11.2",
+    "extensionVersionSource": "Chrome Profile 5 Extensions/ibnejdfjmmkpcnlpebklmnkoeoihofec/4.11.2_0/manifest.json",
+    "corrections": [
+      "raw export used injected TronWeb 6.5.1 as wallet version",
+      "raw export marked legacy postMessage events missing although legacy connect was observed"
+    ],
+    "scope": "Historical correction of one raw export. Re-running save:wallet-evidence does not re-probe the wallet and must not be treated as a new verification.",
+    "probeSession": {
+      "id": "tronlink-4.11.2-nile-readonly-2026-11-03",
+      "observedAt": "2026-11-03T05:17:00+08:00",
+      "kind": "read-only",
+      "note": "Extension version pin and the four host verifications below were observed in this session only. Future probes need their own export, version source, and observations."
+    },
+    "verificationSource": {
+      "probeSessionId": "tronlink-4.11.2-nile-readonly-2026-11-03",
+      "observedAt": "2026-11-03T05:17:00+08:00",
+      "ids": [
+        "rpc.eth_requestAccounts",
+        "event.provider.accountsChanged",
+        "event.legacy.connect",
+        "tronWeb.trx.getBlockByNumber"
+      ],
+      "note": "These verified statuses were observed once during the named probe; do not reuse them as fresh results for a later export."
+    },
+    "correctedExport": "cache/TronLink-4.11.2-nile.capabilities.json",
+    "rawSha256": "b42ae4154510dc900b3c6edd0e32cb7e47bb2c47c887dd1eaae73d6a32ae93f6",
+    "correctedSha256": "cdbdeaa7c88d4c3ba3280deaafa5036683f45c8ae67d8257531b2a36367d2ded",
+    "retention": "Wallet addresses and TIP-6963 UUID are preserved verbatim; evidence/ is intended for version control by user request."
+  },
+  "kind": "syncnode-wallet-capability-evidence",
+  "redacted": false,
+  "realSignatureVerified": false
+}

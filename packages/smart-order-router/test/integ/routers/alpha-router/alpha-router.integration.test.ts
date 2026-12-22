@@ -469,7 +469,8 @@ describe('alpha router integration', () => {
    * @param methodParameters: MethodParameters
    * @param tradeType: TradeType
    * @param checkTokenInAmount?: number - if defined, check that the tokenInBefore - tokenInAfter = checkTokenInAmount
-   * @param checkTokenOutAmount?: number - if defined, check that the tokenOutBefore - tokenOutAfter = checkTokenOutAmount
+   * @param checkTokenOutAmount?: number - EXACT_INPUT unused for out; EXACT_OUTPUT: received out must be >= this
+   *   (V2 exact-out can mint dust more than the target due to precision — see eth exactOut path)
    */
   const validateExecuteSwap = async (
     swapType: SwapType,
@@ -521,10 +522,16 @@ describe('alpha router integration', () => {
       }
     } else {
       if (checkTokenOutAmount) {
+        /**
+         * @dev V2 exact-out can deliver slightly more than the requested amount (rounding).
+         * Strict equalTo fails for routes like USDC→WETH that include V2 (observed delta
+         * 100.00000000029054197 vs 100). Match the eth exactOut Hardhat fork assertion:
+         * received >= expected (i.e. !lessThan).
+         */
         expect(
-          tokenOutAfter
+          !tokenOutAfter
             .subtract(tokenOutBefore)
-            .equalTo(CurrencyAmount.fromRawAmount(tokenOut, expandDecimals(tokenOut, checkTokenOutAmount)))
+            .lessThan(CurrencyAmount.fromRawAmount(tokenOut, expandDecimals(tokenOut, checkTokenOutAmount)))
         ).toBe(true)
       }
       if (!skipQuoteTokenCheck) {

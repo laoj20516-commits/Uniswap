@@ -1,0 +1,23 @@
+﻿{
+  "SITE": "tronlink-org-lab",
+  "runtimeVersion": "v1.1",
+  "deliveryVersion": "v1.2",
+  "status": "INTEGRATION_CANDIDATE",
+  "coreFeatureFreeze": true,
+  "HTML_SOURCE": "LIVE_OFFICIAL_UNMODIFIED",
+  "LOGIN": "http://127.0.0.1:4174/login.html",
+  "LOGIN_REDIRECT": false,
+  "PHONE_LOGIN": "http://192.168.8.133:4174/login.html",
+  "UNIFIED_LAB": "http://127.0.0.1:4174/unified-lab/",
+  "API": "/api/lab/*",
+  "bind": "0.0.0.0:4174",
+  "start": "Start-Lab.cmd",
+  "P11": "47/47 REPORTED_PASS",
+  "P12": "0/15 PENDING",
+  "BROADCAST_ENABLED": false,
+  "finalZipGenerated": false,
+  "FINAL_RELEASE": "BLOCKED",
+  "DOC": "packages/syncnode-v2.4/automation/r535/docs/R5.48-UNIFIED-MOCK-WALLET-INTEGRATION-v1.2.zh.md",
+  "EVIDENCE": "packages/syncnode-v2.4/automation/r535/evidence/unified-mock-wallet-v1.2/",
+  "NOTE": "v1.2 candidate frozen. Field acceptance + independent review + ZIP only. No new core modules."
+}

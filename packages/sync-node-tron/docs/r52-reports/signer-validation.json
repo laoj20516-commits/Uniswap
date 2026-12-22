@@ -1,0 +1,14 @@
+{
+  "version": "SyncNode V2.5-R5.2",
+  "date": "2026-11-07",
+  "timezone": "Asia/Shanghai",
+  "mode": "LOCAL_CRYPTOGRAPHIC_FIXTURE",
+  "productionAcceptance": "PENDING",
+  "realNileBroadcasts": 0,
+  "fixture": "PASS",
+  "laterTransfersUseS": true,
+  "independentSignatureVerification": true,
+  "serverKeyCustody": "Server receives PRF and can decrypt Owner P. Memory clearing is best effort; no hardware isolation claim.",
+  "realOwnerSigning": "PENDING",
+  "singleVaultUnlockForUnifiedSigning": true
+}

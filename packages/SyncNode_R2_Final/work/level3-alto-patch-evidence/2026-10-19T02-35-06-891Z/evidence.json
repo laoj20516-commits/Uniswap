@@ -1,0 +1,10 @@
+{
+  "scope": "LOCAL ONLY: Anvil 1.8.5 fork of Sepolia + @pimlico/alto 0.0.21 safe mode WITH the SyncNode v0.7 decoding patch (tools/alto). Not Sepolia hosted-bundler evidence and not a substitute for the Sepolia real-wallet E2E.",
+  "startedAt": "2026-10-19T02:34:14.131Z",
+  "bundler": "http://127.0.0.1:4337",
+  "baselineBundler": "http://127.0.0.1:4338",
+  "results": {},
+  "result": "FAILED",
+  "error": "E2E_TIMEOUT waiting for a final state",
+  "finishedAt": "2026-10-19T02:39:42.533Z"
+}

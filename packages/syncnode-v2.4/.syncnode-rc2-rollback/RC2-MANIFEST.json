@@ -1,0 +1,90 @@
+{
+  "release": "SyncNode V4.1 RC2",
+  "files": [
+    {
+      "before": "9313209ef6ccb3f4db2f303bb853b6d9662c020aaa28930119ca3707251334c7",
+      "after": "989f8716325eb2847a45739977e23da522791fd28d5e0bbfc8134070a5dd3021",
+      "path": "automation/r566/walletconnect-server-pair.mjs"
+    },
+    {
+      "before": "c41024fec911f3a268a64c1f1d799995994c3aeb2c6cd46510c0f7b799fc2cab",
+      "after": "15fe295fd88adf02f95ae7ccef103ed62fd0eedbc5deba055151e15466490285",
+      "path": "server/app.mjs"
+    },
+    {
+      "before": "1dd9f74e2a100cac12a6b5c4311632556e20b93a64bdee201ed5e677bf4f175f",
+      "after": "44a17969b997b943fd808c3f3e0ab201a14ddaf0b2b3f83a8c4c2a9ca686d1c9",
+      "path": "server/v25-main.mjs"
+    },
+    {
+      "before": "f97f4e4b008c29c49edeb6ddb3cd90db59e32f905e8a2fa1a320e28e7726a709",
+      "after": "741c252457f224d25ca3295f2d4cf9630086916d3ed6a751a65c1c850c55c2fc",
+      "path": "server/v25-workflow.mjs"
+    },
+    {
+      "before": null,
+      "after": "37fec5121d3857d2327c800bfacaf62d3badf93fc3074c2f4b099fd60425ed33",
+      "path": "server/tron-wallet-chain.mjs"
+    },
+    {
+      "before": null,
+      "after": "a4f5c095c9904d1adc0d9fb10356513ba4abb018cdc0dcf70aeab6c2df740aff",
+      "path": "server/tron-wallet-rc2.mjs"
+    },
+    {
+      "before": "acca54aef2cb0dd2762d22a03c1f43c8a7fb5181f34691eff09a992b455ac9f1",
+      "after": "b78087e3b15e09e7df0465d40e2db598817551ae7b50ff43d709b60a6a41465a",
+      "path": "web/v25/index.html"
+    },
+    {
+      "before": null,
+      "after": "05d588c782e8c7e1dbc0249a182dedc0e8e4680e39a335782fcac6b3166ba78a",
+      "path": "web/v25/tron-wallet.html"
+    },
+    {
+      "before": null,
+      "after": "82ba5c0e6d075bbc0671bcf9ec1564ed1eef071fff819ce0a3f0c040d52405f3",
+      "path": "web/v25/tron-wallet.css"
+    },
+    {
+      "before": null,
+      "after": "e97a5a2dbe0de5502127c416aa8d6af12a504b57de209d39967c0b648cef011e",
+      "path": "web/v25/tron-wallet.mjs"
+    },
+    {
+      "before": null,
+      "after": "c07ebf25e651587fe2999e6bbd414003bfeca63d8bbda5f81d6705b4f3bc9a4e",
+      "path": "test-v25/tron-wallet-rc2.test.mjs"
+    },
+    {
+      "before": null,
+      "after": "f28055122e207ae5fc906890a7db8cf0710bc92b6966b513c54a4063a069c0eb",
+      "path": "test-v25/tron-wallet-rc2-browser.test.mjs"
+    },
+    {
+      "before": null,
+      "after": "a422e855678237e65f4435a8a4b76384d9cd9bef9f44a1d1369e055f3893dfe3",
+      "path": "README.zh.md"
+    },
+    {
+      "before": null,
+      "after": "440831bcf21d765d7d54c6691a0d7246932b83503cbbf001eae3a188e926fe72",
+      "path": "TEST-REPORT.md"
+    },
+    {
+      "before": null,
+      "after": "59f739aef2e0824951f1377f600dd370793847a411e86f699d53bddb69597ede",
+      "path": "install.ps1"
+    },
+    {
+      "before": null,
+      "after": "8629b73f33799ce9bef7ebc4c31b1b78aba02823b4d623e1dcb6e8c49cfbda43",
+      "path": "rollback.ps1"
+    },
+    {
+      "before": null,
+      "after": "ae709c7c9e6d89f5585711ec5c5eafd81e171a3688909eb54e805ab2aaabecb2",
+      "path": "rc2-overlay.ps1"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "id": "D08",
+  "status": "NOT_RUN",
+  "labPackGenerated": true,
+  "PASS_CLAIMED": false,
+  "independentReview": "PENDING",
+  "generatedAt": "2026-12-13T16:36:58.387Z",
+  "artifacts": [
+    {
+      "file": "D01-D02-independent-lab-results.json",
+      "sha256": "124bb3bbf53943fd884bf368fa1ec3d23dacd917c04f5ff93c96b7b86c3e920c",
+      "bytes": 1868
+    },
+    {
+      "file": "D01-provenance.json",
+      "sha256": "cc4fc926e536d6a7c294726ffbefd51f3c3306e87fa10ab31c3e6a4bd32cbb1c",
+      "bytes": 2113
+    },
+    {
+      "file": "D02-pairing-consistency.json",
+      "sha256": "59092ece7aae5e2adcdf94fc3f42bd33faa4897ab64e1151141d0a0fff57d064",
+      "bytes": 1569
+    },
+    {
+      "file": "D03-D06-independent-lab-results.json",
+      "sha256": "dd6048cf784261b4b2b7e8b59355d06c0b59f6ebcaf12b37701252f039fcdffe",
+      "bytes": 1724
+    },
+    {
+      "file": "D03-invalid-reject.json",
+      "sha256": "cf40397a8eee831d15dd7a3a98a30ae29c7db6c39759b35e252dd0b20d691c7c",
+      "bytes": 189
+    },
+    {
+      "file": "D04-error-classification.json",
+      "sha256": "f57c097898cac1cb71621fe5eae1571a31e1b458461b8a3efc11d5592943a2a5",
+      "bytes": 509
+    },
+    {
+      "file": "D05-trust-isolation.json",
+      "sha256": "e4495e87c617ee338feb1ae8333190743d04d3308a50ccc62c2b28a24d65cca6",
+      "bytes": 215
+    },
+    {
+      "file": "D06-no-spurious-approval.json",
+      "sha256": "acd73a9bc498baabbce378dc2567f28f72a2aae5a1d2e826dee9a4b2f40b70d9",
+      "bytes": 222
+    },
+    {
+      "file": "D07-independent-lab-results.json",
+      "sha256": "6c13c3a915fde47ed9303b209b685ca59e5870cb7ddb8518064b08f63ac8583d",
+      "bytes": 1293
+    },
+    {
+      "file": "D07-lab-regression.json",
+      "sha256": "39cc05919053ed8e881e1138395b49f2ab62ed51a5b30415271b34d84b22da42",
+      "bytes": 224
+    },
+    {
+      "file": "D08-audit.json",
+      "sha256": "d644649df450bafe5c78a807a9471a48febd031ec0278413a72b2fcd5928efda",
+      "bytes": 214
+    },
+    {
+      "file": "R01-R08-independent-review-report.json",
+      "sha256": "89558b88bf855dbf7d8d50f528a7edb5b3d3ee907592d02ceea21363c83a318e",
+      "bytes": 5829
+    },
+    {
+      "file": "R01-R08-independent-review-report.zh.md",
+      "sha256": "4d7c1741f4b96b5d7f8a3eca5d874bb5ba25524c1feedb5e7cbbc51979c3f876",
+      "bytes": 1474
+    },
+    {
+      "file": "README.zh.md",
+      "sha256": "51a9ffc851cb55acb938f59f675e3593bb563fc94fe6cb848512e7bf51a70215",
+      "bytes": 1177
+    },
+    {
+      "file": "d01-d02-independent-lab.mjs",
+      "sha256": "0c30315e888c77fb272bf0d9beeea52fc404d6297061ef055c11a1ce25e9cc69",
+      "bytes": 8647
+    },
+    {
+      "file": "d03-d06-independent-lab.mjs",
+      "sha256": "05a61d6a25bd877249d27c3c36512c3a3ffc589c1d0fc9eebef8166c7e730527",
+      "bytes": 7531
+    },
+    {
+      "file": "d07-independent-lab.mjs",
+      "sha256": "5af9325eb850fc935bd956d6dba8c1c99810a57cb06c2f9218fd4459d5c74103",
+      "bytes": 7280
+    },
+    {
+      "file": "d08-audit-pack.mjs",
+      "sha256": "5582f52007573d7a6d436ad318161396278155831ed46010465ef07b6b86554e",
+      "bytes": 2327
+    },
+    {
+      "file": "r01-r08-independent-review.mjs",
+      "sha256": "177369ec9ba5cd35c39af0d5652bc56b9542efde51fea0b13dcb422d37241dbb",
+      "bytes": 14923
+    }
+  ],
+  "requiredForFormalPass": [
+    "independent_read_of_lab_result_json",
+    "independent_read_of_lab_source_mjs",
+    "sha256_verify_match",
+    "reviewer_signoff"
+  ],
+  "relatedLabs": [
+    "D01-D02-independent-lab-results.json",
+    "D03-D06-independent-lab-results.json",
+    "D07-independent-lab-results.json"
+  ],
+  "note": "Pack + checksums only. Formal D08 PASS requires independent review completion."
+}

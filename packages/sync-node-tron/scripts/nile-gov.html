@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncNode TRON 治理（Nile · 2/3 多签 · Timelock）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 900px; line-height: 1.5; }
+  button, select { margin: 6px 6px 6px 0; padding: 8px 14px; font-size: 15px; }
+  #status { padding: 8px; background: #f2f4f7; border-radius: 6px; white-space: pre-wrap; }
+  #status.error { background: #fdecea; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fafafa; padding: 8px; border: 1px solid #ddd; }
+  .note { font-size: 13px; color: #555; }
+  .warn { font-size: 13px; color: #8a1c1c; }
+  section { border-top: 1px solid #ddd; padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h3>SyncNode TRON 治理：治理账户 2/3 原生多签 → Timelock → Factory</h3>
+<p class="note">只用于 Nile 测试网。私钥只在 TronLink 内。服务端只构建未签名交易、用链上 getsignweight 核对每个签名、在签名权重达到阈值后转发一次；页面在每次签名前用本地 ABI 重新编码并核对交易。广播后只查链，结果不明时不要重复操作。</p>
+<p id="broadcast-mode" class="note"></p>
+
+<section>
+  <button id="connect">连接 TronLink 并检查 Nile</button>
+  <pre id="wallet">未连接。在 TronLink 切换账户后请重新点击连接。</pre>
+  <button id="refresh">刷新链上状态</button>
+  <pre id="state">尚未读取。</pre>
+</section>
+
+<section>
+  <h4>第 1 步：治理账户把自己改为 A/B/C 2/3（只需一次）</h4>
+  <p class="warn">这笔 AccountPermissionUpdate 会把治理账户的 Owner 与 Active 权限都交给 A/B/C 中任意 2 个；治理账户原私钥从此不能再单独操作该账户。之后只有 A/B/C 中 2 个共同签名才能再次修改。Nile 上需约 100 TRX 手续费。</p>
+  <button id="build-permission" disabled>构建权限变更（用治理账户连接）</button><br>
+  <label><input id="permission-reviewed" type="checkbox" disabled> 我已核对：签名人只有 A/B/C、阈值 2、Active 只允许调用合约</label><br>
+  <button id="sign-permission" disabled>用治理账户签名</button>
+</section>
+
+<section>
+  <h4>第 2 步：部署（命令行，部署者）</h4>
+  <p class="note">权限变更成功后在命令行运行 <code>node scripts/nile-deploy.mjs</code>（预检）与 <code>node scripts/nile-deploy.mjs --execute</code>，完成后刷新本页即可载入部署清单。</p>
+</section>
+
+<section>
+  <h4>第 3 步：经 Timelock 的治理操作（A/B/C 中任意 2 个联署）</h4>
+  <select id="action">
+    <option value="create">create：createSpender（TVM CREATE2）</option>
+    <option value="upgrade-v2">upgrade-v2：DataNode → SyncEngineV2</option>
+    <option value="upgrade-v3">upgrade-v3：SyncEngineV2 → SyncEngineV3</option>
+    <option value="migrate-multisig">migrate-multisig：Timelock 角色移交合约多签（v3 之后、多签部署之后）</option>
+  </select>
+  <select id="phase">
+    <option value="schedule">schedule（排队）</option>
+    <option value="execute">execute（到期执行）</option>
+  </select>
+  <button id="build-governance" disabled>构建</button><br>
+  <label><input id="governance-reviewed" type="checkbox" disabled> 我已核对：调用对象是 Timelock、操作内容与操作 ID 与本地计算一致</label><br>
+  <button id="cosign" disabled>用当前钱包联署</button>
+</section>
+
+<section>
+  <h4>第 4 步：迁移完成后改用合约多签</h4>
+  <p class="note">migrate-multisig 执行成功后，Timelock 只认合约多签。之后的治理在 <a href="/msig">合约多签页面</a> 进行：每个签名人用自己的账户发普通合约调用，不再使用账户权限多签。</p>
+</section>
+
+<section>
+  <h4>待签交易</h4>
+  <pre id="pending">（无）</pre>
+  <button id="broadcast" disabled>广播（只发送一次）</button>
+  <button id="receipt" disabled>查回执</button>
+  <button id="discard" disabled>放弃未发送的交易</button>
+  <pre id="receipt-result">（无）</pre>
+</section>
+
+<div id="status">尚未开始。</div>
+
+<script src="/vendor/ethers.umd.min.js"></script>
+<script type="module" src="/nile-gov.mjs"></script>
+</body>
+</html>

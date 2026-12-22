@@ -1,0 +1,10 @@
+19:48:41 - Projects in this build: 
+    * tsconfig.json
+
+19:48:41 - Project 'tsconfig.json' is out of date because buildinfo file 'tsconfig.tsbuildinfo' indicates that program needs to report errors.
+
+19:48:41 - Building project 'D:/my-uniswap-interface-main/packages/trading-api-route-types/tsconfig.json'...
+
+error TS5033: Could not write file 'D:/my-uniswap-interface-main/packages/trading-api-route-types/dist/index.d.ts': UNKNOWN: unknown error, open 'D:\my-uniswap-interface-main\packages\trading-api-route-types\dist\index.d.ts'.
+error TS5033: Could not write file 'D:/my-uniswap-interface-main/packages/trading-api-route-types/dist/index.d.ts.map': UNKNOWN: unknown error, open 'D:\my-uniswap-interface-main\packages\trading-api-route-types\dist\index.d.ts.map'.
+error TS5033: Could not write file 'D:/my-uniswap-interface-main/packages/trading-api-route-types/dist/index.js': UNKNOWN: unknown error, open 'D:\my-uniswap-interface-main\packages\trading-api-route-types\dist\index.js'.

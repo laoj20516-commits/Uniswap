@@ -1,0 +1,4 @@
+e9f3575ff7041d0448ab17753f75e15ae15a4c0638199edc481bf0170b7c76a4  original  esm/rpc/validation/SafeValidator.js
+d614c803b3a5f522eb2ea77d761449da659130269b38421abbd583ace3334534  patched   esm/rpc/validation/SafeValidator.js
+0a7ea88119070a59d93ec407a3babce0c623f950fa24efbb96a12ebef8a75d39  patched   esm/rpc/validation/decodeTracedValidationResultV07.js
+d2fd7dac6c947c4765ac9267947c4c610ebce213c2ec28402ebcb53a6cbbe76e  patch     patches/alto-0.0.21-safe-validator-v07.patch

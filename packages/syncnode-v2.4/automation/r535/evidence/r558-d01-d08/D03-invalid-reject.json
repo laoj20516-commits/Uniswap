@@ -1,0 +1,9 @@
+{
+  "id": "D03",
+  "status": "NOT_RUN",
+  "passStandard": "invalid candidates correctly rejected",
+  "candidateDeviceId": null,
+  "rejectCode": null,
+  "operator": "",
+  "testedAt": null
+}

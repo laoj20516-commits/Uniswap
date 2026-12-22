@@ -1,0 +1,12 @@
+﻿stage	round	valid	tests	pass	fail	cancelled	ECONNRESET	ERR_ABORTED	duration_ms	wall_ms	failset_sha256_8	failed_tests
+BS08-r535-single	1	True	2	1	1	0	0	0	9973.8752	10079	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	2	True	2	1	1	0	0	0	9346.4788	9445	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	3	True	2	1	1	0	0	0	8290.9016	8381	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	4	True	2	1	1	0	0	0	8482.6377	8574	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	5	True	2	1	1	0	0	0	8650.8631	8735	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	6	True	2	1	1	0	0	0	8636.8185	8732	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	7	True	2	1	1	0	0	0	8781.4846	8871	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	8	True	2	1	1	0	0	0	8108.2718	8202	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	9	True	2	1	1	0	0	0	8736.0526	8823	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+BS08-r535-single	10	True	2	1	1	0	0	0	8126.3229	8218	a30ceee3	R5.36 HTTP: standalone InitializeOnly via /api/owner-migration/options without prepareActivation
+DONE

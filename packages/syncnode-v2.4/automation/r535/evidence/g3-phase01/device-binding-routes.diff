@@ -1,0 +1,89 @@
+﻿diff --git a/automation/r535/evidence/g3-phase01/device-binding-routes.pre-change.mjs b/server/device-binding-routes.mjs
+index 4b5fe5b9..6a5464b2 100644
+--- a/automation/r535/evidence/g3-phase01/device-binding-routes.pre-change.mjs
++++ b/server/device-binding-routes.mjs
+@@ -40,10 +40,13 @@ export function mountDeviceBindingRoutes(app,{auth,approvalRelay,deviceGate,devi
+  };
+  const boundTo=(deviceId,owner)=>(deviceOwners[deviceId]??[]).some(o=>{try{return hexAddress(o)===owner;}catch{return false;}});
+  const paired=deviceId=>Boolean(deviceRegistry.publicKeyOf?.(deviceId)||deviceRegistry.webauthnRecordOf?.(deviceId));
++ // Same rule as buildDeviceTrustSnapshot (handoff/diagnostics): bound+paired rows exist only after an approved DEVICE_OWNER_BINDING.
++ const holderApprovalEvidence=inventory=>inventory.some(d=>d.boundToThisOwner&&paired(d.deviceId));
+  const prune=()=>{const t=now();for(const map of [pending,pendingUnbinds])for(const [id,row] of map)if(row.plan.expiresAt<=t)map.delete(id);};
+  const audit=entry=>{if(auditFile)fs.appendFileSync(auditFile,JSON.stringify({ts:new Date(now()).toISOString(),...entry})+'\n',{encoding:'utf8',mode:0o600});};
+- const rejected=(req,action,code,deviceId)=>audit({event:'device_binding_rejected',action,code,owner:base58FromHex41(req.walletSession.owner),deviceId:typeof deviceId==='string'&&DEVICE_ID.test(deviceId)?deviceId:null,sessionId:req.walletSession.id});
+- const deny=(req,res,action,status,code,error,deviceId)=>{rejected(req,action,code,deviceId);return res.status(status).json({error,code});};
++ // `extra` carries only public lifecycle identifiers/states (bindingId, approvalStatus, deliveryStatus) — never tokens, nonces or signatures.
++ const rejected=(req,action,code,deviceId,extra={})=>audit({event:'device_binding_rejected',action,code,owner:base58FromHex41(req.walletSession.owner),deviceId:typeof deviceId==='string'&&DEVICE_ID.test(deviceId)?deviceId:null,sessionId:req.walletSession.id,...extra});
++ const deny=(req,res,action,status,code,error,deviceId,extra={})=>{rejected(req,action,code,deviceId,extra);return res.status(status).json({error,code,...extra});};
+  // Unbinding is security-reducing only for the acting Owner, but a 30-minute token is still too stale for it.
+  const fresh=session=>Number.isSafeInteger(session.authenticatedAt)&&now()-session.authenticatedAt<=unbindFreshMs;
+  // Both the map and the autobind tombstones change together; on a failed write memory must match the file again.
+@@ -75,6 +78,7 @@ export function mountDeviceBindingRoutes(app,{auth,approvalRelay,deviceGate,devi
+     candidatePairedOnRelay:paired(id),
+     candidateBoundToThisOwner:boundTo(id,owner),
+     hasPublicKeyCount:inventory.filter(d=>d.hasPublicKey).length,
++    hasHolderApprovalEvidence:holderApprovalEvidence(inventory),
+    });
+    const gate=gateSensitiveDeviceAction({
+     pairedOnRelay:paired(id),
+@@ -102,6 +106,7 @@ export function mountDeviceBindingRoutes(app,{auth,approvalRelay,deviceGate,devi
+   const r=await approvalRelay.request({deviceId,plan,planHash,nonce,expiresAt});
+   const bindingId=randomUUID();
+   pending.set(bindingId,{plan,planHash,deviceRequestId:r.id,sessionId:req.walletSession.id});
++  audit({event:'device_binding_requested',bindingId,deviceRequestId:r.id,planHash,expiresAt,deviceId,owner:plan.ownerBase58,sessionId:req.walletSession.id});
+   // Lab host only: explicit DeviceApproval with enrolled Windows key (not a skip; not other phones).
+   let labHostApproval=null;
+   if(v25Config){
+@@ -131,19 +136,34 @@ export function mountDeviceBindingRoutes(app,{auth,approvalRelay,deviceGate,devi
+   onlyKeys(req.body,['deviceRequestId']);
+   const row=pending.get(req.params.id),deviceId=row?.plan.deviceId;
+   if(!row||row.plan.walletAddress!==req.walletSession.owner)return deny(req,res,'bind',404,'DEVICE_BINDING_UNKNOWN','Unknown device binding');
+-  if(row.plan.expiresAt<=now()){pending.delete(req.params.id);return deny(req,res,'bind',410,'DEVICE_BINDING_EXPIRED','Device binding expired',deviceId);}
+-  if(req.body.deviceRequestId!==row.deviceRequestId)return deny(req,res,'bind',400,'DEVICE_REQUEST_MISMATCH','deviceRequestId does not match this binding',deviceId);
+-  const r=await approvalRelay.read(row.deviceRequestId);
+-  if(r.status!=='approved'||!r.approval)return deny(req,res,'bind',403,'DEVICE_APPROVAL_REQUIRED','Paired device has not approved this binding',deviceId);
+-  if(r.planHash!==row.planHash||r.deviceId!==deviceId)return deny(req,res,'bind',403,'PLAN_HASH_MISMATCH','Device approval does not match this binding',deviceId);
++  const bindingId=req.params.id;
++  if(row.plan.expiresAt<=now()){pending.delete(bindingId);return deny(req,res,'bind',410,'DEVICE_BINDING_EXPIRED','Device binding expired',deviceId,{bindingId,approvalStatus:'EXPIRED'});}
++  if(req.body.deviceRequestId!==row.deviceRequestId)return deny(req,res,'bind',400,'DEVICE_REQUEST_MISMATCH','deviceRequestId does not match this binding',deviceId,{bindingId});
++  let r;
++  try{r=await approvalRelay.read(row.deviceRequestId);}
++  catch(error){
++   const msg=String(error?.message||error);
++   // Unpairing deletes the device on the relay, so reading its request fails instead of returning a revoked row.
++   if(/Device unpaired/i.test(msg)){pending.delete(bindingId);return deny(req,res,'bind',403,'DEVICE_APPROVAL_REVOKED','Device approval request was revoked (device unpaired)',deviceId,{bindingId,approvalStatus:'REVOKED'});}
++   return deny(req,res,'bind',503,'DEVICE_RELAY_UNAVAILABLE','Device relay unavailable; approval state unknown',deviceId,{bindingId,approvalStatus:'UNKNOWN',deliveryStatus:'UNKNOWN'});
++  }
++  // The relay keeps no delivery receipt: a pending row may or may not have reached the phone yet.
++  if(r.status==='revoked'){pending.delete(bindingId);return deny(req,res,'bind',403,'DEVICE_APPROVAL_REVOKED','Device approval request was revoked (device unpaired)',deviceId,{bindingId,approvalStatus:'REVOKED'});}
++  if(r.status!=='approved'||!r.approval)return deny(req,res,'bind',403,'DEVICE_APPROVAL_REQUIRED','Paired device has not approved this binding',deviceId,{bindingId,approvalStatus:'PENDING',deliveryStatus:'UNKNOWN'});
++  if(r.planHash!==row.planHash||r.deviceId!==deviceId)return deny(req,res,'bind',403,'PLAN_HASH_MISMATCH','Device approval does not match this binding',deviceId,{bindingId});
+   try{await deviceGate.verifyBinding(row.plan,r.approval);}
+-  catch(error){rejected(req,'bind',error.code||'DEVICE_APPROVAL_REJECTED',deviceId);throw error;}
++  catch(error){rejected(req,'bind',error.code||'DEVICE_APPROVAL_REJECTED',deviceId,{bindingId,approvalStatus:'REJECTED'});throw error;}
+   // Consume before mutating so a concurrent commit cannot apply the same approval twice.
+-  if(pending.get(req.params.id)!==row)return deny(req,res,'bind',404,'DEVICE_BINDING_UNKNOWN','Unknown device binding',deviceId);
+-  pending.delete(req.params.id);
++  if(pending.get(bindingId)!==row)return deny(req,res,'bind',404,'DEVICE_BINDING_UNKNOWN','Unknown device binding',deviceId);
++  pending.delete(bindingId);
+   const {ownerBase58}=row.plan;
+-  if(!boundTo(deviceId,row.plan.walletAddress))commitState(deviceId,{owners:[...(deviceOwners[deviceId]??[]),ownerBase58],tombstone:false});
+-  audit({event:'device_owner_bound',deviceId,owner:ownerBase58,approvalId:r.id,planHash:row.planHash,sessionId:req.walletSession.id,ownerCount:deviceOwners[deviceId].length});
++  // A second, separately approved binding for an already-bound pair changes nothing and is not recorded as a new binding.
++  if(boundTo(deviceId,row.plan.walletAddress)){
++   audit({event:'device_owner_bind_noop',bindingId,deviceId,owner:ownerBase58,approvalId:r.id,sessionId:req.walletSession.id});
++   return res.json({bound:true,alreadyBound:true,deviceId,ownerAddress:ownerBase58,ownerCount:deviceOwners[deviceId].length});
++  }
++  commitState(deviceId,{owners:[...(deviceOwners[deviceId]??[]),ownerBase58],tombstone:false});
++  audit({event:'device_owner_bound',bindingId,deviceId,owner:ownerBase58,approvalId:r.id,planHash:row.planHash,sessionId:req.walletSession.id,ownerCount:deviceOwners[deviceId].length});
+   res.json({bound:true,deviceId,ownerAddress:ownerBase58,ownerCount:deviceOwners[deviceId].length});
+  });
+ 
+@@ -386,6 +406,7 @@ export function mountDeviceBindingRoutes(app,{auth,approvalRelay,deviceGate,devi
+    candidatePairedOnRelay:paired(id),
+    candidateBoundToThisOwner:boundTo(id,owner),
+    hasPublicKeyCount:inventory.filter(d=>d.hasPublicKey).length,
++   hasHolderApprovalEvidence:holderApprovalEvidence(inventory),
+   });
+   const gate=gateSensitiveDeviceAction({
+    pairedOnRelay:paired(id),

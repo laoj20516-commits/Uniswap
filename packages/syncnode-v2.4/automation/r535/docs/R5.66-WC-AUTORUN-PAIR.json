@@ -1,0 +1,45 @@
+{
+  "title": "WALLETCONNECT_AUTORUN_PAIR_INTEGRATION",
+  "status": "REPORTED_PASS",
+  "meaning": "local_tests_passed_independent_review_pending",
+  "registeredAt": "2026-12-14",
+  "featureExpansionAllowed": false,
+  "vueViteArchitectureChangesAllowed": false,
+  "gates": {
+    "precreatePair": "REPORTED_PASS",
+    "wcPairIdAttach": "REPORTED_PASS",
+    "oneShotConnectTrigger": "REPORTED_PASS",
+    "automationRegression": "8/8",
+    "serverAntiReplay": "PENDING_INDEPENDENT",
+    "independentLogReview": "PENDING",
+    "DeviceApproval": "UNCHANGED",
+    "PRODUCTION_E2E_SUCCESS": false,
+    "FINAL_RELEASE": "BLOCKED"
+  },
+  "wcPairIdMeaning": "pairing_id_not_auth_credential_not_signing_permission",
+  "sessionStorageNote": "browser_session_dedup_only_not_server_anti_replay",
+  "parallelTracks": {
+    "R566": "pair_security_session_isolation_independent_evidence_review",
+    "ModeA_FIELD": "PWA-V07 remaining six FIELD device gates",
+    "SMV_Lab_v3": "U01-U18 upstream integration and lab verification"
+  },
+  "automation": {
+    "command": "npm run workflow:autorun:test",
+    "reported": "8/8 PASS",
+    "independentSourceAndLogReview": "PENDING",
+    "files": [
+      "web/v25/workflow-autorun.test.mjs",
+      "web/v25/walletconnect-pair-preset.test.mjs"
+    ]
+  },
+  "sources": [
+    "web/v25/workflow-autorun.mjs",
+    "web/v25/walletconnect.mjs"
+  ],
+  "docs": {
+    "this": "R5.66-WC-AUTORUN-PAIR.zh.md",
+    "r566Status": "R5.66-STATUS-BASELINE.zh.md",
+    "fieldCandidate": "R5.47-FIELD-ACCEPTANCE-CANDIDATE.zh.md",
+    "smvLab": "../../syncnode-security-mechanism-lab-v3/BASELINE.zh.md"
+  }
+}

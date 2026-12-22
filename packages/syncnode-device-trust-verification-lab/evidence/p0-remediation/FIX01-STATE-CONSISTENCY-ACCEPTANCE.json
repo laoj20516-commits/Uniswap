@@ -1,0 +1,62 @@
+{
+  "id": "FIX01-STATE-CONSISTENCY-ACCEPTANCE",
+  "generatedAt": "2026-12-15T23:35:00.000Z",
+  "RELEASE_LABEL": "SyncNode R5.48 + V2.5 — Field Validation Candidate",
+  "FIX01_ACCEPTANCE": "PENDING",
+  "FIX01_LAB_AUTOMATION": "REPORTED_PASS_10/10",
+  "testFile": "packages/syncnode-v2.4/automation/r548/tests/fix01-state-consistency.test.mjs",
+  "command": "node --test automation/r548/tests/fix01-state-consistency.test.mjs",
+  "matrix": {
+    "F01-01": {
+      "scenario": "浏览器硬刷新（同标签 sessionStorage 保留仿真）",
+      "result": "REPORTED_PASS",
+      "fieldNote": "Safari/真机硬刷新仍须独立 FIELD 复核"
+    },
+    "F01-02": {
+      "scenario": "浏览器重新启动（清空 session → 历史候选无授权）",
+      "result": "REPORTED_PASS"
+    },
+    "F01-03": {
+      "scenario": "Windows 服务重启（账本计数客户端重建仿真）",
+      "result": "REPORTED_PASS_SIMULATED",
+      "fieldNote": "真实 Windows stack:restart 持久化仍须独立 FIELD 复核"
+    },
+    "F01-04": {
+      "scenario": "G4/G5/P02 同一快照判定一致",
+      "result": "REPORTED_PASS"
+    },
+    "F01-05": {
+      "scenario": "会话过期 / 配对过期 REJECT",
+      "result": "REPORTED_PASS"
+    },
+    "F01-06": {
+      "scenario": "切换实验账户隔离",
+      "result": "REPORTED_PASS"
+    },
+    "F01-07": {
+      "scenario": "设备撤销 REJECT",
+      "result": "REPORTED_PASS"
+    },
+    "F01-08": {
+      "scenario": "并发后续未配对快照不得保留先前授权",
+      "result": "REPORTED_PASS"
+    },
+    "F01-09": {
+      "scenario": "服务端不可用 fail-closed",
+      "result": "REPORTED_PASS"
+    },
+    "F01-10": {
+      "scenario": "审计字段可重复读取",
+      "result": "REPORTED_PASS"
+    }
+  },
+  "notClaimed": [
+    "Independent FIELD Safari hard-refresh",
+    "Independent Windows host restart durability",
+    "DEVICE_TRUST_VERIFIED",
+    "FIX02_SECURITY_ACCEPTANCE formal"
+  ],
+  "DEVICE_TRUST_VERIFIED": false,
+  "PRODUCTION_E2E_SUCCESS": false,
+  "RELEASE_STATUS": "PENDING_VALIDATION"
+}

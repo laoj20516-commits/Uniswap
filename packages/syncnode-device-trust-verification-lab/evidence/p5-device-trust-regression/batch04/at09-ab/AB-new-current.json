@@ -1,0 +1,112 @@
+{
+  "variant": "new",
+  "runs": 15,
+  "passed": 11,
+  "failed": 4,
+  "results": [
+    {
+      "run": 1,
+      "pass": false,
+      "failedCases": [
+        {
+          "name": "ND_EXCEPTION",
+          "error": "fetch failed",
+          "cause": "ECONNRESET",
+          "afterCase": "ND03_Unseal"
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 3,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 4,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 5,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 6,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 7,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 8,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 9,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 10,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 11,
+      "pass": false,
+      "failedCases": [
+        {
+          "name": "ND_EXCEPTION",
+          "error": "fetch failed",
+          "cause": "ECONNRESET",
+          "afterCase": "ND03_Unseal"
+        }
+      ]
+    },
+    {
+      "run": 12,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 13,
+      "pass": false,
+      "failedCases": [
+        {
+          "name": "ND_EXCEPTION",
+          "error": "fetch failed",
+          "cause": "ECONNRESET",
+          "afterCase": "ND03_Unseal"
+        }
+      ]
+    },
+    {
+      "run": 14,
+      "pass": true,
+      "failedCases": []
+    },
+    {
+      "run": 15,
+      "pass": false,
+      "failedCases": [
+        {
+          "name": "ND_EXCEPTION",
+          "error": "fetch failed",
+          "cause": "ECONNRESET",
+          "afterCase": "ND03_Unseal"
+        }
+      ]
+    }
+  ],
+  "note": "REPORTED; reconstructed pre-refactor loops; not independently reviewed"
+}
