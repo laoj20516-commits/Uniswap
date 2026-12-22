@@ -67,3 +67,7 @@ apps/mobile/.maestro/scripts/testIds.js
 
 hs_err_pid*.log
 replay_pid*.log
+
+# repo sync output
+logs/
+backups/repo-sync/

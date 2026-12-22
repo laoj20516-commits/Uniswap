@@ -190,3 +190,7 @@ DEBUG=* node scripts/sync-dependencies.js
 - 定期运行 `yarn check:deps` 检查版本一致性
 - 在发布新版本前更新配置文件
 - 保持版本配置文件的准确性
+
+## 跨设备文件同步
+
+Windows 和其他设备之间同步这个仓库，使用 `scripts/repo-sync.py`。用法见 [repo-sync.md](./repo-sync.md)。
