@@ -38,8 +38,12 @@ jobs:
           restore-keys: |
             yarn-cache-${{ runner.os }}-
 
+      - name: Use npmmirror registry
+        run: yarn config set npmRegistryServer https://registry.npmmirror.com
+
       - name: Yarn install
-        run: yarn install --immutable
+        timeout-minutes: 10
+        run: yarn install --immutable --frozen-lockfile
 
       - name: Check delegation naming whitelist
         run: node packages/uniswap/scripts/check-delegation-naming-whitelist.cjs

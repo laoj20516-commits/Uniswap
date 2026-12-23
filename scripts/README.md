@@ -207,4 +207,4 @@ https://tmpfiles.org/wSAxkIDVPGxm/repo-sync-windows.zip
 
 1. 打开上面的直链，下载 `repo-sync-windows.zip`。
 2. 解压到任意文件夹。
-3. 双击 `run-setup-and-sync.cmd`。脚本会检查 Git 和 Python 3，把仓库放到用户主目录的 `repos\my-uniswap-interface-main`，切换到 `cursor/repo-sync-script-9565`，然后执行备份同步。
+3. 双击 `run-setup-and-sync.cmd`。脚本会检查 Git 和 Python 3，把仓库放到用户主目录的 `repos\my-uniswap-interface-main`，切换到 `main`，执行备份同步，然后运行 `yarn install`。如果没有 yarn，就改用 `npm install`。
