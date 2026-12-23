@@ -245,6 +245,9 @@ test('an Owner with no bound device stops at DEVICE_BINDING_REQUIRED with honest
       if (url === '/api/r548/in-dapp/network') return { blockID: '0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc' };
       if (url.endsWith('/bind')) return { bindingId: 'binding', ownerBase58: address };
       if (url.endsWith('/wallet-connection')) return { ok: true };
+      if (url.startsWith('/api/session/challenge?')) {
+        throw Object.assign(new Error('CHALLENGE_NOT_PENDING'), { status: 404, code: 'CHALLENGE_NOT_PENDING' });
+      }
       if (url === '/api/session/challenge') return { id: 'chal-1', message: 'SyncNode V2.5 Wallet Session\nOwner: x' };
       if (url === '/api/session') return { token: 'b'.repeat(43), owner: address };
       if (url.endsWith('/owner-session')) return { ownershipVerified: true };
@@ -297,6 +300,9 @@ test('after bind, V2.5 Owner session is required before Active #3; R52 pauses fo
       actions.push(url);
       if (url.endsWith('/bind')) return { bindingId: 'binding', ownerBase58: address, ownershipVerified: false };
       if (url.endsWith('/wallet-connection')) return { ok: true };
+      if (url.startsWith('/api/session/challenge?')) {
+        throw Object.assign(new Error('CHALLENGE_NOT_PENDING'), { status: 404, code: 'CHALLENGE_NOT_PENDING' });
+      }
       if (url === '/api/session/challenge') {
         assert.equal(JSON.parse(opts.body).owner, address);
         return { id: 'chal-1', message: 'SyncNode V2.5 Wallet Session\nOrigin: https://example\nOwner: x', expiresAt: Date.now() + 60000 };
@@ -353,6 +359,9 @@ test('Owner session then continueActive3AfterSession resumes Active #3 when R52 
     fetchApi: async (url) => {
       if (url.endsWith('/bind')) return { bindingId: 'binding', ownerBase58: address };
       if (url.endsWith('/wallet-connection')) return { ok: true };
+      if (url.startsWith('/api/session/challenge?')) {
+        throw Object.assign(new Error('CHALLENGE_NOT_PENDING'), { status: 404, code: 'CHALLENGE_NOT_PENDING' });
+      }
       if (url === '/api/session/challenge') {
         return { id: 'c', message: 'SyncNode V2.5 Wallet Session\nx', expiresAt: Date.now() + 1000 };
       }

@@ -84,8 +84,11 @@ test('HTTPS owner session, origin checks, replay defense and default dry-run wor
  assert.equal((await call('POST','/api/workflows',h.request)).status,401);
  assert.equal((await call('POST','/api/session/challenge',{owner:A},null,'https://evil.example')).status,403);
  const challenge=(await call('POST','/api/session/challenge',{owner:A})).body;
+ const pending=await call('GET','/api/session/challenge?owner='+encodeURIComponent(A));
+ assert.equal(pending.status,200);assert.equal(pending.body.id,challenge.id);assert.equal(pending.body.message,challenge.message);
  const login={id:challenge.id,signatures:[await Trx.signMessageV2(challenge.message,KEY_A)]};
  const session=await call('POST','/api/session',login);assert.equal(session.status,200);const token=session.body.token;
+ assert.equal((await call('GET','/api/session/challenge?owner='+encodeURIComponent(A))).status,404);
  assert.equal((await call('POST','/api/session',login)).status,401);
  assert.equal((await call('GET','/api/account')).status,401);
  const account=await call('GET','/api/account',null,token);assert.equal(account.status,200);
