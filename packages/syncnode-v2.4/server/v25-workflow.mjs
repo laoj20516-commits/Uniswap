@@ -691,6 +691,21 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
   res.json({token,expiresAt:session.expiresAt,owner:session.owner});
  };
  app.post('/api/session/challenge',(req,res)=>{onlyKeys(req.body,['owner']);res.json(newChallenge(req.body.owner));});
+ // Phone page polls this after wallet connect. GET does not consume the challenge.
+ // The message is returned only for the requested Owner, and only while it is unexpired.
+ app.get('/api/session/challenge',(req,res)=>{
+  let owner;
+  try{owner=hexAddress(req.query.owner);}catch{return res.status(400).json({error:'OWNER_ADDRESS_REQUIRED',code:'OWNER_ADDRESS_REQUIRED'});}
+  const wantedId=typeof req.query.id==='string'&&req.query.id?req.query.id:null;
+  let found=null;
+  for(const [id,row] of challenges){
+   if(row.expiresAt<=now()||row.owner!==owner)continue;
+   if(wantedId&&id!==wantedId)continue;
+   if(!found||row.expiresAt>=found.expiresAt)found={id,message:row.message,expiresAt:row.expiresAt};
+  }
+  if(!found)return res.status(404).json({error:'CHALLENGE_NOT_PENDING',code:'CHALLENGE_NOT_PENDING'});
+  res.json(found);
+ });
  app.post('/api/session',async(req,res)=>{onlyKeys(req.body,['id','signatures','pairId']);if(req.body.pairId!==undefined&&(typeof req.body.pairId!=='string'||!req.body.pairId))throw Error('Invalid WalletConnect pair ID');await openSession(req.body.id,req.body.signatures,res,req.body.pairId);});
  app.get('/api/session/evidence',auth,(req,res)=>{
   const evidence=walletSessionLedger?.get(req.walletSession.id,now());
