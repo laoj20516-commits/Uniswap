@@ -87,8 +87,14 @@
       "cache": false
     },
     "uniswap#contracts": {
+      "dependsOn": [
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v3-periphery#compile"
+      ],
       "inputs": [
-        "package.json"
+        "package.json",
+        "../v3-core/artifacts/contracts/**/*.json",
+        "../v3-periphery/artifacts/contracts/**/*.json"
       ],
       "outputs": [
         "src/abis/**"
