@@ -23,9 +23,22 @@ jobs:
 
       - name: Free runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
-          sudo docker image prune --all --force || true
-          df -h
+          sudo apt-get clean
+          sudo rm -rf /var/cache/apt/archives /var/lib/apt/lists
+          sudo docker system prune --all --force --volumes || true
+          rm -rf "$HOME/.cache/yarn" "$HOME/.npm"
+          if [ -d /usr/local/lib/node_modules ]; then
+            find /usr/local/lib/node_modules -mindepth 1 -maxdepth 1 ! -name yarn ! -name corepack -exec sudo rm -rf {} +
+          fi
+          sudo find /var/log -type f \( -name '*.log' -o -name '*.gz' -o -name '*.1' \) -delete
+          rm -rf /tmp/xfs-* /tmp/yarn-* /tmp/hardhat-* /tmp/npm-*
+          if [ -d /home/runner/work ]; then
+            find /home/runner/work -mindepth 2 -maxdepth 3 -type d -name node_modules \
+              ! -path "$GITHUB_WORKSPACE" ! -path "$GITHUB_WORKSPACE/*" \
+              ! -path "/home/runner/work/_actions" ! -path "/home/runner/work/_actions/*" \
+              ! -path "/home/runner/work/_temp" ! -path "/home/runner/work/_temp/*" \
+              -exec rm -rf {} +
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -49,9 +62,7 @@ jobs:
 
       - name: Yarn install
         timeout-minutes: 10
-        # Typecheck only needs linked packages. Skip lifecycle scripts so Cypress,
-        # Puppeteer, native rebuilds, and the monorepo postinstall cannot hang the job.
-        run: yarn install --immutable --mode=skip-build
+        run: yarn install --immutable --frozen-lockfile
 
       - name: Check delegation naming whitelist
         run: node packages/uniswap/scripts/check-delegation-naming-whitelist.cjs
