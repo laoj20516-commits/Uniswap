@@ -49,9 +49,7 @@ jobs:
 
       - name: Yarn install
         timeout-minutes: 10
-        # Typecheck only needs linked packages. Skip lifecycle scripts so Cypress,
-        # Puppeteer, native rebuilds, and the monorepo postinstall cannot hang the job.
-        run: yarn install --immutable --mode=skip-build
+        run: yarn install --immutable --frozen-lockfile
 
       - name: Check delegation naming whitelist
         run: node packages/uniswap/scripts/check-delegation-naming-whitelist.cjs
