@@ -28,10 +28,22 @@ export async function openV25OwnerSession({
   }
 
   assertCurrent();
-  const challenge = await fetchApi('/api/session/challenge', {
-    method: 'POST',
-    body: JSON.stringify({ owner }),
-  });
+  // Prefer a challenge the server already holds for this Owner, including one
+  // created before this page load. The phone still has to confirm signMessageV2.
+  let challenge = null;
+  try {
+    challenge = await fetchApi(`/api/session/challenge?owner=${encodeURIComponent(owner)}`);
+  } catch (error) {
+    if (error?.status !== 404 && error?.code !== 'CHALLENGE_NOT_PENDING' && error?.body?.code !== 'CHALLENGE_NOT_PENDING') {
+      throw error;
+    }
+  }
+  if (!challenge?.id || typeof challenge.message !== 'string') {
+    challenge = await fetchApi('/api/session/challenge', {
+      method: 'POST',
+      body: JSON.stringify({ owner }),
+    });
+  }
   if (!challenge?.id || typeof challenge.message !== 'string') {
     throw Object.assign(new Error('OWNER_CHALLENGE_INVALID'), { code: 'OWNER_CHALLENGE_INVALID' });
   }
