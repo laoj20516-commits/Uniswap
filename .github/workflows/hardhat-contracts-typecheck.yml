@@ -39,6 +39,7 @@ jobs:
             yarn-cache-${{ runner.os }}-
 
       - name: Yarn install
+        timeout-minutes: 10
         run: yarn install --immutable
 
       - name: Check delegation naming whitelist
