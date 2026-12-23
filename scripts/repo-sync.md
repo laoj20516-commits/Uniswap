@@ -11,7 +11,7 @@
 - 当前目录是这个仓库的克隆
 - `origin` 已指向同一个远程仓库
 
-Windows 一键备份同步。把 `scripts/setup-and-sync.ps1` 放到任意目录，右键选择用 PowerShell 运行。脚本会检查 Git 和 Python 3，把仓库准备到用户主目录下的 `repos\my-uniswap-interface-main`，切换到 `cursor/repo-sync-script-9565`，然后执行备份同步。
+Windows 一键备份同步。把 `scripts/setup-and-sync.ps1` 放到任意目录，右键选择用 PowerShell 运行。脚本会检查 Git 和 Python 3，把仓库准备到用户主目录下的 `repos\my-uniswap-interface-main`，切换到 `main`，执行备份同步，然后安装依赖。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-and-sync.ps1

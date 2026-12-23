@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 
 $RepoUrl = "https://github.com/laoj20516-commits/my-uniswap-interface-main.git"
-$Branch = "cursor/repo-sync-script-9565"
+$Branch = "main"
 $HomeDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
 $DefaultRepo = Join-Path (Join-Path $HomeDir "repos") "my-uniswap-interface-main"
 
@@ -114,6 +114,31 @@ if ($syncCode -ne 0) {
 }
 
 Write-Host "Backup sync completed."
+Write-Host "Installing dependencies"
+Push-Location -LiteralPath $RepoPath
+try {
+    if (Get-Command yarn -ErrorAction SilentlyContinue) {
+        Write-Host "Running yarn install"
+        & yarn install
+        $installCode = $LASTEXITCODE
+        $installer = "yarn install"
+    } elseif (Get-Command npm -ErrorAction SilentlyContinue) {
+        Write-Host "Yarn was not found. Running npm install instead."
+        & npm install
+        $installCode = $LASTEXITCODE
+        $installer = "npm install"
+    } else {
+        Stop-SetupAndSync "Neither yarn nor npm was found. Install Node.js, then run this script again."
+    }
+} finally {
+    Pop-Location
+}
+
+if ($installCode -ne 0) {
+    Stop-SetupAndSync "$installer failed with exit code $installCode" $installCode
+}
+
+Write-Host "Dependency install completed with $installer."
 Write-Host "Repository path: $RepoPath"
 Write-Host "Backups: $(Join-Path (Join-Path $RepoPath 'backups') 'repo-sync')"
 Write-Host "Log: $(Join-Path (Join-Path $RepoPath 'logs') 'repo-sync.log')"
