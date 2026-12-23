@@ -22,6 +22,14 @@ test('openV25OwnerSession rejects non-session challenge messages', async () => {
   );
 });
 
+function pendingChallengeMissing() {
+  return Object.assign(new Error('CHALLENGE_NOT_PENDING'), {
+    status: 404,
+    code: 'CHALLENGE_NOT_PENDING',
+    body: { error: 'CHALLENGE_NOT_PENDING', code: 'CHALLENGE_NOT_PENDING' },
+  });
+}
+
 test('openV25OwnerSession completes challenge → sign → session', async () => {
   const calls = [];
   const session = await openV25OwnerSession({
@@ -33,6 +41,9 @@ test('openV25OwnerSession completes challenge → sign → session', async () =>
     },
     fetchApi: async (url, opts) => {
       calls.push(url);
+      if (url === `/api/session/challenge?owner=${encodeURIComponent(OWNER)}`) {
+        throw pendingChallengeMissing();
+      }
       if (url === '/api/session/challenge') {
         assert.equal(JSON.parse(opts.body).owner, OWNER);
         return { id: 'chal', message: 'SyncNode V2.5 Wallet Session\nOwner: x', expiresAt: 1 };
@@ -47,7 +58,50 @@ test('openV25OwnerSession completes challenge → sign → session', async () =>
   assert.equal(session.token, TOKEN);
   assert.equal(session.ownershipVerified, true);
   assert.equal(session.PRODUCTION_E2E_SUCCESS, false);
-  assert.deepEqual(calls, ['/api/session/challenge', 'sign', '/api/session']);
+  assert.deepEqual(calls, [
+    `/api/session/challenge?owner=${encodeURIComponent(OWNER)}`,
+    '/api/session/challenge',
+    'sign',
+    '/api/session',
+  ]);
+});
+
+test('openV25OwnerSession reuses a pending challenge and does not create another', async () => {
+  const calls = [];
+  const pending = {
+    id: 'chal-pending',
+    message: 'SyncNode V2.5 Wallet Session\nOwner: pending',
+    expiresAt: Date.now() + 60_000,
+  };
+  const session = await openV25OwnerSession({
+    owner: OWNER,
+    signMessage: async (message) => {
+      calls.push('sign');
+      assert.equal(message, pending.message);
+      return 'sig-hex';
+    },
+    fetchApi: async (url, opts) => {
+      calls.push(url);
+      if (url === `/api/session/challenge?owner=${encodeURIComponent(OWNER)}`) {
+        return pending;
+      }
+      if (url === '/api/session/challenge') {
+        throw new Error('must not create a new challenge when one is pending');
+      }
+      if (url === '/api/session') {
+        assert.deepEqual(JSON.parse(opts.body), { id: pending.id, signatures: ['sig-hex'] });
+        return { token: TOKEN, expiresAt: 2, owner: OWNER };
+      }
+      throw new Error(url);
+    },
+  });
+  assert.equal(session.token, TOKEN);
+  assert.equal(session.challengeId, pending.id);
+  assert.deepEqual(calls, [
+    `/api/session/challenge?owner=${encodeURIComponent(OWNER)}`,
+    'sign',
+    '/api/session',
+  ]);
 });
 
 test('probeDeviceApprovalHandoff does not claim E2E when R52 disabled', async () => {
