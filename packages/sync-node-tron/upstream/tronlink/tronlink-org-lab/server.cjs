@@ -3,6 +3,7 @@
  * Bind 0.0.0.0 so phone + PC (127.0.0.1) both work.
  */
 const http = require('node:http')
+const https = require('node:https')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
@@ -12,6 +13,21 @@ const root = __dirname
 const port = Number(process.env.PORT || 4174)
 const host = process.env.HOST || '0.0.0.0'
 const handleLabApi = createLabApiHandler()
+// Phone opens the lab on :4174. The R5.48 controller lives on the V2.4 HTTPS
+// origin. Default matches the lab LAN entry; V2.4 itself binds 127.0.0.1:8443.
+const pwaUpstream = process.env.PWA_UPSTREAM || 'https://192.168.8.133:8443'
+const pwaUpstreamFallback = process.env.PWA_UPSTREAM_FALLBACK || 'https://127.0.0.1:8443'
+const hopByHop = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailers',
+  'transfer-encoding',
+  'upgrade',
+  'host',
+])
 
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -62,6 +78,56 @@ function sendFile(req, res, filePath) {
   })
 }
 
+function isLabPwaPath(pathname) {
+  return pathname === '/pwa/lab' || pathname === '/pwa/lab/' || pathname.startsWith('/pwa/lab/')
+}
+
+function isProxiedPwaPath(pathname) {
+  return (pathname === '/pwa' || pathname.startsWith('/pwa/')) && !isLabPwaPath(pathname)
+}
+
+function proxyPwa(req, res, upstream, allowFallback) {
+  let target
+  try {
+    target = new URL(req.url || '/pwa', upstream)
+  } catch {
+    res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
+    return res.end('PWA upstream URL invalid')
+  }
+  const headers = {}
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (!hopByHop.has(key.toLowerCase()) && value !== undefined) headers[key] = value
+  }
+  headers.host = target.host
+  const transport = target.protocol === 'http:' ? http : https
+  const upstreamReq = transport.request(
+    target,
+    {
+      method: req.method,
+      headers,
+      rejectUnauthorized: false,
+    },
+    (upstreamRes) => {
+      const outHeaders = {}
+      for (const [key, value] of Object.entries(upstreamRes.headers)) {
+        if (!hopByHop.has(key.toLowerCase()) && value !== undefined) outHeaders[key] = value
+      }
+      res.writeHead(upstreamRes.statusCode || 502, outHeaders)
+      upstreamRes.pipe(res)
+    },
+  )
+  upstreamReq.on('error', (err) => {
+    if (allowFallback && pwaUpstreamFallback && pwaUpstreamFallback !== upstream) {
+      return proxyPwa(req, res, pwaUpstreamFallback, false)
+    }
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
+    }
+    res.end('PWA upstream unavailable: ' + err.message)
+  })
+  upstreamReq.end()
+}
+
 const server = http.createServer(async (req, res) => {
   if (await handleLabApi(req, res)) return
 
@@ -71,6 +137,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   let u = decodeURIComponent((req.url || '/').split('?')[0])
+  // Real PWA pages and controller modules are served by the 8443 HTTPS origin.
+  // /pwa/lab stays on this lab server.
+  if (isProxiedPwaPath(u)) {
+    return proxyPwa(req, res, pwaUpstream, true)
+  }
   // Alias unified PWA lab pages
   if (u === '/pwa/lab' || u === '/pwa/lab/') u = '/unified-lab/index.html'
   if (u.startsWith('/pwa/lab/')) u = '/unified-lab/' + u.slice('/pwa/lab/'.length)
@@ -99,6 +170,7 @@ server.listen(port, host, () => {
   console.log('Mock Login:  http://127.0.0.1:' + port + '/login.html')
   console.log('Unified Lab: http://127.0.0.1:' + port + '/unified-lab/')
   console.log('API health:  http://127.0.0.1:' + port + '/api/lab/health')
+  console.log('PWA proxy:   /pwa -> ' + pwaUpstream + ' (fallback ' + pwaUpstreamFallback + ')')
   try {
     for (const list of Object.values(os.networkInterfaces())) {
       for (const net of list || []) {
