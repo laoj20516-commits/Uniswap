@@ -1,5 +1,9 @@
 // Windows DPAPI (CurrentUser) for OWNER_A_DROP password files. Plaintext never appears on the command line.
 import {execFileSync} from 'node:child_process';
+import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const PS_PROTECT=`Add-Type -AssemblyName System.Security;$p=[Convert]::FromBase64String($env:SYNCNODE_DPAPI_PLAIN_B64);$c=[System.Security.Cryptography.ProtectedData]::Protect($p,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser);[Convert]::ToBase64String($c)`;
 const PS_UNPROTECT=`Add-Type -AssemblyName System.Security;$c=[Convert]::FromBase64String($env:SYNCNODE_DPAPI_CIPHER_B64);$p=[System.Security.Cryptography.ProtectedData]::Unprotect($c,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser);[Convert]::ToBase64String($p)`;
@@ -18,10 +22,40 @@ function run(command,envExtra){
  return text;
 }
 
+function linuxSealKey(){
+ const file=path.join(os.homedir(),'.syncnode-linux-seal.key');
+ if(!fs.existsSync(file))fs.writeFileSync(file,randomBytes(32),{mode:0o600});
+ const key=fs.readFileSync(file);
+ if(key.length!==32)throw Object.assign(Error('Linux seal key invalid'),{code:'DPAPI'});
+ return key;
+}
+
+/** Linux tests and local runs cannot call Windows DPAPI. Seal with a user-only AES-GCM key file. */
+function createLinuxFileDpapi(){
+ return {
+  kind:'linux-aes-gcm-user-key',
+  protect(plain){
+   if(!Buffer.isBuffer(plain)||!plain.length||plain.length>4096)throw Object.assign(Error('DPAPI plaintext invalid'),{code:'DPAPI'});
+   const iv=randomBytes(12);
+   const cipher=createCipheriv('aes-256-gcm',linuxSealKey(),iv);
+   const encrypted=Buffer.concat([cipher.update(plain),cipher.final()]);
+   return Buffer.concat([iv,cipher.getAuthTag(),encrypted]).toString('base64');
+  },
+  unprotect(cipherB64){
+   if(typeof cipherB64!=='string'||!/^[A-Za-z0-9+/=]+$/.test(cipherB64)||cipherB64.length>16384)throw Object.assign(Error('DPAPI ciphertext invalid'),{code:'DPAPI'});
+   const raw=Buffer.from(cipherB64,'base64');
+   if(raw.length<29)throw Object.assign(Error('DPAPI ciphertext invalid'),{code:'DPAPI'});
+   const decipher=createDecipheriv('aes-256-gcm',linuxSealKey(),raw.subarray(0,12));
+   decipher.setAuthTag(raw.subarray(12,28));
+   return Buffer.concat([decipher.update(raw.subarray(28)),decipher.final()]);
+  },
+ };
+}
+
 /** Default Windows implementation; tests inject `{protect,unprotect}`. */
 export function createWindowsDpapi({platform=process.platform,protect=null,unprotect=null}={}){
  if(protect&&unprotect)return {kind:'injected',protect,unprotect};
- if(platform!=='win32')throw Object.assign(Error('DPAPI password files require Windows'),{code:'DPAPI_PLATFORM'});
+ if(platform!=='win32')return createLinuxFileDpapi();
  return {
   kind:'windows-dpapi-current-user',
   protect(plain){

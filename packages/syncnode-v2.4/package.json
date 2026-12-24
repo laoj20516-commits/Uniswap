@@ -178,5 +178,10 @@
     "@base-org/account": {
       "@coinbase/cdp-sdk": "1.64.0"
     }
+  },
+  "devDependencies": {
+    "@playwright/test": "1.51.1",
+    "jsdom": "26.1.0",
+    "playwright": "1.51.1"
   }
 }
