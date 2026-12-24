@@ -49,6 +49,11 @@ test('PWA validateV3 rejects plaintext secrets and matches Owner only via server
   assert.equal(matchesExpectedOwner(owner.hex41, owner), true);
   assert.equal(matchesExpectedOwner('TOther', owner), false);
   assert.equal(matchesExpectedOwner(owner.base58, null), false);
+  const sessionOwner = 'TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg';
+  const sessionHex = '41ff9248b9de6349d35962c67d631ce03d3e3b3855';
+  assert.equal(matchesExpectedOwner(sessionHex, { base58: sessionOwner }), true);
+  assert.equal(matchesExpectedOwner(sessionHex.slice(2), { base58: sessionOwner }), true);
+  assert.equal(matchesExpectedOwner('411cd0003aa1d04336de69f4adbb6d25e043211dda', { base58: sessionOwner }), false);
   const keystoreSrc = readFileSync(new URL('../web/pwa/keystore-v3.js', import.meta.url), 'utf8');
   assert.doesNotMatch(keystoreSrc, /TCbZ6avoQM3isTbw1AbyU5598aze5aibwd/);
   assert.doesNotMatch(keystoreSrc, /411cd0003aa1d04336de69f4adbb6d25e043211dda/);
