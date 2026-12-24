@@ -760,6 +760,27 @@ test('runAccountV3DepositFlow refuses without consent and wrong-owner V3', async
   );
 });
 
+test('runAccountV3DepositFlow accepts a TronLink V3 whose address is the session Owner hex', async () => {
+  const owner = 'TZGYYyLtqn29dxtGqpN2xxPQRkuDJjNFrg';
+  const out = await runAccountV3DepositFlow({
+    token: 'tok',
+    workflowOrigin: 'https://example.test',
+    keystoreText: '{"version":3}',
+    password: 'secret',
+    expectedOwnerBase58: owner,
+    consent: true,
+    initDeviceId: 'fe'.repeat(32),
+    validateV3Fn: () => ({ address: '41ff9248b9de6349d35962c67d631ce03d3e3b3855' }),
+    sha256HexOfTextFn: async () => 'aa'.repeat(32),
+    ensureBoundFn: async () => ({ ok: true, deviceId: 'ab'.repeat(32), alreadyBound: true }),
+    depositKeystoreFn: async () => ({ deposited: true }),
+    runInitFn: async () => ({ ok: true, alreadyConfigured: false }),
+    fetchApi: async () => ({}),
+  });
+  assert.equal(out.ok, true);
+  assert.equal(out.deposit.ok, true);
+});
+
 test('runAccountV3DepositFlow deposits then runs InitializeOnly', async () => {
   const out = await runAccountV3DepositFlow({
     token: 'tok',
