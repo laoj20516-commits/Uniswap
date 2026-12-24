@@ -28,8 +28,9 @@ export async function openV25OwnerSession({
   }
 
   assertCurrent();
-  // Prefer GET so a phone or script that cannot POST can still obtain the challenge.
-  // A poll-only server answers 404 when nothing is pending; then create one with POST.
+  // Prefer GET so a phone or script that cannot POST can still obtain the challenge,
+  // reusing one the server already holds for this Owner. A poll-only server answers
+  // 404 when nothing is pending; then create one with POST. The phone still confirms signMessageV2.
   let challenge = null;
   try {
     challenge = await fetchApi(`/api/session/challenge?owner=${encodeURIComponent(owner)}`);

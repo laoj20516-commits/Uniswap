@@ -21,6 +21,25 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Free runner disk space
+        run: |
+          sudo apt-get clean
+          sudo rm -rf /var/cache/apt/archives /var/lib/apt/lists
+          sudo docker system prune --all --force --volumes || true
+          rm -rf "$HOME/.cache/yarn" "$HOME/.npm"
+          if [ -d /usr/local/lib/node_modules ]; then
+            find /usr/local/lib/node_modules -mindepth 1 -maxdepth 1 ! -name yarn ! -name corepack -exec sudo rm -rf {} +
+          fi
+          sudo find /var/log -type f \( -name '*.log' -o -name '*.gz' -o -name '*.1' \) -delete
+          rm -rf /tmp/xfs-* /tmp/yarn-* /tmp/hardhat-* /tmp/npm-*
+          if [ -d /home/runner/work ]; then
+            find /home/runner/work -mindepth 2 -maxdepth 3 -type d -name node_modules \
+              ! -path "$GITHUB_WORKSPACE" ! -path "$GITHUB_WORKSPACE/*" \
+              ! -path "/home/runner/work/_actions" ! -path "/home/runner/work/_actions/*" \
+              ! -path "/home/runner/work/_temp" ! -path "/home/runner/work/_temp/*" \
+              -exec rm -rf {} +
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22.13.1'
@@ -38,8 +57,12 @@ jobs:
           restore-keys: |
             yarn-cache-${{ runner.os }}-
 
+      - name: Use npmmirror registry
+        run: yarn config set npmRegistryServer https://registry.npmmirror.com
+
       - name: Yarn install
-        run: yarn install --immutable
+        timeout-minutes: 10
+        run: yarn install --immutable --frozen-lockfile
 
       - name: Check delegation naming whitelist
         run: node packages/uniswap/scripts/check-delegation-naming-whitelist.cjs

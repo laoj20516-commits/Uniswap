@@ -692,10 +692,20 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
  };
  app.post('/api/session/challenge',(req,res)=>{onlyKeys(req.body,['owner']);res.json(newChallenge(req.body.owner));});
  // GET alias for clients that cannot POST. GET skips the Origin guard above; a challenge alone grants nothing.
+ // Returns the Owner's pending (unexpired) challenge if one exists, otherwise mints a new one.
  app.get('/api/session/challenge',(req,res)=>{
   const query=req.query??{};
-  if(Object.keys(query).some(key=>key!=='owner')||typeof query.owner!=='string')return res.status(400).json({error:'Unexpected request field'});
-  res.set('Cache-Control','no-store').json(newChallenge(query.owner));
+  if(Object.keys(query).some(key=>key!=='owner'&&key!=='id')||typeof query.owner!=='string')return res.status(400).json({error:'Unexpected request field'});
+  let owner;
+  try{owner=hexAddress(query.owner);}catch{return res.status(400).json({error:'OWNER_ADDRESS_REQUIRED',code:'OWNER_ADDRESS_REQUIRED'});}
+  const wantedId=typeof query.id==='string'&&query.id?query.id:null;
+  let found=null;
+  for(const [id,row] of challenges){
+   if(row.expiresAt<=now()||row.owner!==owner)continue;
+   if(wantedId&&id!==wantedId)continue;
+   if(!found||row.expiresAt>=found.expiresAt)found={id,message:row.message,expiresAt:row.expiresAt};
+  }
+  res.set('Cache-Control','no-store').json(found||newChallenge(query.owner));
  });
  app.post('/api/session',async(req,res)=>{onlyKeys(req.body,['id','signatures','pairId']);if(req.body.pairId!==undefined&&(typeof req.body.pairId!=='string'||!req.body.pairId))throw Error('Invalid WalletConnect pair ID');await openSession(req.body.id,req.body.signatures,res,req.body.pairId);});
  app.get('/api/session/evidence',auth,(req,res)=>{
