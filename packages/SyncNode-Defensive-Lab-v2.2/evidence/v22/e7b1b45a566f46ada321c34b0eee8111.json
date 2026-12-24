@@ -1,0 +1,238 @@
+{
+  "schema": "RBP-2.2",
+  "scope": "SYNTHETIC_ONLY",
+  "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+  "status": "PASS",
+  "selection": "R01",
+  "policy": {
+    "version": 10,
+    "rules": {
+      "M01": {
+        "enabled": true,
+        "severity": "ALERT",
+        "threshold": 3
+      },
+      "M02": {
+        "enabled": true,
+        "severity": "ALERT"
+      },
+      "M03": {
+        "enabled": true,
+        "severity": "BLOCK"
+      },
+      "M04": {
+        "enabled": true,
+        "severity": "ALERT"
+      },
+      "M05": {
+        "enabled": true,
+        "severity": "BLOCK"
+      },
+      "M06": {
+        "enabled": true,
+        "severity": "BLOCK"
+      },
+      "M07": {
+        "enabled": true,
+        "severity": "BLOCK"
+      },
+      "M08": {
+        "enabled": true,
+        "severity": "ALERT"
+      },
+      "M09": {
+        "enabled": true,
+        "severity": "BLOCK"
+      },
+      "M10": {
+        "enabled": true,
+        "severity": "BLOCK"
+      }
+    },
+    "updated_at": "2026-12-23T21:20:11.270477+00:00",
+    "rolled_back_from": 1
+  },
+  "counts": {
+    "TP": 1,
+    "TN": 1,
+    "FP": 0,
+    "FN": 0
+  },
+  "rejected": 0,
+  "events": [
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 1,
+      "topic": "approved",
+      "time": "2026-12-23T21:26:44.991451+00:00",
+      "data": {
+        "approval_id": "aafa3abeb2ba40edbc854946791a7738",
+        "selection": "R01",
+        "time": "2026-12-23T21:26:39.343556+00:00",
+        "policy_version": 10
+      },
+      "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sha256": "02ea1605b3e5c47329493e77423d68183540fc871115424ad2b6786500ff1426"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 2,
+      "topic": "policy",
+      "time": "2026-12-23T21:26:44.999944+00:00",
+      "data": {
+        "version": 10,
+        "rules": {
+          "M01": {
+            "enabled": true,
+            "severity": "ALERT",
+            "threshold": 3
+          },
+          "M02": {
+            "enabled": true,
+            "severity": "ALERT"
+          },
+          "M03": {
+            "enabled": true,
+            "severity": "BLOCK"
+          },
+          "M04": {
+            "enabled": true,
+            "severity": "ALERT"
+          },
+          "M05": {
+            "enabled": true,
+            "severity": "BLOCK"
+          },
+          "M06": {
+            "enabled": true,
+            "severity": "BLOCK"
+          },
+          "M07": {
+            "enabled": true,
+            "severity": "BLOCK"
+          },
+          "M08": {
+            "enabled": true,
+            "severity": "ALERT"
+          },
+          "M09": {
+            "enabled": true,
+            "severity": "BLOCK"
+          },
+          "M10": {
+            "enabled": true,
+            "severity": "BLOCK"
+          }
+        },
+        "updated_at": "2026-12-23T21:20:11.270477+00:00",
+        "rolled_back_from": 1
+      },
+      "previous_sha256": "02ea1605b3e5c47329493e77423d68183540fc871115424ad2b6786500ff1426",
+      "sha256": "d8281435a3e60e7079093533487827ac2c46466932d81836c33ef39f7fa64aec"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 3,
+      "topic": "observed",
+      "time": "2026-12-23T21:26:44.999944+00:00",
+      "data": {
+        "case": "R01",
+        "sample": "control",
+        "event": {
+          "type": "scheduled_runtime_check",
+          "elapsed_seconds": 1,
+          "user_interaction": false
+        },
+        "rejection": null
+      },
+      "previous_sha256": "d8281435a3e60e7079093533487827ac2c46466932d81836c33ef39f7fa64aec",
+      "sha256": "5ec3b393bc5b69bea01750811411c8b9a4b26fb058e6b3e90e14d09ee0852e0e"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 4,
+      "topic": "detected",
+      "time": "2026-12-23T21:26:45.015743+00:00",
+      "data": {
+        "case": "R01",
+        "sample": "control",
+        "module": "M01",
+        "observation_sequence": 3,
+        "decision": "PASS",
+        "policy_version": 10,
+        "rejection": null,
+        "classification": "TN"
+      },
+      "previous_sha256": "5ec3b393bc5b69bea01750811411c8b9a4b26fb058e6b3e90e14d09ee0852e0e",
+      "sha256": "437838dc143dcdd77bf57809ed8dbe25f4ce049c6121cd24e223e9b73894a8b1"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 5,
+      "topic": "observed",
+      "time": "2026-12-23T21:26:45.016446+00:00",
+      "data": {
+        "case": "R01",
+        "sample": "suspicious",
+        "event": {
+          "type": "scheduled_runtime_check",
+          "elapsed_seconds": 3,
+          "user_interaction": false
+        },
+        "rejection": null
+      },
+      "previous_sha256": "437838dc143dcdd77bf57809ed8dbe25f4ce049c6121cd24e223e9b73894a8b1",
+      "sha256": "0cca959fff41e41bc41a83804e6c5f93b5081d64e41f07b774804dab16fed316"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 6,
+      "topic": "detected",
+      "time": "2026-12-23T21:26:45.016446+00:00",
+      "data": {
+        "case": "R01",
+        "sample": "suspicious",
+        "module": "M01",
+        "observation_sequence": 5,
+        "decision": "ALERT",
+        "policy_version": 10,
+        "rejection": null,
+        "classification": "TP"
+      },
+      "previous_sha256": "0cca959fff41e41bc41a83804e6c5f93b5081d64e41f07b774804dab16fed316",
+      "sha256": "bf4d8491fbf141e83409711fc83ab169e6aa4928696ff9de64a09d7fde4907b1"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 7,
+      "topic": "regression",
+      "time": "2026-12-23T21:26:45.032482+00:00",
+      "data": {
+        "counts": {
+          "TP": 1,
+          "TN": 1,
+          "FP": 0,
+          "FN": 0
+        },
+        "rejected": 0
+      },
+      "previous_sha256": "bf4d8491fbf141e83409711fc83ab169e6aa4928696ff9de64a09d7fde4907b1",
+      "sha256": "d66cba1cde47e1592c6cb06090cff97d6ee7b439516aa05575943ba189a2317f"
+    },
+    {
+      "run_id": "e7b1b45a566f46ada321c34b0eee8111",
+      "sequence": 8,
+      "topic": "supervised",
+      "time": "2026-12-23T21:26:45.032482+00:00",
+      "data": {
+        "status": "PASS",
+        "approval_id": "aafa3abeb2ba40edbc854946791a7738"
+      },
+      "previous_sha256": "d66cba1cde47e1592c6cb06090cff97d6ee7b439516aa05575943ba189a2317f",
+      "sha256": "c2f067ea64b2b0212e966d2b79dcdfd9e9453941495689569682c51fdbf956e8"
+    }
+  ],
+  "head_sha256": "c2f067ea64b2b0212e966d2b79dcdfd9e9453941495689569682c51fdbf956e8",
+  "physical_ios": "NOT_TESTED",
+  "sha256": "c34c6bb3418ccf49d2ba07c1f002f398dbab4a8abbf34cf2d6ccf250656e3bde"
+}

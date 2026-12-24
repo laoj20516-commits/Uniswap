@@ -1,6 +1,7 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import {hexAddress} from '../../sync-node-tron/scripts/unified-workflow/policy.mjs';
 import {base58FromHex41} from '../../sync-node-tron/scripts/local-wallet-keyfile.mjs';
+import {renameWithRetry} from './ledger-rename.mjs';
 
 /**
  * Allowed binding provenance sources. Only `approval` may ever stand in for holder-approval
@@ -68,7 +69,7 @@ export function persistDeviceOwners(configPath,deviceOwners,unboundDevices,prove
  const text=JSON.stringify(cfg,null,4)+'\n';
  const tmp=configPath+'.tmp';
  fs.writeFileSync(tmp,text,{encoding:'utf8',mode:0o600});
- fs.renameSync(tmp,configPath);
+ renameWithRetry(tmp,configPath);
 }
 
 /**

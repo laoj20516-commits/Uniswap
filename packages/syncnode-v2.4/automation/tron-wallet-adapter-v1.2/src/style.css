@@ -39,3 +39,20 @@ dd { margin: 0; }
   .columns { grid-template-columns: 1fr; }
   .panel { padding: 16px; }
 }
+.engine { margin-bottom: 16px; }
+.engine-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
+.engine-tabs button { font: inherit; font-size: .9rem; padding: 6px 12px; border: 1px solid #9fb9ba; border-radius: 999px; background: white; color: inherit; cursor: pointer; }
+.engine-tabs button.active { background: #0b1820; color: #edf9f7; border-color: #0b1820; }
+.engine-grid { display: grid; gap: 10px; max-width: 720px; }
+.engine-grid h3 { font-size: 1rem; margin: 12px 0 0; }
+.engine-grid p { margin: 0; }
+.engine-grid label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.engine-grid input:not([type=checkbox]), .engine-grid textarea, .engine-grid select { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid #9fb9ba; border-radius: 8px; background: white; color: inherit; }
+.engine-grid textarea { font-family: ui-monospace, monospace; font-size: .85rem; resize: vertical; }
+.engine-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.engine-row label { flex: 1 1 120px; }
+.engine-output { margin: 0; padding: 12px; background: #f2f6f6; border: 1px solid #d6e3e1; border-radius: 8px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+.link { font: inherit; font-size: .8rem; padding: 0; border: 0; background: none; color: #1b6f86; cursor: pointer; text-decoration: underline; }
+
+.lane-gate { border: 1px solid #d8dde6; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.lane-gate h3 { margin: 0 0 6px; }

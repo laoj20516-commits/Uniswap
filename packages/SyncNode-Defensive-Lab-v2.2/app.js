@@ -2,9 +2,11 @@ const headers = {'X-Lab-Token': document.querySelector('meta[name=lab-token]').c
 const byId = id => document.getElementById(id);
 let status;
 let busy = false;
+// Routes stay absolute; requests resolve against the page so the dashboard also works under a mount path.
+const relative = path => path.replace(/^\//, '');
 
 async function request(path, method = 'GET') {
-  const response = await fetch(path, {method, headers, cache: 'no-store'});
+  const response = await fetch(relative(path), {method, headers, cache: 'no-store'});
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || '请求失败');
   return result;
@@ -132,7 +134,7 @@ document.querySelectorAll('[data-action]').forEach(button => button.addEventList
   try {
     await request(button.dataset.action, 'POST');
     if (button.dataset.action === '/api/b01/pdf') {
-      const pdf = await fetch('/api/download/pdf', {headers});
+      const pdf = await fetch(relative('/api/download/pdf'), {headers});
       if (!pdf.ok) throw new Error('PDF 下载失败');
       save(await pdf.blob(), 'SyncNode-B01-v1.0.pdf');
     }

@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@tronlink/core": [".."],
+      "bip39": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/bip39"],
+      "@ethereumjs/common": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/@ethereumjs/common"],
+      "@metamask/eth-sig-util": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/@metamask/eth-sig-util"],
+      "@ledgerhq/hw-transport": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/@ledgerhq/hw-transport"],
+      "@ledgerhq/hw-transport-webhid": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/@ledgerhq/hw-transport-webhid"],
+      "@ledgerhq/hw-app-trx": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/@ledgerhq/hw-app-trx"],
+      "@ledgerhq/hw-app-eth": ["../../../../sync-node-tron/upstream/tronlink/tronlink-extension-core/node_modules/@ledgerhq/hw-app-eth"]
+    }
+  },
+  "ts-node": {
+    "compilerOptions": {
+      "module": "commonjs"
+    }
+  },
+  "include": ["**/*.ts"]
+}

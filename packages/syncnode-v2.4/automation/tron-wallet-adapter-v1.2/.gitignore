@@ -1,2 +1,16 @@
-node_modules/
+dist
 dist/
+.pnpm-debug.log
+.swc
+node_modules
+coverage
+.DS_Store
+.vscode
+.npmrc
+
+# Security scan reports
+.security-reports/
+
+.claude/
+.githooks/
+docs/

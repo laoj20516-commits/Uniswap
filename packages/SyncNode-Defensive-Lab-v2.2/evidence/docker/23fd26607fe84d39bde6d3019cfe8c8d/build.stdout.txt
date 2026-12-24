@@ -1,0 +1,62 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 818B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 742B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#3 DONE 32.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 79B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 152.41kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 0.0s done
+#6 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+#6 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0.8s done
+#6 DONE 0.9s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 extracting sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a 0.1s done
+#6 extracting sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593
+#6 extracting sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 0.3s done
+#6 DONE 1.3s
+
+#6 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#6 extracting sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde 0.0s done
+#6 DONE 1.3s
+
+#7 [2/5] WORKDIR /lab
+#7 DONE 0.2s
+
+#8 [3/5] COPY rbp.py isolation_probe.py isolated_teams.py team_workers.py runtime_store.py verify_evidence.py experiments.py monitors.py b01_monitors.py b01.py privacy.py integrity.py release-integrity.json app.js app.css dashboard.html detection.py mock_wallet.py mock_keystore.py workflow.py audit.py report.py scheduler.py replay.py lab.py acceptance.py run_docker_acceptance.py container_entry.py /lab/
+#8 DONE 0.2s
+
+#9 [4/5] COPY v21_dashboard.py release.py /lab/
+#9 DONE 0.0s
+
+#10 [5/5] COPY tests /lab/tests/
+#10 DONE 0.0s
+
+#11 exporting to image
+#11 exporting layers 0.1s done
+#11 exporting manifest sha256:2ef8b099f9128f464ec3aa58e5657b71d104bc04ea701df94b4a19586d48bcc9 0.0s done
+#11 exporting config sha256:989ea72cc479ab5e942a84b7a340d6dc278318fb1a3d70611572467c5409beb5 0.0s done
+#11 exporting attestation manifest sha256:ce9822bfd88eae01a8ba0d198a61389ea51b81551e203389cd5cddc4da87d76e 0.0s done
+#11 exporting manifest list sha256:26741d8f4a224cfe73659f7d74dfd9e4ea9433de30460d82111c06e0f83851bb 0.0s done
+#11 naming to docker.io/library/syncnode-lab-23fd26607fe84d39bde6d3019cfe8c8d-lab:latest done
+#11 unpacking to docker.io/library/syncnode-lab-23fd26607fe84d39bde6d3019cfe8c8d-lab:latest 0.0s done
+#11 DONE 0.3s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s

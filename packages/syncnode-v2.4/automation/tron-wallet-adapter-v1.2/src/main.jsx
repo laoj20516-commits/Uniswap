@@ -10,7 +10,29 @@ import {attachVerifiedSignature, broadcastOutcome, confirmationState, explorers,
   transferProblems, validateTransfer, verifyUnsignedTransfer} from './transfer.mjs';
 import './style.css';
 
+const EnginePanel = React.lazy(() => import('./EnginePanel.jsx'));
+
 const boundedEvents = (events, label) => [{label, at: new Date().toLocaleTimeString()}, ...events].slice(0, 8);
+
+class EngineBoundary extends React.Component {
+  state = {failed: false};
+  static getDerivedStateFromError() { return {failed: true}; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <section className="panel engine" role="alert">TronLink Core 引擎加载失败。
+      <button className="secondary" onClick={() => this.setState({failed: false})}>重试</button></section>;
+  }
+}
+
+function EngineSection({network}) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <section className="panel engine"><div className="panel-heading"><h2>TronLink Core 引擎</h2>
+    <button className="secondary" onClick={() => setOpen(true)}>打开引擎</button></div>
+    <p className="muted">助记词 / 私钥派生、本地签名转账、TRON 与 EVM 签名验证、Ledger 硬件钱包、用户统计。</p></section>;
+  return <EngineBoundary><React.Suspense fallback={<section className="panel engine"><p role="status">正在加载引擎…</p></section>}>
+    <EnginePanel network={network} />
+  </React.Suspense></EngineBoundary>;
+}
 
 class WalletBoundary extends React.Component {
   state = {failed: false};
@@ -226,6 +248,7 @@ function App({projectId}) {
         <Account network={network} event={record} />
       </WalletModalProvider>
     </WalletProvider>
+    <EngineSection network={network} />
     <div className="columns">
       <section className="panel"><h2>钱包目录</h2><ul className="directory">
         {directory.map(([name, channel]) => <li key={name}><b>{name}</b><span>{channel}{name === 'WalletConnect' && !projectId ? ' · 未配置' : ''}</span></li>)}
@@ -246,10 +269,26 @@ function NetworkSelector({network, change}) {
   </label>;
 }
 
+function Root() {
+  const [projectId, setProjectId] = useState();
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    (async () => {
+      try {
+        const response = await fetch('config.json', {signal: controller.signal});
+        if (response.ok) {
+          const data = await response.json();
+          if (active) setProjectId(data.projectId);
+        }
+      } catch { /* local adapters remain available */ }
+      finally { clearTimeout(timer); }
+    })();
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, []);
+  return <WalletBoundary><App projectId={projectId}/></WalletBoundary>;
+}
+
 const root = createRoot(document.getElementById('root'));
-let projectId;
-try {
-  const response = await fetch('config.json', {signal: AbortSignal.timeout(3000)});
-  if (response.ok) ({projectId} = await response.json());
-} catch { /* local adapters remain available */ }
-root.render(<WalletBoundary><App projectId={projectId}/></WalletBoundary>);
+root.render(<Root/>);

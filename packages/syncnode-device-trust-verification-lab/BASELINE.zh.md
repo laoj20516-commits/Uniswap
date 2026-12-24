@@ -109,6 +109,21 @@ FINAL_RELEASE               = BLOCKED
 REVIEW_CANDIDATE            = SyncNode-Device-Trust-Verification-Lab-v1.0-Review-Candidate.zip
 ```
 
+### AT14 冻结基线取消（2026-12-23，持有人决定）
+
+原 AT14「三通道独立性（无授权替代）」要求 `deviceBindingReady` / `keyVaultInitializeReady` / `tradeAuthorizationReady` 各自独立满足、不得互相替代（`substitutionForbidden: true`）。该冻结基线**已取消**，改为：
+
+```text
+AT14_SUBSTITUTION_FORBIDDEN   = false
+TRADE_GATE_LANES              = deviceBindingReady AND keyVaultInitializeReady
+TRADE_AUTHORIZATION_REQUIRED  = false   # tradeAuthorizationReady 仅显示，不参与放行（V2.5 无服务端来源）
+```
+
+- 设备绑定与密钥库初始化**彼此之间**仍不可替代（KV07 照旧：一条就绪不代表另一条就绪），两条须同时就绪。
+- 通道来源：V2.5 免登录只读接口 `GET /api/lanes?owner=<地址>`（只返回 `turn` / `boundDeviceCount` / `DEVICE_TRUST_STATUS` / `vaultConfigured` / `depositReady`；任何人可查询任一 Owner 地址的这几项状态）。
+- 消费方：`syncnode-v2.4/automation/tron-wallet-adapter-v1.2` 的本地私钥与 Ledger 转账门禁；不再要求 Nile Owner 会话登录。
+- 不改动：`DEVICE_TRUST_VERIFIED=false`、`ACCOUNT_KEYVAULT_CONFIGURED=false`、`DEVICE_APPROVAL_REQUIRED=true`、`FINAL_RELEASE=BLOCKED` 等其余冻结旗标；`evidence/` 下历史证据（含 `AT01-AT16-CHECK.json`）保留原样，为取消前记录。
+
 ## 6. 命令
 
 ```bash

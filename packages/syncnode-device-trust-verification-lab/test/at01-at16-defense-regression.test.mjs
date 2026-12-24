@@ -22,5 +22,8 @@ test('AT01—AT16: defensive regression locks soft/orphan/lanes/gates without fo
   assert.equal(byId.AT06.AT_INDEPENDENT_VERIFIED, false);
   assert.equal(byId.AT11.status, 'REPORTED_PASS');
   assert.equal(byId.AT14.status, 'REPORTED_PASS');
+  assert.equal(byId.AT14.substitutionForbidden, false);
+  assert.deepEqual(byId.AT14.tradeGateLanes, ['deviceBindingReady', 'keyVaultInitializeReady']);
+  assert.equal(byId.AT14.tradeAuthorizationRequired, false);
   assert.equal(byId.AT16.status, 'REPORTED_PASS');
 });

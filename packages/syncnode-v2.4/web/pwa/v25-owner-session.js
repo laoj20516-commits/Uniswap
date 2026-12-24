@@ -28,10 +28,22 @@ export async function openV25OwnerSession({
   }
 
   assertCurrent();
-  const challenge = await fetchApi('/api/session/challenge', {
-    method: 'POST',
-    body: JSON.stringify({ owner }),
-  });
+  // Prefer GET so a phone or script that cannot POST can still obtain the challenge.
+  // A poll-only server answers 404 when nothing is pending; then create one with POST.
+  let challenge = null;
+  try {
+    challenge = await fetchApi(`/api/session/challenge?owner=${encodeURIComponent(owner)}`);
+  } catch (error) {
+    if (error?.status !== 404 && error?.code !== 'CHALLENGE_NOT_PENDING' && error?.body?.code !== 'CHALLENGE_NOT_PENDING') {
+      throw error;
+    }
+  }
+  if (!challenge?.id || typeof challenge.message !== 'string') {
+    challenge = await fetchApi('/api/session/challenge', {
+      method: 'POST',
+      body: JSON.stringify({ owner }),
+    });
+  }
   if (!challenge?.id || typeof challenge.message !== 'string') {
     throw Object.assign(new Error('OWNER_CHALLENGE_INVALID'), { code: 'OWNER_CHALLENGE_INVALID' });
   }

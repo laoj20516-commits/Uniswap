@@ -387,12 +387,19 @@ export async function runAt01At16DefenseRegression() {
     return {crossAccount: 'lab-reject'};
   }));
 
-  cases.push(check('AT14', '三通道独立性（无授权替代）', () => {
-    assert.ok(kv.cases.some((c) => c.name === 'KV07_DeviceApprovalKeyVaultDecoupled' && c.pass));
+  // Frozen "no substitution" baseline cancelled 2026-12-23 (see BASELINE.zh.md §AT14): device binding AND key-vault
+  // initialization together stand in for trade authorization. Each of those two still never implies the other.
+  cases.push(check('AT14', '三通道：设备绑定 + 密钥库初始化放行交易（交易授权仅显示）', () => {
+    const kv07 = kv.cases.find((c) => c.name === 'KV07_DeviceApprovalKeyVaultDecoupled' && c.pass);
+    assert.ok(kv07);
+    assert.equal(kv07.lanes.deviceBindingReady && !kv07.lanes.keyVaultInitializeReady, true);
     assert.ok(kv.cases.some((c) => c.name === 'KV06_CryptoNotAuthorization' && c.pass));
     return {
       lanes: ['deviceBindingReady', 'keyVaultInitializeReady', 'tradeAuthorizationReady'],
-      substitutionForbidden: true,
+      substitutionForbidden: false,
+      tradeGateLanes: ['deviceBindingReady', 'keyVaultInitializeReady'],
+      tradeAuthorizationRequired: false,
+      baselineCancelledAt: '2026-12-23',
     };
   }));
 

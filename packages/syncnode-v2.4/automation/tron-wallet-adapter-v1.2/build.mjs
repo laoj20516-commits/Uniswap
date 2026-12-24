@@ -1,4 +1,5 @@
-import {appKitZodCompatibility} from './appkit-zod-compat.mjs';
+﻿import {appKitZodCompatibility} from './appkit-zod-compat.mjs';
+import {engineDependencies} from './engine-deps.mjs';
 import {build} from 'esbuild';
 import {copyFile} from 'node:fs/promises';
 
@@ -7,10 +8,11 @@ await build({
   entryNames: 'app',
   outdir: 'dist',
   bundle: true,
-  plugins: [appKitZodCompatibility],
+  plugins: [appKitZodCompatibility, engineDependencies],
+  inject: ['src/engine-globals.mjs'],
   splitting: true,
   format: 'esm',
-  target: ['es2022', 'safari16'],
+  target: ['es2021', 'safari15', 'chrome91', 'firefox90', 'edge91'],
   define: {'process.env.NODE_ENV': '"production"'},
   minify: true,
   legalComments: 'linked',
@@ -18,4 +20,3 @@ await build({
   loader: {'.svg': 'dataurl', '.png': 'dataurl', '.woff': 'dataurl', '.woff2': 'dataurl'},
 });
 await Promise.all(['index.html', 'manifest.webmanifest', 'apple-touch-icon.png'].map(file => copyFile(file, 'dist/' + file)));
-

@@ -1,7 +1,7 @@
 {
-  "status": "PASS",
-  "run_id": "d85a2bc600c945419aeda95350c83bb1",
-  "time_utc": "2026-12-05T08:38:34.058717+00:00",
+  "status": "FAIL",
+  "run_id": "693b04dbe1d9494ab40a39df0e3db070",
+  "time_utc": "2026-12-23T22:38:35.823459+00:00",
   "stages": [
     {
       "name": "version",
@@ -29,11 +29,7 @@
     },
     {
       "name": "runtime",
-      "exit_code": 0
-    },
-    {
-      "name": "inspect_after",
-      "exit_code": 0
+      "exit_code": 1
     },
     {
       "name": "cleanup",
@@ -52,36 +48,5 @@
     "no_published_ports": true,
     "no_host_namespaces": true
   },
-  "rbp_counts": {
-    "TP": 10,
-    "TN": 10,
-    "FP": 0,
-    "FN": 0
-  },
-  "tests": {
-    "run": 122,
-    "failures": 0,
-    "errors": 0,
-    "skipped": 0,
-    "unexpected_successes": 0,
-    "expected_failures": 0,
-    "successful": true
-  },
-  "runtime_summary": {
-    "PASS": 18,
-    "FAIL": 0,
-    "SKIP": 0
-  },
-  "host_checks_after": {
-    "readonly_root": true,
-    "network_none": true,
-    "non_root_user": true,
-    "no_privileged": true,
-    "drop_all_caps": true,
-    "no_new_privileges": true,
-    "no_host_mounts": true,
-    "no_devices": true,
-    "no_published_ports": true,
-    "no_host_namespaces": true
-  }
+  "reason": "runtime exited 1"
 }

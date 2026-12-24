@@ -691,6 +691,12 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
   res.json({token,expiresAt:session.expiresAt,owner:session.owner});
  };
  app.post('/api/session/challenge',(req,res)=>{onlyKeys(req.body,['owner']);res.json(newChallenge(req.body.owner));});
+ // GET alias for clients that cannot POST. GET skips the Origin guard above; a challenge alone grants nothing.
+ app.get('/api/session/challenge',(req,res)=>{
+  const query=req.query??{};
+  if(Object.keys(query).some(key=>key!=='owner')||typeof query.owner!=='string')return res.status(400).json({error:'Unexpected request field'});
+  res.set('Cache-Control','no-store').json(newChallenge(query.owner));
+ });
  app.post('/api/session',async(req,res)=>{onlyKeys(req.body,['id','signatures','pairId']);if(req.body.pairId!==undefined&&(typeof req.body.pairId!=='string'||!req.body.pairId))throw Error('Invalid WalletConnect pair ID');await openSession(req.body.id,req.body.signatures,res,req.body.pairId);});
  app.get('/api/session/evidence',auth,(req,res)=>{
   const evidence=walletSessionLedger?.get(req.walletSession.id,now());
@@ -1141,9 +1147,8 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
  });
  // Turn-taking handoff for Deposit → auto InitializeOnly → phone approve → auto commit (DeviceApproval preserved).
  // R557-04: judge KeyVault for THIS session Owner (account vault first), not only the legacy global vault.
- app.get('/api/owner-migration/handoff-status',auth,async(req,res)=>{
-  const owner=req.walletSession.owner;
-  const auto=typeof postDepositInitializeOnly?.getActive==='function'?postDepositInitializeOnly.getActive():null;
+  const handoffStatusFor=async(owner,query={})=>{
+   const auto=typeof postDepositInitializeOnly?.getActive==='function'?postDepositInitializeOnly.getActive():null;
 
   const globalStatus=ownerVault?.status?.();
   let globalOwner=null;
@@ -1195,7 +1200,7 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
    unboundDevices,
    deviceOwnerProvenance,
    strictProvenance,
-   candidateDeviceId:typeof req.query?.deviceId==='string'?req.query.deviceId:null,
+    candidateDeviceId:typeof query.deviceId==='string'?query.deviceId:null,
    depositReadyClaim,
    vaultIntegrityVerified:integrity.vaultIntegrityVerified===true,
    vaultConfigured:configured,
@@ -1239,17 +1244,17 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
   else if(auto?.status==='ISSUING'||auto?.status==='ISSUE_FAILED')turn='WINDOWS_INIT_ONLY';
   else turn='WINDOWS_INIT_ONLY';
 
-  const deviceRequestId=(typeof req.query?.deviceRequestId==='string'?req.query.deviceRequestId.trim():'')||auto?.deviceRequestId||'';
+   const deviceRequestId=(typeof query.deviceRequestId==='string'?query.deviceRequestId.trim():'')||auto?.deviceRequestId||'';
   if(boundCount&&!configured&&depositReady&&deviceRequestId&&approvalRelay&&turn!=='DEVICE_TRUST_INCONSISTENT'){
    try{
     const row=await approvalRelay.read(deviceRequestId);
     deviceApprovalStatus=row?.status??null;
     if(row?.status==='pending')turn='PHONE_APPROVE';
     else if(row?.status==='approved'&&!configured)turn='WINDOWS_COMMIT';
-   }catch{/* keep computed turn */}
-  }
-  res.json({
-   turn,
+    }catch{/* keep computed turn */}
+   }
+   return {
+    turn,
    turnLabel:labels[turn]||turn,
    vaultConfigured:configured,
    vaultOwnerMatchesSession,
@@ -1300,11 +1305,27 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
    /** Pairing on relay ≠ approved binding to this session Owner. */
    serverPairedButNotBoundToSession:snap.serverPairedButNotBoundToSession,
    /** R557-08: true when createUnifiedAuthorization was wired with resolveVault (account isolation). */
-   unifiedUsesAccountVault:unified?.usesAccountVaultResolver===true,
-   PRODUCTION_E2E_SUCCESS:false,
+    unifiedUsesAccountVault:unified?.usesAccountVaultResolver===true,
+    PRODUCTION_E2E_SUCCESS:false,
+   };
+  };
+  app.get('/api/owner-migration/handoff-status',auth,async(req,res)=>res.json(await handoffStatusFor(req.walletSession.owner,req.query??{})));
+  // Login-free: anyone can query any Owner, so expose only the lane source fields — no device IDs, backup hashes or request IDs.
+  app.get('/api/lanes',async(req,res)=>{
+   if(Object.keys(req.query??{}).some(key=>key!=='owner'))return res.status(400).json({error:'Unexpected request field'});
+   let owner;
+   try{owner=hexAddress(req.query.owner);}catch{return res.status(400).json({error:'Invalid owner address'});}
+   const status=await handoffStatusFor(owner);
+   res.set('Cache-Control','no-store').json({
+    owner:base58FromHex41(owner),
+    turn:status.turn,
+    boundDeviceCount:status.boundDeviceCount,
+    DEVICE_TRUST_STATUS:status.DEVICE_TRUST_STATUS,
+    vaultConfigured:status.vaultConfigured,
+    depositReady:status.depositReady,
+   });
   });
- });
- // R5.36 #2: standalone InitializeOnly — Owner session + deviceId + DROP backup; no prepareActivation / awaitingOwner.
+  // R5.36 #2: standalone InitializeOnly — Owner session + deviceId + DROP backup; no prepareActivation / awaitingOwner.
  app.post('/api/owner-migration/options',auth,migrationRequired,async(req,res)=>{
   onlyKeys(req.body,['deviceId','backupHash']);
   // R5.59.1 F04/F08 + A04: server trust gate — binding alone is not enough; orphans blocked.

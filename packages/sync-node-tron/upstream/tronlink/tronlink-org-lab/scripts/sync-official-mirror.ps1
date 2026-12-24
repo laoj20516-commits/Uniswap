@@ -51,8 +51,12 @@ function EnqueuePath([string]$sitePath) {
 }
 
 $live = Get-Content $tmpHtml -Raw
+# Assets referenced with ?v=… keep their file name when upstream replaces them; always re-fetch those.
+$forceRefresh = New-Object System.Collections.Generic.HashSet[string]
 foreach ($m in [regex]::Matches($live, '(?:href|src)=["'']([^"'']+)["'']')) {
-  EnqueuePath (Resolve-SitePath '' $m.Groups[1].Value)
+  $sitePath = Resolve-SitePath '' $m.Groups[1].Value
+  if ($sitePath -and $m.Groups[1].Value.Contains('?')) { [void]$forceRefresh.Add($sitePath) }
+  EnqueuePath $sitePath
 }
 
 $downloaded = 0
@@ -61,7 +65,7 @@ while ($queue.Count -gt 0 -and $downloaded -lt 800) {
   $path = $queue.Dequeue()
   $rel = $path.TrimStart('/')
   $dest = Join-Path $lab ($rel -replace '/', [IO.Path]::DirectorySeparatorChar)
-  if (-not (Test-Path $dest)) {
+  if (-not (Test-Path $dest) -or $forceRefresh.Contains($path)) {
     $dir = Split-Path $dest -Parent
     if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     try {
@@ -97,14 +101,19 @@ $dl = Join-Path $lab 'dlDetails'
 New-Item -ItemType Directory -Force -Path $dl | Out-Null
 $dlHtml = @'
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="refresh" content="0; url=../login.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="0; url=../unified-lab/login.html" />
   <title>Install · Lab stub</title>
 </head>
 <body>
-  <p>Lab stub for <code>/dlDetails/</code> → <a href="../login.html">login.html</a> (MOCK · FINAL_RELEASE=BLOCKED).</p>
+  <p>
+    Lab stub for <code>/dlDetails/</code> →
+    <a href="../unified-lab/login.html">Mock Login</a>
+    (MOCK · FINAL_RELEASE=BLOCKED).
+  </p>
 </body>
 </html>
 '@
@@ -130,3 +139,7 @@ if ($unexpected.Count) {
   exit 1
 }
 Write-Host 'MIRROR_OK (index.html == live official HTML)'
+
+# Lab adaptations (/tronlab/ path prefix, header menu buttons) on top of the official HTML.
+node (Join-Path $PSScriptRoot 'apply-lab-patches.mjs')
+if ($LASTEXITCODE -ne 0) { exit 1 }

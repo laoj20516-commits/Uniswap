@@ -1,46 +1,393 @@
-# SyncNode TRON Wallet Adapter — Zod Compatibility & Release Hardening v1.2
+# @tronlink/core
 
-这是独立的 TRON 钱包连接和公开账户查询页面。它使用 TRON 官方 Abstract Adapter、各钱包专用适配器、React Hooks、React UI 及 TronWeb。Vue 组件保留为上游研究资料。
+> Low-level wallet engine for TRON and Ethereum, used by the [TronLink browser extension](https://www.tronlink.org/) and embeddable in any TypeScript/JavaScript runtime.
 
-## 运行
+[![npm](https://img.shields.io/npm/v/@tronlink/core.svg)](https://www.npmjs.com/package/@tronlink/core)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
+[![Node](https://img.shields.io/badge/node-24.22.1-brightgreen.svg)](#prerequisites)
+[![TypeScript](https://img.shields.io/badge/TypeScript-%3E%3D4.9-blue.svg)](https://www.typescriptlang.org/)
 
-```powershell
-npm ci
-npm test
-npm run build
-npm start
+---
+
+## Overview
+
+[`@tronlink/core`](https://www.npmjs.com/package/@tronlink/core) is the wallet primitive layer that powers TronLink. It provides:
+
+- **HD account derivation** for TRON and EVM chains from a single mnemonic.
+- **Transaction, message, and EIP-712 typed-data signing** for both ecosystems.
+- **Hardware wallet (Ledger) integration** over WebHID for both TRX and ETH apps.
+- **Address & signature validation utilities**.
+- **A privacy-preserving usage analytics module** whose design and guarantees are documented in [`PRIVACY.md`](./PRIVACY.md).
+
+The package is **non-custodial and stateless**: no keys, mnemonics, or addresses ever leave the host process unless the embedding application explicitly chooses to persist them. The package is published under **Apache-2.0** and the source is fully open for audit.
+
+---
+
+## Table of Contents
+
+- [Installation](#installation)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+  - [Generate a mnemonic and derive accounts](#generate-a-mnemonic-and-derive-accounts)
+  - [Sign an EVM transaction](#sign-an-evm-transaction)
+  - [Sign a TRON transaction](#sign-a-tron-transaction)
+  - [Sign typed data (EIP-712)](#sign-typed-data-eip-712)
+- [Public API](#public-api)
+- [Hardware Wallet (Ledger) Support](#hardware-wallet-ledger-support)
+- [Anonymous Analytics Module](#anonymous-analytics-module)
+- [Project Structure](#project-structure)
+- [Build & Development](#build--development)
+- [Testing](#testing)
+- [Package Verification (GPG)](#package-verification-gpg)
+- [Versioning & Releases](#versioning--releases)
+- [Privacy](#privacy)
+- [License](#license)
+
+---
+
+## Installation
+
+The package is published on npm: <https://www.npmjs.com/package/@tronlink/core>
+
+```bash
+# npm
+npm install @tronlink/core
+
+# yarn
+yarn add @tronlink/core
+
+# pnpm
+pnpm add @tronlink/core
 ```
 
-默认入口 `http://127.0.0.1:8838`。页面固定以 `<base href="/tron/">` 加载资源，服务器同时接受带和不带 `/tron` 前缀的路径，因此本机根地址与 Tailscale Funnel 子路径 `https://syncnode.tail99c1b6.ts.net:8443/tron`（转发到 `http://127.0.0.1:8838`，Funnel 会去掉 `/tron` 前缀，且对 `/tron` 与 `/tron/` 转发相同的路径）都能使用。关闭公网入口：`tailscale funnel --https=8443 --set-path=/tron off`。构建需要 Node.js 22.23.4+ 或 24.22.1+，以包清单中的版本范围为准。WalletConnect 默认启用，项目 ID 依次取 `SYNCNODE_TRON_WC_PROJECT_ID`、`SYNCNODE_WALLETCONNECT_PROJECT_ID`、`WALLETCONNECT_PROJECT_ID`，都未设置时使用 monorepo 共用的 `398a2bac5ff40183817ea231d03b79ca`（与 `.env.defaults` 一致）。把选中的变量设为空字符串可关闭 WalletConnect。启动日志会打印 WalletConnect 状态及来源。跨设备验收需要可访问的 HTTPS 入口和 Reown 项目允许的来源。Ledger 入口取决于浏览器 WebHID 支持。真机和硬件能力以实际设备测试为准。
+Both **CommonJS** and **ESM** entry points are shipped:
 
-可以用 `docker build -t syncnode-tron-adapter:1.2.0 .` 构建独立镜像。运行时通过 `docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8838:8838 syncnode-tron-adapter:1.2.0` 绑定本机。
+| Module system | Entry |
+|---|---|
+| CommonJS | `dist/commonjs/index.js` |
+| ESM      | `dist/esm/index.js`      |
 
-## 上游和安全边界
+TypeScript declaration files (`.d.ts`) are included.
 
-- 源码参考固定在 [TRON Wallet Adapter 上游提交 7bd27af](https://github.com/tronweb3/tronwallet-adapter/tree/7bd27af717e07b8981a4f4976f419afb3ab4d646)。安装使用 `package.json` 的精确发布版本及 `package-lock.json` 的完整性摘要。
-- Mainnet 为默认选择。网络切换时重新建立官方适配器状态，账户读取前核对钱包报告的 Chain ID 和 RPC 创世块。未报告网络的适配器可以显示连接地址，公开资产读取保留待核验状态。
-- 页面读取公开 TRX 余额和账户激活状态，并提供单笔 TRX 转账（Mainnet 与 Nile）。转账完全在浏览器内完成，服务器不提供任何签名、权限或广播接口（`POST` 一律 405）：
-  - 账户与钱包网络核对通过、账户已激活后才能提交；签名前再次核对钱包报告的网络。Mainnet 须勾选真实资金确认，发送后自动取消勾选。
-  - 收款地址须为有效 TRON 地址且不是当前账户；金额须大于 0、最多 6 位小数、不超过当前余额（带宽或激活费用不足时由节点拒绝并显示原因）。
-  - TronWeb 以所选网络最新区块为引用在本地生成交易。交给钱包前用 `txCheck` 把交易字段绑定到 `raw_data_hex`，并逐项核对：只有一笔 `TransferContract`，付款账户、收款地址、金额与输入一致。
-  - 签名由已连接钱包的持有人确认，页面不接触私钥。钱包返回的 `txID` 与 `raw_data_hex` 必须和待签交易一致，广播的是页面核对过的交易加上钱包签名。持有人拒绝或钱包返回不一致的交易时不会广播。
-  - 广播请求没有收到响应时，页面显示交易哈希并提示先在区块浏览器核对，避免重复发送。广播成功后轮询上链结果（最多约 60 秒），组件卸载时停止轮询。
-  - 不支持 TRC20、多签、权限变更或任意合约调用。
-- 连接记录只保存在页面内存，网络切换时清除。诊断不保留原始钱包错误、配对链接、凭据或签名内容。
-- 当前为独立加固候选。v1.0 的原始审计含 24 条高危包记录，共关联 44 条去重公告，其中 20 条为高危。v1.1 只替换 Axios 1.x 和 ws 8.x，在同一主版本内固定为 1.22.0 和 8.23.1。WalletConnect 依赖树中的 ws 7.x 保持原版本。
-- v1.1 生产锁文件审计剩余 10 条高危包记录，均传播自 [Zod 公告](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)。路径经过官方 WalletConnect 适配器、Reown AppKit Wallet 和 Zod 3.22.4。升级 Zod 主版本需单独完成接口及真机会话兼容性验证。公网发布维持 `BLOCKED`。
-- 本轮浏览器验收使用虚拟 TronLink 账户和合成 RPC。该证据涵盖目录首位、连接批准与拒绝、TRX 转账（余额不足拦截、Mainnet 确认门槛、持有人拒绝签名、钱包返回篡改交易、批准后广播与上链确认）、断开清除、网络隔离及服务器写入路由阻断。真实链上转账、Ledger、真实 WalletConnect 配对及各平台钱包兼容性待验收。
+---
 
-[TRON Developer Hub](https://developers.tron.network/docs/tronwallet-adapter) · [官方适配器 API](https://walletadapter.org/docs/api-reference/adapter.html)
+## Prerequisites
 
-## v1.2 Zod compatibility
+| Tool       | Required version |
+|------------|------------------|
+| Node.js    | `24.22.1` |
+| pnpm       | `10.12.4` (used for development) |
+| TypeScript | `>= 4.9.5` (consumers using TS) |
 
-The npm override applies only to the Zod dependency of AppKit Wallet. Coinbase retains its original Zod requirement. The build verifies the official AppKit Wallet schema fingerprint and applies a compatibility adjustment to the optional params on wallet_getAssets and wallet_revokePermissions. If the upstream file or installed Zod version changes, review the adapter before building again.
+Browser usage requires bundlers that handle Node polyfills (the package depends on `buffer`, `crypto`, `stream` shims; see `webpack.config.js` for the configuration used internally).
 
-Compare against an installed v1.1 tree with:
+---
 
-```text
-node test/schema-compatibility.mjs path/to/v1.1/node_modules/@reown/appkit-wallet/dist/esm/src/W3mFrameSchema.js
+## Quick Start
+
+### Generate a mnemonic and derive accounts
+
+```ts
+import { BaseWallet, TronWallet, EvmWallet } from '@tronlink/core';
+
+const mnemonic = BaseWallet.generateRandomMnemonic();
+
+// TRON
+const tron = new TronWallet();
+const tronPath       = tron.derivePath({ accountIndex: 0, addressIndex: 0 });
+const tronPrivateKey = tron.derivePrivateKey({ mnemonic, path: tronPath });
+const tronAddress    = tron.getAddressBy({ privateKey: tronPrivateKey });
+
+// EVM
+const evm = new EvmWallet();
+const evmPath        = evm.derivePath({ accountIndex: 0, addressIndex: 0 });
+const evmPrivateKey  = evm.derivePrivateKey({ mnemonic, path: evmPath });
+const evmAddress     = evm.getAddressBy({ privateKey: evmPrivateKey });
 ```
 
-This checks acceptance and successful output for synthetic inputs. Run the browser check with Playwright available separately. Public release remains blocked pending native Docker build, device acceptance and independent security review.
+A fresh mnemonic, both private keys, and both addresses are produced **entirely in process**. Nothing is sent over the network.
+
+### Sign an EVM transaction
+
+```ts
+import { EvmWallet } from '@tronlink/core';
+
+const wallet = new EvmWallet();
+
+const common = wallet.getCommonConfiguration({
+  isSupportsEIP1559: true,
+  chain: 'mainnet',
+  chainId: 1,
+  chainName: 'Ethereum',
+});
+
+const signed = wallet.signTransaction({
+  privateKey,
+  data: { common, unSignedTransaction },
+});
+
+// Optional verification
+const ok = wallet.verifyEthTransactionSign(unSignedTransaction, signed.rsv, address);
+```
+
+### Sign a TRON transaction
+
+```ts
+import { TronWallet } from '@tronlink/core';
+
+const wallet = new TronWallet();
+
+const signed = wallet.signTransaction({
+  privateKey,
+  data: rawTransaction,
+});
+
+// Or generic signer with options (multi-sig, permission, signMessageV2 ...)
+const sig = wallet.sign({
+  privateKey,
+  data: payload,
+  options: {
+    nodeInfo,
+    isMultiSign: false,
+    permissionId: 0,
+    isSignMessageV2: true,
+  },
+});
+```
+
+### Sign typed data (EIP-712)
+
+```ts
+// EVM
+evmWallet.signTypedData({ privateKey, data: typedData });
+
+// TRON
+tronWallet.signTypedData({ privateKey, data: typedData });
+```
+
+More end-to-end examples live in the [`demo/`](./demo) directory:
+
+- [`demo/create_account.ts`](./demo/create_account.ts) — mnemonic & key derivation
+- [`demo/evm_signature.ts`](./demo/evm_signature.ts) — EVM tx / message / typed-data signing
+- [`demo/tron_signature.ts`](./demo/tron_signature.ts) — TRON tx / message / typed-data signing
+- [`demo/user_statistics.ts`](./demo/user_statistics.ts) — anonymous analytics wiring
+
+Run a demo:
+
+```bash
+cd demo
+pnpm install
+./node_modules/ts-node/dist/bin.js create_account.ts
+```
+
+---
+
+## Public API
+
+The package re-exports the following from `src/index.ts`:
+
+| Module           | Exports |
+|------------------|---------|
+| `base_wallet`    | `BaseWallet`, `DeviceStatusType` |
+| `evm_wallet`     | `EvmWallet`, `LedgerEvmSigner`, `LedgerEthWebHid`, `LedgerEthHidStatusChecker` |
+| `tron_wallet`    | `TronWallet`, `LedgerTrxSigner`, `LedgerTrxWebHid`, `LedgerTrxHidStatusChecker` |
+| `utils`          | `httpProxy` |
+| `userStatistics` | `getAndUpdateAddressAssetPrecipitation`, `getAndUpdateTransactionRecord`, `checkAndReportXY`, plus types (`ExternalDependencies`, `BalanceInfo`, `TransactionRecord`, …) |
+
+### `BaseWallet` (static helpers)
+
+| Method                              | Purpose                                       |
+|-------------------------------------|-----------------------------------------------|
+| `BaseWallet.generateRandomMnemonic()` | Generate a fresh BIP-39 mnemonic.            |
+
+### `TronWallet` / `EvmWallet` (per-chain wallets)
+
+| Method                | Purpose                                       |
+|-----------------------|-----------------------------------------------|
+| `derivePath(opts)`    | Build a BIP-44 derivation path.              |
+| `derivePrivateKey(opts)` | Derive a private key from `{ mnemonic, path }`. |
+| `getAddressBy(opts)`  | Compute the chain-specific address.          |
+| `validateAddress(opts)` | Validate an address string.                |
+| `signTransaction(opts)` | Sign a chain-specific transaction.         |
+| `signMessage(opts)`   | Sign a UTF-8 message.                        |
+| `signTypedData(opts)` | Sign EIP-712 / TIP-712 typed data.           |
+| `sign(opts)` *(TRON)* | Generic signer with `SignOptions`.           |
+| `verifyEthTransactionSign(...)` *(EVM)* | Verify a signed transaction.        |
+| `verifyEthMessageSign(...)` *(EVM)*     | Verify a signed message.            |
+| `getCommonConfiguration(opts)` *(EVM)*  | Build an `@ethereumjs/common` config. |
+
+All signing methods are **pure functions of their inputs**: they take a private key plus payload, return a signature, and have no side effects on storage or network.
+
+---
+
+## Hardware Wallet (Ledger) Support
+
+Ledger devices are supported over WebHID for both networks. The connection lifecycle is the same on each chain — connect, read status, sign — only the signer class differs.
+
+```ts
+import {
+  LedgerEthWebHid, LedgerEvmSigner, LedgerEthHidStatusChecker,
+  LedgerTrxWebHid, LedgerTrxSigner, LedgerTrxHidStatusChecker,
+} from '@tronlink/core';
+```
+
+| Class                          | Role                                         |
+|--------------------------------|----------------------------------------------|
+| `LedgerEthWebHid` / `LedgerTrxWebHid`           | WebHID transport bring-up.       |
+| `LedgerEvmSigner` / `LedgerTrxSigner`           | High-level signer over the transport. |
+| `LedgerEthHidStatusChecker` / `LedgerTrxHidStatusChecker` | Device status polling.    |
+
+WebHID is browser-only. Hardware-wallet flows are gated to environments that expose `navigator.hid`.
+
+---
+
+## Anonymous Analytics Module
+
+The `userStatistics` module implements **non-identifying** product telemetry:
+
+- Wallet addresses are **never** sent. They are mapped, on-device only, to random UUIDs.
+- Raw amounts are **never** sent. They are bucketed locally into a 9-tier logarithmic histogram (`0_1`, `1_10`, …, `10m_infinite`).
+- Records are merged locally per `(uid, actionType, tokenAddress, day)` before any upload.
+- Reporting is gated to mainnet via `checkIsNeedReportChain()` — testnet and custom-RPC activity are not reported.
+- Payloads are encrypted in transit by default.
+
+A consumer wires the module by implementing the `ExternalDependencies` interface and calling the entry points:
+
+```ts
+import {
+  getAndUpdateAddressAssetPrecipitation,
+  getAndUpdateTransactionRecord,
+  checkAndReportXY,
+  ExternalDependencies,
+} from '@tronlink/core';
+
+const deps: ExternalDependencies = {
+  getOrCreateUuid,
+  saveAssetPrecipitation,  loadAssetPrecipitation,
+  setTransactionRecord,    loadTransactionRecords,
+  getAllNeedReportAssetPrecipitation,
+  getAllNeedReportTransactionRecords,
+  checkIsNeedReportChain,
+  getSystemConfig,         updateSystemConfig,
+  getBalanceInfo,
+  sendStatistics,
+  getAddressType,
+  // ...
+};
+
+await getAndUpdateAddressAssetPrecipitation(address, nodeId, deps);
+await getAndUpdateTransactionRecord(txMeta, deps);
+await checkAndReportXY(deps);  // batched, encrypted upload
+```
+
+The privacy guarantees, threat model, and exact on-the-wire payload format are documented separately in [`PRIVACY.md`](./PRIVACY.md). Auditors should start there.
+
+---
+
+## Project Structure
+
+```
+tronlink-extension-core/
+├── src/
+│   ├── base_wallet/         # Mnemonic, BIP-32/39/44, common helpers
+│   ├── evm_wallet/          # EVM signing, Ledger ETH integration
+│   ├── tron_wallet/         # TRON signing, Ledger TRX integration
+│   ├── userStatistics/      # Privacy-preserving analytics
+│   │   ├── addressUuidMap.ts       # Local-only address ↔ UUID
+│   │   ├── userStatistics.ts       # Bucketing & record building
+│   │   ├── report.ts               # Encrypted batch upload
+│   │   ├── transactionRecord.ts    # Tx record schema
+│   │   ├── assetPrecipitation.ts   # Daily asset snapshot schema
+│   │   ├── actionType.ts           # Tracked action enums
+│   │   ├── constants.ts            # Chains, contract types, tokens
+│   │   ├── indexedDB/              # On-device persistence
+│   │   ├── types.ts
+│   │   └── index.ts
+│   ├── utils/               # httpProxy and shared helpers
+│   ├── tests/               # Jest unit tests
+│   └── index.ts             # Package entry
+├── demo/                    # Runnable usage examples
+├── dist/                    # Built artifacts (commonjs, esm)
+├── webpack.config.js
+├── babel.config.js
+├── tsconfig*.json
+└── package.json
+```
+
+---
+
+## Build & Development
+
+Clone and install:
+
+```bash
+git clone https://github.com/TronLink/tronlink-extension-core.git
+cd tronlink-extension-core
+pnpm install
+```
+
+Available scripts:
+
+| Script            | Description                                       |
+|-------------------|---------------------------------------------------|
+| `pnpm build`      | Clean + webpack + `tsc` for both CJS and ESM.    |
+| `pnpm build:dev`  | Development build variant.                       |
+| `pnpm start`      | Webpack dev server (for in-repo demo iteration). |
+| `pnpm test`       | Run the Jest suite with coverage.                |
+| `pnpm clean`      | Remove `dist/`.                                   |
+
+Source is formatted with Prettier and type-checked with TypeScript in strict mode. Please run `pnpm test` before opening a PR.
+
+---
+
+## Testing
+
+Tests live in `src/tests/` and run on Jest with `ts-jest`:
+
+```bash
+pnpm test
+```
+
+Coverage is emitted to `coverage/` by default. Mainnet code paths are tested against fixed fixtures — no live RPCs or real keys are involved.
+
+---
+
+## Package Verification (GPG)
+
+Release tarballs published to npm are signed. To verify a downloaded artifact, import the build key and check the signature:
+
+```
+pub:  7B910EA80207596075E6D7BA5D34F7A6550473BA
+uid:  build_tronlink <build@tronlink.org>
+```
+
+```bash
+gpg --recv-keys 7B910EA80207596075E6D7BA5D34F7A6550473BA
+gpg --verify <package>.tgz.asc <package>.tgz
+```
+
+A failed signature check is a security incident — please do not install the package.
+
+---
+
+## Versioning & Releases
+
+This project follows [Semantic Versioning](https://semver.org/). Breaking changes to the public API in `src/index.ts` are reflected in the major version. The release history is on the [GitHub Releases page](https://github.com/TronLink/tronlink-extension-core/releases).
+
+---
+
+## Privacy
+
+The technical mechanisms by which the TronLink extension avoids collecting device-resident wallet addresses are implemented in this package and documented in [`PRIVACY.md`](./PRIVACY.md).
+
+Every claim in that document is anchored to specific files in `src/userStatistics/`. Independent audits are welcome.
+
+---
+
+## License
+
+Licensed under the [Apache License, Version 2.0](./LICENSE).
+
+```
+Copyright (c) TronLink contributors
+```

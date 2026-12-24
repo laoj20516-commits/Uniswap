@@ -1,4 +1,4 @@
-"""Loopback-only controller. Fixed jobs, no arbitrary commands or wallet inputs."""
+"""Loopback controller, optionally published at one HTTPS origin. Fixed jobs, no arbitrary commands or wallet inputs."""
 import json, secrets, threading, subprocess, sys, hmac
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +14,9 @@ from audit import AuditLog
 from report import make_pdf
 from b01_monitors import run_monitors
 import v21_dashboard
+import os
+from public_access import AccessPolicy, parse_public_origin
+ACCESS=AccessPolicy(parse_public_origin(os.environ.get('SYNCNODE_LAB_PUBLIC_ORIGIN')))
 WORKFLOW=B01Workflow() if __name__ != "__mp_main__" else None
 AUDIT=AuditLog(str(Path(__file__).resolve().parent / 'evidence/b01/audit.jsonl'))
 B01_LAST=None
@@ -42,15 +45,15 @@ class Handler(BaseHTTPRequestHandler):
         b=data.encode() if html else json.dumps(redact(data),ensure_ascii=False).encode()
         self.send_response(code); self.send_header('Content-Type','text/html; charset=utf-8' if html else 'application/json; charset=utf-8'); self.send_header('Cache-Control','no-store'); self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b)
     def authorized(self):
-        return self.headers.get('Host')=='127.0.0.1:8765' and hmac.compare_digest(self.headers.get('X-Lab-Token','').encode(),TOKEN.encode())
+        return ACCESS.host_allowed(self.headers.get('Host')) and hmac.compare_digest(self.headers.get('X-Lab-Token','').encode(),TOKEN.encode())
     def do_GET(self):
-        if self.path=='/api/download/pdf' and self.headers.get('Host')=='127.0.0.1:8765' and self.authorized():
+        if self.path=='/api/download/pdf' and ACCESS.host_allowed(self.headers.get('Host')) and self.authorized():
             pdf=BASE/'evidence/b01/acceptance.pdf'
             if not pdf.exists(): return self.send_data({'error':'generate PDF first'},404)
             data=pdf.read_bytes(); self.send_response(200); self.send_header('Content-Type','application/pdf'); self.send_header('Content-Disposition','attachment; filename=SyncNode-B01-v1.0.pdf'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data); return
-        if self.path in ('/app.js','/app.css') and self.headers.get('Host')=='127.0.0.1:8765':
+        if self.path in ('/app.js','/app.css') and ACCESS.host_allowed(self.headers.get('Host')):
             b=(BASE/self.path[1:]).read_bytes(); self.send_response(200); self.send_header('Content-Type','text/javascript' if self.path.endswith('.js') else 'text/css'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
-        if self.path=='/' and self.headers.get('Host')=='127.0.0.1:8765':
+        if self.path=='/' and ACCESS.host_allowed(self.headers.get('Host')):
             return self.send_data((BASE/'dashboard.html').read_text(encoding='utf-8').replace('__TOKEN__',TOKEN).replace('__SRI__',verify_assets(BASE)['app.js']),html=True)
         if not self.authorized(): return self.send_data({'error':'denied'},403)
         if self.path in ('/api/v21/status', '/api/v22/status') or self.path.startswith(('/api/v21/evidence/', '/api/v22/evidence/', '/api/v22/journal/')):
@@ -59,7 +62,7 @@ class Handler(BaseHTTPRequestHandler):
             routes={'/api/b01':b01_report(),'/api/b01/monitors':(B01_LAST or {}).get('monitor_report') or {'status':'NOT_RUN','scope':'SYNTHETIC_ONLY'},'/api/b01/status':{'baseline':'B01','version':'1.0','scenarios':['A','B'],'defense_rules':7,'monitor_modules':10,'last_run':B01_LAST},'/api/status':STATE,'/api/modules':MODULES,'/api/lab/results':STATE['replay'] or {'records':[]},'/api/security/isolation':STATE['result'],'/api/audit':STATE['audit'],'/api/evidence':make_report(),'/api/report':{'replay':STATE['replay'],'docker':STATE['result'],'b01':B01_LAST}}
             return self.send_data(routes.get(self.path,{'error':'not found'}),200 if self.path in routes else 404)
     def do_POST(self):
-        if not self.authorized() or self.headers.get('Origin')!='http://127.0.0.1:8765': return self.send_data({'error':'denied'},403)
+        if not self.authorized() or not ACCESS.origin_allowed(self.headers.get('Origin')): return self.send_data({'error':'denied'},403)
         if self.headers.get('Transfer-Encoding') or self.headers.get('Content-Length','0')!='0': return self.send_data({'error':'no input accepted'},400)
         if self.path.startswith(('/api/v21/', '/api/v22/')):
             with LOCK:

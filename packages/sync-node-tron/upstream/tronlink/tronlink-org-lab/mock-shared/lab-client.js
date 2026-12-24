@@ -35,7 +35,8 @@ async function labFetch(path, { method = 'GET', body, token } = {}) {
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const auth = token ?? getLabToken();
   if (auth) headers.Authorization = `Bearer ${auth}`;
-  const res = await fetch(`/api/lab${path}`, {
+  // Resolve against this module so the lab also works when mounted under a path prefix (e.g. /tronlab/).
+  const res = await fetch(new URL(`../api/lab${path}`, import.meta.url), {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),

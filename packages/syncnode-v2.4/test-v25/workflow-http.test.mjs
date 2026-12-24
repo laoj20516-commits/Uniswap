@@ -87,6 +87,18 @@ test('HTTPS owner session, origin checks, replay defense and default dry-run wor
  const login={id:challenge.id,signatures:[await Trx.signMessageV2(challenge.message,KEY_A)]};
  const session=await call('POST','/api/session',login);assert.equal(session.status,200);const token=session.body.token;
  assert.equal((await call('POST','/api/session',login)).status,401);
+ // GET alias issues the same challenge (Base58 or hex Owner), uncached, and it opens a session exactly like POST.
+ for(const owner of [TronWeb.address.fromHex(A),A]){
+  const issued=await call('GET','/api/session/challenge?owner='+owner,null,null,'https://evil.example');
+  assert.equal(issued.status,200);assert.equal(issued.headers['cache-control'],'no-store');
+  assert.deepEqual(Object.keys(issued.body).sort(),Object.keys(challenge).sort());
+  assert.match(issued.body.message,new RegExp('Owner: '+A));
+  const viaGet=await call('POST','/api/session',{id:issued.body.id,signatures:[await Trx.signMessageV2(issued.body.message,KEY_A)]});
+  assert.equal(viaGet.status,200);assert.equal((await call('DELETE','/api/session',null,viaGet.body.token)).status,200);
+ }
+ for(const bad of ['','?owner=','?owner=TNotAnAddress','?owner='+A+'&owner='+A,'?owner='+A+'&extra=1']){
+  assert.equal((await call('GET','/api/session/challenge'+bad)).status,400,bad);
+ }
  assert.equal((await call('GET','/api/account')).status,401);
  const account=await call('GET','/api/account',null,token);assert.equal(account.status,200);
  assert.equal(account.body.owner,TronWeb.address.fromHex(A));assert.equal(account.body.ownerPermission.threshold,1);assert.deepEqual(account.body.ownerPermission.keys,[{address:TronWeb.address.fromHex(A),weight:1}]);

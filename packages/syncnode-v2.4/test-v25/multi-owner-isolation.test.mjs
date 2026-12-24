@@ -1,4 +1,4 @@
-// S04: three synthetic Owners on one V2.5 instance — real relay, HTTPS, device keys and PASSWORD_V1 vaults.
+﻿// S04: three synthetic Owners on one V2.5 instance — real relay, HTTPS, device keys and PASSWORD_V1 vaults.
 import test from 'node:test';import assert from 'node:assert/strict';import https from 'node:https';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {randomBytes,randomUUID,sign} from 'node:crypto';
 import selfsigned from 'selfsigned';import {createApp} from '../server/app.mjs';import {createV25App} from '../server/v25-workflow.mjs';
@@ -15,6 +15,7 @@ import {createVault} from '../../sync-node-tron/scripts/local-wallet-vault.mjs';
 import {base58FromHex41,deriveOwnerHex41} from '../../sync-node-tron/scripts/local-wallet-keyfile.mjs';
 import {digest,hexAddress} from '../../sync-node-tron/scripts/unified-workflow/policy.mjs';
 import {Trx} from '../../sync-node-tron/scripts/unified-workflow/tron-adapters.mjs';
+import {gateDecision} from '../automation/tron-wallet-adapter-v1.2/src/lane-gate.mjs';
 
 const KEY_C='44'.repeat(32),C=deriveOwnerHex41(KEY_C);
 const KEYS={[A]:KEY_A,[B]:KEY_B,[C]:KEY_C};
@@ -94,6 +95,11 @@ test('S04 multi-Owner isolation: A, B and C share one instance without crossing 
  await initializeVault(s.legacyVault,KEY_A,PASSWORD[A],s.origin);
  await initializeVault(s.accountVaults.get(B).vault,KEY_B,PASSWORD[B],s.origin);
  const token={};
+ // The tron-wallet-adapter page gate, fed the login-free lane read exactly as the browser receives it.
+ const pageGate=async o=>{
+  const {open,reason}=gateDecision({address:base58FromHex41(o),r52:{enabled:true},lanes:(await s.api('GET','/api/lanes?owner='+base58FromHex41(o))).body});
+  return [open,reason];
+ };
 
  await t.test('S04-01/04-08 concurrent sign-ins yield one independent session per account',async()=>{
   const owners=[A,B,C,A,B,C];
@@ -138,6 +144,19 @@ test('S04 multi-Owner isolation: A, B and C share one instance without crossing 
   assert.equal(a.vaultCryptographicIntegrityVerified,false);
   assert.equal(b.vaultCryptographicIntegrityVerified,false);
   assert.equal(c.vaultIntegrityVerified,false);
+  // Login-free lane read returns the same lane sources per Owner, accepts Base58 or hex, and leaks nothing else.
+  for(const [o,full] of [[A,a],[B,b],[C,c]]){
+   for(const query of [base58FromHex41(o),o]){
+    const lanes=await s.api('GET','/api/lanes?owner='+query);
+    assert.equal(lanes.status,200,JSON.stringify(lanes.body));
+    assert.deepEqual(lanes.body,{owner:base58FromHex41(o),turn:full.turn,boundDeviceCount:full.boundDeviceCount,
+     DEVICE_TRUST_STATUS:full.DEVICE_TRUST_STATUS,vaultConfigured:full.vaultConfigured,depositReady:full.depositReady});
+   }
+  }
+  for(const bad of ['/api/lanes','/api/lanes?owner=','/api/lanes?owner=TNotAnAddress','/api/lanes?owner='+base58FromHex41(A)+'&deviceId=x']){
+   assert.equal((await s.api('GET',bad)).status,400,bad);
+  }
+  assert.deepEqual(await Promise.all([A,B,C].map(pageGate)),[[true,'OPEN'],[true,'OPEN'],[false,'DEVICE_BINDING_REQUIRED']]);
   const readiness=async o=>(await s.api('GET','/api/owner-migration/readiness',undefined,token[o])).body;
   const [ra,rb]=await Promise.all([A,B].map(readiness));
   assert.deepEqual([ra.owner,rb.owner],[A,B]);
@@ -201,6 +220,9 @@ test('S04 multi-Owner isolation: A, B and C share one instance without crossing 
   assert.equal(handoffB.boundDeviceCount,1);
   const handoffA=(await s.api('GET','/api/owner-migration/handoff-status',undefined,token[A])).body;
   assert.equal(handoffA.turn,'DEVICE_BINDING_REQUIRED');
+  // A keeps its configured KeyVault, so only the device-binding lane closes its page gate.
+  assert.deepEqual(await Promise.all([A,B].map(pageGate)),[[false,'DEVICE_BINDING_REQUIRED'],[true,'OPEN']]);
+  assert.equal((await s.api('GET','/api/lanes?owner='+A)).body.vaultConfigured,true);
  });
 
  await t.test('S04-08/04-10 concurrent rejected actions are audited to the account that made them',async()=>{
@@ -236,6 +258,7 @@ test('S04 multi-Owner isolation: A, B and C share one instance without crossing 
   const [ha,hb,hc]=await Promise.all([ta,tb,tc].map(tk=>s.api('GET','/api/owner-migration/handoff-status',undefined,tk).then(r=>r.body)));
   assert.deepEqual([ha.turn,hb.turn,hc.turn],['DEVICE_BINDING_REQUIRED','KEYVAULT_READY','DEVICE_BINDING_REQUIRED']);
   assert.equal(hb.vaultScope,'account');
+  assert.deepEqual(await Promise.all([A,B,C].map(pageGate)),[[false,'DEVICE_BINDING_REQUIRED'],[true,'OPEN'],[false,'DEVICE_BINDING_REQUIRED']]);
   const planA=ordinaryPlan(A);
   await assert.rejects(s.deviceGate.verify(planA,approveWith(L.X,planA)),{code:'DEVICE_OWNER_NOT_BOUND'});
   const planB=ordinaryPlan(B);await s.deviceGate.verify(planB,approveWith(L.Y,planB));

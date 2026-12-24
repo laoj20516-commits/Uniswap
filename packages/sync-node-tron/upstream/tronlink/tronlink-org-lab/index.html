@@ -20,15 +20,19 @@
     <meta name="twitter:description" content="TronLink is a secure self-custody wallet for TRON and EVM networks, available as a browser extension and mobile app.">
     <meta name="twitter:image" content="https://www.tronlink.org/home/images/logo1.png">
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <script src="lib/rem.8a6fa56dd2c6921c.js"></script>
+    <script src="lib/rem.8dbe10c3422feef8.js"></script>
     <link rel="canonical" href="https://www.tronlink.org/" />
-    <link href="lib/fullpage/fullpage.b7bf9c92535fc17a.css" rel="stylesheet" />
+    <link href="lib/fullpage/fullpage.624f990f55513f14.css" rel="stylesheet" />
     <link rel="stylesheet" href="lib/jquery/jquery.toast.min.5a896b35367d958d.css">
-    <link rel="stylesheet" href="lib/jquery/bs3.6153e7a78ba2dec4.css">
+    <link rel="stylesheet" href="lib/jquery/bs3.8a9f7901828c4936.css">
     <link rel="stylesheet" href="lib/jquery/jquery.confirm.a40fcd6d208cd8b8.css">
     <link href="home/css/home.d69a3daa90faf7ed.css" rel="stylesheet" />
+    <style>
+      /* Header menu triggers are real buttons; render them exactly like the former text label. */
+      .menu .developer > .menu-trigger { background: none; border: 0; margin: 0; padding: 0; font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+    </style>
     <!-- Google Analytics -->
     <script async src="home/js/analytics-legacy.ac99559e856d9307.js"></script>
     <!-- End Google Analytics -->
@@ -40,15 +44,15 @@
             Only official website of TronLink: <span class="url">https://tronlink.org<img alt="Copy official website address" src="./home/images/copy.png" class="copy-url"><input type="hidden" value="https://tronlink.org" id="copy-url"></span>
         </div>
         <div class="header maxWidth" role="navigation" aria-label="Main navigation">
-            <a href="/" class="flex-center" aria-label="TronLink home"><span class="logo" aria-hidden="true"></span></a>
+            <a href="./" class="flex-center" aria-label="TronLink home"><span class="logo" aria-hidden="true"></span></a>
             <div class="language">
                 <div class="flex menu">
                     <!-- <a href="https://forms.gle/5rd4ZkQvLnLRyFCU6" target="_blank" rel="noopener noreferrer" class="margin-r">
                         Submit DApp
                     </a> -->
-                    <div target="_blank" rel="noopener noreferrer" class="margin-r developer ai-tools" role="button" aria-expanded="false" aria-haspopup="true">
-                        AI Support
-                        <section class="menu-dropdown-content" style="z-index: 99;">
+                    <div class="margin-r developer ai-tools">
+                        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="menu-ai-support">AI Support</button>
+                        <section id="menu-ai-support" class="menu-dropdown-content" style="z-index: 99;">
                             <div class="menu-dropdown-item">
                                 <a target="_blank" rel="noopener noreferrer" href="https://docs.tronlink.org/ai-support/mcp-server-tronlink/">
                                     MCP Server
@@ -76,9 +80,9 @@
                             </div>
                         </section>
                     </div>
-                    <div target="_blank" rel="noopener noreferrer" class="margin-r developer" role="button" aria-expanded="false" aria-haspopup="true">
-                        Developer
-                        <section class="menu-dropdown-content" style="z-index: 99;">
+                    <div class="margin-r developer">
+                        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="menu-developer">Developer</button>
+                        <section id="menu-developer" class="menu-dropdown-content" style="z-index: 99;">
                             <div class="menu-dropdown-item">
                                 <a target="_blank" rel="noopener noreferrer" href="https://docs.tronlink.org/">
                                     TronLink Developer Docs
@@ -118,8 +122,8 @@
                     </a>
                     <a href="https://twitter.com/TronLinkWallet" target="_blank" rel="noopener noreferrer" class="twitter margin-r" aria-label="Twitter"></a>
                     <a href="https://t.me/TronLink" target="_blank" rel="noopener noreferrer" class="telegram margin-r" aria-label="Telegram"></a>
-                    <a class="nav-download-btn-wrapper home_nav_download_btn_wrapper margin-r" href="/dlDetails/" style="display: none;">
-                        <img alt="" src="../../home/images/icon-download-white.svg"/>
+                    <a class="nav-download-btn-wrapper home_nav_download_btn_wrapper margin-r" href="./dlDetails/" style="display: none;">
+                        <img alt="" src="./home/images/icon-download-white.svg"/>
                         <span>Install</span>
                     </a>
                     <div class="language-content">
@@ -166,7 +170,7 @@
                             </li>
                         </ul>
                         <div class="goto-download opacity bottom-top-opacity download-contain-wrapper">
-                            <a href="/dlDetails/">
+                            <a href="./dlDetails/">
                                 <img alt="" src="./home/images/icon-download.svg"/><span>Install Now</span>
                             </a>
                             <div class="qr-code-wrapper">
@@ -178,13 +182,13 @@
                             </div>
                         </div>
                         <div class="to-dlDetail bottom-top-opacity">
-                            <a class="item-to" data-type="android" href="/dlDetails/" aria-label="Install TronLink for Android">
+                            <a class="item-to" data-type="android" href="./dlDetails/#android" aria-label="Install TronLink for Android">
                                 <img alt="" src="./home/images/andriod-new.png">
                             </a>
-                            <a class="item-to" data-type="ios" href="/dlDetails/" aria-label="Install TronLink for iOS">
+                            <a class="item-to" data-type="ios" href="./dlDetails/#ios" aria-label="Install TronLink for iOS">
                                 <img alt="" src="./home/images/iOS-new.png">
                             </a>
-                            <a class="item-to" data-type="pc" href="/dlDetails/" aria-label="Install TronLink for Chrome">
+                            <a class="item-to" data-type="pc" href="./dlDetails/#pc" aria-label="Install TronLink for Chrome">
                                 <img alt="" src="./home/images/chrom-new.png">
                             </a>
                         </div>
@@ -194,7 +198,7 @@
                     <div class="mobile-banner">
                         <!-- <img alt="" class="mobile-projection opacity mobile-projection-animate"
                             src="home/images/projection.png" /> -->
-                        <img alt="" class="mobile-right opacity mobile-right-animate" src="home/images/mobile-2-new.png?v=20260706" />
+                        <img alt="" class="mobile-right opacity mobile-right-animate" src="home/images/mobile-2-new.png?v=20261217" />
                         <img alt="" class="mobile-left opacity mobile-left-animate" src="home/images/mobile-1-new.png?v=20260706" />
                         <div class="ball-r-min opacity"></div>
                         <div class="ball-r-max opacity"></div>
@@ -329,19 +333,19 @@
                         <div class="secure-info opacity page5-secure-info">
                             <ul>
                                 <li>
-                                    <img alt="" src="./../home/images/sec_1.svg" />
+                                    <img alt="" src="./home/images/sec_1.svg" />
                                     <p>
                                         Decentralized wallet: data security ensured through local storage of private key and multi-layer algorithm encryption.
                                     </p>
                                 </li>
                                 <li>
-                                    <img alt="" class="secure-ring-icon" src="./../home/images/sec_2.svg" />
+                                    <img alt="" class="secure-ring-icon" src="./home/images/sec_2.svg" />
                                     <p>
                                         Hot and cold wallets: sign in your hot wallet and store in your cold wallet to achieve physical isolation and double protection.
                                     </p>
                                 </li>
                                 <li>
-                                    <img alt="" class="secure-ring-icon" src="./../home/images/sec_3.svg" />
+                                    <img alt="" class="secure-ring-icon" src="./home/images/sec_3.svg" />
                                     <p>
                                         Node stability and reliability: free switching among nodes and auto reconnection supported.
                                     </p>
@@ -457,8 +461,8 @@
                     <div class="page4-secure-info opacity">
                         <p class="secure-title page4-secure-title">10,000,000</p>
                         <div class="goto-download opacity bottom-top-opacity text-center">
-                            <a class="active" href="/dlDetails/" style="margin: auto;">
-                                <img alt="" src="../home/images/icon-download-white.svg"/><span>Install Now</span>
+                            <a class="active" href="./dlDetails/" style="margin: auto;">
+                                <img alt="" src="./home/images/icon-download-white.svg"/><span>Install Now</span>
                             </a>
                         </div>
                         <ul class="download" style="display: none;">
@@ -639,8 +643,8 @@
                 <div  class="header-menu">
                     <div class="logo"></div>
                     <div class="right-menu-part">
-                        <a class="m-nav-download-btn-wrapper m_home_nav_download_btn_wrapper" href="/dlDetails/" style="display: none;" aria-label="Install TronLink">
-                            <img alt="" src="../../home/images/icon-download-blue.svg"/>
+                        <a class="m-nav-download-btn-wrapper m_home_nav_download_btn_wrapper" href="./dlDetails/" style="display: none;" aria-label="Install TronLink">
+                            <img alt="" src="./home/images/icon-download-blue.svg"/>
                         </a>
                         <button type="button" class="menu m_menu" aria-label="Open menu"></button>
                     </div>
@@ -649,8 +653,8 @@
             </header>
             <div class="mobile-banner">
                 <!-- <img alt="" class="mobile-projection opacity mobile-projection-animate"
-                            src="./../home/images/projection.png" /> -->
-                <img alt="" class="mobile-right opacity mobile-right-animate" src="home/images/mobile-chrome.png?v=20260706" />
+                            src="./home/images/projection.png" /> -->
+                <img alt="" class="mobile-right opacity mobile-right-animate" src="home/images/mobile-chrome.png?v=20261217" />
                 <img alt="" class="mobile-left opacity mobile-left-animate" src="home/images/mobile-1-new.png?v=20260706" />
                 <div class="ball-r-min opacity"></div>
                 <div class="ball-r-max opacity"></div>
@@ -721,18 +725,18 @@
                 <h1 class="title">TronLink Wallet</h1>
                 <p class="desc">Trusted by over 10,000,000 users worldwide</p>
                 <div class="goto-download opacity bottom-top-opacity text-center">
-                    <a href="/dlDetails/" class="en">
-                        <img alt="" src="../home/images/icon-download.svg"/><span>Install Now</span>
+                    <a href="./dlDetails/" class="en">
+                        <img alt="" src="./home/images/icon-download.svg"/><span>Install Now</span>
                     </a>
                 </div>
                 <div class="to-dlDetail bottom-top-opacity">
-                    <a class="item-to" data-type="android" href="/dlDetails/" aria-label="Install TronLink for Android">
+                    <a class="item-to" data-type="android" href="./dlDetails/#android" aria-label="Install TronLink for Android">
                         <img alt="" src="./home/images/andriod-new.png">
                     </a>
-                    <a class="item-to" data-type="ios" href="/dlDetails/" aria-label="Install TronLink for iOS">
+                    <a class="item-to" data-type="ios" href="./dlDetails/#ios" aria-label="Install TronLink for iOS">
                         <img alt="" src="./home/images/iOS-new.png">
                     </a>
-                    <a class="item-to" data-type="pc" href="/dlDetails/" aria-label="Install TronLink for Chrome">
+                    <a class="item-to" data-type="pc" href="./dlDetails/#pc" aria-label="Install TronLink for Chrome">
                         <img alt="" src="./home/images/chrom-new.png">
                     </a>
                 </div>
@@ -909,8 +913,8 @@
                 <p class="page4-secure-title">10,000,000</p>
                 <div class="download m-wallet pt30">
                     <div class="goto-download opacity bottom-top-opacity text-center" style="margin:0">
-                        <a class="active en" href="/dlDetails/">
-                            <img alt="" src="../home/images/icon-download-white.svg"/><span>Install Now</span>
+                        <a class="active en" href="./dlDetails/">
+                            <img alt="" src="./home/images/icon-download-white.svg"/><span>Install Now</span>
                         </a>
                     </div>
                     <a class="android-device" href="javascript:;"
@@ -1064,14 +1068,15 @@
 </script>
 <script src="lib/jquery/jquery-3.5.0.min.884a994b6314f8a2.js"></script>
 <script src="lib/jquery/jquery.qrcode.min.89475e9fefe0acf0.js"></script>
-<script src="lib/fullpage/fullpage.3f265e7c95049d04.js"></script>
+<script src="lib/fullpage/fullpage.d81a98766b97958c.js"></script>
 <script src="lib/clipboard/clipboard.min.254b829c1dfd82c4.js"></script>
 <script src="lib/jquery/jquery.toast.min.de2cf6dafbd0137b.js"></script>
 <script src="lib/jquery/jquery.confirm.db9ebc94da8e4699.js"></script>
 <script src="common/js/commonTool.05337ff178adc8ee.js"></script>
 <script src="lib/crypto-js.min.8463d3064221a62b.js"></script>
 <script src="home/js/api-config.192df8ac1582ae3d.js"></script>
-<script src="home/js/home.0e3cfad0c3bf347b.js"></script>
+<script src="home/js/home.fdaae2996d845e5b.js"></script>
+<script src="home/js/menu-trigger-a11y.js"></script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-75NCH26EH8"></script>
 <script async src="home/js/analytics-ga4.925c68964790ff22.js"></script>
