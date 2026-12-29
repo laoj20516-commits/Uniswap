@@ -15,6 +15,16 @@ export function createUnifiedWorkflow({store,services,allowBroadcast=false,now=D
   return deviceGate.verify(clone(row.plan),clone(deviceApproval));
  }
  const get=id=>{const row=store.get(id);if(!row)throw Error('Unknown workflow');if(digest(row.plan)!==row.planHash)throw Error('Stored plan hash mismatch');return row;};
+ // An expired standing policy cannot be resumed. If nothing is still pending, retire the
+ // local row so the same Owner can prepare a fresh plan. History stays; chain permissions stay.
+ const releaseExpiredIdle=owner=>{
+  const id=store.currentWorkflowId(owner);
+  if(!id)return;
+  const row=get(id);
+  if(row.revokedAt||now()<row.plan.policy.expiresAt)return;
+  if(store.operations(id).some(op=>!['COMPLETED','REJECTED'].includes(op.state)))return;
+  store.retire(id);
+ };
  const gate=(row,session)=>{sessionOwner(session,row.plan.walletAddress,now());if(session.ownerFingerprint!==digest(row.plan.prepared.snapshot.owner))throw Error('Session Owner authority differs from approved workflow');if(row.revokedAt)throw Error('Workflow locally revoked');if(now()>=row.plan.policy.expiresAt)throw Error('Standing policy expired');};
  const stage=(id,state,extra={})=>{if(!STATES.includes(state))throw Error('Invalid workflow state');return store.update(id,row=>({...row,...extra,state,events:[...row.events,{stage:state,at:now()}]}));};
  const publicOperation=op=>({id:op.id,state:op.state,kind:op.kind,amount:op.amount,txID:op.txID||op.prepared?.tx?.txID||null,...(op.authorization?{authorization:op.authorization}:{}),...(op.receipt?{receipt:op.receipt}:{})});
@@ -136,6 +146,7 @@ export function createUnifiedWorkflow({store,services,allowBroadcast=false,now=D
    }
    if(session.ownerFingerprint!==digest(plan.prepared.snapshot.owner))throw Error('Owner authority changed since session verification');
    if(services.signerAddress()!==plan.signerAddress)throw Error('Configured signer mismatch');
+   releaseExpiredIdle(plan.walletAddress);
    const row={id:plan.id,plan,planHash:digest(plan),state:'AWAITING_OWNER_APPROVAL',events:['UNINITIALIZED','WALLET_CONNECTED','SIGNER_CONFIGURED','PERMISSION_PREPARED','AWAITING_OWNER_APPROVAL'].map(stage=>({stage,at:now()}))};
    store.create(row);return view(row);
   },
@@ -143,6 +154,7 @@ export function createUnifiedWorkflow({store,services,allowBroadcast=false,now=D
   currentWorkflow(session){
    const owner=hexAddress(session?.owner);
    sessionOwner(session,owner,now());
+   releaseExpiredIdle(owner);
    const id=store.currentWorkflowId(owner);
    return id?view(get(id)):null;
   },

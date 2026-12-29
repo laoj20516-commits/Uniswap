@@ -19,6 +19,22 @@ test('should report a signer that already holds Owner authority as not ready wit
  await assert.rejects(()=>h.engine.prepareActivation(h.request,{...h.session,ownerFingerprint:conflict.ownerFingerprint}),/fresh independent signer/);
  assert.equal(h.sent.length,0);assert.equal(h.signerCalls,0);
 });
+test('expired idle workflow is retired locally so the Owner can prepare a fresh plan',async t=>{
+ const h=harness({allowBroadcast:false});t.after(()=>h.store.close());
+ const first=await h.engine.prepareActivation(h.request,h.session);
+ h.clock.now=first.plan.policy.expiresAt+1;
+ h.session.expiresAt=h.clock.now+3600000;
+ assert.equal(h.engine.currentWorkflow(h.session),null);
+ const kept=h.engine.get(first.id,h.session);
+ assert.equal(kept.localBlockedReason,'LOCALLY_REVOKED');
+ assert.equal(kept.state,'FAILED');
+ const second=await h.engine.prepareActivation({...h.request,policy:{...h.request.policy,expiresAt:h.clock.now+3600000},proof:{...h.request.proof,requestId:'proof-request-2'}},h.session);
+ assert.notEqual(second.id,first.id);
+ assert.equal(second.localBlockedReason,'INITIALIZATION_REQUIRED');
+ assert.equal(second.plan.prepared.action,'ADD');
+ assert.equal(h.sent.length,0);
+ assert.equal(h.signerCalls,0);
+});
 test('activation is dry-run by default and runtime broadcast switch is separately required',async t=>{
  const h=harness({allowBroadcast:false});t.after(()=>h.store.close());const v=await h.engine.prepareActivation(h.request,h.session);const approval=await h.approve(v);
  const out=await h.engine.activateIndependentSigner(v.id,{approval},h.session);assert.equal(out.dryRun,true);assert.equal(h.signerCalls,0);assert.equal(h.sent.length,0);
