@@ -247,7 +247,7 @@ function exclusive(id, action) {
     if (!versionVerified || busy || auxiliaryBusy) return;
     auxiliaryBusy = true;
     try {
-      if (['g3-refresh','g4-run-diag','g5-run-trust'].includes(id)) await action();
+      if (['g3-refresh','g4-run-diag','g5-run-trust','g3-vault-crypto-probe'].includes(id)) await action();
       else await guarded(action);
     }
     catch { journal.note('UNKNOWN'); }
@@ -1204,6 +1204,46 @@ exclusive('g4-run-diag', async () => {
   } catch (e) {
     paint('g3-msg', `G4 诊断失败：${e.code || e.message}`, 'bad');
     paintG4Checks(buildDeviceStatusDiagnosis({ local: describeLocalPairing() }));
+  }
+});
+
+exclusive('g3-vault-crypto-probe', async () => {
+  const passwordEl = $('g3-vault-password');
+  const password = typeof passwordEl?.value === 'string' ? passwordEl.value : '';
+  if (passwordEl) passwordEl.value = '';
+  if (!lastOwnerSession?.token) {
+    paint('g3-vault-crypto-status', '请先完成 Owner 登录，再运行解锁/验签探针。', 'bad');
+    return;
+  }
+  if (!password) {
+    paint('g3-vault-crypto-status', '请由持有人输入 V3 Keystore 密码后再运行探针。', 'bad');
+    return;
+  }
+  paint('g3-vault-crypto-status', '正在解锁并验签（探针结束后立即锁定）…', 'muted');
+  try {
+    const out = await fetchApi('/api/account-vault/integrity/verify', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${lastOwnerSession.token}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ password }),
+    });
+    const ok = out?.cryptographicVerified === true;
+    paint(
+      'g3-vault-crypto-status',
+      ok
+        ? '本次解锁/验签探针已通过。正式密码学验收仍为 false。PRODUCTION_E2E_SUCCESS=false。'
+        : `探针未通过：${out?.code || out?.reason || 'CRYPTO_PROBE_FAILED'}。正式旗标仍为 false。`,
+      ok ? 'ok' : 'bad',
+    );
+  } catch (e) {
+    const code = e.code || e.message || 'CRYPTO_PROBE_FAILED';
+    paint('g3-vault-crypto-status', `探针未通过：${code}。正式旗标仍为 false。`, 'bad');
+    if (code === 'NOT_CONFIGURED') {
+      showAccountDepositPanel(true);
+      paint('g3-msg', '本账户金库尚未配置。解锁/验签探针不能代替 V3 存入和 InitializeOnly。', 'bad');
+    }
   }
 });
 

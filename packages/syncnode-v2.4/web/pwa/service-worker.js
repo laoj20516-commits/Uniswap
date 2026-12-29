@@ -1,4 +1,4 @@
-const CACHE = 'syncnode-device-pwa-v59-r548-v1.5.2';
+const CACHE = 'syncnode-device-pwa-v60-r548-v1.5.2';
 const FILES = [
   '/pwa/interaction.js?rev=r548-v1.5.2',
   '/pwa/device-binding-ui.js?rev=r548-v1.5.2',

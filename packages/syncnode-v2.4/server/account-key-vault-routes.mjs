@@ -95,13 +95,46 @@ export function mountAccountKeyVaultRoutes(app,{accounts,auth,approvalRelay,devi
   }finally{req.body.password='';}
  });
  // R557-05b: per-call crypto probe. Does not flip production KEYVAULT_CRYPTOGRAPHIC_VERIFIED.
+ // Accepts either an existing unlockToken or a holder-entered V3 password. Password probes
+ // unlock, sign/verify with the official TronWeb path, then lock before the response.
  app.post(prefix+'/integrity/verify',auth,select,async(req,res)=>{
-  onlyKeys(req.body,['unlockToken']);
+  const fail=(status,code,extra={})=>res.status(status).set('Cache-Control','no-store').json({
+   structuralOk:false,cryptographicVerified:false,vaultIntegrityVerified:false,
+   reason:code,code,keyvaultCryptographicVerified:false,productionE2eSuccess:false,...extra,
+  });
+  try{onlyKeys(req.body,['unlockToken','password']);}
+  catch{return fail(400,'UNEXPECTED_REQUEST_FIELD');}
+  const password=typeof req.body.password==='string'?req.body.password:'';
+  const unlockToken=typeof req.body.unlockToken==='string'?req.body.unlockToken:'';
+  if(Boolean(password)===Boolean(unlockToken))return fail(400,'PASSWORD_OR_TOKEN_REQUIRED');
   const {vault,owner}=req.accountVault;
   const structural=probeOwnerKeyVaultIntegrity(vault,owner);
-  if(!origin)return res.status(503).json({...structural,cryptographicVerified:false,reason:'ORIGIN_REQUIRED',keyvaultCryptographicVerified:false});
-  const out=await verifyOwnerKeyVaultCryptographic(vault,owner,{unlockToken:req.body.unlockToken,origin,now});
-  res.set('Cache-Control','no-store').json({...out,owner,keyvaultCryptographicVerified:false,productionE2eSuccess:false});
+  if(!origin)return res.status(503).json({...structural,cryptographicVerified:false,reason:'ORIGIN_REQUIRED',code:'ORIGIN_REQUIRED',keyvaultCryptographicVerified:false,productionE2eSuccess:false});
+  let token=unlockToken;
+  let opened=false;
+  try{
+   if(password){
+    if(!structural.structuralOk){
+     const code=structural.reason||'NOT_CONFIGURED';
+     return fail(409,code,{...structural,owner});
+    }
+    try{
+     const unlocked=await vault.unlockPassword(password);
+     token=unlocked.unlockToken;
+     opened=true;
+    }catch(error){
+     const code=auditCode(error);
+     const status=code==='UNLOCK_THROTTLED'||code==='UNLOCK_BUSY'?429:401;
+     return fail(status,code,{...structural,owner,retryAfterMs:error.retryAfterMs??null});
+    }
+   }
+   const out=await verifyOwnerKeyVaultCryptographic(vault,owner,{unlockToken:token,origin,now});
+   const code=out.cryptographicVerified===true?'CRYPTO_OK':(out.reason||'CRYPTO_PROBE_FAILED');
+   res.set('Cache-Control','no-store').json({...out,owner,code,keyvaultCryptographicVerified:false,productionE2eSuccess:false});
+  }finally{
+   req.body.password='';
+   if(opened&&token){try{vault.lockPassword(token);}catch{/* probe must not leave an unlock session */}}
+  }
  });
  app.post(prefix+'/lock',auth,select,(req,res)=>{
   onlyKeys(req.body,[]);req.accountVault.vault.lockPasswordOwner(req.accountVault.owner);

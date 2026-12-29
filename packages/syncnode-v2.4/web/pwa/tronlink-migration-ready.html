@@ -99,6 +99,10 @@
     <p class="muted" id="g3-binding-status">绑定状态：未刷新</p>
     <p class="muted" id="g3-vault-status">KeyVault：未刷新</p>
     <p class="muted" id="g3-deposit-status">存入 / DeviceApproval 就绪：未刷新</p>
+    <label for="g3-vault-password">V3 Keystore 密码（仅用于本次解锁/验签探针；不会保存）</label>
+    <input id="g3-vault-password" data-testid="g3-vault-password" type="password" autocomplete="off">
+    <button id="g3-vault-crypto-probe" data-testid="g3-vault-crypto-probe" type="button">运行金库解锁/验签探针（须持有人输入密码）</button>
+    <p class="muted" id="g3-vault-crypto-status">密码学完整性：尚未运行探针。PRODUCTION_E2E_SUCCESS 仍为 false。</p>
     <p class="muted" id="g3-pair-status">本机配对：未检查</p>
     <section id="g3-account-deposit" hidden aria-label="本账户 V3 存入">
       <h3>本账户 V3 Deposit（P02）</h3>
