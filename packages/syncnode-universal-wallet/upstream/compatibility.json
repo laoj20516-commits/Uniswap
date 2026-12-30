@@ -1,0 +1,8 @@
+{
+  "catalogMeansInstalled": false,
+  "qrMeansConnected": false,
+  "connectedMeansAuthorized": false,
+  "iosInstalledAppEnumeration": "UNSUPPORTED",
+  "deviceAcceptance": "PENDING",
+  "productionRelease": "BLOCKED"
+}

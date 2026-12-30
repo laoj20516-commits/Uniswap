@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SyncNode 钱包兼容状态</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0e1116; color: #f4f7fb; }
+    main { max-width: 42rem; margin: 0 auto; padding: 1.25rem; }
+    p, li { line-height: 1.45; color: #c5ccd6; }
+    .muted { color: #8b95a5; }
+    button { margin: .4rem 0; padding: .7rem 1rem; border-radius: .6rem; border: 1px solid #2a3340; background: #171c24; color: inherit; }
+    pre { white-space: pre-wrap; background: #171c24; padding: .75rem; border-radius: .5rem; font-size: .78rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>统一钱包发现与兼容</h1>
+  <p class="muted">目录不等于已安装。二维码不等于已连接。连接不等于交易授权。本页不读取私钥，也不枚举 iOS 已安装应用。</p>
+  <button id="refresh" type="button">刷新兼容状态</button>
+  <p id="status" role="status">尚未刷新</p>
+  <pre id="report">{}</pre>
+</main>
+<script type="module" src="./dashboard.mjs"></script>
+</body>
+</html>

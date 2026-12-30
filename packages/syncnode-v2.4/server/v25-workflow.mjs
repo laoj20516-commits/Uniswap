@@ -1413,6 +1413,8 @@ export function createV25App({engine,services,origin='https://localhost:8785',br
  // Phone WC Nile page (wc-nile.html) must share this origin with /api/walletconnect/active.
  mountLabApi(app);
  mountPwaStatic(app);
+ app.use('/workflow/universal-wallet',express.static(fileURLToPath(new URL('../../syncnode-universal-wallet/',import.meta.url)),{index:false,dotfiles:'deny'}));
+ app.get('/workflow/universal-wallet.html',(_req,res)=>res.redirect('/workflow/universal-wallet/apps/web/dashboard.html'));
  app.use('/workflow',express.static(fileURLToPath(new URL('../web/v25/',import.meta.url)),{index:'index.html',dotfiles:'deny'}));
  app.get('/',(_req,res)=>res.redirect('/workflow/'));
  app.get('/favicon.ico',(_req,res)=>res.status(204).end());

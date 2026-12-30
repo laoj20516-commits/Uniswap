@@ -1,0 +1,10 @@
+{
+  "name": "syncnode-universal-wallet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SyncNode Universal Wallet Discovery and Compatibility Module. Discovery is not installation of every catalog wallet, connection is not authorization.",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs tests/simulation/*.test.mjs tests/integration/*.test.mjs"
+  }
+}

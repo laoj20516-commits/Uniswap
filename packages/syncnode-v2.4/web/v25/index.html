@@ -159,4 +159,4 @@
 <button id="dual-confirm">确认完整授权计划（需有效解锁会话）</button><button id="dual-broadcast">单独批准并广播已核验交易</button><button id="dual-continue">核对并继续已批准的初始化</button><button id="dual-revoke">撤销尚未消费的本地授权</button><button id="key-vault-revoke" hidden>撤销服务器 KeyVault（删除托管的私钥密文）</button></section>
 <section><h2>已批准范围内执行</h2><label>工作流 ID<input id="workflow" autocomplete="off"></label><button id="read">读取状态</button><label>本次转账金额（最小单位）<input id="amount" value="1" inputmode="numeric"></label><button id="execute">确认授权并执行</button><button id="reconcile">核对待确认交易</button><button id="retire">停用本地工作流</button><p>核对不会重新广播。停用本地工作流不会撤销链上 Active 权限；链上撤销仍需 Owner 单独操作。</p></section>
 <section><h2>执行结果</h2><p id="status" role="status">等待操作</p><pre id="result">{}</pre><button id="download">保存 JSON 报告</button></section>
-<p><a href="account-vault.html">多账户独立 KeyVault 管理</a></p></main><script type="module" src="app.mjs?rev=autorun-wc-pair-v1"></script></body></html>
+<p><a href="account-vault.html">多账户独立 KeyVault 管理</a></p><p><a href="universal-wallet.html">钱包发现与兼容状态</a></p></main><script type="module" src="app.mjs?rev=autorun-wc-pair-v1"></script></body></html>
