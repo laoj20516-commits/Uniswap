@@ -352,7 +352,17 @@ async function readAccount(){
  $('owner').value=a.owner||$('owner').value;
  restoreWorkflowId(a.owner);
  fillDelegatedRecipient(a.owner);
- $('account').textContent=accountText(a);walletEvidence={...walletEvidence,account:a,signerMatchesConfiguration:a.plannedPermission.keys[0]?.address===$('signer').value,checkedAt:new Date().toISOString()};show(walletEvidence);$('status').textContent='已读取 A 的链上权限';
+ $('account').textContent=accountText(a);walletEvidence={...walletEvidence,account:a,signerMatchesConfiguration:a.plannedPermission.keys[0]?.address===$('signer').value,checkedAt:new Date().toISOString()};show(walletEvidence);
+ // currentWorkflow retires an expired idle plan. A stored id must not keep the page on POLICY_EXPIRED.
+ const active=(await api('/workflows/current')).workflow;
+ if(active)take(active);
+ else{
+  current=null;
+  $('workflow').value='';
+  try{sessionStorage.removeItem(workflowStorageKey(a.owner));}catch{}
+  $('plan').textContent='尚无有效授权计划。过期计划已停用，可重新准备。';
+ }
+ $('status').textContent=active?'已读取 A 的链上权限，并恢复当前有效计划':'已读取 A 的链上权限。过期计划已停用，请重新准备完整初始化计划';
  return a;
 }
 async function finishOwnerSession(connected,{step,runtimeInspection,providerLabel='TronLink',connectionSource='TRONLINK_PROVIDER_CALLBACK'}={}){
@@ -734,7 +744,7 @@ action('wc-copy',async()=>{
  $('status').textContent='已复制 WalletConnect 连接链接';
 });
 action('read-account',readAccount);
-action('prepare',async()=>{if(!token)throw Error('请先连接并验证钱包');const recipient=$('recipient').value.trim(),feeLimitSun=Number($('fee').value);take(await api('/workflows',{method:'POST',body:{walletAddress:$('owner').value,signerAddress:$('signer').value,policy:{token:'41eca9bc828a3005b9a3b909f2cc5c2a54794de05f',recipients:[recipient],maxPerTransaction:$('per-tx').value.trim(),maxTotal:$('total').value.trim(),maxExecutions:Number($('count').value),maxFeeLimitSun:feeLimitSun,expiresAt:Date.now()+3600000},proof:{recipient,amount:$('proof-amount').value.trim(),feeLimitSun,requestId:crypto.randomUUID()}}}));});
+action('prepare',async()=>{if(!token)throw Error('请先连接并验证钱包');const existing=(await api('/workflows/current')).workflow;if(existing){take(existing);return;}const recipient=$('recipient').value.trim(),feeLimitSun=Number($('fee').value);take(await api('/workflows',{method:'POST',body:{walletAddress:$('owner').value,signerAddress:$('signer').value,policy:{token:'41eca9bc828a3005b9a3b909f2cc5c2a54794de05f',recipients:[recipient],maxPerTransaction:$('per-tx').value.trim(),maxTotal:$('total').value.trim(),maxExecutions:Number($('count').value),maxFeeLimitSun:feeLimitSun,expiresAt:Date.now()+3600000},proof:{recipient,amount:$('proof-amount').value.trim(),feeLimitSun,requestId:crypto.randomUUID()}}}));});
 action('read',async()=>take(await api('/workflows/'+id())));
 action('activate',async()=>{
  if(!current||current.id!==$('workflow').value.trim())throw Error('请先读取此工作流的完整计划');
